@@ -1,3 +1,7 @@
+![TTML 修改](assets/banner.svg)
+
+[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-在线-brightgreen)](https://zjbenjamin.github.io/ttml-xiu-gai/) [![EdgeOne](https://img.shields.io/badge/EdgeOne-在线-blue)](https://developed-fuchsia-a8puvuns.edgeone.dev/) [![Last Commit](https://img.shields.io/github/last-commit/zjbenjamin/ttml-xiu-gai)](https://github.com/zjbenjamin/ttml-xiu-gai/commits/main) [![Repo Size](https://img.shields.io/github/repo-size/zjbenjamin/ttml-xiu-gai)](https://github.com/zjbenjamin/ttml-xiu-gai)
+
 # TTML 修改
 
 在线处理 TTML 同步歌词的工具：去拼音、音译 / 原文 / 翻译三行对照、自动翻译、歌曲对轴，还能把处理好的歌词直接嵌回 MP3 / FLAC，不用再走 Lyricify。

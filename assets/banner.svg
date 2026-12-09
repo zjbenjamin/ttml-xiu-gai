@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d1117"/>
+      <stop offset="1" stop-color="#161b22"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="300" rx="16" fill="url(#g)"/>
+  <circle cx="1060" cy="50" r="130" fill="#1f6feb" opacity="0.15"/>
+  <circle cx="140" cy="270" r="90" fill="#238636" opacity="0.15"/>
+  <text x="60" y="140" font-family="sans-serif" font-size="72" font-weight="700" fill="#f0f6fc">TTML 修改</text>
+  <text x="60" y="200" font-family="sans-serif" font-size="28" fill="#8b949e">在线 TTML 同步歌词处理工具 · 去拼音 / 三行对照 / 翻译 / 对轴 / 直嵌歌曲</text>
+  <text x="60" y="252" font-family="sans-serif" font-size="24" fill="#58a6ff">♪ 音译 · 原文 · 翻译</text>
+</svg>
