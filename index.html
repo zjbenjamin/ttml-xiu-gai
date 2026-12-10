@@ -928,12 +928,290 @@
       .op-top { display: flex; align-items: baseline; justify-content: center; gap: 8px; flex-wrap: wrap; text-align: center; }
       .op-desc { font-size: 12.5px; color: var(--ink-2); }
       .op-links { display: flex; align-items: center; justify-content: center; gap: 7px; flex-wrap: wrap; }
+
+      /* ============================================================
+         GitHub Primer theme — for the GitHub Pages edition.
+         Same layout and behaviour, GitHub's own visual language:
+         flat canvas, 1px borders, 6–8px radii, blue links,
+         green primary buttons. Light follows github.com light,
+         dark follows GitHub Dark (#0d1117 canvas).
+         ============================================================ */
+      :root {
+        --bg: #f6f8fa;
+        --bg-raise: #ffffff;
+        --bg-raise-solid: #ffffff;
+        --bg-sink: #f6f8fa;
+        --ink: #1f2328;
+        --ink-2: #59636e;
+        --ink-3: #818c98;
+        --line: #d1d9e0;
+        --accent: #0969da;
+        --accent-2: #0969da;
+        --accent-ink: #ffffff;
+        --accent-soft: #ddf4ff;
+        --warn: #9a6700;
+        --warn-soft: #fff8c5;
+        --danger: #d1242f;
+        --danger-soft: #ffebe9;
+        --radius: 8px;
+        --shadow: 0 1px 0 rgba(31,35,40,.04);
+        --glass-1: #ffffff;
+        --glass-2: #ffffff;
+        --glass-hi: transparent;
+        --glass-rim: #d1d9e0;
+        --glass-shadow: none;
+        --glass-filter: none;
+        --gh-green: #1f883d;
+        --gh-green-hover: #1c8139;
+        --gh-header: #f6f8fa;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d1117;
+          --bg-raise: #0d1117;
+          --bg-raise-solid: #161b22;
+          --bg-sink: rgba(177,186,196,.08);
+          --ink: #e6edf3;
+          --ink-2: #7d8590;
+          --ink-3: #6e7681;
+          --line: #30363d;
+          --accent: #2f81f7;
+          --accent-2: #2f81f7;
+          --accent-ink: #ffffff;
+          --accent-soft: rgba(56,139,253,.15);
+          --warn: #d29922;
+          --warn-soft: rgba(187,128,9,.15);
+          --danger: #f85149;
+          --danger-soft: rgba(248,81,73,.12);
+          --shadow: 0 0 transparent;
+          --glass-1: #161b22;
+          --glass-2: #161b22;
+          --glass-rim: #30363d;
+          --gh-green: #238636;
+          --gh-green-hover: #2ea043;
+          --gh-header: #010409;
+        }
+      }
+      body { background: var(--bg); }
+      @media (prefers-color-scheme: dark) { body { background: var(--bg); } }
+      .wrap { max-width: 1280px; }
+      /* repo-style header: title row with a bottom rule, like a
+         GitHub repository header */
+      header.top { padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+      header.top h1 { font-size: clamp(22px, 3.4vw, 28px); font-weight: 600; letter-spacing: 0; }
+      header.top h1 .thin { background: none; -webkit-background-clip: initial; background-clip: initial; color: var(--accent); font-weight: 400; }
+      .gh-repo-bar {
+        display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
+        font-size: 13px; color: var(--ink-2);
+      }
+      .gh-repo-bar .gh-mark { color: var(--ink); display: inline-flex; }
+      .gh-repo-bar .gh-mark svg { width: 22px; height: 22px; display: block; }
+      .gh-repo-bar a { color: var(--accent); text-decoration: none; font-weight: 600; overflow-wrap: anywhere; }
+      .gh-repo-bar a:hover { text-decoration: underline; }
+      .gh-repo-bar .gh-slash { color: var(--ink-3); }
+      .gh-repo-bar .gh-vis {
+        font-size: 11px; font-weight: 600; line-height: 1; color: var(--ink-2);
+        border: 1px solid var(--line); border-radius: 999px; padding: 3px 8px;
+      }
+      .gh-repo-bar .gh-live { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); }
+      .gh-repo-bar .gh-live i { width: 8px; height: 8px; border-radius: 50%; background: var(--gh-green); display: inline-block; }
+      /* flat Primer surfaces everywhere the glass used to be */
+      .panel, .steps, .import-deck, .intro-panel, .filebar, .operator,
+      .dropzone, .line {
+        background: var(--bg-raise-solid); border: 1px solid var(--line);
+        border-radius: 8px; box-shadow: var(--shadow);
+        backdrop-filter: none; -webkit-backdrop-filter: none;
+      }
+      .dropzone { background: var(--bg-sink); border: 1px dashed var(--ink-3); border-radius: 8px; }
+      .dropzone:hover, .dropzone.drag { border-color: var(--accent); background: var(--accent-soft); }
+      .line:hover { border-color: var(--ink-3); box-shadow: var(--shadow); }
+      .line.now { background: var(--bg-raise-solid); box-shadow: 0 0 0 1px var(--accent); }
+      .ed-toolbar { background: var(--bg-raise-solid); border-radius: 8px 8px 0 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+      .actionbar {
+        background: var(--bg-raise-solid); border-top: 1px solid var(--line);
+        box-shadow: 0 -1px 0 rgba(31,35,40,.04); backdrop-filter: none; -webkit-backdrop-filter: none;
+      }
+      /* Primer buttons: 6px radius, subtle border, green primary */
+      .btn {
+        background: var(--bg-sink); border: 1px solid var(--line); color: var(--ink);
+        border-radius: 6px; box-shadow: 0 1px 0 rgba(31,35,40,.04), inset 0 1px 0 rgba(255,255,255,.25);
+        backdrop-filter: none; -webkit-backdrop-filter: none; font-weight: 500;
+      }
+      .btn:hover { background: color-mix(in srgb, var(--bg-sink) 70%, var(--line)); border-color: var(--ink-3); }
+      .btn.primary {
+        background: var(--gh-green); border-color: rgba(31,35,40,.15); color: #ffffff;
+        box-shadow: 0 1px 0 rgba(31,35,40,.1), inset 0 1px 0 rgba(255,255,255,.18);
+      }
+      .btn.primary:hover { background: var(--gh-green-hover); filter: none; }
+      .btn.ghost { background: transparent; box-shadow: none; }
+      .audio-controls .playbtn { background: var(--gh-green); }
+      .step .n { background: var(--gh-green); border-radius: 50%; }
+      .preset { border-radius: 999px; }
+      .preset.on { background: var(--accent); border-color: var(--accent); }
+      .fchip.on { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+      .seg button.on { background: var(--bg-sink); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); font-weight: 700; }
+      .chip { border: 1px solid var(--line); background: var(--bg-sink); }
+      .chip.good { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+      .op-chip { border-radius: 6px; }
+      .op-ic-gh { background: var(--ink); color: var(--bg); }
+      .op-ic-gh svg { width: 14px; height: 14px; }
+      /* player keeps a dark board, in GitHub Dark tones */
+      #previewPanel { border-radius: 12px; border-color: #30363d; box-shadow: 0 8px 24px rgba(1,4,9,.35); }
+      .pv-art {
+        background:
+          radial-gradient(58% 48% at 12% 6%, rgba(47,129,247,.40), transparent 62%),
+          radial-gradient(52% 46% at 88% 10%, rgba(137,87,229,.30), transparent 62%),
+          radial-gradient(54% 52% at 86% 88%, rgba(35,134,54,.26), transparent 64%),
+          linear-gradient(168deg, #161b22 0%, #0d1117 55%, #010409 100%);
+      }
+      .pv-cover { background: linear-gradient(135deg, #2f81f7 0%, #8957e5 55%, #238636 115%); border-radius: 8px; }
+      .song-meta .sm-cover { background: linear-gradient(135deg, #2f81f7, #8957e5 70%, #238636); border-radius: 8px; }
+      .pv-play { border-radius: 50%; }
+      a { color: var(--accent); }
+      footer a { color: var(--ink-2); }
+      input:focus-visible, select:focus-visible, textarea:focus-visible {
+        outline: none; border-color: var(--accent) !important;
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
+      }
+      .trans-row input:focus { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+
+      /* ============================================================
+         Refinement pass — polish on top of Primer, same language:
+         softer depth, tighter rhythm, quieter micro-interactions.
+         No layout or behaviour changes.
+         ============================================================ */
+      :root {
+        --shadow-card: 0 1px 2px rgba(31,35,40,.05), 0 4px 16px -6px rgba(31,35,40,.07);
+        --shadow-card-hover: 0 1px 2px rgba(31,35,40,.06), 0 10px 28px -10px rgba(31,35,40,.13);
+        --ease-out: cubic-bezier(.22,1,.36,1);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --shadow-card: 0 1px 2px rgba(0,0,0,.35), 0 4px 16px -6px rgba(0,0,0,.4);
+          --shadow-card-hover: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -10px rgba(0,0,0,.55);
+        }
+      }
+      html { scroll-behavior: smooth; }
+      body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+      ::selection { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+      ::-webkit-scrollbar { width: 10px; height: 10px; }
+      ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ink-3) 55%, transparent); border-radius: 999px; border: 2px solid var(--bg); }
+      ::-webkit-scrollbar-track { background: transparent; }
+
+      /* header: a touch more air and a finer rule */
+      header.top { padding-bottom: 16px; }
+      header.top h1 { letter-spacing: -.015em; line-height: 1.25; }
+      header.top .sub { font-size: 13.5px; color: var(--ink-2); max-width: 640px; }
+      .gh-repo-bar { margin-bottom: 14px; }
+      .gh-repo-bar .gh-live i { box-shadow: 0 0 0 3px color-mix(in srgb, var(--gh-green) 18%, transparent); animation: ghPulse 2.4s ease-in-out infinite; }
+      @keyframes ghPulse { 0%,100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--gh-green) 22%, transparent); } 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--gh-green) 6%, transparent); } }
+      @media (prefers-reduced-motion: reduce) { .gh-repo-bar .gh-live i { animation: none; } html { scroll-behavior: auto; } }
+
+      /* flow steps: numbered dots get depth, bar gets card depth */
+      .steps { border-radius: 10px; box-shadow: var(--shadow-card); padding: 11px 16px; }
+      .step .n { box-shadow: 0 2px 6px -1px color-mix(in srgb, var(--gh-green) 55%, transparent), inset 0 1px 0 rgba(255,255,255,.25); }
+      .step-arrow { opacity: .55; }
+
+      /* cards: unified soft depth + 10px radius, gentle hover lift
+         only where it helps (static panels stay put) */
+      .import-deck, .intro-panel, .steps, .filebar, .operator { box-shadow: var(--shadow-card); border-radius: 10px; }
+      .panel { box-shadow: var(--shadow-card); border-radius: 10px; }
+      .import-deck { padding: 18px; }
+      .import-head { margin-bottom: 14px; }
+      .import-head h2 { letter-spacing: -.01em; }
+      .import-head h2::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 2px; background: var(--gh-green); margin-right: 8px; vertical-align: 2px; }
+      .intro-panel h2 { letter-spacing: -.01em; }
+      .intro-panel h2::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 2px; background: var(--accent); margin-right: 8px; vertical-align: 2px; }
+
+      /* dropzone: icon, roomier hit area, clearer affordance */
+      .dropzone { padding: 22px 18px 20px; border-width: 1.5px; border-radius: 10px; transition: border-color .18s var(--ease-out), background .18s var(--ease-out), box-shadow .18s var(--ease-out); }
+      .dropzone:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent); }
+      .dropzone:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent); }
+      .dropzone .dz-icon {
+        width: 44px; height: 44px; margin: 0 auto 10px; border-radius: 12px;
+        background: var(--bg-raise-solid); border: 1px solid var(--line);
+        box-shadow: 0 2px 8px -2px rgba(31,35,40,.12);
+        display: flex; align-items: center; justify-content: center; color: var(--accent);
+        transition: transform .25s var(--ease-out), color .18s;
+      }
+      .dropzone:hover .dz-icon { transform: translateY(-2px); color: var(--gh-green); }
+      .dropzone .dz-icon svg { width: 22px; height: 22px; display: block; }
+      .dropzone .dz-title { font-size: 15.5px; letter-spacing: -.01em; }
+      .dropzone .dz-sub { max-width: 520px; margin-left: auto; margin-right: auto; line-height: 1.6; }
+      .import-deck .dz-btns { margin-top: 12px; }
+
+      /* audio side card: quiet inset panel */
+      .audio-card { border-radius: 10px; padding: 16px; background: color-mix(in srgb, var(--bg-sink) 72%, var(--bg-raise-solid)); }
+      .audio-card h3 .opt-tag { letter-spacing: .02em; }
+      .audio-card .chip { font-size: 11.5px; font-weight: 600; letter-spacing: .03em; padding: 3px 9px; }
+
+      /* buttons: Primer shape, refined press / hover feel */
+      .btn { transition: background .16s var(--ease-out), border-color .16s var(--ease-out), box-shadow .16s var(--ease-out), transform .12s var(--ease-out); }
+      .btn:hover { transform: translateY(-.5px); }
+      .btn:active { transform: translateY(0) scale(.985); }
+      .btn.primary { box-shadow: 0 1px 2px rgba(31,35,40,.12), 0 4px 12px -4px color-mix(in srgb, var(--gh-green) 55%, transparent), inset 0 1px 0 rgba(255,255,255,.2); }
+      .btn.primary:hover { box-shadow: 0 1px 2px rgba(31,35,40,.12), 0 6px 16px -4px color-mix(in srgb, var(--gh-green) 60%, transparent), inset 0 1px 0 rgba(255,255,255,.2); }
+      .btn:focus-visible, .preset:focus-visible, .fchip:focus-visible, .comp:focus-within { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+
+      /* feature list: icon tile per row, hairline rhythm */
+      .feat { grid-template-columns: 176px minmax(0, 1fr); padding: 13px 2px; align-items: start; }
+      .feat b { display: flex; align-items: center; gap: 9px; }
+      .feat .feat-ic {
+        flex: none; width: 30px; height: 30px; border-radius: 8px;
+        background: var(--bg-sink); border: 1px solid var(--line); color: var(--accent);
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      .feat .feat-ic svg { width: 16px; height: 16px; display: block; }
+      .feat p { padding-top: 5px; }
+      @media (max-width: 640px) { .feat b { margin-bottom: 2px; } .feat p { padding-top: 0; padding-left: 39px; } }
+
+      /* workspace chrome */
+      .filebar { border-radius: 10px; }
+      .filebar .fname { letter-spacing: -.01em; }
+      .chip { transition: background .15s, border-color .15s; }
+      .ed-toolbar { border-radius: 10px 10px 0 0; }
+      .ed-toolbar .search { transition: border-color .15s, box-shadow .15s; }
+      .ed-toolbar .search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+      .line { border-radius: 10px; box-shadow: var(--shadow-card); transition: border-color .16s var(--ease-out), box-shadow .2s var(--ease-out); }
+      .line:hover { box-shadow: var(--shadow-card-hover); }
+      .comp { border-radius: 10px; transition: border-color .16s var(--ease-out), background .16s var(--ease-out), box-shadow .16s var(--ease-out); }
+      .comp:hover { box-shadow: var(--shadow-card); }
+      .stat { border: 1px solid var(--line); border-radius: 10px; background: var(--bg-raise-solid); }
+      .stat .v { letter-spacing: -.01em; }
+      .translate-box { border-radius: 10px; }
+      .llm-box { border-radius: 10px; }
+      .preset { transition: background .15s var(--ease-out), border-color .15s var(--ease-out), color .15s var(--ease-out), transform .12s var(--ease-out); }
+      .preset:active { transform: scale(.97); }
+      .fchip { transition: background .15s var(--ease-out), border-color .15s var(--ease-out), color .15s var(--ease-out), transform .12s var(--ease-out); }
+      .fchip:active { transform: scale(.97); }
+
+      /* player: keep the dark board, deepen its presence slightly */
+      #previewPanel { border-radius: 16px; box-shadow: 0 12px 32px -8px rgba(1,4,9,.4), 0 2px 8px rgba(1,4,9,.18); }
+
+      /* bottom action bar + toast */
+      .actionbar { box-shadow: 0 -1px 0 rgba(31,35,40,.04), 0 -8px 24px -12px rgba(31,35,40,.12); }
+      .toast { box-shadow: 0 8px 24px -6px rgba(31,35,40,.35); letter-spacing: .01em; }
+
+      /* footer operator: calmer card, chips lift on hover */
+      .operator { padding: 16px 18px; }
+      .op-chip { transition: border-color .16s var(--ease-out), color .16s var(--ease-out), transform .14s var(--ease-out), box-shadow .16s var(--ease-out); }
+      .op-chip:hover { transform: translateY(-1px); box-shadow: 0 4px 10px -4px rgba(31,35,40,.18); }
+      .op-chip:active { transform: translateY(0) scale(.98); }
+      footer { padding-bottom: 4px; }
     </style>
   </head>
   <body>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><filter id="liquidRefract" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.017" numOctaves="2" seed="7" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="48" xChannelSelector="R" yChannelSelector="G" /></filter></defs></svg>
     <div class="wrap">
       <header class="top">
+        <div class="gh-repo-bar">
+          <span class="gh-mark" aria-hidden="true"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></span>
+          <a href="https://github.com/zjbenjamin" target="_blank" rel="noopener noreferrer">zjbenjamin</a>
+          <span class="gh-slash" aria-hidden="true">/</span>
+          <a href="https://github.com/zjbenjamin/ttml-xiu-gai" target="_blank" rel="noopener noreferrer"><b>ttml-xiu-gai</b></a>
+          <span class="gh-vis">Public</span>
+          <span class="gh-live"><i aria-hidden="true"></i>GitHub Pages 已发布</span>
+        </div>
         <h1>TTML 修改 <span class="thin">/ 音译 · 原文 · 翻译</span></h1>
         <p class="sub">处理 Apple Music 风格的逐字歌词文件：去掉不要的成分，补上音译和翻译，配合歌曲边听边对轴，最后导出一份干净的 TTML。</p>
         <div class="steps" aria-label="使用流程">
@@ -953,6 +1231,7 @@
         <div class="import-grid">
           <div class="import-main">
             <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="选择或拖入 TTML 文件">
+              <div class="dz-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg></div>
               <div class="dz-title">把 TTML 文件拖到这里</div>
               <div class="dz-sub">支持 .ttml / .xml，可多选；点下方按钮选择文件，或粘贴代码载入。音频文件也可以一起拖进来对轴。</div>
             </div>
@@ -996,19 +1275,19 @@
       <section class="intro-panel" id="introFeatures" aria-label="功能一览">
         <h2>载入后可以做什么</h2>
         <div class="feat">
-          <b>成分管理</b>
+          <b><span class="feat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></span>成分管理</b>
           <p>字上拼音、整行音译、翻译、背景人声四个成分可以分别去除或保留，也有一键预设整组切换；导出前先看处理概览，移除了多少一目了然。</p>
         </div>
         <div class="feat">
-          <b>自动音译 · 翻译</b>
+          <b><span class="feat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M8.5 4v2c0 3.5-1.8 6.2-4 8M6 9.5c.8 2.6 2.6 5 5 6.5M13 20l4.5-9L22 20M14.8 17h5.4"/></svg></span>自动音译 · 翻译</b>
           <p>日语、韩语、中文、俄语、希腊语歌词自动生成整行音译；外文行一键翻译成中文，免费翻译或大模型翻译可选，译文带歌词化润色，逐行还能再改。</p>
         </div>
         <div class="feat">
-          <b>逐行编辑 · 对轴预览</b>
+          <b><span class="feat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 10h13M4 15h9"/><path d="m15.5 18.5 1.2 1.2a1 1 0 0 0 1.4 0l4.2-4.2a1 1 0 0 0 0-1.4l-1.2-1.2a1 1 0 0 0-1.4 0l-4.2 4.2a1 1 0 0 0 0 1.4Z"/></svg></span>逐行编辑 · 对轴预览</b>
           <p>每行都是音译、原文、翻译三行对照编辑，带搜索和筛选；配合歌曲文件边听边对轴，右侧播放器预览和沉浸模式会跟着播放实时同步。</p>
         </div>
         <div class="feat">
-          <b>导出 · 直嵌歌曲</b>
+          <b><span class="feat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M4 17v1.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V17"/></svg></span>导出 · 直嵌歌曲</b>
           <p>处理结果一键复制或下载为 TTML；如果加了 MP3 / FLAC 歌曲文件，还能把处理后的歌词直接嵌回歌曲文件下载，原文件保持不变。</p>
         </div>
       </section>
@@ -1108,7 +1387,7 @@
               </label>
               <label class="comp" data-comp="roman">
                 <span class="comp-top"><input type="checkbox" id="optRoman" /><b>整行音译</b><span class="comp-state">保留</span></span>
-                <span class="comp-desc">整行罗马音（x-roman）</span>
+                <span class="comp-desc">罗马音 / 日语注音（文件头 ja-Latn 逐段音译）</span>
                 <span class="comp-cnt"><span id="cntRoman">0</span> 行</span>
               </label>
               <label class="comp" data-comp="trans">
@@ -1131,7 +1410,7 @@
 
             <div class="ctrl-sec">2 · 音译</div>
             <div class="translate-box">
-              <p class="t-hint">为缺音译的行生成整行音译：日语→罗马字、韩语→拉丁转写、中文→拼音、俄语 / 希腊语→拉丁转写，结果填入每行「音译」框，可再改。</p>
+              <p class="t-hint">为缺音译的行生成整行音译：日语→罗马字、韩语→拉丁转写、中文→拼音、俄语 / 希腊语→拉丁转写，结果填入每行「音译」框，可再改。日语罗马音按注音处理：编辑区和预览里对齐到每个词上方；导出时写进文件头 &lt;transliterations&gt;（xml:lang="ja-Latn"），每行一个 &lt;text&gt;、逐段 &lt;span&gt; 带 begin / end 并与正文段时间一一对齐——光锥音乐等播放器靠这份头部注音把罗马音顶在每个词上方显示。原本带头部注音的文件不做任何改动直接导出时，注音逐段完整保留。</p>
               <button class="btn primary" id="romanBtn" type="button">自动生成全部音译</button>
               <div class="trans-status" id="romanStatus" role="status"></div>
             </div>
@@ -1299,6 +1578,9 @@
           </a>
           <a class="op-chip" href="https://v.douyin.com/sky3pD3m8B4/" target="_blank" rel="noopener noreferrer" aria-label="抖音：Rock 的抖音主页">
             <span class="op-ic" aria-hidden="true"><img src="data:image/svg+xml;base64,PHN2ZyByb2xlPSJpbWciIHZpZXdCb3g9IjAgMCA2NCA2NCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48dGl0bGU+RG91eWluPC90aXRsZT48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNCIgZmlsbD0iIzAwMDAwMCIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEyLjIgMTMpIHNjYWxlKDEuNTgzMykiPjxwYXRoIGQ9Ik0xOS41OSA2LjY5YTQuODMgNC44MyAwIDAgMS0zLjc3LTQuMjVWMmgtMy40NXYxMy42N2EyLjg5IDIuODkgMCAwIDEtNS4yIDEuNzQgMi44OSAyLjg5IDAgMCAxIDIuMzEtNC42NCAyLjkzIDIuOTMgMCAwIDEgLjg4LjEzVjkuNGE2Ljg0IDYuODQgMCAwIDAtMS0uMDVBNi4zMyA2LjMzIDAgMCAwIDUgMjAuMWE2LjM0IDYuMzQgMCAwIDAgMTAuODYtNC40M3YtN2E4LjE2IDguMTYgMCAwIDAgNC43NyAxLjUydi0zLjRhNC44NSA0Ljg1IDAgMCAxLTEtLjF6IiBmaWxsPSIjMjVGNEVFIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE1LjggMTMpIHNjYWxlKDEuNTgzMykiPjxwYXRoIGQ9Ik0xOS41OSA2LjY5YTQuODMgNC44MyAwIDAgMS0zLjc3LTQuMjVWMmgtMy40NXYxMy42N2EyLjg5IDIuODkgMCAwIDEtNS4yIDEuNzQgMi44OSAyLjg5IDAgMCAxIDIuMzEtNC42NCAyLjkzIDIuOTMgMCAwIDEgLjg4LjEzVjkuNGE2Ljg0IDYuODQgMCAwIDAtMS0uMDVBNi4zMyA2LjMzIDAgMCAwIDUgMjAuMWE2LjM0IDYuMzQgMCAwIDAgMTAuODYtNC40M3YtN2E4LjE2IDguMTYgMCAwIDAgNC43NyAxLjUydi0zLjRhNC44NSA0Ljg1IDAgMCAxLTEtLjF6IiBmaWxsPSIjRkUyQzU1Ii8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE0IDEzKSBzY2FsZSgxLjU4MzMpIj48cGF0aCBkPSJNMTkuNTkgNi42OWE0LjgzIDQuODMgMCAwIDEtMy43Ny00LjI1VjJoLTMuNDV2MTMuNjdhMi44OSAyLjg5IDAgMCAxLTUuMiAxLjc0IDIuODkgMi44OSAwIDAgMSAyLjMxLTQuNjQgMi45MyAyLjkzIDAgMCAxIC44OC4xM1Y5LjRhNi44NCA2Ljg0IDAgMCAwLTEtLjA1QTYuMzMgNi4zMyAwIDAgMCA1IDIwLjFhNi4zNCA2LjM0IDAgMCAwIDEwLjg2LTQuNDN2LTdhOC4xNiA4LjE2IDAgMCAwIDQuNzcgMS41MnYtMy40YTQuODUgNC44NSAwIDAgMS0xLS4xeiIgZmlsbD0iI0ZGRkZGRiIvPjwvZz48L3N2Zz4K" alt="" width="22" height="22" /></span>抖音
+          </a>
+          <a class="op-chip" href="https://github.com/zjbenjamin/ttml-xiu-gai" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库：zjbenjamin/ttml-xiu-gai">
+            <span class="op-ic op-ic-gh" aria-hidden="true"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg></span>GitHub
           </a>
           <a class="op-chip" href="https://x.com/TheRock_Dev" target="_blank" rel="noopener noreferrer" aria-label="X：@TheRock_Dev">
             <span class="op-ic op-ic-x" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 2.1h3.1l-6.8 7.8L23.2 21.9h-6.3l-4.9-6.4-5.6 6.4H3.3l7.3-8.3L2.8 2.1h6.4l4.4 5.9 5.3-5.9Zm-1.1 17.8h1.7L7.9 3.9H6l11.8 16Z"/></svg></span>X
@@ -1535,12 +1817,127 @@ function countInDoc(doc, test) {
   return n;
 }
 
+/* ---------- Apple Music head metadata (iTunesMetadata) ----------
+   Official Apple Music TTML does NOT keep a line's romanization
+   inside its <p>: it lives in <head>, under <transliterations>, as
+   <text for="L12"> entries keyed by the line's itunes:key, and each
+   entry carries its own per-word timed <span>s. Extra translations
+   live the same way under <translations>. Parse both maps so such a
+   file lands in the same 音译 / 原文 / 翻译 three rows as a file with
+   inline x-roman spans — without this, every 音译 row of an official
+   file reads empty and the three-line view never appears. */
+function lineKeyOf(p) {
+  var k = p.getAttribute("itunes:key") || p.getAttribute("key") || "";
+  if (!k && p.getAttributeNS) {
+    try { k = p.getAttributeNS("http://music.apple.com/lyric-ttml-internal", "key") || ""; } catch (e) { k = ""; }
+  }
+  return k;
+}
+function headEntryMap(doc, boxName) {
+  /* key -> { box, el, lang, text, timed:[{text,begin,end}] } */
+  var map = {};
+  allByLocalName(doc, boxName).forEach(function (box) {
+    var lang = box.getAttribute("xml:lang") || box.getAttribute("lang") || "";
+    allByLocalName(box, "text").forEach(function (t) {
+      var key = t.getAttribute("for");
+      if (!key || map[key]) return;
+      var timed = [], all = t.getElementsByTagName("*"), i;
+      for (i = 0; i < all.length; i++) {
+        if (all[i].localName === "span" && all[i].hasAttribute("begin")) {
+          timed.push({ text: all[i].textContent, begin: all[i].getAttribute("begin") || "", end: all[i].getAttribute("end") || "" });
+        }
+      }
+      map[key] = {
+        box: box, el: t, lang: lang,
+        text: String(t.textContent || "").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, ""),
+        timed: timed
+      };
+    });
+  });
+  return map;
+}
+function headTextMaps(doc) {
+  return {
+    roman: headEntryMap(doc, "transliteration"),
+    trans: headEntryMap(doc, "translation")
+  };
+}
+
+/* ---------- Japanese ruby annotation （日语注音） ----------
+   For Japanese lines the romanization is NOT a separate line: like
+   the player in the user's screenshot (YOASOBI「たぶん」), each word's
+   romaji sits directly above that word as a ruby annotation. Pairing
+   comes from timing: the head <transliteration> entry carries its
+   own per-word <span begin/end>, and those timings are identical to
+   the body's per-word spans, so units pair up by begin time. When a
+   line's romanization has no timings of its own (typed in, or
+   auto-generated as one string), it pairs by word order instead —
+   but only when the word count matches the timed-unit count exactly,
+   so a romaji is never pinned above the wrong word.
+   Returns an array parallel to line.timedSpans (romaji string or
+   null per unit), or null when this line gets no ruby annotation. */
+function isJapaneseLine(line) {
+  if (/[\u3040-\u30ff]/.test(line.mainText || "")) return true;
+  return /^ja(\b|-)/i.test(line.romanLang || "");
+}
+function jaRubyPairs(line) {
+  if (!line || !line.timedSpans || !line.timedSpans.length) return null;
+  if (line.editedMain !== null && line.editedMain !== undefined) return null;
+  if (line.syllUnits) return null;
+  if (!isJapaneseLine(line)) return null;
+  if (!line.roman || !String(line.roman).trim()) return null;
+  var pairs = line.timedSpans.map(function () { return null; });
+  var matched = 0, i, j;
+  /* an edited romanization pairs from its own current text first, so
+     the 注音 above the words never shows the pre-edit wording */
+  var edited = line.romanOrig !== null && line.romanOrig !== undefined && String(line.roman) !== String(line.romanOrig);
+  if (edited) {
+    var etoks = String(line.roman).replace(/^\s+|\s+$/g, "").split(/\s+/);
+    if (etoks.length === line.timedSpans.length) return etoks;
+  }
+  if (line.romanTimed && line.romanTimed.length) {
+    var used = {};
+    for (i = 0; i < line.timedSpans.length; i++) {
+      var ub = parseTime(line.timedSpans[i].begin), best = -1;
+      for (j = 0; j < line.romanTimed.length; j++) {
+        if (used[j]) continue;
+        var rb = parseTime(line.romanTimed[j].begin);
+        if (ub !== null && rb !== null && Math.abs(rb - ub) < 0.011) { best = j; break; }
+      }
+      if (best >= 0) {
+        used[best] = true;
+        var rt = String(line.romanTimed[best].text || "").replace(/^\s+|\s+$/g, "");
+        if (rt) { pairs[i] = rt; matched++; }
+      }
+    }
+    if (!matched && line.romanTimed.length === line.timedSpans.length) {
+      for (i = 0; i < pairs.length; i++) {
+        var rt2 = String(line.romanTimed[i].text || "").replace(/^\s+|\s+$/g, "");
+        if (rt2) { pairs[i] = rt2; matched++; }
+      }
+    }
+  }
+  if (!matched) {
+    var toks = String(line.roman).replace(/^\s+|\s+$/g, "").split(/\s+/);
+    if (toks.length === line.timedSpans.length) {
+      for (i = 0; i < toks.length; i++) { pairs[i] = toks[i]; matched++; }
+    }
+  }
+  return matched ? pairs : null;
+}
+
 function buildModel(doc) {
   var ps = allByLocalName(doc, "p");
+  var head = headTextMaps(doc);
   var lines = ps.map(function (p) {
     var segs = collectSegments(p);
     var romanEl = findSpecial(p, isRomanEl);
     var transEl = findMainTrans(p);
+    /* head-stored counterparts, used only when the line itself carries
+       no inline x-roman / x-translation span */
+    var key = lineKeyOf(p);
+    var headRoman = (!romanEl && key) ? (head.roman[key] || null) : null;
+    var headTrans = (!transEl && key) ? (head.trans[key] || null) : null;
     var bgEl = findSpecial(p, isBgEl);
     var bgTransEl = findBgTrans(bgEl);
     var mainText = segs.map(function (s) { return s.text; }).join("");
@@ -1600,16 +1997,30 @@ function buildModel(doc) {
        preview can put them back and words stay whole and separated */
     var timedGaps = interUnitGaps(mainText, timedSpans);
     var bgGaps = interUnitGaps(bgText, bgTimed);
+    /* the head romanization's own per-word timings, so the preview can
+       fill the 音译 row word by word just like the original line */
+    var romanText = romanEl ? romanEl.textContent : (headRoman ? headRoman.text : null);
+    var romanTimed = headRoman ? headRoman.timed : [];
+    var romanUnitsText = romanTimed.map(function (u) { return u.text; }).join("");
+    var transText = transEl ? transEl.textContent : (headTrans ? headTrans.text : null);
     return {
       begin: p.getAttribute("begin") || "",
       end: p.getAttribute("end") || "",
+      key: key,
       segments: segs,
       mainText: mainText,
       editedMain: null,               // string when user edited the line text
-      roman: romanEl ? romanEl.textContent : null,
-      romanLang: romanEl ? (romanEl.getAttribute("xml:lang") || "") : "",
-      translation: transEl ? transEl.textContent : null,
-      transLang: transEl ? (transEl.getAttribute("xml:lang") || "") : "",
+      roman: romanText,
+      romanOrig: romanText,           // as parsed; export compares to spot edits
+      romanLang: romanEl ? (romanEl.getAttribute("xml:lang") || "") : (headRoman ? headRoman.lang : ""),
+      romanSource: romanEl ? "inline" : (headRoman ? "head" : null),
+      romanTimed: romanTimed,
+      romanGaps: romanTimed.length ? interUnitGaps(romanText || "", romanTimed) : [],
+      romanTimedCover: romanTimed.length > 0 && romanText !== null && stripWs(romanUnitsText) === stripWs(romanText),
+      translation: transText,
+      transOrig: transText,
+      transLang: transEl ? (transEl.getAttribute("xml:lang") || "") : (headTrans ? headTrans.lang : ""),
+      transSource: transEl ? "inline" : (headTrans ? "head" : null),
       bg: bgText,
       bgTranslation: bgTransEl ? stripWrapParens(bgTransEl.textContent) : null,
       bgTransLang: bgTransEl ? (bgTransEl.getAttribute("xml:lang") || "") : "",
@@ -1624,12 +2035,22 @@ function buildModel(doc) {
       syllCount: 0
     };
   });
+  /* counts: the <transliteration> container itself matches isRomanEl
+     (its xml:lang is ja-Latn) but is not a line's romanization — swap
+     that phantom count for the real per-line head entries */
+  var romanCount = countInDoc(doc, isRomanEl);
+  allByLocalName(doc, "transliteration").forEach(function (box) { if (isRomanEl(box)) romanCount--; });
+  var transCount = countInDoc(doc, isTransEl);
+  lines.forEach(function (l) {
+    if (l.romanSource === "head") romanCount++;
+    if (l.transSource === "head") transCount++;
+  });
   return {
     lines: lines,
     counts: {
       ruby: countInDoc(doc, function (el) { return el.localName === "rt"; }),
-      roman: countInDoc(doc, isRomanEl),
-      trans: countInDoc(doc, isTransEl),
+      roman: romanCount,
+      trans: transCount,
       bg: countInDoc(doc, isBgEl)
     }
   };
@@ -1684,6 +2105,93 @@ function stripBgParensInPlace(bgEl) {
   }
 }
 
+/* ---------- Japanese head-annotation （日语注音） export ----------
+   光锥音乐 / Apple Music read Japanese 注音 ONLY from the head:
+   <transliterations><transliteration xml:lang="ja-Latn">
+   <text for="L1"> holding one <span begin end> per body segment,
+   aligned 1:1 with the body's timed spans （涙=namida、流=naga…).
+   An inline x-roman span or a single flat <text> is invisible to
+   them, so Japanese romanization is always written in this shape. */
+var ITUNES_NS = "http://music.apple.com/lyric-ttml-internal";
+/* Per-segment data for one line's head entry, or null when the
+   romanization cannot be split segment-by-segment (the caller then
+   falls back to a flat <text> so the wording at least survives). */
+function jaHeadSegments(line) {
+  if (!line.timedSpans || !line.timedSpans.length) return null;
+  var roman = String(line.roman || "");
+  if (!roman.trim()) return null;
+  /* unchanged original that already carries timings: reuse its own
+     segments and gaps verbatim */
+  if (line.romanTimed && line.romanTimed.length && line.romanOrig !== null && line.romanOrig !== undefined && roman === line.romanOrig) {
+    return { segs: line.romanTimed, gaps: line.romanGaps || [] };
+  }
+  /* edited, but the letters are the timed original's (only spacing
+     changed): the timed segments still describe the same wording */
+  if (line.romanTimed && line.romanTimed.length) {
+    var joined = line.romanTimed.map(function (u) { return u.text; }).join("");
+    if (stripWs(joined) === stripWs(roman)) return { segs: line.romanTimed, gaps: line.romanGaps || [] };
+  }
+  /* edited / freshly generated: pair the current wording word-by-word
+     with the body's timed units, timings copied from the body spans
+     so every 注音 segment sits exactly on its lyric segment */
+  var toks = roman.replace(/^\s+|\s+$/g, "").split(/\s+/);
+  if (toks.length === line.timedSpans.length) {
+    var gaps = toks.map(function (t, i) { return i === 0 ? "" : " "; });
+    gaps.push("");
+    return {
+      segs: line.timedSpans.map(function (u, i) { return { text: toks[i], begin: u.begin, end: u.end }; }),
+      gaps: gaps
+    };
+  }
+  return null;
+}
+/* Rewrite one head <text for="…"> entry with per-segment timed spans. */
+function fillHeadRomanText(doc, textEl, line) {
+  var data = jaHeadSegments(line);
+  while (textEl.firstChild) textEl.removeChild(textEl.firstChild);
+  if (!data) { textEl.textContent = String(line.roman || ""); return false; }
+  var TTML_NS = "http://www.w3.org/ns/ttml";
+  data.segs.forEach(function (s, i) {
+    if (data.gaps[i]) textEl.appendChild(doc.createTextNode(data.gaps[i]));
+    var sp = doc.createElementNS(TTML_NS, "span");
+    if (s.begin) sp.setAttribute("begin", s.begin);
+    if (s.end) sp.setAttribute("end", s.end);
+    sp.textContent = s.text;
+    textEl.appendChild(sp);
+  });
+  if (data.gaps.length > data.segs.length && data.gaps[data.gaps.length - 1]) {
+    textEl.appendChild(doc.createTextNode(data.gaps[data.gaps.length - 1]));
+  }
+  return true;
+}
+/* The <transliteration xml:lang="ja-Latn"> box, created in Apple
+   shape (head > metadata > iTunesMetadata > transliterations) when
+   the file does not carry one yet. */
+function ensureJaRomanBox(doc) {
+  var boxes = allByLocalName(doc, "transliteration");
+  if (boxes.length) return boxes[0];
+  var head = allByLocalName(doc, "head")[0];
+  if (!head) return null;
+  var TTML_NS = "http://www.w3.org/ns/ttml";
+  var itunes = allByLocalName(doc, "iTunesMetadata")[0];
+  if (!itunes) {
+    var meta = doc.createElementNS(TTML_NS, "metadata");
+    head.appendChild(meta);
+    itunes = doc.createElementNS(ITUNES_NS, "iTunesMetadata");
+    meta.appendChild(itunes);
+  }
+  var lists = allByLocalName(itunes, "transliterations");
+  var list = lists.length ? lists[0] : null;
+  if (!list) {
+    list = doc.createElementNS(itunes.namespaceURI || ITUNES_NS, "transliterations");
+    itunes.appendChild(list);
+  }
+  var box = doc.createElementNS(itunes.namespaceURI || ITUNES_NS, "transliteration");
+  box.setAttribute("xml:lang", "ja-Latn");
+  list.appendChild(box);
+  return box;
+}
+
 function buildExport(file, opts) {
   var parsed = parseXML(file.text);
   if (!parsed.doc) return { text: "", removed: 0, error: parsed.error };
@@ -1692,11 +2200,21 @@ function buildExport(file, opts) {
   var removed = 0;
   var ps = allByLocalName(doc, "p");
   var TTML_NS = "http://www.w3.org/ns/ttml";
+  /* head-stored romanization / translation entries of THIS export
+     document, keyed like the model was — edits and removals for
+     head-sourced lines are written back there, never duplicated
+     inline into the <p> */
+  var romanHead = headEntryMap(doc, "transliteration");
+  var transHead = headEntryMap(doc, "translation");
+  var romanBoxes = allByLocalName(doc, "transliteration");
+  var romanBox = romanBoxes.length ? romanBoxes[0] : null;
 
   ps.forEach(function (p, idx) {
     var line = model.lines[idx];
     if (!line) return;
     var all = Array.prototype.slice.call(p.getElementsByTagName("*"));
+    var romanEntry = (line.romanSource === "head" && line.key) ? (romanHead[line.key] || null) : null;
+    var transEntry = (line.transSource === "head" && line.key) ? (transHead[line.key] || null) : null;
 
     /* removals */
     all.forEach(function (el) {
@@ -1705,6 +2223,8 @@ function buildExport(file, opts) {
       else if (opts.trans && isTransEl(el)) { el.parentNode.removeChild(el); removed++; }
       else if (opts.bg && isBgEl(el)) { el.parentNode.removeChild(el); removed++; }
     });
+    if (opts.roman && romanEntry && romanEntry.el.parentNode) { romanEntry.el.parentNode.removeChild(romanEntry.el); removed++; }
+    if (opts.trans && transEntry && transEntry.el.parentNode) { transEntry.el.parentNode.removeChild(transEntry.el); removed++; }
 
     /* syllable splits: replace a timed span with per-syllable spans.
        Syllable spans are inserted back-to-back with nothing between
@@ -1765,7 +2285,7 @@ function buildExport(file, opts) {
             transEl.setAttribute("xml:lang", line.transLang);
           }
         }
-      } else if (!transEl && want && want.trim() !== "") {
+      } else if (!transEl && !transEntry && want && want.trim() !== "") {
         var span = doc.createElementNS(p.namespaceURI || TTML_NS, "span");
         span.setAttribute("ttm:role", "x-translation");
         span.setAttribute("xml:lang", line.transLang || opts.newTransLang);
@@ -1799,11 +2319,75 @@ function buildExport(file, opts) {
       }
     }
 
+    /* head-stored translation edits: an unchanged entry is left
+       alone; an emptied row deletes the entry; a rewrite into Chinese
+       moves inline as x-translation so the language label stays
+       honest (the head entry may be labelled en-US), any other edit
+       rewrites the entry in place */
+    if (!opts.trans && transEntry && transEntry.el.parentNode) {
+      var twantH = line.translation;
+      if (twantH !== null && twantH !== undefined) {
+        if (String(twantH).trim() === "") { transEntry.el.parentNode.removeChild(transEntry.el); removed++; }
+        else if (line.transOrig !== null && line.transOrig !== undefined && twantH !== line.transOrig) {
+          if (hasChinese(twantH)) {
+            transEntry.el.parentNode.removeChild(transEntry.el); removed++;
+            var thspan = doc.createElementNS(p.namespaceURI || TTML_NS, "span");
+            thspan.setAttribute("ttm:role", "x-translation");
+            thspan.setAttribute("xml:lang", opts.newTransLang);
+            thspan.textContent = twantH;
+            p.appendChild(thspan);
+          } else transEntry.el.textContent = twantH;
+        }
+      }
+    }
+
+    /* Japanese 注音 first: for a Japanese line with a line key, the
+       head <text for="…"> entry IS the annotation （光锥音乐 reads
+       only that). An unchanged entry is left completely untouched —
+       a load → export round-trip keeps its per-segment spans,
+       timings and key mapping exactly as authored. An edited or
+       newly generated romanization is rewritten as per-segment
+       timed spans aligned with the body's spans, never flattened
+       into one flat text (a flat entry shows no 注音 in the player),
+       and a line that had no entry gets one in the same shape. */
+    var jaHeadDone = false;
+    if (!opts.roman && isJapaneseLine(line) && line.key && line.roman !== null && line.roman !== undefined) {
+      jaHeadDone = true;
+      /* look the entry up in the head map directly: a line whose
+         romanization was ALSO stored inline still owns the head
+         entry for its key, and must update it, never duplicate it */
+      var jaEntry = romanHead[line.key] || null;
+      if (String(line.roman).trim() === "") {
+        if (jaEntry && jaEntry.el.parentNode) { jaEntry.el.parentNode.removeChild(jaEntry.el); removed++; }
+      } else if (jaEntry) {
+        var jaUnchanged = line.romanOrig !== null && line.romanOrig !== undefined &&
+          line.roman === line.romanOrig && stripWs(jaEntry.text) === stripWs(line.roman);
+        if (!jaUnchanged) fillHeadRomanText(doc, jaEntry.el, line);
+      } else {
+        if (!romanBox) romanBox = ensureJaRomanBox(doc);
+        if (romanBox) {
+          var jtext = doc.createElementNS(romanBox.namespaceURI || TTML_NS, "text");
+          jtext.setAttribute("for", line.key);
+          fillHeadRomanText(doc, jtext, line);
+          romanBox.appendChild(jtext);
+        }
+      }
+    }
+
     /* romanization （音译） edits, whenever romanization is kept:
        edited text replaces the x-roman span, an emptied row deletes
        it, and a filled row on a line that had none creates it — the
-       same contract the translation rows have. */
-    if (!opts.roman) {
+       same contract the translation rows have. Head-stored entries
+       (Apple Music transliterations) sync back into their
+       <text for="…"> entry instead, and an unchanged entry keeps its
+       per-word timed spans untouched. */
+    if (!opts.roman && romanEntry && !jaHeadDone) {
+      var rwantH = line.roman;
+      if (rwantH !== null && rwantH !== undefined && romanEntry.el.parentNode) {
+        if (String(rwantH).trim() === "") { romanEntry.el.parentNode.removeChild(romanEntry.el); removed++; }
+        else if (line.romanOrig !== null && line.romanOrig !== undefined && rwantH !== line.romanOrig) romanEntry.el.textContent = rwantH;
+      }
+    } else if (!opts.roman && !jaHeadDone) {
       var romanEl2 = findSpecial(p, isRomanEl);
       var rwant = line.roman;
       if (romanEl2 && rwant !== null && rwant !== undefined) {
@@ -1816,12 +2400,21 @@ function buildExport(file, opts) {
           }
         }
       } else if (!romanEl2 && rwant && String(rwant).trim() !== "") {
-        var rspan = doc.createElementNS(p.namespaceURI || TTML_NS, "span");
-        rspan.setAttribute("ttm:role", "x-roman");
-        var rlang = line.romanLang || defaultRomanLang(line.mainText);
-        if (rlang) rspan.setAttribute("xml:lang", rlang);
-        rspan.textContent = rwant;
-        p.appendChild(rspan);
+        if (romanBox && line.key) {
+          /* the file keeps romanization in the head: the new entry
+             belongs there too, keyed to this line */
+          var rtext = doc.createElementNS(romanBox.namespaceURI || TTML_NS, "text");
+          rtext.setAttribute("for", line.key);
+          rtext.textContent = rwant;
+          romanBox.appendChild(rtext);
+        } else {
+          var rspan = doc.createElementNS(p.namespaceURI || TTML_NS, "span");
+          rspan.setAttribute("ttm:role", "x-roman");
+          var rlang = line.romanLang || defaultRomanLang(line.mainText);
+          if (rlang) rspan.setAttribute("xml:lang", rlang);
+          rspan.textContent = rwant;
+          p.appendChild(rspan);
+        }
       }
     }
 
@@ -3023,6 +3616,10 @@ function segmentsHTML(segs, rubyOff) {
 function unitsHTML(line, forPreview, opts) {
   var gaps = line.timedGaps || [];
   var out = "";
+  /* Japanese ruby annotation: romaji above each timed word. It is
+     governed by the 音译 switch alone — the 注音 lives in the file
+     head, not in body <rt>, so the 字上拼音 switch does not hide it */
+  var jaPairs = !opts.roman ? jaRubyPairs(line) : null;
   line.timedSpans.forEach(function (u, ui) {
     if (gaps[ui]) out += esc(gaps[ui]);
     var rep = line.syllUnits && line.syllUnits[ui];
@@ -3031,6 +3628,10 @@ function unitsHTML(line, forPreview, opts) {
         if (s.syll) out += '<span class="syll-sep">·</span>';
         out += esc(s.text);
       });
+      return;
+    }
+    if (jaPairs && jaPairs[ui]) {
+      out += "<ruby>" + esc(u.text) + "<rt>" + esc(jaPairs[ui]) + "</rt></ruby>";
       return;
     }
     if (forPreview && opts.ruby) { out += esc(u.text); return; }
@@ -3258,12 +3859,13 @@ function renderLines(opts) {
   var visibleCount = 0;
   var html = model.lines.map(function (line, i) {
     var mainDisplay;
+    var jaPairsEd = (!opts.roman && line.timedCover) ? jaRubyPairs(line) : null;
     if (line.editedMain !== null) mainDisplay = esc(line.editedMain);
-    else if (line.syllUnits && line.timedCover) mainDisplay = unitsHTML(line, false, opts);
+    else if ((line.syllUnits || jaPairsEd) && line.timedCover) mainDisplay = unitsHTML(line, false, opts);
     else mainDisplay = segmentsHTML(line.segments, opts.ruby);
     var badges = "";
     if (line.hasRuby) badges += '<span class="badge py' + (opts.ruby ? " off" : "") + '">字上拼音</span>';
-    if (line.roman) badges += '<span class="badge py' + (opts.roman ? " off" : "") + '">音译</span>';
+    if (line.roman) badges += '<span class="badge py' + (opts.roman ? " off" : "") + '">' + (jaPairsEd ? "日语注音" : "音译") + '</span>';
     if (line.translation !== null) badges += '<span class="badge tr">翻译</span>';
     if (line.bg !== null) badges += '<span class="badge bg">背景人声</span>';
     if (line.syllUnits) badges += '<span class="badge tr">已分音节 ' + line.syllCount + ' 段</span>';
@@ -3363,6 +3965,10 @@ function pvFallbackHTML(line) {
 function pvUnitsHTML(line, opts) {
   var gaps = line.timedGaps || [];
   var out = "";
+  /* Japanese ruby annotation: the romaji rides on top of its word
+     inside the karaoke span, exactly where a player that reads the
+     head transliterations puts it */
+  var jaPairs = !opts.roman ? jaRubyPairs(line) : null;
   line.timedSpans.forEach(function (u, ui) {
     if (gaps[ui]) out += esc(gaps[ui]);
     var rep = line.syllUnits && line.syllUnits[ui];
@@ -3375,10 +3981,27 @@ function pvUnitsHTML(line, opts) {
       });
       return;
     }
-    var inner = opts.ruby ? esc(u.text) : segmentsHTML(u.segs, false);
+    var inner;
+    if (jaPairs && jaPairs[ui]) inner = "<ruby>" + esc(u.text) + "<rt>" + esc(jaPairs[ui]) + "</rt></ruby>";
+    else inner = opts.ruby ? esc(u.text) : segmentsHTML(u.segs, false);
     out += pvKw(inner, pvT(u.begin), pvT(u.end));
   });
   if (gaps.length > line.timedSpans.length && gaps[gaps.length - 1]) out += esc(gaps[gaps.length - 1]);
+  return out;
+}
+
+/* Karaoke HTML for a head-stored romanization: the <text for="…">
+   entry carries its own per-word begin / end, so the 音译 row fills
+   word by word on the same clock as the original line, with the
+   gaps between its spans (the spaces between words) put back. */
+function pvRomanHTML(line) {
+  var gaps = line.romanGaps || [];
+  var out = "";
+  line.romanTimed.forEach(function (u, ui) {
+    if (gaps[ui]) out += esc(gaps[ui]);
+    out += pvKw(esc(u.text), pvT(u.begin), pvT(u.end));
+  });
+  if (gaps.length > line.romanTimed.length && gaps[gaps.length - 1]) out += esc(gaps[gaps.length - 1]);
   return out;
 }
 
@@ -3413,8 +4036,11 @@ function renderPreview(opts) {
     else if (opts.ruby) mainHTML = mainSegs.map(function (s) { return esc(s.text); }).join("");
     else mainHTML = segmentsHTML(mainSegs, false);
     var h = '<div class="pv-line" data-pv="' + i + '">';
-    if (!opts.roman && line.roman) {
-      h += '<div class="pv-roman">' + esc(line.roman) + "</div>";
+    /* a Japanese line whose romaji is paired word-by-word shows it as
+       注音 above the words (inside pvUnitsHTML) — no separate 音译 row */
+    var jaPairsPv = (!opts.roman && line.editedMain === null && line.timedSpans.length && line.timedCover) ? jaRubyPairs(line) : null;
+    if (!opts.roman && line.roman && !jaPairsPv) {
+      h += '<div class="pv-roman">' + (line.romanTimedCover ? pvRomanHTML(line) : esc(line.roman)) + "</div>";
     }
     h += '<div class="pv-main">' + mainHTML + "</div>";
     if (!opts.bg && line.bg !== null) {
