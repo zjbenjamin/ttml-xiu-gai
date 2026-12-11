@@ -775,6 +775,7 @@
       .pv-chip.no { background: rgba(255,255,255,.05); color: rgba(255,255,255,.38); }
       .pv-chip.agent { background: rgba(96,165,250,.18); color: #93c5fd; border-color: rgba(96,165,250,.30); }
       .pv-chip.bgc { background: rgba(246,195,217,.14); color: #f6c3d9; border-color: rgba(246,195,217,.25); }
+      .pv-chip.warn { background: rgba(251,191,36,.18); color: #fcd34d; border-color: rgba(251,191,36,.35); }
       .pv-line.agent-alt .pv-chip.agent { background: rgba(251,191,36,.16); color: #fcd34d; border-color: rgba(251,191,36,.30); }
       .pv-line.agent-alt::before { background: #fbbf24; box-shadow: 0 0 10px rgba(251,191,36,.9), 0 0 20px rgba(251,191,36,.4); }
       .pv-bg-tag {
@@ -1467,7 +1468,7 @@
 
             <div class="ctrl-sec">2 · 音译</div>
             <div class="translate-box">
-              <p class="t-hint">为缺音译的行生成音译：日语→罗马字、韩语→拉丁转写、中文→拼音、俄语 / 希腊语→拉丁转写，结果填入每行「音译」框，可再改。<b>只有点下面的按钮（或单行旁的「生成」）才会分析添加音译 / 注音</b>：载入文件、切换成分开关、导出都不会自动生成或补写；文件自带的音译照常保留显示。日语音译按<b>词组</b>排编：以正文逐字（逐 span）时间轴为基础，把相邻的字排成一个个词组（如 涙→namida、流す→nagasu），一个词组生成一段音译，段的 begin 取词组首字的 begin、end 取词组末字的 end，不再逐假名 / 逐字碎成一小段一小段；正文原有的逐字分段不改动。编辑区和预览里罗马音对齐到每个词组上方；导出时写进文件头 &lt;transliterations&gt; 的 &lt;transliteration xml:lang="ja-Latn"&gt;，每行一个 &lt;text for="…"&gt;、内部每个词组一个带 begin / end 的 &lt;span&gt;、与词组覆盖的正文段时间完全一致、段间以空格分隔——不写整行纯文本、不用正文行尾的整行 x-roman 代替。光锥音乐等播放器靠这份头部注音把罗马音顶在每个词上方显示。原本带头部注音的文件不做任何改动直接导出时，注音完整保留。</p>
+              <p class="t-hint">为缺音译的行生成音译：日语→罗马字、韩语→拉丁转写、中文→拼音、俄语 / 希腊语→拉丁转写，结果填入每行「音译」框，可再改。<b>只有点下面的按钮（或单行旁的「生成」）才会分析添加音译 / 注音</b>：载入文件、切换成分开关、导出都不会自动生成或补写；文件自带的音译照常保留显示。日语音译按<b>词组</b>排编：以正文逐字（逐 span）时间轴为基础，把相邻的字排成一个个词组（如 涙→namida、流す→nagasu），一个词组生成一段音译，段的 begin 取词组首字的 begin、end 取词组末字的 end，不再逐假名 / 逐字碎成一小段一小段；正文原有的逐字分段不改动。编辑区和预览里罗马音对齐到每个词组上方；导出时写进文件头 &lt;transliterations&gt; 的 &lt;transliteration xml:lang="ja-Latn"&gt;，每行一个 &lt;text for="…"&gt;、内部每个词组一个带 begin / end 的 &lt;span&gt;、与词组覆盖的正文段时间完全一致、段间以空格分隔——不写整行纯文本、不用正文行尾的整行 x-roman 代替。光锥音乐等播放器靠这份头部注音把罗马音顶在每个词上方显示。原本带头部注音的文件不做任何改动直接导出时，注音完整保留。<b>日语音译就是日语发音</b>：汉字一律按日语读音（音读 / 训读，按词组实际读法）转写，绝不按中文拼音——長く＝nagaku（不是 zhǎng）、僕＝boku（不是 pū）、頭＝atama（不是 tóu）、願って＝negatte（不是 yuàn）；离线转写定不了汉字读音时不会拿拼音凑数，会留空并提示改用联网转写或大模型。文件自带的音译若混入了中文拼音，编辑区和歌词板会标「音译疑似拼音」，点「生成全部音译 / 注音」会把这些行一并按日语发音重新生成纠正；像 pū 这种拼音一声和罗马字长音同用长音符号、单看字母分不出来的，会结合原文汉字判定（原文有僕、音译里是 pu 又没有 boku，就是按中文读了）。</p>
               <button class="btn primary" id="romanBtn" type="button">生成全部音译 / 注音</button>
               <div class="trans-status" id="romanStatus" role="status"></div>
             </div>
@@ -4608,6 +4609,7 @@ function renderLines(opts) {
     var badges = "";
     if (line.hasRuby) badges += '<span class="badge py' + (opts.ruby ? " off" : "") + '">字上拼音</span>';
     if (line.roman) badges += '<span class="badge py' + (opts.roman ? " off" : "") + '">' + (jaPairsEd ? "日语注音" : "音译") + '</span>';
+    if (lineRomanNeedsFix(line)) badges += '<span class="badge py" title="这行原文件的音译把汉字按中文拼音读了，不是日语发音；点「生成全部音译 / 注音」或本行「生成」会按日语读音重新生成纠正">音译疑似拼音</span>';
     if (line.translation) badges += '<span class="badge tr">翻译</span>';
     if (line.bg !== null) badges += '<span class="badge bg">背景人声</span>';
     if (line.syllUnits) badges += '<span class="badge tr">已分音节 ' + line.syllCount + ' 段</span>';
@@ -4815,6 +4817,7 @@ function renderPreview(opts) {
     }
     st += '<span class="pv-chip ' + (hasTr ? "ok" : "no") + '">' + (hasTr ? "有译文" : "无译文") + "</span>";
     st += '<span class="pv-chip ' + (hasRom ? "ok" : "no") + '">' + (hasRom ? (isJapaneseLine(line) ? "有注音" : "有音译") : "无音译") + "</span>";
+    if (lineRomanNeedsFix(line)) st += '<span class="pv-chip warn">音译疑似拼音 · 待纠正</span>';
     if (line.bg !== null) st += '<span class="pv-chip bgc">含背景歌词</span>';
     st += "</div>";
     h += st;
@@ -5872,7 +5875,24 @@ async function autoTranslateAll() {
    romaji, hangul → Revised Romanization, Cyrillic / Greek → Latin);
    and Google's romanization endpoint as a last try for scripts the
    local converters cannot finish (kanji-heavy Japanese, Chinese
-   without ruby). */
+   without ruby).
+   JAPANESE MEANS JAPANESE PRONUNCIATION: a Japanese line's romaji
+   reads its kanji the JAPANESE way (on'yomi / kun'yomi, as the word
+   is actually read — 長く nagaku, 僕 boku, 頭 atama, 願って negatte),
+   never with Chinese pinyin (zhǎng, pū, tóu, yuàn are WRONG here).
+   Three guards enforce that: the online endpoint is always asked
+   with sl=ja for Japanese text (auto-detect reads kanji as Chinese
+   and answers in pinyin — that is exactly how pinyin leaked into
+   files like the MIMI one); both LLM prompts order Japanese readings
+   and ban pinyin outright; and every generated result for a Japanese
+   line is screened by romanHasPinyinLeak() and rejected when pinyin
+   shows up. The offline converters never guess a kanji reading at
+   all — a segment they cannot finish stays ungenerated with an
+   honest "needs the LLM / online path" message instead of being
+   filled with pinyin. A file that ARRIVES with pinyin mixed into a
+   Japanese line's romanization is flagged （疑似拼音） on the lyric
+   board and counted as pending, so 生成全部 re-generates and
+   corrects those lines too. */
 function setRomanStatus(msg, kind) {
   var el = $("romanStatus");
   if (!el) return;
@@ -5893,11 +5913,156 @@ function romanCandidate(text) {
      candidates are kana / hangul / Han / Cyrillic / Greek lines */
   return /[\u0370-\u03ff\u0400-\u04ff\u3040-\u30ff\uac00-\ud7af\u3400-\u9fff\uf900-\ufaff]/.test(String(text || ""));
 }
+/* Does this romaji string betray Chinese pinyin? Hepburn romaji
+   never carries acute / grave / caron tone marks (á ǎ à … — macrons
+   ā ē ī ō ū are legitimate Hepburn long vowels, so they are NOT
+   flagged on their own), and no Hepburn syllable starts with zh, q
+   or x, or with c not followed by h. Any of those means the
+   "romaji" was read as Chinese — the exact contamination found in
+   the wild （長く read zhǎng, 頭 read tóu, 願って read yuàn).
+   BUT the macron layer has a hole: pinyin's FIRST tone is also a
+   macron, so 僕 read the Chinese way comes out as "pū" — letter
+   for letter indistinguishable from a Hepburn long vowel, and the
+   checks above let it straight through （僕ら → "pū Ra" was neither
+   flagged nor counted as pending). Two context layers close it:
+   (1) whole tokens that are pinyin-only syllables and can never be
+   a Hepburn syllable / word (yi, yuan, zhang, sheng, …), tone
+   marks folded away before the comparison; (2) when the Japanese
+   SOURCE text is given, a kanji-context check — for kanji whose
+   Chinese and Japanese readings are known and distinct （僕 pu vs
+   boku, 長 zhang/chang vs naga/cho, 願 yuan vs nega/gan, …), the
+   pinyin reading appearing while NONE of the kanji's Japanese
+   readings appear anywhere in the romanization means that kanji
+   was read as Chinese. The Japanese-reading gate is what keeps
+   legitimate romaji safe: boku contains boku, nagaku contains
+   naga, negatte contains nega, so they are never flagged, and
+   ambiguous readings （頭 tou — the same in both languages) are
+   deliberately left out of the table. */
+var PINYIN_TONE_CHARS = "áǎàéěèíǐìóǒòúǔùǖǘǚǜÁǍÀÉĚÈÍǏÌÓǑÒÚǓÙǕǗǙǛ";
+var ROMAN_FOLD_MAP = {
+  "ā": "a", "á": "a", "ǎ": "a", "à": "a", "ä": "a",
+  "ē": "e", "é": "e", "ě": "e", "è": "e", "ë": "e",
+  "ī": "i", "í": "i", "ǐ": "i", "ì": "i", "ï": "i",
+  "ō": "o", "ó": "o", "ǒ": "o", "ò": "o", "ö": "o",
+  "ū": "u", "ú": "u", "ǔ": "u", "ù": "u", "ü": "u",
+  "ǖ": "u", "ǘ": "u", "ǚ": "u", "ǜ": "u"
+};
+/* fold a romanization to plain a–z: tone marks AND macrons folded
+   to the base vowel, everything else dropped — for context
+   comparisons only (never for display) */
+function foldRomanNorm(s) {
+  var out = "", i, ch, low;
+  var str = String(s || "");
+  for (i = 0; i < str.length; i++) {
+    ch = str.charAt(i); low = ch.toLowerCase();
+    if (ROMAN_FOLD_MAP[low]) out += ROMAN_FOLD_MAP[low];
+    else if (/[a-z]/.test(low)) out += low;
+  }
+  return out;
+}
+/* whole-token pinyin-only syllables: impossible as a Hepburn
+   syllable, and not ordinary English / Japanese words either, so
+   an exact token match (after folding) is a leak even with no
+   tone mark left — yuàn → "yuan", zhǎng → "zhang", yì → "yi" */
+var PINYIN_ONLY_TOKENS = {};
+("yi yuan yue yun ying yong wu si ci zi zhi " +
+ "zhang chang shang zheng cheng sheng feng meng zhong chong " +
+ "xian jian qian xiang jiang qiang xiong jiong qiong " +
+ "huang chuang shuang zhuang kuang guang").split(" ").forEach(function (t) { PINYIN_ONLY_TOKENS[t] = true; });
+/* kanji whose pinyin reading (folded) differs from every Japanese
+   reading: py = the Chinese reading(s) to watch for, ja = the
+   Japanese reading(s) whose presence anywhere in the romanization
+   clears this kanji. Kept deliberately small and certain —
+   ambiguous kanji （頭 tou, 代 dai …) are NOT listed. */
+var KANJI_PINYIN_CONTEXT = [
+  { k: "僕", py: ["pu"], ja: ["boku"] },
+  { k: "長", py: ["zhang", "chang"], ja: ["naga", "cho"] },
+  { k: "长", py: ["zhang", "chang"], ja: ["naga", "cho"] },
+  { k: "願", py: ["yuan"], ja: ["nega", "gan"] },
+  { k: "愿", py: ["yuan"], ja: ["nega", "gan"] },
+  { k: "遠", py: ["yuan"], ja: ["tooi", "too"] },
+  { k: "远", py: ["yuan"], ja: ["tooi", "too"] },
+  { k: "夢", py: ["meng"], ja: ["yume", "mu"] },
+  { k: "梦", py: ["meng"], ja: ["yume", "mu"] },
+  { k: "風", py: ["feng"], ja: ["kaze", "fuu"] },
+  { k: "风", py: ["feng"], ja: ["kaze", "fuu"] },
+  { k: "声", py: ["sheng"], ja: ["koe", "sei", "shou"] },
+  { k: "聲", py: ["sheng"], ja: ["koe", "sei", "shou"] },
+  { k: "傷", py: ["shang"], ja: ["kizu", "sho"] },
+  { k: "伤", py: ["shang"], ja: ["kizu", "sho"] },
+  { k: "償", py: ["chang"], ja: ["sho", "tsuguna"] },
+  { k: "偿", py: ["chang"], ja: ["sho", "tsuguna"] },
+  { k: "記", py: ["ji"], ja: ["ki", "shiru"] },
+  { k: "记", py: ["ji"], ja: ["ki", "shiru"] },
+  { k: "憶", py: ["yi"], ja: ["oku"] },
+  { k: "忆", py: ["yi"], ja: ["oku"] },
+  { k: "私", py: ["si"], ja: ["watashi", "watakushi"] },
+  { k: "思", py: ["si"], ja: ["omo", "shi"] }
+];
+function romanHasPinyinLeak(text, sourceText) {
+  var s = String(text || "");
+  if (!s) return false;
+  var i, ch;
+  for (i = 0; i < s.length; i++) {
+    if (PINYIN_TONE_CHARS.indexOf(s.charAt(i)) >= 0) return true;
+  }
+  var toks = s.split(/[\s|]+/);
+  for (i = 0; i < toks.length; i++) {
+    var t = toks[i].replace(/^[^A-Za-zÀ-ɏ]+|[^A-Za-zÀ-ɏ]+$/g, "").toLowerCase();
+    if (!t) continue;
+    if (/^zh/.test(t)) return true;
+    if (/^[qx]/.test(t)) return true;
+    if (/^c[^h]/.test(t) || t === "c") return true;
+    if (PINYIN_ONLY_TOKENS[foldRomanNorm(t)]) return true;
+  }
+  /* kanji context: only when the Japanese source is known — the
+     pinyin reading counts as a leak only while none of that
+     kanji's Japanese readings shows up in the romanization */
+  if (sourceText) {
+    var src = String(sourceText || "");
+    var joined = foldRomanNorm(s);
+    if (joined) {
+      for (i = 0; i < KANJI_PINYIN_CONTEXT.length; i++) {
+        var ent = KANJI_PINYIN_CONTEXT[i];
+        if (src.indexOf(ent.k) < 0) continue;
+        var jaHit = ent.ja.some(function (r) { return joined.indexOf(r) >= 0; });
+        if (jaHit) continue;
+        if (ent.py.some(function (r) { return joined.indexOf(r) >= 0; })) return true;
+      }
+    }
+  }
+  return false;
+}
+/* A Japanese line whose EXISTING romanization (brought in by the
+   file itself) mixes in Chinese pinyin needs re-generation: the
+   readings are wrong, not missing. Checks the joined line text and
+   every timed segment, with the line's own Japanese text as the
+   context — that is what catches macron-only leaks like
+   僕 → pū / 僕ら → pū Ra, which no character-level check can see.
+   Timed segments are also checked JOINED (with context) rather
+   than only one by one, so a legitimate "pu" segment elsewhere in
+   the line is not condemned when the line's 僕 is read correctly
+   as boku in its own segment. */
+function lineRomanNeedsFix(line) {
+  if (!line || !isJapaneseLine(line)) return false;
+  var src = String(line.mainText || "");
+  if (line.roman && romanHasPinyinLeak(line.roman, src)) return true;
+  if (line.romanTimed && line.romanTimed.length) {
+    for (var i = 0; i < line.romanTimed.length; i++) {
+      if (romanHasPinyinLeak(line.romanTimed[i].text)) return true;
+    }
+    var joinedTimed = line.romanTimed.map(function (u) { return u.text; }).join(" ");
+    if (romanHasPinyinLeak(joinedTimed, src)) return true;
+  }
+  return false;
+}
 function countRomanPending(model) {
   var n = 0;
   model.lines.forEach(function (line) {
     var src = (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText || "").trim();
-    if (src && !line.roman && romanCandidate(src)) n++;
+    if (!src) return;
+    if (!line.roman && romanCandidate(src)) n++;
+    else if (lineRomanNeedsFix(line)) n++;
   });
   return n;
 }
@@ -6030,9 +6195,13 @@ function localRomanize(text) {
 }
 /* Google gtx romanization (dt=rm): parse defensively — per segment,
    take the first Latin-script string field that is not the source
-   text itself. Any failure just means "no result" here. */
-async function gtxRomanize(text) {
-  var url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=rm&q=" + encodeURIComponent(text);
+   text itself. Any failure just means "no result" here.
+   slHint pins the SOURCE language: for Japanese text it must be
+   "ja" — with sl=auto a kanji-heavy segment is detected as Chinese
+   and comes back in pinyin （長く → zhǎng ku), which is precisely
+   the contamination this tool must never write. */
+async function gtxRomanize(text, slHint) {
+  var url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" + encodeURIComponent(slHint || "auto") + "&tl=en&dt=rm&q=" + encodeURIComponent(text);
   var r = await fetch(url);
   if (!r.ok) return "";
   var j = await r.json();
@@ -6070,7 +6239,7 @@ async function romanizeLineLLM(text) {
   var c = llmConfig();
   if (!c.key) throw new Error("已选大模型，但还没有填 API Key");
   var out = await llmChat([
-    { role: "system", content: "你是一位歌词音译员。把用户给的一行歌词转写成拉丁字母音译：日语用 Hepburn 罗马字，韩语用文化观光部式（Revised Romanization），中文用汉语拼音（带声调符号，音节之间用空格分隔），俄语、希腊语等用通行的拉丁转写。只输出音译这一行本身，不要编号、引号、解释或任何多余文字；本来就是拉丁字母的歌词原样输出。" },
+    { role: "system", content: "你是一位歌词音译员。把用户给的一行歌词转写成拉丁字母音译：日语用 Hepburn 罗马字，韩语用文化观光部式（Revised Romanization），中文用汉语拼音（带声调符号，音节之间用空格分隔），俄语、希腊语等用通行的拉丁转写。特别注意：日语音译就是日语发音——日语歌词里的汉字必须按它在日语里的实际读音转写，按词的读法选音读或训读（例：長く＝nagaku、僕＝boku、頭＝atama、願って＝negatte、今日＝kyou、大人＝otona），绝对禁止按中文读音写成汉语拼音（不得写成 zhǎng、pū、tóu、yuàn 这类拼音），日语罗马字里也不要出现 á ǎ à 等拼音声调符号。只输出音译这一行本身，不要编号、引号、解释或任何多余文字；本来就是拉丁字母的歌词原样输出。" },
     { role: "user", content: "请音译这一行：\n" + text }
   ]);
   var rom = cleanRomanText(out);
@@ -6089,22 +6258,32 @@ async function romanizeLineLLM(text) {
    need no conversion (Latin words, digits, punctuation, quotes)
    pass through as their own segment text. */
 var gtxSegCache = {};
-async function gtxRomanizeCached(text) {
-  if (Object.prototype.hasOwnProperty.call(gtxSegCache, text)) return gtxSegCache[text];
+async function gtxRomanizeCached(text, slHint) {
+  var key = (slHint || "auto") + "\n" + text;
+  if (Object.prototype.hasOwnProperty.call(gtxSegCache, key)) return gtxSegCache[key];
   var g = "";
-  try { g = await gtxRomanize(text); } catch (e) { g = ""; }
-  gtxSegCache[text] = g;
+  try { g = await gtxRomanize(text, slHint); } catch (e) { g = ""; }
+  gtxSegCache[key] = g;
   return g;
 }
 function segNeedsRoman(segText) {
   return /[\u0370-\u03ff\u0400-\u04ff\u3040-\u30ff\uac00-\ud7af\u1100-\u11ff\u3400-\u9fff\uf900-\ufaff]/.test(segText);
 }
-async function romanizeOneSegment(segText) {
+/* One body segment → its romaji. The offline converter goes first
+   (it never guesses a kanji reading — a segment with kanji falls
+   through), then the online endpoint pinned to the line's source
+   language. For Japanese (slHint "ja") the online answer is also
+   screened: pinyin contamination means "no result", never a
+   write-in. */
+async function romanizeOneSegment(segText, slHint) {
   if (!segNeedsRoman(segText)) return String(segText || "").trim();
   var local = localRomanize(segText);
   if (local) return local;
-  var g = await gtxRomanizeCached(segText);
-  if (g) return g;
+  var g = await gtxRomanizeCached(segText, slHint);
+  if (g) {
+    if (slHint === "ja" && romanHasPinyinLeak(g, segText)) return null;
+    return g;
+  }
   return null;
 }
 /* LLM, one call per line: the segments go in numbered, and the
@@ -6116,14 +6295,19 @@ async function romanizeSegmentsLLM(segTexts) {
   if (!c.key) throw new Error("已选大模型，但还没有填 API Key");
   var numbered = segTexts.map(function (t, i) { return (i + 1) + ". " + t; }).join("\n");
   var out = await llmChat([
-    { role: "system", content: "你是一位歌词音译员。用户会给出一行日语歌词的逐词组段列表（带序号，每段是一个完整的词或词组）。请逐段转写成 Hepburn 罗马字：严格按原顺序输出，每段的罗马音之间用 \" | \" 分隔，段数必须与给出的段数完全一致，不要把一个词组拆成逐假名的碎片，不要输出序号、引号、解释或任何多余文字。本来就是拉丁字母 / 数字 / 标点的段原样输出。" },
+    { role: "system", content: "你是一位歌词音译员。用户会给出一行日语歌词的逐词组段列表（带序号，每段是一个完整的词或词组）。请逐段转写成 Hepburn 罗马字：日语音译就是日语发音，段里的汉字必须按它在日语里的实际读音转写，按词的读法选音读或训读（例：長く＝nagaku、僕＝boku、頭＝atama、願って＝negatte），绝对禁止按中文读音写成汉语拼音（不得出现 zhǎng、pū、tóu、yuàn 这类拼音，也不要带 á ǎ à 等拼音声调符号）。严格按原顺序输出，每段的罗马音之间用 \" | \" 分隔，段数必须与给出的段数完全一致，不要把一个词组拆成逐假名的碎片，不要输出序号、引号、解释或任何多余文字。本来就是拉丁字母 / 数字 / 标点的段原样输出。" },
     { role: "user", content: "请逐词组段音译这一行（共 " + segTexts.length + " 段）：\n" + numbered }
   ]);
   var cleaned = String(out || "").replace(/```[a-zA-Z]*|```/g, "").trim();
   var firstLine = cleaned.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x !== ""; })[0] || "";
   var parts = firstLine.split("|").map(function (x) { return cleanRomanText(x); });
   if (parts.length !== segTexts.length) return null;
-  for (var i = 0; i < parts.length; i++) if (!parts[i] && segNeedsRoman(segTexts[i])) return null;
+  for (var i = 0; i < parts.length; i++) {
+    if (!parts[i] && segNeedsRoman(segTexts[i])) return null;
+    /* a segment answered in Chinese pinyin is a wrong reading, not
+       a result: reject the batch so the caller retries per segment */
+    if (parts[i] && segNeedsRoman(segTexts[i]) && romanHasPinyinLeak(parts[i], segTexts[i])) return null;
+  }
   return parts;
 }
 /* Generate a Japanese line's romanization segment by segment.
@@ -6155,15 +6339,22 @@ async function romanizeSegmentsForLine(line) {
         if (!segNeedsRoman(segTexts[i])) { parts.push(String(segTexts[i] || "").trim()); continue; }
         var one = null;
         try { one = cleanRomanText(await romanizeLineLLM(segTexts[i])); } catch (e) { one = null; }
-        if (!one) one = await romanizeOneSegment(segTexts[i]);
+        /* a pinyin answer is a Chinese reading of the kanji, not
+           this segment's Japanese pronunciation — discard it and
+           let the ja-pinned online path try instead */
+        if (one && romanHasPinyinLeak(one, segTexts[i])) one = null;
+        if (!one) one = await romanizeOneSegment(segTexts[i], "ja");
         if (!one) return null;
         parts.push(one);
       }
     }
   } else {
     /* ruby readings first: they pair with the body spans, so they
-       are combined into the word groups */
+       are combined into the word groups — unless the file's own
+       annotations are pinyin-contaminated, in which case they are
+       not this line's Japanese readings and must not be reused */
     var fromRuby = romanFromRuby(line);
+    if (fromRuby && romanHasPinyinLeak(fromRuby, line.mainText || "")) fromRuby = "";
     var rubyToks = fromRuby ? fromRuby.replace(/^\s+|\s+$/g, "").split(/\s+/) : [];
     if (rubyToks.length === units.length) {
       parts = rubyToks;
@@ -6174,7 +6365,7 @@ async function romanizeSegmentsForLine(line) {
     } else {
       parts = [];
       for (i = 0; i < segTexts.length; i++) {
-        var p = await romanizeOneSegment(segTexts[i]);
+        var p = await romanizeOneSegment(segTexts[i], "ja");
         if (p === null) return null;
         parts.push(p);
       }
@@ -6188,16 +6379,33 @@ async function romanizeSegmentsForLine(line) {
     gaps: gaps
   };
 }
+/* the online endpoint's source-language pin for a line, from its
+   detected romanization language: Japanese text MUST go in as "ja"
+   (auto-detect reads kanji as Chinese and answers in pinyin) */
+function gtxSlForText(text) {
+  var lang = defaultRomanLang(text);
+  if (lang === "ja-Latn") return "ja";
+  if (lang === "ko-Latn") return "ko";
+  if (lang === "ru-Latn") return "ru";
+  if (lang === "el-Latn") return "el";
+  if (lang === "zh-Latn-pinyin") return "zh-CN";
+  return "auto";
+}
 async function romanizeForLine(line, text) {
   if (llmActive()) return await romanizeLineLLM(text);
+  var ja = isJapaneseLine(line);
   var fromRuby = romanFromRuby(line);
+  /* a Japanese line's ruby-derived text that is really Chinese
+     pinyin is not its pronunciation — never reuse it */
+  if (fromRuby && ja && romanHasPinyinLeak(fromRuby, text)) fromRuby = "";
   if (fromRuby) return fromRuby;
   var local = localRomanize(text);
   if (local) return local;
   var g = "";
-  try { g = await gtxRomanize(text); } catch (e) { g = ""; }
+  try { g = await gtxRomanize(text, gtxSlForText(text)); } catch (e) { g = ""; }
+  if (g && ja && romanHasPinyinLeak(g, text)) g = "";
   if (g) return g;
-  throw new Error("这一行的文字没能自动转写（带汉字的日语行、无拼音标注的中文行等，需要联网转写服务或大模型 Key）");
+  throw new Error("这一行的文字没能自动转写：离线转写定不了汉字读音（日语汉字要按日语发音读，不能用中文拼音代替），需要联网转写服务或在左侧填大模型 Key 后重试");
 }
 /* Store a generation result on the line. When the segmented
    result exists it becomes the line's timed romanization (and its
@@ -6228,7 +6436,14 @@ async function generateRomanForLine(line, src) {
     try { seg = await romanizeSegmentsForLine(line); } catch (e) { seg = null; }
     if (seg) return { seg: seg, rom: seg.text };
   }
-  return { seg: null, rom: await romanizeForLine(line, src) };
+  var rom = await romanizeForLine(line, src);
+  /* last line of defence: a Japanese line's result that still
+     carries Chinese pinyin is a wrong reading — refuse it outright
+     rather than writing it into the file */
+  if (isJapaneseLine(line) && romanHasPinyinLeak(rom, src)) {
+    throw new Error("转写结果混入了中文拼音，已拦截不写入（日语音译必须按日语发音）。请在左侧填大模型 Key 后重试，或直接在音译框里手写罗马音");
+  }
+  return { seg: null, rom: rom };
 }
 function ensureRomanKept() {
   /* generating romanization turns its TEMPORARY switch on, so the
@@ -6278,10 +6493,15 @@ async function romanizeAll() {
   if (autoRomanizing) return;
   var file = state.files[state.active];
   if (!file || !file.model) { setRomanStatus("先载入一份 TTML 文件。", "err"); return; }
-  var jobs = [];
+  var jobs = [], fixJobs = {};
   file.model.lines.forEach(function (line, i) {
     var src = (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText || "").trim();
-    if (src && !line.roman && romanCandidate(src)) jobs.push(i);
+    if (!src) return;
+    if (!line.roman && romanCandidate(src)) jobs.push(i);
+    /* a Japanese line whose file-supplied romanization mixes in
+       Chinese pinyin is re-generated too: its readings are wrong
+       (Chinese, not Japanese pronunciation) and get corrected here */
+    else if (lineRomanNeedsFix(line)) { jobs.push(i); fixJobs[i] = true; }
   });
   if (!jobs.length) {
     setRomanStatus("没有需要生成音译的行：有原文的行都已经有音译了。某一行想重新生成，点它旁边的「生成」。");
@@ -6293,7 +6513,7 @@ async function romanizeAll() {
   var btn = $("romanBtn");
   btn.disabled = true;
   btn.textContent = "正在生成…";
-  var done = 0, okCount = 0, failCount = 0;
+  var done = 0, okCount = 0, failCount = 0, fixCount = 0;
   try {
     for (var k = 0; k < jobs.length; k++) {
       var line2 = file.model.lines[jobs[k]];
@@ -6307,6 +6527,7 @@ async function romanizeAll() {
         var inp = document.querySelector('input[data-roman="' + jobs[k] + '"]');
         if (inp) inp.value = rom;
         okCount++;
+        if (fixJobs[jobs[k]]) fixCount++;
       } catch (e) { failCount++; }
       done++;
     }
@@ -6318,10 +6539,10 @@ async function romanizeAll() {
   refreshExportOnly();
   renderPreview(options());
   if (failCount === 0) {
-    setRomanStatus("音译生成完成：共 " + okCount + " 行，已填入各行音译框，可逐行修改，确认后下载。日语行是按词组转写的：相邻的字排成词组、一段音译覆盖整个词组，导出时头部注音逐词组段带 begin / end、与词组覆盖的正文段时间对齐。", "ok");
+    setRomanStatus("音译生成完成：共 " + okCount + " 行" + (fixCount ? "，其中 " + fixCount + " 行是把原文件音译里混入的中文拼音纠正为日语发音" : "") + "，已填入各行音译框，可逐行修改，确认后下载。日语行是按词组转写的：相邻的字排成词组、一段音译覆盖整个词组，导出时头部注音逐词组段带 begin / end、与词组覆盖的正文段时间对齐。", "ok");
     toast("音译生成完成，共 " + okCount + " 行");
   } else if (okCount > 0) {
-    setRomanStatus("生成结束：成功 " + okCount + " 行，失败 " + failCount + " 行。失败的行可点它旁边的「生成」单独重试，或在左侧填大模型 Key 后再试。", "err");
+    setRomanStatus("生成结束：成功 " + okCount + " 行" + (fixCount ? "（含纠正拼音混入 " + fixCount + " 行）" : "") + "，失败 " + failCount + " 行。失败的行可点它旁边的「生成」单独重试，或在左侧填大模型 Key 后再试。", "err");
     toast("音译成功 " + okCount + " 行，失败 " + failCount + " 行");
   } else {
     setRomanStatus("音译全部失败：带汉字的行需要联网转写服务或大模型 Key 才能转写。可以先在左侧填 Key 并选大模型，或直接在音译框里手写。", "err");
