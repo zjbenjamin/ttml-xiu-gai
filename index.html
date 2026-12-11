@@ -1410,7 +1410,7 @@
 
             <div class="ctrl-sec">2 · 音译</div>
             <div class="translate-box">
-              <p class="t-hint">为缺音译的行生成整行音译：日语→罗马字、韩语→拉丁转写、中文→拼音、俄语 / 希腊语→拉丁转写，结果填入每行「音译」框，可再改。日语罗马音按注音处理：编辑区和预览里对齐到每个词上方；导出时写进文件头 &lt;transliterations&gt;（xml:lang="ja-Latn"），每行一个 &lt;text&gt;、逐段 &lt;span&gt; 带 begin / end 并与正文段时间一一对齐——光锥音乐等播放器靠这份头部注音把罗马音顶在每个词上方显示。原本带头部注音的文件不做任何改动直接导出时，注音逐段完整保留。</p>
+              <p class="t-hint">为缺音译的行生成音译：日语→罗马字、韩语→拉丁转写、中文→拼音、俄语 / 希腊语→拉丁转写，结果填入每行「音译」框，可再改。日语音译严格按 Apple Music 官方格式自动分析：按正文已有的逐词分段逐段转写，段与段一一对齐；编辑区和预览里罗马音对齐到每个词上方；导出时写进文件头 &lt;transliterations&gt; 的 &lt;transliteration xml:lang="ja-Latn"&gt;，每行一个 &lt;text for="…"&gt;、内部逐段 &lt;span&gt; 带 begin / end、与正文该行对应词的段时间逐段完全一致、段间以空格分隔——不写整行纯文本、不用正文行尾的整行 x-roman 代替。正文分段变化（对轴 / 分音节）后，头部音译段随正文段时间同步重建。光锥音乐等播放器靠这份头部注音把罗马音顶在每个词上方显示。原本带头部注音的文件不做任何改动直接导出时，注音逐段完整保留。</p>
               <button class="btn primary" id="romanBtn" type="button">自动生成全部音译</button>
               <div class="trans-status" id="romanStatus" role="status"></div>
             </div>
@@ -1444,6 +1444,7 @@
                     <option value="hunyuan">腾讯混元（hunyuan-turbos-latest）</option>
                     <option value="qwen">通义千问（qwen-plus，阿里云百炼兼容接口）</option>
                     <option value="openai">OpenAI（gpt-4o-mini）</option>
+                    <option value="gemini">Google Gemini（gemini-2.5-flash，OpenAI 兼容接口）</option>
                     <option value="custom">自定义（OpenAI 兼容接口，自己填地址和模型名）</option>
                   </select>
                 </div>
@@ -1462,6 +1463,10 @@
                   <label for="llmModel">模型名</label>
                   <input id="llmModel" class="mono" type="text" autocomplete="off" spellcheck="false" value="deepseek-chat" />
                 </div>
+                <div class="field" id="llmTierField">
+                  <label>模型档位（点选自动填模型名，选完仍可手改）</label>
+                  <div class="presetrow" id="llmTierRow" style="margin:0;"></div>
+                </div>
                 <div class="testrow">
                   <button class="btn small" id="llmTestBtn" type="button">测试大模型连接</button>
                   <span class="llm-status" id="llmStatus" role="status"></span>
@@ -1474,6 +1479,8 @@
                 <input type="checkbox" id="optOverwriteTrans" />
                 <span>覆盖已有中文翻译（默认只补缺翻译的行）</span>
               </label>
+              <button class="btn ghost" id="transClearBtn" type="button" style="margin-top:10px;">翻译初始化（清空全部翻译）</button>
+              <button class="btn ghost" id="transClearUndoBtn" type="button" hidden style="margin-top:8px;">撤销清空翻译</button>
               <div class="trans-progress" id="transProgress" aria-hidden="true">
                 <div class="bar"><i id="transBar"></i></div>
               </div>
@@ -1486,6 +1493,14 @@
               <button class="btn primary" id="syllBtn" type="button">自动分音节</button>
               <button class="btn ghost" id="syllUndoBtn" type="button" hidden style="width:100%;justify-content:center;margin-top:8px;">撤销分音节</button>
               <div class="trans-status" id="syllStatus" role="status"></div>
+            </div>
+
+            <div class="ctrl-sec">5 · AI 歌词对轴</div>
+            <div class="translate-box">
+              <p class="t-hint">添加歌曲文件后可用：先在本地分析音频的人声活动段，再由大模型把每行歌词逐行匹配到对应的演唱段，整行时间和逐字时间一起平移缩放。用的是「3 · 翻译」里同一套大模型设置（共用服务商和 API Key），音频本身不上传，只把人声段的时间和歌词文字发给大模型。</p>
+              <button class="btn primary" id="alignBtn" type="button">AI 歌词对轴</button>
+              <button class="btn ghost" id="alignUndoBtn" type="button" hidden style="width:100%;justify-content:center;margin-top:8px;">撤销对轴</button>
+              <div class="trans-status" id="alignStatus" role="status"></div>
             </div>
 
             <div class="ctrl-sec">导出概览</div>
@@ -1937,9 +1952,30 @@ function buildModel(doc) {
        no inline x-roman / x-translation span */
     var key = lineKeyOf(p);
     var headRoman = (!romanEl && key) ? (head.roman[key] || null) : null;
+    /* when the line ALSO carries an inline x-roman, the head entry is
+       shadowed — but some files (TME exports) keep a per-syllable
+       breakdown in the head that pairs 1:1 with the body's per-char
+       spans while the inline text is whole words. Keep it as an
+       alignment source for the export rebuild. */
+    var headRomanAlt = (romanEl && key) ? (head.roman[key] || null) : null;
     var headTrans = (!transEl && key) ? (head.trans[key] || null) : null;
     var bgEl = findSpecial(p, isBgEl);
-    var bgTransEl = findBgTrans(bgEl);
+    /* every translation element in the line, classified: the main one
+       (first outside the bg span), the background one (first inside
+       the bg span — or, in files that park it next to the bg span as a
+       sibling x-translation, the second outside one), and any left
+       over (extra languages / duplicates). The leftovers are tracked
+       as extraTrans so the count, the clear and the export can see
+       them; before this, a sibling-parked background translation was
+       invisible to the model and survived 清空翻译 in the export. */
+    var allTransEls = [];
+    var pAll = p.getElementsByTagName("*"), ti2;
+    for (ti2 = 0; ti2 < pAll.length; ti2++) if (isTransEl(pAll[ti2])) allTransEls.push(pAll[ti2]);
+    var inBgTransEls = allTransEls.filter(function (el) { return !!bgEl && isInside(el, p, isBgEl); });
+    var outBgTransEls = allTransEls.filter(function (el) { return !(bgEl && isInside(el, p, isBgEl)); });
+    var bgTransEl = inBgTransEls.length ? inBgTransEls[0]
+      : (bgEl && outBgTransEls.length > 1 ? outBgTransEls[1] : findBgTrans(bgEl));
+    var extraTransEls = allTransEls.filter(function (el) { return el !== transEl && el !== bgTransEl; });
     var mainText = segs.map(function (s) { return s.text; }).join("");
     var timedSpans = findTimedUnits(p).map(function (u) {
       var usegs = collectSegments(u);
@@ -2015,6 +2051,7 @@ function buildModel(doc) {
       romanLang: romanEl ? (romanEl.getAttribute("xml:lang") || "") : (headRoman ? headRoman.lang : ""),
       romanSource: romanEl ? "inline" : (headRoman ? "head" : null),
       romanTimed: romanTimed,
+      headRomanAlt: headRomanAlt ? { text: headRomanAlt.text, timed: headRomanAlt.timed } : null,
       romanGaps: romanTimed.length ? interUnitGaps(romanText || "", romanTimed) : [],
       romanTimedCover: romanTimed.length > 0 && romanText !== null && stripWs(romanUnitsText) === stripWs(romanText),
       translation: transText,
@@ -2024,6 +2061,8 @@ function buildModel(doc) {
       bg: bgText,
       bgTranslation: bgTransEl ? stripWrapParens(bgTransEl.textContent) : null,
       bgTransLang: bgTransEl ? (bgTransEl.getAttribute("xml:lang") || "") : "",
+      extraTrans: extraTransEls.map(function (el) { return el.textContent; }),
+      extraTransGone: false,
       bgTimed: bgTimed,
       bgGaps: bgGaps,
       bgTimedCover: bgTimed.length > 0 && bgText !== null && stripWs(bgUnitsText) === stripWs(bgText),
@@ -2113,39 +2152,197 @@ function stripBgParensInPlace(bgEl) {
    An inline x-roman span or a single flat <text> is invisible to
    them, so Japanese romanization is always written in this shape. */
 var ITUNES_NS = "http://music.apple.com/lyric-ttml-internal";
-/* Per-segment data for one line's head entry, or null when the
-   romanization cannot be split segment-by-segment (the caller then
-   falls back to a flat <text> so the wording at least survives). */
+/* The body segmentation a head entry must mirror RIGHT NOW: after a
+   syllable split the body's timed units are the split pieces, not
+   the original spans; otherwise they are line.timedSpans (already
+   remapped by AI 对轴 when the line window moved). */
+function effectiveBodyUnits(line) {
+  if (line.syllUnits) {
+    var out = [];
+    line.syllUnits.forEach(function (rep, ui) {
+      if (rep && rep.length) rep.forEach(function (pc) { out.push({ text: pc.text, begin: pc.begin, end: pc.end }); });
+      else if (line.timedSpans && line.timedSpans[ui]) out.push(line.timedSpans[ui]);
+    });
+    if (out.length) return out;
+  }
+  if (line.timedSpans && line.timedSpans.length) return line.timedSpans;
+  if (line.begin && line.end) return [{ text: line.mainText || "", begin: line.begin, end: line.end }];
+  return [];
+}
+/* Fold a romanization for comparison: case, macrons and spacing
+   are presentation, not wording ("Dō shiyō" ≡ "do u shi yo u"). */
+function foldRomanText(s) {
+  var t = String(s || "").toLowerCase();
+  try { t = t.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch (e) { /* older engines: compare raw */ }
+  return t.replace(/\s+/g, "");
+}
+function levenshtein(a, b) {
+  var m = a.length, n = b.length, i, j;
+  if (!m) return n;
+  if (!n) return m;
+  var prev = [], cur = [];
+  for (j = 0; j <= n; j++) prev[j] = j;
+  for (i = 1; i <= m; i++) {
+    cur[0] = i;
+    for (j = 1; j <= n; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+    }
+    var tmp = prev; prev = cur; cur = tmp;
+  }
+  return prev[n];
+}
+function spacedGaps(n) {
+  var g = [];
+  for (var i = 0; i < n; i++) g.push(i === 0 ? "" : " ");
+  g.push("");
+  return g;
+}
+/* Last-resort alignment, used only when neither the timed segments
+   nor a word-for-word pairing nor a per-segment re-derivation can
+   place the wording: the romanization is NEVER written back as one
+   flat text. Tokens are grouped onto the body units in order
+   (surplus tokens merge forward); when there are fewer tokens than
+   units, the space-free letter stream is cut across the units in
+   proportion to their durations — preferring nearby token
+   boundaries — so the joined segments always reproduce the exact
+   wording, every segment carries its body unit's begin / end, and
+   the segments stay separated by single spaces. */
+function forceAlignRomanSegments(roman, units) {
+  var toks = roman.replace(/^\s+|\s+$/g, "").split(/\s+/).filter(function (t) { return t !== ""; });
+  var n = units.length, i, j;
+  if (!toks.length || !n) return null;
+  var texts = null;
+  if (toks.length >= n) {
+    texts = [];
+    var per = Math.floor(toks.length / n), extra = toks.length % n, cur = 0;
+    for (i = 0; i < n; i++) {
+      var take = per + (i < extra ? 1 : 0);
+      texts.push(toks.slice(cur, cur + take).join(" "));
+      cur += take;
+    }
+  } else {
+    var stream = toks.join("");
+    var bounds = [], acc = 0;
+    toks.forEach(function (t) { acc += t.length; bounds.push(acc); });
+    var durs = units.map(function (u) {
+      var b = parseTime(u.begin), e = parseTime(u.end);
+      return (b !== null && e !== null && e > b) ? (e - b) : 1;
+    });
+    var total = durs.reduce(function (a, b) { return a + b; }, 0) || n;
+    texts = [];
+    var pos = 0, cum = 0;
+    for (i = 0; i < n; i++) {
+      cum += durs[i];
+      var target = (i === n - 1) ? stream.length : Math.round(stream.length * cum / total);
+      if (i < n - 1) {
+        var bestB = -1;
+        for (j = 0; j < bounds.length; j++) {
+          if (bounds[j] > pos && bounds[j] < stream.length &&
+              (bestB < 0 || Math.abs(bounds[j] - target) < Math.abs(bestB - target))) bestB = bounds[j];
+        }
+        if (bestB > 0 && Math.abs(bestB - target) <= Math.max(2, Math.round(stream.length / n / 2))) target = bestB;
+        if (target <= pos) target = pos + 1;
+        if (target >= stream.length) target = stream.length - (n - 1 - i);
+      }
+      texts.push(stream.slice(pos, target));
+      pos = target;
+    }
+    if (texts.some(function (t) { return t === ""; })) return null;
+  }
+  return {
+    segs: units.map(function (u, i2) { return { text: texts[i2], begin: u.begin, end: u.end }; }),
+    gaps: spacedGaps(n)
+  };
+}
+/* Per-segment data for one line's head entry, in the strict Apple
+   shape: one segment per CURRENT body unit, timings copied from the
+   body units themselves so they match the exported <p> spans
+   exactly. Returns null only when the line has no timing at all to
+   align to. */
 function jaHeadSegments(line) {
-  if (!line.timedSpans || !line.timedSpans.length) return null;
+  var units = effectiveBodyUnits(line);
+  if (!units.length) return null;
   var roman = String(line.roman || "");
   if (!roman.trim()) return null;
-  /* unchanged original that already carries timings: reuse its own
-     segments and gaps verbatim */
-  if (line.romanTimed && line.romanTimed.length && line.romanOrig !== null && line.romanOrig !== undefined && roman === line.romanOrig) {
-    return { segs: line.romanTimed, gaps: line.romanGaps || [] };
-  }
-  /* edited, but the letters are the timed original's (only spacing
-     changed): the timed segments still describe the same wording */
+  /* the romanization's own timed segments carry the same letters
+     (original head entry, or a per-segment auto generation): re-pair
+     them onto the current body units — by begin time when the
+     segmentation moved (对轴 / 分音节）, 1:1 when the counts match */
   if (line.romanTimed && line.romanTimed.length) {
     var joined = line.romanTimed.map(function (u) { return u.text; }).join("");
-    if (stripWs(joined) === stripWs(roman)) return { segs: line.romanTimed, gaps: line.romanGaps || [] };
+    if (stripWs(joined) === stripWs(roman)) {
+      if (line.romanTimed.length === units.length) {
+        return {
+          segs: units.map(function (u, i) { return { text: line.romanTimed[i].text, begin: u.begin, end: u.end }; }),
+          gaps: (line.romanGaps && line.romanGaps.length === units.length + 1) ? line.romanGaps : spacedGaps(units.length)
+        };
+      }
+      var usedR = {}, rePaired = [], okR = true;
+      units.forEach(function (u) {
+        var ub = parseTime(u.begin), best = -1, j;
+        for (j = 0; j < line.romanTimed.length; j++) {
+          if (usedR[j]) continue;
+          var rb = parseTime(line.romanTimed[j].begin);
+          if (ub !== null && rb !== null && Math.abs(rb - ub) < 0.011) { best = j; break; }
+        }
+        if (best < 0) { okR = false; return; }
+        usedR[best] = true;
+        rePaired.push({ text: line.romanTimed[best].text, begin: u.begin, end: u.end });
+      });
+      if (okR && rePaired.length === units.length) return { segs: rePaired, gaps: spacedGaps(units.length) };
+    }
   }
-  /* edited / freshly generated: pair the current wording word-by-word
-     with the body's timed units, timings copied from the body spans
-     so every 注音 segment sits exactly on its lyric segment */
+  /* word-for-word pairing: the wording's whitespace tokens line up
+     with the body units exactly */
   var toks = roman.replace(/^\s+|\s+$/g, "").split(/\s+/);
-  if (toks.length === line.timedSpans.length) {
-    var gaps = toks.map(function (t, i) { return i === 0 ? "" : " "; });
-    gaps.push("");
+  if (toks.length === units.length) {
     return {
-      segs: line.timedSpans.map(function (u, i) { return { text: toks[i], begin: u.begin, end: u.end }; }),
-      gaps: gaps
+      segs: units.map(function (u, i) { return { text: toks[i], begin: u.begin, end: u.end }; }),
+      gaps: spacedGaps(units.length)
     };
   }
-  return null;
+  /* the head entry shadowed by an inline x-roman sometimes holds
+     the file's own per-syllable breakdown (TME-style exports): when
+     its tokens pair 1:1 with the body units and the two
+     romanizations are the same wording modulo macrons / spacing
+     (small edit distance after folding), those tokens ARE the
+     correct per-segment alignment — prefer them over re-deriving */
+  if (line.headRomanAlt && line.headRomanAlt.text) {
+    var atoks = String(line.headRomanAlt.text).replace(/^\s+|\s+$/g, "").split(/\s+/);
+    if (atoks.length === units.length && atoks.every(function (t) { return t !== ""; })) {
+      var fa = foldRomanText(atoks.join("")), fb = foldRomanText(roman);
+      var maxDist = Math.max(2, Math.floor(Math.max(fa.length, fb.length) * 0.2));
+      if (levenshtein(fa, fb) <= maxDist) {
+        return {
+          segs: units.map(function (u, i) { return { text: atoks[i], begin: u.begin, end: u.end }; }),
+          gaps: spacedGaps(units.length)
+        };
+      }
+    }
+  }
+  /* re-derive per segment from the body texts with the offline
+     converters: when the letters come out identical to the current
+     wording (only the spacing differed), the per-segment readings
+     are the correct alignment */
+  var derived = [], derivable = true;
+  units.forEach(function (u) {
+    if (!segNeedsRoman(u.text)) { derived.push(String(u.text || "").trim()); return; }
+    var loc = localRomanize(u.text);
+    if (!loc) { derivable = false; return; }
+    derived.push(loc);
+  });
+  if (derivable && stripWs(derived.join("")) === stripWs(roman)) {
+    return {
+      segs: units.map(function (u, i) { return { text: derived[i], begin: u.begin, end: u.end }; }),
+      gaps: spacedGaps(units.length)
+    };
+  }
+  /* strict format wins over a flat fallback: force the alignment */
+  return forceAlignRomanSegments(roman, units);
 }
-/* Rewrite one head <text for="…"> entry with per-segment timed spans. */
+/* Rewrite one head <text for="…"> entry with per-segment timed spans.
+   A flat whole-line text is written ONLY when the line carries no
+   timing anywhere to align segments to. */
 function fillHeadRomanText(doc, textEl, line) {
   var data = jaHeadSegments(line);
   while (textEl.firstChild) textEl.removeChild(textEl.firstChild);
@@ -2169,7 +2366,15 @@ function fillHeadRomanText(doc, textEl, line) {
    the file does not carry one yet. */
 function ensureJaRomanBox(doc) {
   var boxes = allByLocalName(doc, "transliteration");
-  if (boxes.length) return boxes[0];
+  var jaBox = null;
+  boxes.forEach(function (b) { if (!jaBox && (b.getAttribute("xml:lang") || "") === "ja-Latn") jaBox = b; });
+  if (jaBox) return jaBox;
+  if (boxes.length) {
+    /* reuse the existing box, but the strict format requires the
+       language tag on it */
+    boxes[0].setAttribute("xml:lang", "ja-Latn");
+    return boxes[0];
+  }
   var head = allByLocalName(doc, "head")[0];
   if (!head) return null;
   var TTML_NS = "http://www.w3.org/ns/ttml";
@@ -2226,6 +2431,37 @@ function buildExport(file, opts) {
     if (opts.roman && romanEntry && romanEntry.el.parentNode) { romanEntry.el.parentNode.removeChild(romanEntry.el); removed++; }
     if (opts.trans && transEntry && transEntry.el.parentNode) { transEntry.el.parentNode.removeChild(transEntry.el); removed++; }
 
+    /* timing write-back: when the model's line window no longer
+       matches the document's (AI 对轴 rewrote it), put the new
+       begin / end on the <p> and stretch every timed span inside —
+       main and background alike, translation / romanization subtrees
+       excluded — by the same linear map, so word timings keep their
+       relative positions inside the new window. Runs before the
+       syllable split below: that branch only uses the doc units as
+       anchors and rewrites them from model data anyway. */
+    var nbT = parseTime(line.begin), neT = parseTime(line.end);
+    var obT = parseTime(p.getAttribute("begin")), oeT = parseTime(p.getAttribute("end"));
+    if (nbT !== null && neT !== null && obT !== null && oeT !== null && oeT > obT &&
+        (Math.abs(nbT - obT) > 0.001 || Math.abs(neT - oeT) > 0.001)) {
+      p.setAttribute("begin", line.begin);
+      p.setAttribute("end", line.end);
+      var owT = oeT - obT, nwT = neT - nbT;
+      (function remapWalk(node) {
+        var ci, c;
+        for (ci = 0; ci < node.childNodes.length; ci++) {
+          c = node.childNodes[ci];
+          if (c.nodeType !== 1) continue;
+          if (isTransEl(c) || isRomanEl(c)) continue;
+          if (c.hasAttribute && c.hasAttribute("begin")) {
+            var cb = parseTime(c.getAttribute("begin")), ce = parseTime(c.getAttribute("end"));
+            if (cb !== null) c.setAttribute("begin", formatTime(nbT + (cb - obT) / owT * nwT));
+            if (ce !== null) c.setAttribute("end", formatTime(nbT + (ce - obT) / owT * nwT));
+          }
+          remapWalk(c);
+        }
+      })(p);
+    }
+
     /* syllable splits: replace a timed span with per-syllable spans.
        Syllable spans are inserted back-to-back with nothing between
        them, and a piece that is only whitespace is never written as its
@@ -2275,6 +2511,25 @@ function buildExport(file, opts) {
 
     /* translation edits (only when translations are kept) */
     if (!opts.trans) {
+      /* classify this line's translation elements exactly as the
+         parser did, so a background translation parked as a sibling
+         of the x-bg span (not nested inside it) is found and edited
+         here too, and leftover elements the clear was told to drop
+         (extraTransGone) are removed instead of surviving */
+      var transElsAll = all.filter(function (el) { return isTransEl(el); });
+      var bgElX = findSpecial(p, isBgEl);
+      var inBgT = transElsAll.filter(function (el) { return !!bgElX && isInside(el, p, isBgEl); });
+      var outBgT = transElsAll.filter(function (el) { return !(bgElX && isInside(el, p, isBgEl)); });
+      var bgTransElX = inBgT.length ? inBgT[0]
+        : (bgElX && outBgT.length > 1 ? outBgT[1] : null);
+      var mainTransElX = outBgT.length ? outBgT[0] : null;
+      if (line.extraTransGone) {
+        transElsAll.forEach(function (el) {
+          if (el !== mainTransElX && el !== bgTransElX && el.parentNode) {
+            el.parentNode.removeChild(el); removed++;
+          }
+        });
+      }
       var transEl = findMainTrans(p);
       var want = line.translation;
       if (transEl && want !== null && want !== undefined) {
@@ -2293,12 +2548,13 @@ function buildExport(file, opts) {
         p.appendChild(span);
       }
 
-      /* background-line translation, nested inside the x-bg span */
+      /* background-line translation: nested inside the x-bg span, or
+         parked as its sibling — bgTransElX covers both */
       if (!opts.bg) {
         var bgEl2 = findSpecial(p, isBgEl);
         if (bgEl2) {
           stripBgParensInPlace(bgEl2);
-          var bgTransEl2 = findBgTrans(bgEl2);
+          var bgTransEl2 = bgTransElX || findBgTrans(bgEl2);
           var bwant = line.bgTranslation;
           if (bgTransEl2 && bwant !== null && bwant !== undefined) {
             if (bwant.trim() === "") { bgTransEl2.parentNode.removeChild(bgTransEl2); removed++; }
@@ -2351,25 +2607,54 @@ function buildExport(file, opts) {
        into one flat text (a flat entry shows no 注音 in the player),
        and a line that had no entry gets one in the same shape. */
     var jaHeadDone = false;
-    if (!opts.roman && isJapaneseLine(line) && line.key && line.roman !== null && line.roman !== undefined) {
+    if (!opts.roman && isJapaneseLine(line) && line.roman !== null && line.roman !== undefined) {
       jaHeadDone = true;
+      /* the head entry is keyed by itunes:key; a line that has none
+         gets the next free L-number stamped onto its <p> in the
+         export document, so its romanization can still live in the
+         head in the strict format instead of degrading to an inline
+         whole-line x-roman */
+      var jaKey = line.key || "";
+      if (!jaKey) {
+        var kn = idx + 1;
+        while (romanHead["L" + kn]) kn++;
+        jaKey = "L" + kn;
+        try { p.setAttribute("itunes:key", jaKey); } catch (e) { /* namespace-less doc: attribute name still readable via getAttribute */ }
+      }
       /* look the entry up in the head map directly: a line whose
          romanization was ALSO stored inline still owns the head
          entry for its key, and must update it, never duplicate it */
-      var jaEntry = romanHead[line.key] || null;
+      var jaEntry = romanHead[jaKey] || null;
+      /* the strict format requires the language tag on the box that
+         holds Japanese entries — files whose <transliteration> has
+         no xml:lang at all get it stamped here */
+      if (jaEntry && jaEntry.box && jaEntry.box.getAttribute("xml:lang") !== "ja-Latn") {
+        jaEntry.box.setAttribute("xml:lang", "ja-Latn");
+      }
       if (String(line.roman).trim() === "") {
         if (jaEntry && jaEntry.el.parentNode) { jaEntry.el.parentNode.removeChild(jaEntry.el); removed++; }
       } else if (jaEntry) {
         var jaUnchanged = line.romanOrig !== null && line.romanOrig !== undefined &&
-          line.roman === line.romanOrig && stripWs(jaEntry.text) === stripWs(line.roman);
+          line.roman === line.romanOrig && stripWs(jaEntry.text) === stripWs(line.roman) &&
+          jaEntry.timed.length > 0 && jaEntry.timed.length === effectiveBodyUnits(line).length;
         if (!jaUnchanged) fillHeadRomanText(doc, jaEntry.el, line);
       } else {
         if (!romanBox) romanBox = ensureJaRomanBox(doc);
         if (romanBox) {
           var jtext = doc.createElementNS(romanBox.namespaceURI || TTML_NS, "text");
-          jtext.setAttribute("for", line.key);
+          jtext.setAttribute("for", jaKey);
           fillHeadRomanText(doc, jtext, line);
           romanBox.appendChild(jtext);
+        }
+      }
+      /* an inline x-roman on a Japanese line is superseded by the
+         head entry just written: leaving both would keep a
+         whole-line romanization in the file next to the segmented
+         head annotation */
+      if (String(line.roman).trim() !== "") {
+        var jaInline = findSpecial(p, isRomanEl);
+        if (jaInline && jaInline.parentNode && stripWs(jaInline.textContent) === stripWs(line.roman)) {
+          jaInline.parentNode.removeChild(jaInline); removed++;
         }
       }
     }
@@ -2385,7 +2670,12 @@ function buildExport(file, opts) {
       var rwantH = line.roman;
       if (rwantH !== null && rwantH !== undefined && romanEntry.el.parentNode) {
         if (String(rwantH).trim() === "") { romanEntry.el.parentNode.removeChild(romanEntry.el); removed++; }
-        else if (line.romanOrig !== null && line.romanOrig !== undefined && rwantH !== line.romanOrig) romanEntry.el.textContent = rwantH;
+        else if (line.romanOrig !== null && line.romanOrig !== undefined && rwantH !== line.romanOrig) {
+          /* an edited head entry is rebuilt as per-segment timed
+             spans aligned with the body, never flattened into one
+             whole-line text */
+          if (!fillHeadRomanText(doc, romanEntry.el, line)) romanEntry.el.textContent = rwantH;
+        }
       }
     } else if (!opts.roman && !jaHeadDone) {
       var romanEl2 = findSpecial(p, isRomanEl);
@@ -2402,10 +2692,11 @@ function buildExport(file, opts) {
       } else if (!romanEl2 && rwant && String(rwant).trim() !== "") {
         if (romanBox && line.key) {
           /* the file keeps romanization in the head: the new entry
-             belongs there too, keyed to this line */
+             belongs there too, keyed to this line, written as
+             per-segment timed spans aligned with the body */
           var rtext = doc.createElementNS(romanBox.namespaceURI || TTML_NS, "text");
           rtext.setAttribute("for", line.key);
-          rtext.textContent = rwant;
+          if (!fillHeadRomanText(doc, rtext, line)) rtext.textContent = rwant;
           romanBox.appendChild(rtext);
         } else {
           var rspan = doc.createElementNS(p.namespaceURI || TTML_NS, "span");
@@ -2684,6 +2975,7 @@ function clearAudio() {
   $("audioControls").hidden = true;
   $("audioRemove").hidden = true;
   setAudioErr("");
+  if (typeof updateActionStates === "function") updateActionStates();
   clearNowHighlight();
   applyPvTime(pvState.demoT, false, true);
 }
@@ -3673,6 +3965,8 @@ function renderAll() {
   $("cntTrans").textContent = model.counts.trans;
   $("cntBg").textContent = model.counts.bg;
   $("syllUndoBtn").hidden = !anySyllables(model);
+  $("transClearUndoBtn").hidden = !file.transClearBackup;
+  $("alignUndoBtn").hidden = !file.alignBackup;
   syncComponentUI();
 
   /* export + stats */
@@ -3728,6 +4022,21 @@ function updateActionStates() {
   if (ab && !autoTranslating) {
     ab.disabled = pending === 0;
     ab.textContent = pending === 0 ? "自动翻译 · 没有待译的外文行" : "自动翻译全部外文行 → 中文（待译 " + pending + " 处）";
+  }
+  var cb = $("transClearBtn");
+  if (cb) {
+    var tc = countExistingTranslations(file.model);
+    cb.disabled = tc === 0 || autoTranslating;
+    if (!transClearArmed) {
+      cb.textContent = tc === 0 ? "翻译初始化 · 当前没有翻译" : "翻译初始化（清空全部翻译 · 共 " + tc + " 处）";
+    }
+  }
+  var alb = $("alignBtn");
+  if (alb && !alignRunning) {
+    alb.disabled = !audioState.loaded;
+    alb.textContent = !audioState.loaded
+      ? "AI 歌词对轴 · 先添加歌曲文件"
+      : "AI 歌词对轴（共 " + file.model.lines.length + " 行）";
   }
   var sb = $("syllBtn");
   if (sb) {
@@ -3866,7 +4175,7 @@ function renderLines(opts) {
     var badges = "";
     if (line.hasRuby) badges += '<span class="badge py' + (opts.ruby ? " off" : "") + '">字上拼音</span>';
     if (line.roman) badges += '<span class="badge py' + (opts.roman ? " off" : "") + '">' + (jaPairsEd ? "日语注音" : "音译") + '</span>';
-    if (line.translation !== null) badges += '<span class="badge tr">翻译</span>';
+    if (line.translation) badges += '<span class="badge tr">翻译</span>';
     if (line.bg !== null) badges += '<span class="badge bg">背景人声</span>';
     if (line.syllUnits) badges += '<span class="badge tr">已分音节 ' + line.syllCount + ' 段</span>';
     var hay = (line.mainText + " " + (line.translation || "") + " " + (line.roman || "")).toLowerCase();
@@ -4302,14 +4611,90 @@ function polishLyricZh(t) {
    it dies with the page. Requests go straight from the browser to the
    chosen provider's /chat/completions. */
 var LLM_PRESETS = {
-  deepseek: { base: "https://api.deepseek.com/v1", model: "deepseek-chat" },
-  mimo: { base: "https://api.xiaomimimo.com/v1", model: "mimo-v2.6-pro" },
-  kimi: { base: "https://api.moonshot.cn/v1", model: "moonshot-v1-8k" },
-  hunyuan: { base: "https://api.hunyuan.cloud.tencent.com/v1", model: "hunyuan-turbos-latest" },
-  qwen: { base: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-plus" },
-  openai: { base: "https://api.openai.com/v1", model: "gpt-4o-mini" },
+  deepseek: { base: "https://api.deepseek.com/v1", model: "deepseek-chat", tiers: [
+    { label: "Chat · 标准", model: "deepseek-chat" },
+    { label: "Reasoner · 推理", model: "deepseek-reasoner" }
+  ] },
+  mimo: { base: "https://api.xiaomimimo.com/v1", model: "mimo-v2.6-pro", tiers: [
+    { label: "标准", model: "mimo-v2.6" },
+    { label: "Pro", model: "mimo-v2.6-pro" }
+  ] },
+  kimi: { base: "https://api.moonshot.cn/v1", model: "moonshot-v1-8k", tiers: [
+    { label: "8K 上下文", model: "moonshot-v1-8k" },
+    { label: "32K 上下文", model: "moonshot-v1-32k" },
+    { label: "128K 上下文", model: "moonshot-v1-128k" }
+  ] },
+  hunyuan: { base: "https://api.hunyuan.cloud.tencent.com/v1", model: "hunyuan-turbos-latest", tiers: [
+    { label: "Lite", model: "hunyuan-lite" },
+    { label: "Turbo · 标准", model: "hunyuan-turbos-latest" },
+    { label: "T1 · 推理", model: "hunyuan-t1-latest" }
+  ] },
+  qwen: { base: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-plus", tiers: [
+    { label: "Flash · 快速", model: "qwen-flash" },
+    { label: "Plus · 标准", model: "qwen-plus" },
+    { label: "Max · 旗舰", model: "qwen-max" }
+  ] },
+  openai: { base: "https://api.openai.com/v1", model: "gpt-4o-mini", tiers: [
+    { label: "4o Mini · 快速", model: "gpt-4o-mini" },
+    { label: "4o · 标准", model: "gpt-4o" },
+    { label: "GPT-5 · 旗舰", model: "gpt-5" }
+  ] },
+  gemini: { base: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.5-flash", tiers: [
+    { label: "Flash Lite · 轻量", model: "gemini-2.5-flash-lite" },
+    { label: "Flash · 快速", model: "gemini-2.5-flash" },
+    { label: "Pro · 旗舰", model: "gemini-2.5-pro" }
+  ] },
   custom: { base: "", model: "" }
 };
+/* Model tiers: chips under the model-name input. Picking a chip just
+   fills the (still editable) model name; when the typed name matches
+   no tier of the current provider, the trailing 自定义 chip lights up
+   instead. Providers without a tier list hide the whole row. */
+function renderLlmTiers() {
+  var field = $("llmTierField"), row = $("llmTierRow");
+  if (!field || !row) return;
+  var provEl = $("llmProvider");
+  var p = LLM_PRESETS[provEl ? provEl.value : "custom"];
+  var tiers = (p && p.tiers) || [];
+  field.style.display = tiers.length ? "" : "none";
+  row.innerHTML = "";
+  tiers.forEach(function (t) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "preset";
+    b.textContent = t.label;
+    b.title = t.model;
+    b.setAttribute("data-tier-model", t.model);
+    b.addEventListener("click", function () {
+      $("llmModel").value = t.model;
+      syncLlmTierActive();
+      syncEngineBadge();
+      setLlmStatus("");
+    });
+    row.appendChild(b);
+  });
+  var custom = document.createElement("button");
+  custom.type = "button";
+  custom.className = "preset";
+  custom.textContent = "自定义";
+  custom.title = "自己在上面填模型名";
+  custom.setAttribute("data-tier-model", "");
+  custom.addEventListener("click", function () { $("llmModel").focus(); });
+  row.appendChild(custom);
+  syncLlmTierActive();
+}
+function syncLlmTierActive() {
+  var row = $("llmTierRow"), modelEl = $("llmModel");
+  if (!row || !modelEl) return;
+  var cur = modelEl.value.trim(), matched = false;
+  Array.prototype.forEach.call(row.children, function (b) {
+    var m = b.getAttribute("data-tier-model");
+    var on = !!m && m === cur;
+    if (on) matched = true;
+    b.classList.toggle("on", on);
+    if (!m) b.classList.toggle("on", !matched);
+  });
+}
 function llmConfig() {
   var keyEl = $("llmKey"), baseEl = $("llmBase"), modelEl = $("llmModel"), modeEl = $("transMode"), provEl = $("llmProvider");
   return {
@@ -4426,8 +4811,10 @@ function lineContext(file, idx, isBg) {
     if (p.base) $("llmBase").value = p.base;
     if (p.model) $("llmModel").value = p.model;
     if (prov.value === "custom") { $("llmBase").focus(); }
+    renderLlmTiers();
     setLlmStatus("");
   });
+  renderLlmTiers();
   var tog = $("llmKeyToggle");
   if (tog) tog.addEventListener("click", function () {
     var k = $("llmKey");
@@ -4527,6 +4914,362 @@ async function translateBgAt(idx, btn) {
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = oldLabel || "译中"; }
   }
+}
+
+/* ---------- translation reset （翻译初始化） ----------
+   Clear every translation on the active file — main lines and
+   background lines alike — back to the just-loaded state, so a fresh
+   translation pass can start from zero. A cleared row is set to ""
+   (not null): the exporter treats "" as "delete the x-translation
+   element / head entry", while null would leave the file's original
+   translation untouched. The pre-clear values are kept on the file
+   object so 撤销清空翻译 can put them back, mirroring 撤销分音节. */
+function countExistingTranslations(model) {
+  var n = 0;
+  model.lines.forEach(function (line) {
+    if (line.translation && String(line.translation).trim()) n++;
+    if (line.bgTranslation && String(line.bgTranslation).trim()) n++;
+    if (line.extraTrans && !line.extraTransGone) line.extraTrans.forEach(function (t) { if (t && String(t).trim()) n++; });
+  });
+  return n;
+}
+function clearAllTranslations() {
+  var file = state.files[state.active];
+  if (!file || !file.model) { setTransStatus("先载入一份 TTML 文件。", "err"); return; }
+  if (autoTranslating) { setTransStatus("正在自动翻译，先停止翻译再清空。", "err"); return; }
+  var n = countExistingTranslations(file.model);
+  if (!n) { setTransStatus("当前没有可清空的翻译。"); return; }
+  file.transClearBackup = file.model.lines.map(function (line) {
+    return { t: line.translation, tl: line.transLang, bt: line.bgTranslation, bl: line.bgTransLang, xt: line.extraTransGone };
+  });
+  file.model.lines.forEach(function (line) {
+    if (line.translation !== null && line.translation !== undefined) line.translation = "";
+    if (line.bgTranslation !== null && line.bgTranslation !== undefined) line.bgTranslation = "";
+    if (line.extraTrans && line.extraTrans.length) line.extraTransGone = true;
+  });
+  file.model.counts.trans = 0;
+  renderAll();
+  setTransStatus("已清空全部翻译（共 " + n + " 处，含背景行译文）：原文和音译不动，导出文件里也不会再带翻译。可以重新自动翻译，或点「撤销清空翻译」恢复。", "ok");
+  toast("已清空全部翻译 " + n + " 处");
+}
+function undoClearTranslations() {
+  var file = state.files[state.active];
+  if (!file || !file.model || !file.transClearBackup) return;
+  var backup = file.transClearBackup;
+  file.transClearBackup = null;
+  file.model.lines.forEach(function (line, i) {
+    var b = backup[i];
+    if (!b) return;
+    line.translation = b.t;
+    line.transLang = b.tl;
+    line.bgTranslation = b.bt;
+    line.bgTransLang = b.bl;
+    line.extraTransGone = !!b.xt;
+  });
+  file.model.counts.trans = countExistingTranslations(file.model);
+  renderAll();
+  setTransStatus("已恢复清空前的翻译。");
+  toast("已恢复翻译");
+}
+/* the clear button arms on the first click and only fires on the
+   second, so one stray tap cannot wipe a finished translation */
+var transClearArmed = false;
+var transClearArmTimer = null;
+function disarmTransClear() {
+  transClearArmed = false;
+  if (transClearArmTimer) { clearTimeout(transClearArmTimer); transClearArmTimer = null; }
+}
+
+/* ---------- AI lyric alignment （歌词对轴） ----------
+   Shares the translation section's LLM setup (same provider, key,
+   base URL and model — llmConfig / llmChat). The audio itself never
+   leaves the device: the song is decoded locally and reduced to a
+   list of vocal-activity segments (where singing actually happens),
+   and only those segment times plus the lyric lines go to the LLM,
+   which matches each line to a segment and returns per-line
+   begin / end seconds. Results are validated (coverage, order,
+   bounds), gaps are filled proportionally, then applied to the
+   model: line windows move and every timed span inside a line —
+   main, background, romanization, syllable pieces — is remapped by
+   the same linear map, and buildExport writes the new windows back
+   into the file. The pre-align timing is kept on the file object so
+   撤销对轴 can restore it, mirroring 撤销分音节 / 撤销清空翻译. */
+function setAlignStatus(msg, kind) {
+  var el = $("alignStatus");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.className = "trans-status" + (kind ? " " + kind : "");
+}
+async function analyzeAudioSegments(file) {
+  var buf = await file.arrayBuffer();
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) throw new Error("当前浏览器不支持音频分析，换 Chrome / Edge 再试。");
+  var ctx = new AC();
+  var audioBuf;
+  try {
+    if (ctx.state === "suspended" && ctx.resume) { try { await ctx.resume(); } catch (e) {} }
+    audioBuf = await ctx.decodeAudioData(buf);
+  } catch (e) {
+    throw new Error("浏览器解码不了这个音频文件，换一个 MP3 / M4A 版本再试。");
+  } finally {
+    if (ctx.close) { try { ctx.close(); } catch (e2) {} }
+  }
+  var sr = audioBuf.sampleRate;
+  var ch0 = audioBuf.getChannelData(0);
+  var ch1 = audioBuf.numberOfChannels > 1 ? audioBuf.getChannelData(1) : null;
+  var hop = Math.max(512, Math.round(sr * 0.05)); /* 50ms frames */
+  var frames = Math.floor(audioBuf.length / hop);
+  if (frames < 10) throw new Error("音频太短，没法分析。");
+  var rms = new Float32Array(frames);
+  var f, j;
+  for (f = 0; f < frames; f++) {
+    var s = 0, off = f * hop;
+    for (j = 0; j < hop; j += 4) {
+      var v = ch1 ? (ch0[off + j] + ch1[off + j]) * 0.5 : ch0[off + j];
+      s += v * v;
+    }
+    rms[f] = Math.sqrt(s / (hop / 4));
+  }
+  /* light smoothing (~0.2s) so short consonant dips don't split a line */
+  var sm = new Float32Array(frames);
+  for (f = 0; f < frames; f++) {
+    var acc = 0, cnt = 0, k;
+    for (k = -2; k <= 2; k++) {
+      var idx = f + k;
+      if (idx >= 0 && idx < frames) { acc += rms[idx]; cnt++; }
+    }
+    sm[f] = acc / cnt;
+  }
+  var sorted = Array.prototype.slice.call(sm).sort(function (a, b) { return a - b; });
+  var floor = sorted[Math.floor(frames * 0.2)];
+  var peak = sorted[Math.floor(frames * 0.95)];
+  if (!(peak > 0.01)) throw new Error("音频几乎是静音，没分析出人声活动段。");
+  var thr = floor + (peak - floor) * 0.3;
+  var frameSec = hop / sr;
+  var segs = [], runStart = -1;
+  for (f = 0; f <= frames; f++) {
+    var active = f < frames && sm[f] > thr;
+    if (active && runStart < 0) runStart = f;
+    if (!active && runStart >= 0) {
+      segs.push({ b: runStart * frameSec, e: f * frameSec });
+      runStart = -1;
+    }
+  }
+  /* merge segments separated by a breath (< 0.45s), drop very short ones */
+  var merged = [];
+  segs.forEach(function (sg) {
+    var last = merged[merged.length - 1];
+    if (last && sg.b - last.e < 0.45) last.e = sg.e;
+    else merged.push({ b: sg.b, e: sg.e });
+  });
+  merged = merged.filter(function (sg) { return sg.e - sg.b >= 0.4; });
+  /* cap the list so the prompt stays a sane size: merge nearest pairs */
+  while (merged.length > 90) {
+    var bestI = 0, bestGap = Infinity;
+    for (var mi = 0; mi < merged.length - 1; mi++) {
+      var gap = merged[mi + 1].b - merged[mi].e;
+      if (gap < bestGap) { bestGap = gap; bestI = mi; }
+    }
+    merged[bestI].e = merged[bestI + 1].e;
+    merged.splice(bestI + 1, 1);
+  }
+  return { duration: audioBuf.duration, segments: merged };
+}
+function remapSpanList(list, ob, oe, nb, ne) {
+  if (!list || !list.length || !(oe > ob)) return;
+  var ow = oe - ob, nw = ne - nb;
+  list.forEach(function (u) {
+    var b = parseTime(u.begin), e = parseTime(u.end);
+    if (b !== null) u.begin = formatTime(nb + (b - ob) / ow * nw);
+    if (e !== null) u.end = formatTime(nb + (e - ob) / ow * nw);
+  });
+}
+function applyLineWindow(line, nb, ne) {
+  var ob = parseTime(line.begin), oe = parseTime(line.end);
+  line.begin = formatTime(nb);
+  line.end = formatTime(ne);
+  if (ob === null || oe === null || !(oe > ob)) return;
+  remapSpanList(line.timedSpans, ob, oe, nb, ne);
+  remapSpanList(line.bgTimed, ob, oe, nb, ne);
+  remapSpanList(line.romanTimed, ob, oe, nb, ne);
+  if (line.syllUnits) {
+    line.syllUnits.forEach(function (rep) { if (rep) remapSpanList(rep, ob, oe, nb, ne); });
+  }
+}
+function snapshotTiming(model) {
+  function grab(list) { return list ? list.map(function (u) { return { b: u.begin, e: u.end }; }) : null; }
+  return model.lines.map(function (line) {
+    return {
+      begin: line.begin, end: line.end,
+      ts: grab(line.timedSpans), bg: grab(line.bgTimed), rm: grab(line.romanTimed),
+      syll: line.syllUnits ? line.syllUnits.map(function (rep) { return rep ? grab(rep) : null; }) : null
+    };
+  });
+}
+function restoreTiming(model, snap) {
+  function put(list, saved) {
+    if (!list || !saved) return;
+    list.forEach(function (u, i) { if (saved[i]) { u.begin = saved[i].b; u.end = saved[i].e; } });
+  }
+  model.lines.forEach(function (line, i) {
+    var s = snap[i];
+    if (!s) return;
+    line.begin = s.begin;
+    line.end = s.end;
+    put(line.timedSpans, s.ts);
+    put(line.bgTimed, s.bg);
+    put(line.romanTimed, s.rm);
+    if (line.syllUnits && s.syll) {
+      line.syllUnits.forEach(function (rep, ri) { if (rep) put(rep, s.syll[ri]); });
+    }
+  });
+}
+function parseAlignResult(text, count) {
+  var m = String(text || "").match(/\[[\s\S]*\]/);
+  if (!m) return null;
+  var arr;
+  try { arr = JSON.parse(m[0]); } catch (e) { return null; }
+  if (!Array.isArray(arr)) return null;
+  var byIdx = {};
+  arr.forEach(function (it) {
+    if (!it) return;
+    var i = (it.i !== undefined ? it.i : it.line) - 1;
+    var b = it.b !== undefined ? it.b : it.begin;
+    var e = it.e !== undefined ? it.e : it.end;
+    b = parseFloat(b);
+    e = parseFloat(e);
+    if (i >= 0 && i < count && isFinite(b) && isFinite(e) && e > b) byIdx[i] = { b: b, e: e };
+  });
+  return byIdx;
+}
+/* Turn the LLM's per-line times into a complete, ordered, in-bounds
+   set of windows: clamp, de-overlap, and fill any lines the model
+   skipped by splitting the gap between their neighbours in
+   proportion to line length. */
+function buildAlignWindows(byIdx, lines, dur) {
+  var n = lines.length;
+  var known = Object.keys(byIdx).map(Number).sort(function (a, b) { return a - b; });
+  if (known.length < Math.max(1, Math.ceil(n * 0.5))) return null;
+  var win = new Array(n);
+  known.forEach(function (i) {
+    var b = Math.max(0, Math.min(byIdx[i].b, dur - 0.2));
+    var e = Math.max(b + 0.2, Math.min(byIdx[i].e, dur));
+    win[i] = { b: b, e: e };
+  });
+  function weight(i) {
+    var src = lines[i].editedMain !== null && lines[i].editedMain !== undefined ? lines[i].editedMain : lines[i].mainText;
+    return Math.max(2, String(src || "").replace(/\s/g, "").length);
+  }
+  function fillRange(from, to, startT, endT) {
+    var total = 0, i;
+    for (i = from; i <= to; i++) total += weight(i);
+    var t = startT;
+    for (i = from; i <= to; i++) {
+      var span = (endT - startT) * weight(i) / total;
+      win[i] = { b: t, e: Math.max(t + 0.2, t + span) };
+      t += span;
+    }
+    if (win[to].e > endT) win[to].e = endT;
+  }
+  var first = known[0], last = known[known.length - 1];
+  if (first > 0) fillRange(0, first - 1, 0, win[first].b);
+  if (last < n - 1) fillRange(last + 1, n - 1, win[last].e, dur);
+  for (var k = 0; k < known.length - 1; k++) {
+    var a = known[k], bIdx2 = known[k + 1];
+    if (bIdx2 > a + 1) fillRange(a + 1, bIdx2 - 1, win[a].e, win[bIdx2].b);
+  }
+  /* enforce order and non-overlap left to right */
+  var prevE = 0;
+  for (var i2 = 0; i2 < n; i2++) {
+    var w = win[i2];
+    if (!w) return null;
+    if (w.b < prevE) w.b = prevE;
+    if (w.e <= w.b) w.e = Math.min(dur, w.b + 0.5);
+    if (w.e > dur) w.e = dur;
+    if (w.b > w.e - 0.1) w.b = Math.max(0, w.e - 0.5);
+    prevE = w.e;
+  }
+  return win;
+}
+var alignRunning = false;
+async function alignLyricsAI() {
+  if (alignRunning) return;
+  var file = state.files[state.active];
+  if (!file || !file.model) { setAlignStatus("先载入一份 TTML 歌词文件。", "err"); return; }
+  if (!audioState.loaded || !audioState.file) { setAlignStatus("先添加歌曲文件：AI 对轴要根据音频里的人声段来对时间。", "err"); return; }
+  if (autoTranslating) { setAlignStatus("正在自动翻译，等它完成或停止后再对轴。", "err"); return; }
+  var c = llmConfig();
+  if (!c.key) { setAlignStatus("AI 对轴共用「3 · 翻译」里的大模型设置：先去那边选服务商并填 API Key，再回来对轴。", "err"); return; }
+  if (!c.base || !c.model) { setAlignStatus("大模型设置还不完整：去「3 · 翻译」里确认接口地址和模型名已填好。", "err"); return; }
+  alignRunning = true;
+  var btn = $("alignBtn");
+  btn.disabled = true;
+  btn.textContent = "对轴中…";
+  try {
+    setAlignStatus("正在本地分析音频的人声活动段（音频不上传）…");
+    var ana = await analyzeAudioSegments(audioState.file);
+    if (!ana.segments.length) throw new Error("没在音频里分析出人声活动段，检查一下音频是否正常。");
+    var lines = file.model.lines;
+    var segText = ana.segments.map(function (sg, i) {
+      return "S" + (i + 1) + " " + sg.b.toFixed(2) + "-" + sg.e.toFixed(2);
+    }).join("\n");
+    var lineText = lines.map(function (line, i) {
+      var src = line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText;
+      var chars = String(src || "").replace(/\s/g, "").length;
+      var cur = (parseTime(line.begin) !== null && parseTime(line.end) !== null)
+        ? "，现有时间 " + parseTime(line.begin).toFixed(2) + "-" + parseTime(line.end).toFixed(2) : "";
+      return "L" + (i + 1) + "（" + chars + " 字" + cur + "）：" + src;
+    }).join("\n");
+    setAlignStatus("已分析出 " + ana.segments.length + " 个人声活动段，正在请大模型（" + c.model + "）把 " + lines.length + " 行歌词逐行对轴…");
+    var sys = "你是一名专业的歌词时间轴对轴师。根据给定的歌曲总时长、本地声学分析得到的人声活动段（演唱实际发生的区间）和按演唱顺序排列的歌词，为每一行歌词给出开始和结束时间（单位：秒）。";
+    var user = "歌曲总时长：" + ana.duration.toFixed(2) + " 秒。\n\n" +
+      "人声活动段（S 编号 起点-终点，单位秒）：\n" + segText + "\n\n" +
+      "歌词共 " + lines.length + " 行，按演唱顺序：\n" + lineText + "\n\n" +
+      "要求：\n" +
+      "1. 每行歌词应落在某个人声活动段内或紧贴其边缘；前奏、间奏、尾奏等无人声的区间不要安排歌词；\n" +
+      "2. 行与行按顺序排列、不重叠，后一行的开始不早于前一行的结束；\n" +
+      "3. 同一段人声里有多行时，按各行字数比例切分时间；副歌重复段落按出现顺序依次匹配后面的人声段；\n" +
+      "4. 现有时间只能作参考，以人声活动段为准修正；\n" +
+      "5. 只输出一个 JSON 数组，不要任何解释、注释或代码块标记，格式：[{\"i\":1,\"b\":3.20,\"e\":8.40}, ...]，必须覆盖全部 " + lines.length + " 行，b / e 为秒（保留两位小数）。";
+    var out = await llmChat([
+      { role: "system", content: sys },
+      { role: "user", content: user }
+    ]);
+    var byIdx = parseAlignResult(out, lines.length);
+    if (!byIdx) throw new Error("大模型没有返回可用的时间数据，可重试一次，或换一个模型。");
+    var win = buildAlignWindows(byIdx, lines, ana.duration);
+    if (!win) throw new Error("大模型返回的时间覆盖不到一半歌词行，可重试一次，或换一个模型。");
+    file.alignBackup = snapshotTiming(file.model);
+    var moved = 0, maxShift = 0;
+    lines.forEach(function (line, i) {
+      var ob = parseTime(line.begin);
+      if (ob !== null) {
+        var shift = Math.abs(win[i].b - ob);
+        if (shift > 0.05) moved++;
+        if (shift > maxShift) maxShift = shift;
+      }
+      applyLineWindow(line, win[i].b, win[i].e);
+    });
+    renderAll();
+    setAlignStatus("AI 对轴完成（" + c.model + "）：全部 " + lines.length + " 行已按 " + ana.segments.length + " 个人声活动段重新对时，其中 " + moved + " 行开始时间有调整（最大平移 " + maxShift.toFixed(1) + " 秒），逐字时间已同步缩放。先播放检查一遍，不对可点「撤销对轴」，确认后下载。", "ok");
+    toast("AI 对轴完成，共 " + lines.length + " 行");
+  } catch (err) {
+    setAlignStatus("对轴失败：" + (err && err.message ? err.message : "网络或服务异常") + "。原时间轴没有改动。", "err");
+    toast("AI 对轴失败");
+  } finally {
+    alignRunning = false;
+    updateActionStates();
+  }
+}
+function undoAlign() {
+  var file = state.files[state.active];
+  if (!file || !file.model || !file.alignBackup) return;
+  var backup = file.alignBackup;
+  file.alignBackup = null;
+  restoreTiming(file.model, backup);
+  renderAll();
+  setAlignStatus("已撤销对轴，恢复到对轴前的时间轴。");
+  toast("已撤销对轴");
 }
 
 var autoTranslating = false;
@@ -4858,6 +5601,106 @@ async function romanizeLineLLM(text) {
   if (!rom) throw new Error("大模型返回的音译为空");
   return rom;
 }
+/* ---------- per-segment romanization （逐段转写） ----------
+   Auto-generated Japanese romanization must land in the exact
+   Apple Music head shape: one romaji segment per body timed span,
+   timings copied from the body. A single whole-line string cannot
+   guarantee that (its word count rarely matches the body's span
+   count — the offline kana converter even returns one spaceless
+   string), so generation itself runs segment by segment whenever
+   the line's body segmentation is intact, and the result is stored
+   as line.romanTimed next to the joined line.roman. Segments that
+   need no conversion (Latin words, digits, punctuation, quotes)
+   pass through as their own segment text. */
+var gtxSegCache = {};
+async function gtxRomanizeCached(text) {
+  if (Object.prototype.hasOwnProperty.call(gtxSegCache, text)) return gtxSegCache[text];
+  var g = "";
+  try { g = await gtxRomanize(text); } catch (e) { g = ""; }
+  gtxSegCache[text] = g;
+  return g;
+}
+function segNeedsRoman(segText) {
+  return /[\u0370-\u03ff\u0400-\u04ff\u3040-\u30ff\uac00-\ud7af\u1100-\u11ff\u3400-\u9fff\uf900-\ufaff]/.test(segText);
+}
+async function romanizeOneSegment(segText) {
+  if (!segNeedsRoman(segText)) return String(segText || "").trim();
+  var local = localRomanize(segText);
+  if (local) return local;
+  var g = await gtxRomanizeCached(segText);
+  if (g) return g;
+  return null;
+}
+/* LLM, one call per line: the segments go in numbered, and the
+   answer must come back with exactly one romaji per segment, in
+   order, separated by " | ". Any other shape is rejected (null),
+   so a misaligned answer never reaches the file. */
+async function romanizeSegmentsLLM(segTexts) {
+  var c = llmConfig();
+  if (!c.key) throw new Error("已选大模型，但还没有填 API Key");
+  var numbered = segTexts.map(function (t, i) { return (i + 1) + ". " + t; }).join("\n");
+  var out = await llmChat([
+    { role: "system", content: "你是一位歌词音译员。用户会给出一行日语歌词的逐段列表（带序号）。请逐段转写成 Hepburn 罗马字：严格按原顺序输出，每段的罗马音之间用 \" | \" 分隔，段数必须与给出的段数完全一致，不要输出序号、引号、解释或任何多余文字。本来就是拉丁字母 / 数字 / 标点的段原样输出。" },
+    { role: "user", content: "请逐段音译这一行（共 " + segTexts.length + " 段）：\n" + numbered }
+  ]);
+  var cleaned = String(out || "").replace(/```[a-zA-Z]*|```/g, "").trim();
+  var firstLine = cleaned.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x !== ""; })[0] || "";
+  var parts = firstLine.split("|").map(function (x) { return cleanRomanText(x); });
+  if (parts.length !== segTexts.length) return null;
+  for (var i = 0; i < parts.length; i++) if (!parts[i] && segNeedsRoman(segTexts[i])) return null;
+  return parts;
+}
+/* Generate a Japanese line's romanization segment by segment.
+   Returns { text, timed:[{text,begin,end}], gaps } aligned 1:1 with
+   line.timedSpans, or null when this line cannot be segmented
+   (no intact body segmentation, or a segment would not convert —
+   the caller then falls back to whole-line generation and the
+   export rebuild still forces the head entry into segments). */
+async function romanizeSegmentsForLine(line) {
+  if (!line || line.editedMain !== null && line.editedMain !== undefined) return null;
+  if (!line.timedSpans || !line.timedSpans.length || !line.timedCover) return null;
+  var units = line.timedSpans;
+  var segTexts = units.map(function (u) { return u.text; });
+  if (!segTexts.some(function (t) { return segNeedsRoman(t); })) return null;
+  var parts = null, i;
+  if (llmActive()) {
+    parts = await romanizeSegmentsLLM(segTexts);
+    if (!parts) {
+      /* the batched answer did not line up: retry segment by
+         segment so the count is right by construction */
+      parts = [];
+      for (i = 0; i < segTexts.length; i++) {
+        if (!segNeedsRoman(segTexts[i])) { parts.push(String(segTexts[i] || "").trim()); continue; }
+        var one = null;
+        try { one = cleanRomanText(await romanizeLineLLM(segTexts[i])); } catch (e) { one = null; }
+        if (!one) one = await romanizeOneSegment(segTexts[i]);
+        if (!one) return null;
+        parts.push(one);
+      }
+    }
+  } else {
+    /* ruby readings first when they pair 1:1 with the body spans */
+    var fromRuby = romanFromRuby(line);
+    var rubyToks = fromRuby ? fromRuby.replace(/^\s+|\s+$/g, "").split(/\s+/) : [];
+    if (rubyToks.length === units.length) {
+      parts = rubyToks;
+    } else {
+      parts = [];
+      for (i = 0; i < segTexts.length; i++) {
+        var p = await romanizeOneSegment(segTexts[i]);
+        if (p === null) return null;
+        parts.push(p);
+      }
+    }
+  }
+  var gaps = parts.map(function (t, i2) { return i2 === 0 ? "" : " "; });
+  gaps.push("");
+  return {
+    text: parts.join(" "),
+    timed: units.map(function (u, i3) { return { text: parts[i3], begin: u.begin, end: u.end }; }),
+    gaps: gaps
+  };
+}
 async function romanizeForLine(line, text) {
   if (llmActive()) return await romanizeLineLLM(text);
   var fromRuby = romanFromRuby(line);
@@ -4868,6 +5711,37 @@ async function romanizeForLine(line, text) {
   try { g = await gtxRomanize(text); } catch (e) { g = ""; }
   if (g) return g;
   throw new Error("这一行的文字没能自动转写（带汉字的日语行、无拼音标注的中文行等，需要联网转写服务或大模型 Key）");
+}
+/* Store a generation result on the line. When the segmented
+   result exists it becomes the line's timed romanization (and its
+   own original), so the export writes the head entry segment by
+   segment in the Apple shape instead of flattening it; a plain
+   whole-line result clears any stale timed segments. */
+function applyRomanResult(line, segRes, rom) {
+  if (segRes) {
+    line.roman = segRes.text;
+    line.romanOrig = segRes.text;
+    line.romanTimed = segRes.timed;
+    line.romanGaps = segRes.gaps;
+    line.romanTimedCover = true;
+    if (line.romanSource !== "head") line.romanSource = "generated";
+  } else {
+    line.roman = rom;
+    line.romanTimed = [];
+    line.romanGaps = [];
+    line.romanTimedCover = false;
+  }
+}
+/* Japanese lines go through the segmented generator first; other
+   scripts (and Japanese lines without intact body segmentation)
+   use the whole-line pipeline. Returns { seg, rom }. */
+async function generateRomanForLine(line, src) {
+  if (isJapaneseLine(line)) {
+    var seg = null;
+    try { seg = await romanizeSegmentsForLine(line); } catch (e) { seg = null; }
+    if (seg) return { seg: seg, rom: seg.text };
+  }
+  return { seg: null, rom: await romanizeForLine(line, src) };
 }
 function ensureRomanKept() {
   if ($("optRoman").checked) {
@@ -4891,8 +5765,9 @@ async function romanizeLineAt(idx, btn) {
   if (btn) { btn.disabled = true; btn.textContent = "生成中…"; }
   setRomanStatus("正在为第 " + (idx + 1) + " 行生成音译…");
   try {
-    var rom = await romanizeForLine(line, src);
-    line.roman = rom;
+    var gen = await generateRomanForLine(line, src);
+    var rom = gen.rom;
+    applyRomanResult(line, gen.seg, rom);
     if (!line.romanLang) line.romanLang = defaultRomanLang(src);
     var input = document.querySelector('input[data-roman="' + idx + '"]');
     if (input) input.value = rom;
@@ -4935,8 +5810,9 @@ async function romanizeAll() {
       var src2 = (line2.editedMain !== null && line2.editedMain !== undefined ? line2.editedMain : line2.mainText || "").trim();
       setRomanStatus("正在生成 " + (done + 1) + " / " + jobs.length + "：第 " + (jobs[k] + 1) + " 行");
       try {
-        var rom = await romanizeForLine(line2, src2);
-        line2.roman = rom;
+        var gen2 = await generateRomanForLine(line2, src2);
+        var rom = gen2.rom;
+        applyRomanResult(line2, gen2.seg, rom);
         if (!line2.romanLang) line2.romanLang = defaultRomanLang(src2);
         var inp = document.querySelector('input[data-roman="' + jobs[k] + '"]');
         if (inp) inp.value = rom;
@@ -4952,7 +5828,7 @@ async function romanizeAll() {
   refreshExportOnly();
   renderPreview(options());
   if (failCount === 0) {
-    setRomanStatus("音译生成完成：共 " + okCount + " 行，已填入各行音译框，可逐行修改，确认后下载。", "ok");
+    setRomanStatus("音译生成完成：共 " + okCount + " 行，已填入各行音译框，可逐行修改，确认后下载。日语行是按正文分段逐段转写的，导出时头部注音逐段带 begin / end 与正文对齐。", "ok");
     toast("音译生成完成，共 " + okCount + " 行");
   } else if (okCount > 0) {
     setRomanStatus("生成结束：成功 " + okCount + " 行，失败 " + failCount + " 行。失败的行可点它旁边的「生成」单独重试，或在左侧填大模型 Key 后再试。", "err");
@@ -5113,6 +5989,7 @@ $("audioRemove").addEventListener("click", function () { clearAudio(); toast("�
     var ext = (audioState.name.split(".").pop() || "").toUpperCase();
     $("audioMeta").textContent = (ext ? ext + " · " : "") + fmtSize(audioState.size) + " · 时长 " + (isFinite(dur) ? formatTime(dur) : "—");
     setAudioErr("");
+    updateActionStates();
     updateAudioTimeUI();
     updateAudioNowLine(a.currentTime || 0);
     syncAudioHighlight(false);
@@ -5194,7 +6071,7 @@ $("llmToggle").addEventListener("click", function () {
   syncTransModeUI();
 });
 $("llmKey").addEventListener("input", function () { syncEngineBadge(); });
-$("llmModel").addEventListener("input", function () { syncEngineBadge(); });
+$("llmModel").addEventListener("input", function () { syncEngineBadge(); syncLlmTierActive(); });
 $("llmProvider").addEventListener("change", function () { syncEngineBadge(); });
 $("transLang").addEventListener("change", renderAll);
 $("searchInput").addEventListener("input", function () {
@@ -5209,6 +6086,24 @@ $("autoTransBtn").addEventListener("click", function () { autoTranslateAll(); })
 $("romanBtn").addEventListener("click", function () { romanizeAll(); });
 $("syllBtn").addEventListener("click", function () { computeSyllables(); });
 $("syllUndoBtn").addEventListener("click", function () { undoSyllables(); });
+$("transClearBtn").addEventListener("click", function () {
+  if (!transClearArmed) {
+    transClearArmed = true;
+    this.textContent = "再点一次，确认清空全部翻译";
+    var btn = this;
+    transClearArmTimer = setTimeout(function () {
+      transClearArmed = false;
+      transClearArmTimer = null;
+      if (document.body.contains(btn)) updateActionStates();
+    }, 4000);
+    return;
+  }
+  disarmTransClear();
+  clearAllTranslations();
+});
+$("transClearUndoBtn").addEventListener("click", function () { undoClearTranslations(); });
+$("alignBtn").addEventListener("click", function () { alignLyricsAI(); });
+$("alignUndoBtn").addEventListener("click", function () { undoAlign(); });
 $("lineList").addEventListener("click", function (e) {
   var timeEl = e.target.closest ? e.target.closest("[data-seek]") : null;
   if (timeEl) {
