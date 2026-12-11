@@ -277,6 +277,26 @@
       .comp.removing .comp-desc, .comp.removing .comp-top b { opacity: .55; }
       .comp .comp-desc { font-size: 12px; color: var(--ink-2); line-height: 1.45; }
       .comp .comp-cnt { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+      /* component manager v2: temporary on/off switch (data kept) is
+         separate from clearing the data (destructive, undoable) */
+      .comp { cursor: default; }
+      .comp .comp-switch { display: flex; align-items: center; gap: 7px; cursor: pointer; min-width: 0; }
+      .comp.off { background: transparent; border-style: dashed; }
+      .comp.off .comp-state { background: var(--warn-soft); color: var(--warn); }
+      .comp.off .comp-desc, .comp.off .comp-top b { opacity: .55; }
+      .comp.cleared { border-color: var(--danger); background: var(--danger-soft); }
+      .comp.cleared .comp-state { background: var(--danger); color: #fff; }
+      .comp-actions { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+      .comp-clear, .comp-undo {
+        appearance: none; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+        border: 1px solid var(--line); background: var(--bg-raise); color: var(--ink-2);
+        border-radius: 999px; padding: 3px 10px; min-height: 28px;
+      }
+      .comp-clear:hover { border-color: var(--danger); color: var(--danger); }
+      .comp-clear.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
+      .comp-clear:disabled { opacity: .4; cursor: not-allowed; }
+      .comp-undo { border-color: var(--accent); color: var(--accent); }
+      .comp-note { font-size: 12px; color: var(--ink-2); margin: 8px 0 0; line-height: 1.55; }
       .comp input {
         appearance: none; -webkit-appearance: none; flex: none;
         width: 36px; height: 20px; min-height: 0; border-radius: 999px; margin: 0; padding: 0;
@@ -742,6 +762,26 @@
       }
       .pv-line .pv-main ruby rt { font-size: 10.5px; color: rgba(255,255,255,.52); font-weight: 500; letter-spacing: .04em; }
       .pv-line.active .pv-main ruby rt { color: rgba(255,255,255,.82); }
+      /* per-line status row on the lyric board: translation /
+         romanization presence, duet agent, background marker */
+      .pv-status { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 5px; }
+      .pv-chip {
+        font-size: 10.5px; font-weight: 700; letter-spacing: .03em; line-height: 1;
+        padding: 3px 7px; border-radius: 999px; white-space: nowrap;
+        background: rgba(255,255,255,.10); color: rgba(255,255,255,.55);
+        border: 1px solid rgba(255,255,255,.10);
+      }
+      .pv-chip.ok { background: rgba(74,222,128,.16); color: #86efac; border-color: rgba(74,222,128,.25); }
+      .pv-chip.no { background: rgba(255,255,255,.05); color: rgba(255,255,255,.38); }
+      .pv-chip.agent { background: rgba(96,165,250,.18); color: #93c5fd; border-color: rgba(96,165,250,.30); }
+      .pv-chip.bgc { background: rgba(246,195,217,.14); color: #f6c3d9; border-color: rgba(246,195,217,.25); }
+      .pv-line.agent-alt .pv-chip.agent { background: rgba(251,191,36,.16); color: #fcd34d; border-color: rgba(251,191,36,.30); }
+      .pv-line.agent-alt::before { background: #fbbf24; box-shadow: 0 0 10px rgba(251,191,36,.9), 0 0 20px rgba(251,191,36,.4); }
+      .pv-bg-tag {
+        display: inline-block; font-size: 10.5px; font-weight: 800; letter-spacing: .04em;
+        color: #f6c3d9; background: rgba(246,195,217,.14); border: 1px solid rgba(246,195,217,.25);
+        border-radius: 999px; padding: 2px 7px; margin-right: 7px; vertical-align: 2px;
+      }
       .pv-line .pv-roman { color: rgba(255,255,255,.42); font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: .09em; line-height: 1.4; margin-bottom: 5px; }
       .pv-line.active .pv-roman { color: rgba(255,255,255,.74); }
       .pv-line .pv-tr { color: rgba(255,255,255,.58); font-size: 14px; font-weight: 500; line-height: 1.55; margin-top: 6px; letter-spacing: .01em; }
@@ -1276,7 +1316,7 @@
         <h2>载入后可以做什么</h2>
         <div class="feat">
           <b><span class="feat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></span>成分管理</b>
-          <p>字上拼音、整行音译、翻译、背景人声四个成分可以分别去除或保留，也有一键预设整组切换；导出前先看处理概览，移除了多少一目了然。</p>
+          <p>字上拼音、音译 / 注音、翻译、背景人声四个成分各有暂时开关（关掉只是预览和导出不带，数据保留）和清除数据（真正删掉，可撤销）两种操作，也有一键预设整组切换开关；导出前先看处理概览，一目了然。</p>
         </div>
         <div class="feat">
           <b><span class="feat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M8.5 4v2c0 3.5-1.8 6.2-4 8M6 9.5c.8 2.6 2.6 5 5 6.5M13 20l4.5-9L22 20M14.8 17h5.4"/></svg></span>自动音译 · 翻译</b>
@@ -1371,35 +1411,52 @@
             <h2>处理选项</h2>
 
             <div class="presetrow" role="group" aria-label="处理预设">
-              <span class="plabel">一键预设</span>
-              <button type="button" class="preset" data-preset="pinyin">仅去拼音</button>
-              <button type="button" class="preset" data-preset="notrans">去拼音＋去翻译</button>
-              <button type="button" class="preset" data-preset="slim">精简（全删）</button>
-              <button type="button" class="preset" data-preset="keepall">全部保留</button>
+              <span class="plabel">一键预设（只切换暂时开关，不清除数据）</span>
+              <button type="button" class="preset" data-preset="pinyin">仅关字上拼音</button>
+              <button type="button" class="preset" data-preset="notrans">关拼音＋关翻译</button>
+              <button type="button" class="preset" data-preset="slim">精简（全部暂时关闭）</button>
+              <button type="button" class="preset" data-preset="keepall">全部开启</button>
             </div>
 
             <div class="ctrl-sec">1 · 成分管理</div>
+            <p class="comp-note">每个成分有两种操作：<b>暂时开关</b>——关掉后预览和导出都不带它，但数据还在，再打开就恢复；<b>清除数据</b>——把该成分从歌词里真正删掉（点两次确认，可撤销）。两者互不影响。</p>
             <div class="compgrid" role="group" aria-label="歌词成分管理">
-              <label class="comp" data-comp="ruby">
-                <span class="comp-top"><input type="checkbox" id="optRuby" checked /><b>字上拼音</b><span class="comp-state">去除</span></span>
+              <div class="comp" data-comp="ruby">
+                <span class="comp-top"><label class="comp-switch"><input type="checkbox" id="optRuby" /><b>字上拼音</b></label><span class="comp-state">暂时关闭</span></span>
                 <span class="comp-desc">汉字上的注音（&lt;rt&gt;）</span>
                 <span class="comp-cnt"><span id="cntRuby">0</span> 处</span>
-              </label>
-              <label class="comp" data-comp="roman">
-                <span class="comp-top"><input type="checkbox" id="optRoman" /><b>整行音译</b><span class="comp-state">保留</span></span>
-                <span class="comp-desc">罗马音 / 日语注音（文件头 ja-Latn 逐段音译）</span>
+                <span class="comp-actions">
+                  <button type="button" class="comp-clear" data-clear="ruby">清除数据</button>
+                  <button type="button" class="comp-undo" data-undo="ruby" hidden>撤销清除</button>
+                </span>
+              </div>
+              <div class="comp" data-comp="roman">
+                <span class="comp-top"><label class="comp-switch"><input type="checkbox" id="optRoman" checked /><b>音译 / 注音</b></label><span class="comp-state">启用</span></span>
+                <span class="comp-desc">罗马音 / 日语注音（文件头 ja-Latn 词组段音译）</span>
                 <span class="comp-cnt"><span id="cntRoman">0</span> 行</span>
-              </label>
-              <label class="comp" data-comp="trans">
-                <span class="comp-top"><input type="checkbox" id="optTrans" /><b>翻译</b><span class="comp-state">保留</span></span>
-                <span class="comp-desc">翻译行（x-translation）</span>
-                <span class="comp-cnt"><span id="cntTrans">0</span> 行</span>
-              </label>
-              <label class="comp" data-comp="bg">
-                <span class="comp-top"><input type="checkbox" id="optBg" /><b>背景人声</b><span class="comp-state">保留</span></span>
+                <span class="comp-actions">
+                  <button type="button" class="comp-clear" data-clear="roman">清除数据</button>
+                  <button type="button" class="comp-undo" data-undo="roman" hidden>撤销清除</button>
+                </span>
+              </div>
+              <div class="comp" data-comp="trans">
+                <span class="comp-top"><label class="comp-switch"><input type="checkbox" id="optTrans" checked /><b>翻译</b></label><span class="comp-state">启用</span></span>
+                <span class="comp-desc">翻译行（x-translation，含背景行译文）</span>
+                <span class="comp-cnt"><span id="cntTrans">0</span> 处</span>
+                <span class="comp-actions">
+                  <button type="button" class="comp-clear" data-clear="trans">清除数据</button>
+                  <button type="button" class="comp-undo" data-undo="trans" hidden>撤销清除</button>
+                </span>
+              </div>
+              <div class="comp" data-comp="bg">
+                <span class="comp-top"><label class="comp-switch"><input type="checkbox" id="optBg" checked /><b>背景人声</b></label><span class="comp-state">启用</span></span>
                 <span class="comp-desc">和声 / 背景声部（x-bg）</span>
                 <span class="comp-cnt"><span id="cntBg">0</span> 行</span>
-              </label>
+                <span class="comp-actions">
+                  <button type="button" class="comp-clear" data-clear="bg">清除数据</button>
+                  <button type="button" class="comp-undo" data-undo="bg" hidden>撤销清除</button>
+                </span>
+              </div>
             </div>
             <p class="comp-summary" id="compSummary"></p>
 
@@ -1410,8 +1467,8 @@
 
             <div class="ctrl-sec">2 · 音译</div>
             <div class="translate-box">
-              <p class="t-hint">为缺音译的行生成音译：日语→罗马字、韩语→拉丁转写、中文→拼音、俄语 / 希腊语→拉丁转写，结果填入每行「音译」框，可再改。日语音译严格按 Apple Music 官方格式自动分析：按正文已有的逐词分段逐段转写，段与段一一对齐；编辑区和预览里罗马音对齐到每个词上方；导出时写进文件头 &lt;transliterations&gt; 的 &lt;transliteration xml:lang="ja-Latn"&gt;，每行一个 &lt;text for="…"&gt;、内部逐段 &lt;span&gt; 带 begin / end、与正文该行对应词的段时间逐段完全一致、段间以空格分隔——不写整行纯文本、不用正文行尾的整行 x-roman 代替。正文分段变化（对轴 / 分音节）后，头部音译段随正文段时间同步重建。光锥音乐等播放器靠这份头部注音把罗马音顶在每个词上方显示。原本带头部注音的文件不做任何改动直接导出时，注音逐段完整保留。</p>
-              <button class="btn primary" id="romanBtn" type="button">自动生成全部音译</button>
+              <p class="t-hint">为缺音译的行生成音译：日语→罗马字、韩语→拉丁转写、中文→拼音、俄语 / 希腊语→拉丁转写，结果填入每行「音译」框，可再改。<b>只有点下面的按钮（或单行旁的「生成」）才会分析添加音译 / 注音</b>：载入文件、切换成分开关、导出都不会自动生成或补写；文件自带的音译照常保留显示。日语音译按<b>词组</b>排编：以正文逐字（逐 span）时间轴为基础，把相邻的字排成一个个词组（如 涙→namida、流す→nagasu），一个词组生成一段音译，段的 begin 取词组首字的 begin、end 取词组末字的 end，不再逐假名 / 逐字碎成一小段一小段；正文原有的逐字分段不改动。编辑区和预览里罗马音对齐到每个词组上方；导出时写进文件头 &lt;transliterations&gt; 的 &lt;transliteration xml:lang="ja-Latn"&gt;，每行一个 &lt;text for="…"&gt;、内部每个词组一个带 begin / end 的 &lt;span&gt;、与词组覆盖的正文段时间完全一致、段间以空格分隔——不写整行纯文本、不用正文行尾的整行 x-roman 代替。光锥音乐等播放器靠这份头部注音把罗马音顶在每个词上方显示。原本带头部注音的文件不做任何改动直接导出时，注音完整保留。</p>
+              <button class="btn primary" id="romanBtn" type="button">生成全部音译 / 注音</button>
               <div class="trans-status" id="romanStatus" role="status"></div>
             </div>
 
@@ -1941,6 +1998,166 @@ function jaRubyPairs(line) {
   return matched ? pairs : null;
 }
 
+/* ---------- word-group arrangement （词组排编） ----------
+   Romanization segments are WORD GROUPS, not single characters:
+   starting from the body's per-character (per-span) timeline,
+   adjacent spans are arranged into words / phrases (Intl.Segmenter
+   word segmentation where available, a script heuristic as
+   fallback), and each romanization segment covers its whole group
+   — its begin is the group's first span's begin, its end the
+   group's last span's end. The body's own segmentation is never
+   changed; a head segment may span several body spans. */
+function segmenterLangFor(text, line) {
+  if (line && isJapaneseLine(line)) return "ja";
+  if (/[\uac00-\ud7af\u1100-\u11ff]/.test(text)) return "ko";
+  if (/[\u3400-\u9fff\uf900-\ufaff]/.test(text)) return "zh";
+  return undefined;
+}
+function jaUnitClass(t) {
+  var s = String(t || "");
+  if (!/[\u3400-\u9fff\u3005\u3040-\u30ff\w]/.test(s)) return "other";
+  if (/[\u30a0-\u30ff]/.test(s) && !/[\u3400-\u9fff\u3005\u3040-\u309f]/.test(s)) return "kata";
+  if (/[\u3040-\u309f]/.test(s) && !/[\u3400-\u9fff\u3005]/.test(s)) return "hira";
+  if (/[\u3400-\u9fff\u3005]/.test(s) && !/[\u3040-\u30ff]/.test(s)) return "kanji";
+  return "mix";
+}
+var JA_PARTICLES = { "は": 1, "が": 1, "を": 1, "に": 1, "へ": 1, "と": 1, "の": 1, "も": 1, "で": 1, "か": 1, "ね": 1, "よ": 1, "わ": 1, "や": 1, "ば": 1, "な": 1 };
+function heuristicJaGroups(units) {
+  var groups = [], cur = null, prevClass = "";
+  units.forEach(function (u, ui) {
+    var t = String(u.text || ""), cls = jaUnitClass(t);
+    if (!cur) {
+      cur = { text: t, begin: u.begin, end: u.end, spanStart: ui, spanCount: 1 };
+      groups.push(cur); prevClass = cls; return;
+    }
+    var merge = false;
+    if (cls === "other") merge = true;
+    else if (prevClass === "kanji" && cls === "hira" && !JA_PARTICLES[t]) merge = true;
+    else if (prevClass === "hira" && cls === "hira" && !JA_PARTICLES[t] && !JA_PARTICLES[cur.text.slice(-1)]) merge = true;
+    else if (prevClass === "kata" && cls === "kata") merge = true;
+    else if (prevClass === "kanji" && cls === "kanji") merge = true;
+    if (merge) { cur.text += t; cur.end = u.end; cur.spanCount++; }
+    else {
+      cur = { text: t, begin: u.begin, end: u.end, spanStart: ui, spanCount: 1 };
+      groups.push(cur);
+    }
+    prevClass = cls;
+  });
+  return groups;
+}
+function groupUnits(units, line) {
+  if (!units || !units.length) return [];
+  var full = units.map(function (u) { return String(u.text || ""); }).join("");
+  var offs = [], acc = 0;
+  units.forEach(function (u) { offs.push(acc); acc += String(u.text || "").length; });
+  var bounds = null;
+  try {
+    if (typeof Intl !== "undefined" && Intl.Segmenter) {
+      var seg = new Intl.Segmenter(segmenterLangFor(full, line), { granularity: "word" });
+      var parts = Array.from(seg.segment(full));
+      bounds = [];
+      for (var i = 0; i < parts.length; i++) {
+        if (!parts[i].isWordLike) continue;
+        var e2 = parts[i].index + parts[i].segment.length;
+        for (var j = i + 1; j < parts.length && !parts[j].isWordLike; j++) {
+          e2 = parts[j].index + parts[j].segment.length;
+        }
+        bounds.push(e2);
+      }
+      if (!bounds.length || bounds[bounds.length - 1] !== full.length) bounds.push(full.length);
+    }
+  } catch (e) { bounds = null; }
+  var groups = null;
+  if (bounds && bounds.length) {
+    groups = [];
+    var gi = 0, cur = null;
+    units.forEach(function (u, ui) {
+      var uEnd = offs[ui] + String(u.text || "").length;
+      if (!cur) cur = { text: "", begin: u.begin, end: u.end, spanStart: ui, spanCount: 0 };
+      cur.text += String(u.text || ""); cur.end = u.end; cur.spanCount++;
+      while (gi < bounds.length && bounds[gi] < uEnd) gi++;
+      if (gi < bounds.length && uEnd >= bounds[gi]) { groups.push(cur); cur = null; gi++; }
+    });
+    if (cur) groups.push(cur);
+    if (groups.map(function (g) { return g.text; }).join("") !== full) groups = null;
+  }
+  if (!groups) {
+    groups = units.map(function (u, ui) {
+      return { text: String(u.text || ""), begin: u.begin, end: u.end, spanStart: ui, spanCount: 1 };
+    });
+  }
+  /* per-character Japanese spans the segmenter left unmerged (or no
+     segmenter at all): arrange them with the script heuristic so the
+     groups are still words, not single kana */
+  if (line && isJapaneseLine(line) && groups.length === units.length && units.length > 1 &&
+      full.length / units.length <= 1.35) {
+    groups = heuristicJaGroups(units);
+  }
+  return groups;
+}
+function wordGroupsForLine(line) {
+  if (!line || !line.timedSpans || !line.timedSpans.length) return [];
+  return groupUnits(line.timedSpans, line);
+}
+/* The ruby annotation view of a line, grouped by word: returns
+   [{text, begin, end, spanStart, spanCount, roman}] parallel to the
+   word groups (roman is the group's romaji, combined from per-span
+   readings when the file stores those), or null when this line gets
+   no ruby annotation. */
+function jaRubyGroups(line) {
+  if (!line || !line.timedSpans || !line.timedSpans.length) return null;
+  if (line.editedMain !== null && line.editedMain !== undefined) return null;
+  if (line.syllUnits) return null;
+  if (!isJapaneseLine(line)) return null;
+  if (!line.roman || !String(line.roman).trim()) return null;
+  var groups = wordGroupsForLine(line);
+  if (!groups.length) return null;
+  var out = groups.map(function (g) {
+    return { text: g.text, begin: g.begin, end: g.end, spanStart: g.spanStart, spanCount: g.spanCount, roman: null };
+  });
+  var matched = 0, i, g;
+  function fill(romans) {
+    for (i = 0; i < out.length; i++) {
+      var r = String(romans[i] || "").replace(/^\s+|\s+$/g, "");
+      if (r) { out[i].roman = r; matched++; }
+    }
+  }
+  var edited = line.romanOrig !== null && line.romanOrig !== undefined && String(line.roman) !== String(line.romanOrig);
+  var toks = String(line.roman).replace(/^\s+|\s+$/g, "").split(/\s+/);
+  if (edited && toks.length === out.length) { fill(toks); return matched ? out : null; }
+  if (line.romanTimed && line.romanTimed.length) {
+    if (line.romanTimed.length === out.length) {
+      var okG = true;
+      for (i = 0; i < out.length; i++) {
+        var gb = parseTime(out[i].begin), rb = parseTime(line.romanTimed[i].begin);
+        if (gb === null || rb === null || Math.abs(gb - rb) > 0.011) { okG = false; break; }
+      }
+      if (okG) { fill(line.romanTimed.map(function (u) { return u.text; })); if (matched) return out; }
+    }
+    if (line.romanTimed.length === line.timedSpans.length) {
+      var perSpan = jaRubyPairs(line);
+      if (perSpan) {
+        for (g = 0; g < out.length; g++) {
+          var parts = [];
+          for (i = out[g].spanStart; i < out[g].spanStart + out[g].spanCount; i++) {
+            if (perSpan[i]) parts.push(perSpan[i]);
+          }
+          if (parts.length) { out[g].roman = parts.join(" "); matched++; }
+        }
+        if (matched) return out;
+      }
+    }
+  }
+  if (toks.length === out.length) fill(toks);
+  else if (toks.length === line.timedSpans.length) {
+    for (g = 0; g < out.length; g++) {
+      out[g].roman = toks.slice(out[g].spanStart, out[g].spanStart + out[g].spanCount).join(" ");
+      matched++;
+    }
+  }
+  return matched ? out : null;
+}
+
 function buildModel(doc) {
   var ps = allByLocalName(doc, "p");
   var head = headTextMaps(doc);
@@ -2040,6 +2257,7 @@ function buildModel(doc) {
     var romanUnitsText = romanTimed.map(function (u) { return u.text; }).join("");
     var transText = transEl ? transEl.textContent : (headTrans ? headTrans.text : null);
     return {
+      agent: p.getAttribute("ttm:agent") || p.getAttribute("agent") || "",
       begin: p.getAttribute("begin") || "",
       end: p.getAttribute("end") || "",
       key: key,
@@ -2096,12 +2314,25 @@ function buildModel(doc) {
 }
 
 /* ================= export ================= */
+/* The four component switches are TEMPORARY on/off toggles: on =
+   the component shows in the preview and is written to the export;
+   off = preview and export leave it out, but its data stays in the
+   model and comes back when the switch is turned on again. Clearing
+   a component (file.compCleared) is a separate, destructive state.
+   options() still returns REMOVE flags for the exporter / renderers:
+   a component is removed from the output when it is switched off OR
+   cleared. */
+function compClearedMap() {
+  var f = state.files[state.active];
+  return (f && f.compCleared) || {};
+}
 function options() {
+  var cl = compClearedMap();
   return {
-    ruby: $("optRuby").checked,
-    roman: $("optRoman").checked,
-    trans: $("optTrans").checked,
-    bg: $("optBg").checked,
+    ruby: !$("optRuby").checked || !!cl.ruby,
+    roman: !$("optRoman").checked || !!cl.roman,
+    trans: !$("optTrans").checked || !!cl.trans,
+    bg: !$("optBg").checked || !!cl.bg,
     newTransLang: ($("transLang").value || "zh-Hans").trim()
   };
 }
@@ -2260,14 +2491,36 @@ function forceAlignRomanSegments(roman, units) {
    exactly. Returns null only when the line has no timing at all to
    align to. */
 function jaHeadSegments(line) {
-  var units = effectiveBodyUnits(line);
-  if (!units.length) return null;
+  var bodyUnits = effectiveBodyUnits(line);
+  if (!bodyUnits.length) return null;
   var roman = String(line.roman || "");
   if (!roman.trim()) return null;
+  /* head segments are WORD GROUPS: adjacent body units are arranged
+     into words (see groupUnits) and each head <span> covers its
+     whole group — begin from the group's first body unit, end from
+     its last — so a per-character body never produces per-character
+     romaji fragments. After a syllable split the split pieces stay
+     the units (that feature rewrites the body itself). */
+  var units = line.syllUnits ? bodyUnits : groupUnits(bodyUnits, line);
+  /* combine a per-body-unit romanization (an original per-span head
+     entry, or per-syllable TME tokens) into word-group segments */
+  function combinePerUnit(texts) {
+    return {
+      segs: units.map(function (g) {
+        var parts = [];
+        for (var k = 0; k < g.spanCount; k++) {
+          var t = String(texts[g.spanStart + k] || "").replace(/^\s+|\s+$/g, "");
+          if (t) parts.push(t);
+        }
+        return { text: parts.join(" "), begin: g.begin, end: g.end };
+      }),
+      gaps: spacedGaps(units.length)
+    };
+  }
   /* the romanization's own timed segments carry the same letters
-     (original head entry, or a per-segment auto generation): re-pair
-     them onto the current body units — by begin time when the
-     segmentation moved (对轴 / 分音节）, 1:1 when the counts match */
+     (original head entry, or a word-group auto generation): re-pair
+     them onto the current word groups — by begin time when the
+     segmentation moved (对轴）, 1:1 when the counts match */
   if (line.romanTimed && line.romanTimed.length) {
     var joined = line.romanTimed.map(function (u) { return u.text; }).join("");
     if (stripWs(joined) === stripWs(roman)) {
@@ -2276,6 +2529,9 @@ function jaHeadSegments(line) {
           segs: units.map(function (u, i) { return { text: line.romanTimed[i].text, begin: u.begin, end: u.end }; }),
           gaps: (line.romanGaps && line.romanGaps.length === units.length + 1) ? line.romanGaps : spacedGaps(units.length)
         };
+      }
+      if (!line.syllUnits && line.romanTimed.length === bodyUnits.length) {
+        return combinePerUnit(line.romanTimed.map(function (u) { return u.text; }));
       }
       var usedR = {}, rePaired = [], okR = true;
       units.forEach(function (u) {
@@ -2293,7 +2549,8 @@ function jaHeadSegments(line) {
     }
   }
   /* word-for-word pairing: the wording's whitespace tokens line up
-     with the body units exactly */
+     with the word groups exactly — or with the raw body units, in
+     which case they are combined into the groups */
   var toks = roman.replace(/^\s+|\s+$/g, "").split(/\s+/);
   if (toks.length === units.length) {
     return {
@@ -2301,6 +2558,7 @@ function jaHeadSegments(line) {
       gaps: spacedGaps(units.length)
     };
   }
+  if (!line.syllUnits && toks.length === bodyUnits.length) return combinePerUnit(toks);
   /* the head entry shadowed by an inline x-roman sometimes holds
      the file's own per-syllable breakdown (TME-style exports): when
      its tokens pair 1:1 with the body units and the two
@@ -2309,14 +2567,18 @@ function jaHeadSegments(line) {
      correct per-segment alignment — prefer them over re-deriving */
   if (line.headRomanAlt && line.headRomanAlt.text) {
     var atoks = String(line.headRomanAlt.text).replace(/^\s+|\s+$/g, "").split(/\s+/);
-    if (atoks.length === units.length && atoks.every(function (t) { return t !== ""; })) {
+    if ((atoks.length === units.length || (!line.syllUnits && atoks.length === bodyUnits.length)) &&
+        atoks.every(function (t) { return t !== ""; })) {
       var fa = foldRomanText(atoks.join("")), fb = foldRomanText(roman);
       var maxDist = Math.max(2, Math.floor(Math.max(fa.length, fb.length) * 0.2));
       if (levenshtein(fa, fb) <= maxDist) {
-        return {
-          segs: units.map(function (u, i) { return { text: atoks[i], begin: u.begin, end: u.end }; }),
-          gaps: spacedGaps(units.length)
-        };
+        if (atoks.length === units.length) {
+          return {
+            segs: units.map(function (u, i) { return { text: atoks[i], begin: u.begin, end: u.end }; }),
+            gaps: spacedGaps(units.length)
+          };
+        }
+        return combinePerUnit(atoks);
       }
     }
   }
@@ -3908,10 +4170,27 @@ function segmentsHTML(segs, rubyOff) {
 function unitsHTML(line, forPreview, opts) {
   var gaps = line.timedGaps || [];
   var out = "";
-  /* Japanese ruby annotation: romaji above each timed word. It is
-     governed by the 音译 switch alone — the 注音 lives in the file
-     head, not in body <rt>, so the 字上拼音 switch does not hide it */
-  var jaPairs = !opts.roman ? jaRubyPairs(line) : null;
+  /* Japanese ruby annotation: romaji above each WORD GROUP (adjacent
+     per-character spans arranged into words; the romaji covers the
+     whole group). Governed by the 音译 switch alone — the 注音 lives
+     in the file head, not in body <rt>, so the 字上拼音 switch does
+     not hide it */
+  var jaGroups = !opts.roman ? jaRubyGroups(line) : null;
+  if (jaGroups) {
+    jaGroups.forEach(function (g) {
+      if (gaps[g.spanStart]) out += esc(gaps[g.spanStart]);
+      var inner = "", k, u2;
+      for (k = 0; k < g.spanCount; k++) {
+        u2 = line.timedSpans[g.spanStart + k];
+        if (k > 0 && gaps[g.spanStart + k]) inner += esc(gaps[g.spanStart + k]);
+        if (forPreview && opts.ruby) inner += esc(u2.text);
+        else inner += segmentsHTML(u2.segs, opts.ruby);
+      }
+      out += g.roman ? "<ruby>" + inner + "<rt>" + esc(g.roman) + "</rt></ruby>" : inner;
+    });
+    if (gaps.length > line.timedSpans.length && gaps[gaps.length - 1]) out += esc(gaps[gaps.length - 1]);
+    return out;
+  }
   line.timedSpans.forEach(function (u, ui) {
     if (gaps[ui]) out += esc(gaps[ui]);
     var rep = line.syllUnits && line.syllUnits[ui];
@@ -4048,7 +4327,7 @@ function updateActionStates() {
   if (rb && !autoRomanizing) {
     var rp = countRomanPending(file.model);
     rb.disabled = rp === 0;
-    rb.textContent = rp === 0 ? "自动生成音译 · 没有待生成的行" : "自动生成全部音译（待生成 " + rp + " 行）";
+    rb.textContent = rp === 0 ? "生成音译 / 注音 · 没有待生成的行" : "生成全部音译 / 注音（待生成 " + rp + " 行）";
   }
   syncEngineBadge();
 }
@@ -4079,17 +4358,26 @@ function syncTransModeUI(force) {
   }
   syncEngineBadge();
 }
+/* Presets set the four TEMPORARY switches as a group (enabled =
+   true). They never clear data: a component switched off by a
+   preset keeps its data and returns when switched back on. */
 var PRESETS = {
-  pinyin: { ruby: true, roman: true, trans: false, bg: false },
-  notrans: { ruby: true, roman: true, trans: true, bg: false },
-  slim: { ruby: true, roman: true, trans: true, bg: true },
-  keepall: { ruby: false, roman: false, trans: false, bg: false }
+  pinyin: { ruby: false, roman: true, trans: true, bg: true },
+  notrans: { ruby: false, roman: true, trans: false, bg: true },
+  slim: { ruby: false, roman: false, trans: false, bg: false },
+  keepall: { ruby: true, roman: true, trans: true, bg: true }
 };
+function compSwitchStates() {
+  return {
+    ruby: $("optRuby").checked, roman: $("optRoman").checked,
+    trans: $("optTrans").checked, bg: $("optBg").checked
+  };
+}
 function currentPresetKey() {
-  var o = options(), k;
+  var s = compSwitchStates(), k;
   for (k in PRESETS) {
     var p = PRESETS[k];
-    if (p.ruby === o.ruby && p.roman === o.roman && p.trans === o.trans && p.bg === o.bg) return k;
+    if (p.ruby === s.ruby && p.roman === s.roman && p.trans === s.trans && p.bg === s.bg) return k;
   }
   return "";
 }
@@ -4100,33 +4388,178 @@ function syncPresetActive() {
   });
 }
 
-/* The consolidated component manager: the four switches share one
-   grid; each card flips between 保留 / 去除 and a summary line states
-   what the exported file will contain. Presets drive the same
-   checkboxes, so this stays in sync through renderAll(). */
-function syncComponentUI() {
-  var o = options();
-  var map = { ruby: o.ruby, roman: o.roman, trans: o.trans, bg: o.bg };
-  Array.prototype.forEach.call(document.querySelectorAll(".comp"), function (cell) {
-    var removing = !!map[cell.getAttribute("data-comp")];
-    cell.classList.toggle("removing", removing);
-    var st = cell.querySelector(".comp-state");
-    if (st) st.textContent = removing ? "去除" : "保留";
+/* Live per-component data counts （有数据多少） — independent of the
+   temporary switches, zero after a clear. */
+function liveCompCounts(model) {
+  var roman = 0, bg = 0;
+  model.lines.forEach(function (l) {
+    if (l.roman && String(l.roman).trim()) roman++;
+    if (l.bg !== null && l.bg !== undefined) bg++;
   });
-  var kept = ["原文"];
-  if (!o.roman) kept.push("音译");
-  if (!o.trans) kept.push("翻译");
-  if (!o.bg) kept.push("背景人声");
-  var gone = [];
-  if (o.ruby) gone.push("字上拼音");
-  if (o.roman) gone.push("音译");
-  if (o.trans) gone.push("翻译");
-  if (o.bg) gone.push("背景人声");
+  return {
+    ruby: model.counts.ruby,
+    roman: roman,
+    trans: countExistingTranslations(model),
+    bg: bg
+  };
+}
+var COMP_LABELS = { ruby: "字上拼音", roman: "音译 / 注音", trans: "翻译", bg: "背景人声" };
+/* The component manager: each card carries a TEMPORARY switch
+   （启用 / 暂时关闭 — data kept either way), a live data count, and
+   a separate 清除数据 button (destructive, two-click confirm,
+   undoable). The summary line states exactly what the export will
+   contain, what is only switched off, and what was cleared. */
+function syncComponentUI() {
+  var file = state.files[state.active];
+  var sw = compSwitchStates();
+  var cl = compClearedMap();
+  var counts = file && file.model ? liveCompCounts(file.model) : { ruby: 0, roman: 0, trans: 0, bg: 0 };
+  var cntEls = { ruby: $("cntRuby"), roman: $("cntRoman"), trans: $("cntTrans"), bg: $("cntBg") };
+  Array.prototype.forEach.call(document.querySelectorAll(".comp"), function (cell) {
+    var key = cell.getAttribute("data-comp");
+    var cleared = !!cl[key], enabled = !!sw[key];
+    cell.classList.toggle("off", !enabled && !cleared);
+    cell.classList.toggle("cleared", cleared);
+    cell.classList.remove("removing");
+    var st = cell.querySelector(".comp-state");
+    if (st) st.textContent = cleared ? "已清除" : (enabled ? "启用" : "暂时关闭");
+    if (cntEls[key]) cntEls[key].textContent = counts[key];
+    var clearBtn = cell.querySelector("[data-clear]");
+    if (clearBtn && !compClearArm[key]) {
+      clearBtn.disabled = cleared || counts[key] === 0;
+      clearBtn.textContent = cleared ? "已清除" : "清除数据";
+    }
+    var undoBtn = cell.querySelector("[data-undo]");
+    if (undoBtn) {
+      undoBtn.hidden = !(file && ((key === "trans" && file.transClearBackup) ||
+        (file.compBackup && file.compBackup[key])));
+    }
+  });
+  var kept = ["原文"], off = [], clearedList = [], k2;
+  ["ruby", "roman", "trans", "bg"].forEach(function (key) {
+    if (cl[key]) clearedList.push(COMP_LABELS[key]);
+    else if (sw[key]) { if (key !== "ruby") kept.push(COMP_LABELS[key]); }
+    else off.push(COMP_LABELS[key]);
+  });
   var el = $("compSummary");
   if (el) {
     el.innerHTML = "导出包含 <b>" + kept.join(" · ") + "</b>" +
-      (gone.length ? "；将去除 <b>" + gone.join(" · ") + "</b>" : "；不去除任何成分");
+      (off.length ? "；暂时关闭（导出不带、数据保留）：<b>" + off.join(" · ") + "</b>" : "") +
+      (clearedList.length ? "；已清除数据：<b>" + clearedList.join(" · ") + "</b>" : "");
   }
+}
+
+/* ---------- component clear / undo （清除数据，与暂时开关分开） ----------
+   Clearing deletes the component's data from the model (the export
+   then has nothing of it to write, whatever the switch says) and
+   keeps a snapshot on the file object so 撤销清除 restores it.
+   Translation reuses the existing clear-all-translations snapshot,
+   so the card button and the 翻译区 button stay in sync. */
+var compClearArm = {}, compClearTimers = {};
+function snapshotComponent(file, key) {
+  var lines = file.model.lines;
+  if (key === "ruby") {
+    return { count: file.model.counts.ruby, lines: lines.map(function (l) {
+      return {
+        hasRuby: l.hasRuby,
+        segRuby: l.segments.map(function (s) { return s.ruby; }),
+        timed: l.timedSpans.map(function (u) {
+          return { hasRuby: u.hasRuby, segRuby: u.segs.map(function (s) { return s.ruby; }) };
+        })
+      };
+    }) };
+  }
+  if (key === "roman") {
+    return { count: file.model.counts.roman, lines: lines.map(function (l) {
+      return { roman: l.roman, romanOrig: l.romanOrig, romanLang: l.romanLang,
+               romanSource: l.romanSource, romanTimed: l.romanTimed,
+               romanGaps: l.romanGaps, romanTimedCover: l.romanTimedCover };
+    }) };
+  }
+  if (key === "bg") {
+    return { count: file.model.counts.bg, lines: lines.map(function (l) {
+      return { bg: l.bg, bgTranslation: l.bgTranslation, bgTransLang: l.bgTransLang,
+               bgTimed: l.bgTimed, bgGaps: l.bgGaps, bgTimedCover: l.bgTimedCover };
+    }) };
+  }
+  return null;
+}
+function clearComponent(key) {
+  var file = state.files[state.active];
+  if (!file || !file.model) return;
+  if (file.compCleared[key]) return;
+  if (key === "trans") {
+    clearAllTranslations();
+    if (file.transClearBackup) {
+      file.compCleared.trans = true;
+      syncComponentUI();
+      toast("已清除全部翻译数据，可撤销");
+    }
+    return;
+  }
+  var counts = liveCompCounts(file.model);
+  if (!counts[key]) { toast("当前没有可清除的" + COMP_LABELS[key] + "数据"); return; }
+  if (!file.compBackup) file.compBackup = {};
+  file.compBackup[key] = snapshotComponent(file, key);
+  file.compCleared[key] = true;
+  file.model.lines.forEach(function (l) {
+    if (key === "ruby") {
+      l.hasRuby = false;
+      l.segments.forEach(function (s) { s.ruby = null; });
+      l.timedSpans.forEach(function (u) {
+        u.hasRuby = false;
+        u.segs.forEach(function (s) { s.ruby = null; });
+      });
+    } else if (key === "roman") {
+      l.roman = ""; l.romanOrig = ""; l.romanTimed = []; l.romanGaps = []; l.romanTimedCover = false;
+    } else if (key === "bg") {
+      l.bg = null; l.bgTranslation = null; l.bgTimed = []; l.bgGaps = []; l.bgTimedCover = false;
+    }
+  });
+  if (key === "ruby") file.model.counts.ruby = 0;
+  if (key === "roman") file.model.counts.roman = 0;
+  if (key === "bg") file.model.counts.bg = 0;
+  renderAll();
+  toast("已清除" + COMP_LABELS[key] + "数据（共 " + counts[key] + " 处），可撤销");
+}
+function undoClearComponent(key) {
+  var file = state.files[state.active];
+  if (!file || !file.model) return;
+  if (key === "trans") {
+    file.compCleared.trans = false;
+    undoClearTranslations();
+    syncComponentUI();
+    return;
+  }
+  var snap = file.compBackup && file.compBackup[key];
+  if (!snap) return;
+  file.compBackup[key] = null;
+  file.compCleared[key] = false;
+  file.model.lines.forEach(function (l, i) {
+    var b = snap.lines[i];
+    if (!b) return;
+    if (key === "ruby") {
+      l.hasRuby = b.hasRuby;
+      l.segments.forEach(function (s, j) { s.ruby = b.segRuby[j]; });
+      l.timedSpans.forEach(function (u, j) {
+        if (!b.timed[j]) return;
+        u.hasRuby = b.timed[j].hasRuby;
+        u.segs.forEach(function (s, k) { s.ruby = b.timed[j].segRuby[k]; });
+      });
+    } else if (key === "roman") {
+      l.roman = b.roman; l.romanOrig = b.romanOrig; l.romanLang = b.romanLang;
+      l.romanSource = b.romanSource; l.romanTimed = b.romanTimed;
+      l.romanGaps = b.romanGaps; l.romanTimedCover = b.romanTimedCover;
+    } else if (key === "bg") {
+      l.bg = b.bg; l.bgTranslation = b.bgTranslation; l.bgTransLang = b.bgTransLang;
+      l.bgTimed = b.bgTimed; l.bgGaps = b.bgGaps; l.bgTimedCover = b.bgTimedCover;
+    }
+  });
+  if (key === "ruby") file.model.counts.ruby = snap.count;
+  if (key === "roman") file.model.counts.roman = snap.count;
+  if (key === "bg") file.model.counts.bg = snap.count;
+  renderAll();
+  toast("已恢复" + COMP_LABELS[key] + "数据");
 }
 
 function lineMatchesFilter(line) {
@@ -4168,7 +4601,7 @@ function renderLines(opts) {
   var visibleCount = 0;
   var html = model.lines.map(function (line, i) {
     var mainDisplay;
-    var jaPairsEd = (!opts.roman && line.timedCover) ? jaRubyPairs(line) : null;
+    var jaPairsEd = (!opts.roman && line.timedCover) ? jaRubyGroups(line) : null;
     if (line.editedMain !== null) mainDisplay = esc(line.editedMain);
     else if ((line.syllUnits || jaPairsEd) && line.timedCover) mainDisplay = unitsHTML(line, false, opts);
     else mainDisplay = segmentsHTML(line.segments, opts.ruby);
@@ -4274,10 +4707,26 @@ function pvFallbackHTML(line) {
 function pvUnitsHTML(line, opts) {
   var gaps = line.timedGaps || [];
   var out = "";
-  /* Japanese ruby annotation: the romaji rides on top of its word
-     inside the karaoke span, exactly where a player that reads the
-     head transliterations puts it */
-  var jaPairs = !opts.roman ? jaRubyPairs(line) : null;
+  /* Japanese ruby annotation: the romaji rides on top of its WORD
+     GROUP — the group's per-character karaoke spans stay separate
+     inside one <ruby>, so the fill still sweeps character by
+     character while the romaji covers the whole word, exactly
+     where a player that reads the head transliterations puts it */
+  var jaGroups = !opts.roman ? jaRubyGroups(line) : null;
+  if (jaGroups) {
+    jaGroups.forEach(function (g) {
+      if (gaps[g.spanStart]) out += esc(gaps[g.spanStart]);
+      var inner = "", k, u2;
+      for (k = 0; k < g.spanCount; k++) {
+        u2 = line.timedSpans[g.spanStart + k];
+        if (k > 0 && gaps[g.spanStart + k]) inner += esc(gaps[g.spanStart + k]);
+        inner += pvKw(opts.ruby ? esc(u2.text) : segmentsHTML(u2.segs, false), pvT(u2.begin), pvT(u2.end));
+      }
+      out += g.roman ? "<ruby>" + inner + "<rt>" + esc(g.roman) + "</rt></ruby>" : inner;
+    });
+    if (gaps.length > line.timedSpans.length && gaps[gaps.length - 1]) out += esc(gaps[gaps.length - 1]);
+    return out;
+  }
   line.timedSpans.forEach(function (u, ui) {
     if (gaps[ui]) out += esc(gaps[ui]);
     var rep = line.syllUnits && line.syllUnits[ui];
@@ -4290,9 +4739,7 @@ function pvUnitsHTML(line, opts) {
       });
       return;
     }
-    var inner;
-    if (jaPairs && jaPairs[ui]) inner = "<ruby>" + esc(u.text) + "<rt>" + esc(jaPairs[ui]) + "</rt></ruby>";
-    else inner = opts.ruby ? esc(u.text) : segmentsHTML(u.segs, false);
+    var inner = opts.ruby ? esc(u.text) : segmentsHTML(u.segs, false);
     out += pvKw(inner, pvT(u.begin), pvT(u.end));
   });
   if (gaps.length > line.timedSpans.length && gaps[gaps.length - 1]) out += esc(gaps[gaps.length - 1]);
@@ -4328,6 +4775,14 @@ function renderPreview(opts) {
     if (artistEl && sm && sm.artist) artistEl.textContent = sm.artist + (sm.album ? " · " + sm.album : "");
   }
   var html = "", prevEnd = 0;
+  /* duet / multi-part view: distinct ttm:agent values in order of
+     first appearance; lines of different agents get a labelled chip
+     and an alternate accent so parts are distinguishable at a glance */
+  var agentOrder = [];
+  model.lines.forEach(function (l) {
+    if (l.agent && agentOrder.indexOf(l.agent) < 0) agentOrder.push(l.agent);
+  });
+  var multiAgent = agentOrder.length > 1;
   model.lines.forEach(function (line, i) {
     /* AMLL interlude: a break of 3s or more before this line (the
        intro before line 1 counts) gets a breathing-dots row */
@@ -4344,10 +4799,28 @@ function renderPreview(opts) {
     else if (!line.hasRuby && line.begin && line.end) mainHTML = pvFallbackHTML(line);
     else if (opts.ruby) mainHTML = mainSegs.map(function (s) { return esc(s.text); }).join("");
     else mainHTML = segmentsHTML(mainSegs, false);
-    var h = '<div class="pv-line" data-pv="' + i + '">';
+    var agentIdx = line.agent ? agentOrder.indexOf(line.agent) : -1;
+    var h = '<div class="pv-line' + (multiAgent && agentIdx > 0 ? " agent-alt" : "") + '" data-pv="' + i + '"' +
+      (line.agent ? ' data-agent="' + esc(line.agent) + '"' : "") + '>';
+    /* per-line status row: translation / romanization presence is
+       shown from the DATA (not the temporary switches), so a line's
+       state is visible even while a component is switched off;
+       duet lines carry their agent label, background lines a tag */
+    var hasTr = !!((line.translation && String(line.translation).trim()) ||
+                   (line.bgTranslation && String(line.bgTranslation).trim()));
+    var hasRom = !!((line.roman && String(line.roman).trim()) || line.hasRuby);
+    var st = '<div class="pv-status">';
+    if (multiAgent && line.agent) {
+      st += '<span class="pv-chip agent">声部 ' + esc(line.agent) + "</span>";
+    }
+    st += '<span class="pv-chip ' + (hasTr ? "ok" : "no") + '">' + (hasTr ? "有译文" : "无译文") + "</span>";
+    st += '<span class="pv-chip ' + (hasRom ? "ok" : "no") + '">' + (hasRom ? (isJapaneseLine(line) ? "有注音" : "有音译") : "无音译") + "</span>";
+    if (line.bg !== null) st += '<span class="pv-chip bgc">含背景歌词</span>';
+    st += "</div>";
+    h += st;
     /* a Japanese line whose romaji is paired word-by-word shows it as
        注音 above the words (inside pvUnitsHTML) — no separate 音译 row */
-    var jaPairsPv = (!opts.roman && line.editedMain === null && line.timedSpans.length && line.timedCover) ? jaRubyPairs(line) : null;
+    var jaPairsPv = (!opts.roman && line.editedMain === null && line.timedSpans.length && line.timedCover) ? jaRubyGroups(line) : null;
     if (!opts.roman && line.roman && !jaPairsPv) {
       h += '<div class="pv-roman">' + (line.romanTimedCover ? pvRomanHTML(line) : esc(line.roman)) + "</div>";
     }
@@ -4363,7 +4836,7 @@ function renderPreview(opts) {
         });
         if (bgGaps.length > line.bgTimed.length && bgGaps[bgGaps.length - 1]) bgHTML += esc(bgGaps[bgGaps.length - 1]);
       } else bgHTML = esc(line.bg);
-      h += '<div class="pv-bg">' + bgHTML + "</div>";
+      h += '<div class="pv-bg"><span class="pv-bg-tag">背景</span>' + bgHTML + "</div>";
     }
     if (!opts.bg && !opts.trans && line.bgTranslation) h += '<div class="pv-tr">' + esc(line.bgTranslation) + "</div>";
     if (!opts.trans && line.translation) h += '<div class="pv-tr">' + esc(line.translation) + "</div>";
@@ -4844,8 +5317,8 @@ function lineContext(file, idx, isBg) {
 })();
 
 function ensureTranslationsKept() {
-  if ($("optTrans").checked) {
-    $("optTrans").checked = false;
+  if (!$("optTrans").checked) {
+    $("optTrans").checked = true;
     return true;
   }
   return false;
@@ -4948,6 +5421,8 @@ function clearAllTranslations() {
     if (line.extraTrans && line.extraTrans.length) line.extraTransGone = true;
   });
   file.model.counts.trans = 0;
+  if (!file.compCleared) file.compCleared = {};
+  file.compCleared.trans = true;
   renderAll();
   setTransStatus("已清空全部翻译（共 " + n + " 处，含背景行译文）：原文和音译不动，导出文件里也不会再带翻译。可以重新自动翻译，或点「撤销清空翻译」恢复。", "ok");
   toast("已清空全部翻译 " + n + " 处");
@@ -4967,6 +5442,7 @@ function undoClearTranslations() {
     line.extraTransGone = !!b.xt;
   });
   file.model.counts.trans = countExistingTranslations(file.model);
+  if (file.compCleared) file.compCleared.trans = false;
   renderAll();
   setTransStatus("已恢复清空前的翻译。");
   toast("已恢复翻译");
@@ -5640,8 +6116,8 @@ async function romanizeSegmentsLLM(segTexts) {
   if (!c.key) throw new Error("已选大模型，但还没有填 API Key");
   var numbered = segTexts.map(function (t, i) { return (i + 1) + ". " + t; }).join("\n");
   var out = await llmChat([
-    { role: "system", content: "你是一位歌词音译员。用户会给出一行日语歌词的逐段列表（带序号）。请逐段转写成 Hepburn 罗马字：严格按原顺序输出，每段的罗马音之间用 \" | \" 分隔，段数必须与给出的段数完全一致，不要输出序号、引号、解释或任何多余文字。本来就是拉丁字母 / 数字 / 标点的段原样输出。" },
-    { role: "user", content: "请逐段音译这一行（共 " + segTexts.length + " 段）：\n" + numbered }
+    { role: "system", content: "你是一位歌词音译员。用户会给出一行日语歌词的逐词组段列表（带序号，每段是一个完整的词或词组）。请逐段转写成 Hepburn 罗马字：严格按原顺序输出，每段的罗马音之间用 \" | \" 分隔，段数必须与给出的段数完全一致，不要把一个词组拆成逐假名的碎片，不要输出序号、引号、解释或任何多余文字。本来就是拉丁字母 / 数字 / 标点的段原样输出。" },
+    { role: "user", content: "请逐词组段音译这一行（共 " + segTexts.length + " 段）：\n" + numbered }
   ]);
   var cleaned = String(out || "").replace(/```[a-zA-Z]*|```/g, "").trim();
   var firstLine = cleaned.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x !== ""; })[0] || "";
@@ -5659,15 +6135,21 @@ async function romanizeSegmentsLLM(segTexts) {
 async function romanizeSegmentsForLine(line) {
   if (!line || line.editedMain !== null && line.editedMain !== undefined) return null;
   if (!line.timedSpans || !line.timedSpans.length || !line.timedCover) return null;
-  var units = line.timedSpans;
+  /* generation runs per WORD GROUP, never per character: adjacent
+     body spans are arranged into words first (the body's own spans
+     stay untouched), each group is romanized as a whole word, and
+     the group's segment covers the first span's begin through the
+     last span's end */
+  var units = wordGroupsForLine(line);
+  if (!units.length) return null;
   var segTexts = units.map(function (u) { return u.text; });
   if (!segTexts.some(function (t) { return segNeedsRoman(t); })) return null;
   var parts = null, i;
   if (llmActive()) {
     parts = await romanizeSegmentsLLM(segTexts);
     if (!parts) {
-      /* the batched answer did not line up: retry segment by
-         segment so the count is right by construction */
+      /* the batched answer did not line up: retry group by group so
+         the count is right by construction */
       parts = [];
       for (i = 0; i < segTexts.length; i++) {
         if (!segNeedsRoman(segTexts[i])) { parts.push(String(segTexts[i] || "").trim()); continue; }
@@ -5679,11 +6161,16 @@ async function romanizeSegmentsForLine(line) {
       }
     }
   } else {
-    /* ruby readings first when they pair 1:1 with the body spans */
+    /* ruby readings first: they pair with the body spans, so they
+       are combined into the word groups */
     var fromRuby = romanFromRuby(line);
     var rubyToks = fromRuby ? fromRuby.replace(/^\s+|\s+$/g, "").split(/\s+/) : [];
     if (rubyToks.length === units.length) {
       parts = rubyToks;
+    } else if (rubyToks.length === line.timedSpans.length) {
+      parts = units.map(function (g) {
+        return rubyToks.slice(g.spanStart, g.spanStart + g.spanCount).join(" ");
+      });
     } else {
       parts = [];
       for (i = 0; i < segTexts.length; i++) {
@@ -5744,8 +6231,11 @@ async function generateRomanForLine(line, src) {
   return { seg: null, rom: await romanizeForLine(line, src) };
 }
 function ensureRomanKept() {
-  if ($("optRoman").checked) {
-    $("optRoman").checked = false;
+  /* generating romanization turns its TEMPORARY switch on, so the
+     result is visible and exported; the data itself is only ever
+     added here — by an explicit 生成 button click */
+  if (!$("optRoman").checked) {
+    $("optRoman").checked = true;
     return true;
   }
   return false;
@@ -5828,7 +6318,7 @@ async function romanizeAll() {
   refreshExportOnly();
   renderPreview(options());
   if (failCount === 0) {
-    setRomanStatus("音译生成完成：共 " + okCount + " 行，已填入各行音译框，可逐行修改，确认后下载。日语行是按正文分段逐段转写的，导出时头部注音逐段带 begin / end 与正文对齐。", "ok");
+    setRomanStatus("音译生成完成：共 " + okCount + " 行，已填入各行音译框，可逐行修改，确认后下载。日语行是按词组转写的：相邻的字排成词组、一段音译覆盖整个词组，导出时头部注音逐词组段带 begin / end、与词组覆盖的正文段时间对齐。", "ok");
     toast("音译生成完成，共 " + okCount + " 行");
   } else if (okCount > 0) {
     setRomanStatus("生成结束：成功 " + okCount + " 行，失败 " + failCount + " 行。失败的行可点它旁边的「生成」单独重试，或在左侧填大模型 Key 后再试。", "err");
@@ -5847,7 +6337,7 @@ function loadTextInto(name, text, silent) {
   if (!model.lines.length) { showError("文件解析成功，但没有找到任何 <p> 歌词行。"); return false; }
   var existing = -1, i;
   for (i = 0; i < state.files.length; i++) if (state.files[i].name === name) existing = i;
-  var entry = { name: name, text: text, model: model };
+  var entry = { name: name, text: text, model: model, compCleared: {}, compBackup: {} };
   if (existing >= 0) { state.files[existing] = entry; state.active = existing; }
   else { state.files.push(entry); state.active = state.files.length - 1; }
   showError(null);
@@ -6041,8 +6531,9 @@ $("audioRemove").addEventListener("click", function () { clearAudio(); toast("�
 ["optRuby", "optRoman", "optTrans", "optBg"].forEach(function (id) {
   $(id).addEventListener("change", renderAll);
 });
-/* presets: one tap sets the four cleanup toggles as a group */
-Array.prototype.forEach.call(document.querySelectorAll(".preset"), function (b) {
+/* presets: one tap sets the four TEMPORARY switches as a group —
+   data is never cleared by a preset */
+Array.prototype.forEach.call(document.querySelectorAll(".preset[data-preset]"), function (b) {
   b.addEventListener("click", function () {
     var p = PRESETS[b.getAttribute("data-preset")];
     if (!p) return;
@@ -6051,8 +6542,32 @@ Array.prototype.forEach.call(document.querySelectorAll(".preset"), function (b) 
     $("optTrans").checked = p.trans;
     $("optBg").checked = p.bg;
     renderAll();
-    toast("已应用预设：" + b.textContent.trim());
+    toast("已应用预设：" + b.textContent.trim() + "（只切换暂时开关，数据未清除）");
   });
+});
+/* component clear / undo buttons: first click arms, second confirms */
+Array.prototype.forEach.call(document.querySelectorAll("[data-clear]"), function (b) {
+  b.addEventListener("click", function () {
+    var key = b.getAttribute("data-clear");
+    if (!compClearArm[key]) {
+      compClearArm[key] = true;
+      b.classList.add("armed");
+      b.textContent = "再点一次，确认清除";
+      compClearTimers[key] = setTimeout(function () {
+        compClearArm[key] = false;
+        b.classList.remove("armed");
+        syncComponentUI();
+      }, 4000);
+      return;
+    }
+    clearTimeout(compClearTimers[key]);
+    compClearArm[key] = false;
+    b.classList.remove("armed");
+    clearComponent(key);
+  });
+});
+Array.prototype.forEach.call(document.querySelectorAll("[data-undo]"), function (b) {
+  b.addEventListener("click", function () { undoClearComponent(b.getAttribute("data-undo")); });
 });
 /* editor filter chips */
 Array.prototype.forEach.call(document.querySelectorAll(".fchip"), function (chip) {
