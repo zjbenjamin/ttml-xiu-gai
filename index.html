@@ -317,6 +317,12 @@
       .overwrite-status { font-size: 12px; color: var(--ink-2); margin: 8px 0 0; line-height: 1.55; }
       .overwrite-status.ok { color: var(--accent); }
       .overwrite-status.err { color: var(--danger); }
+      .roman-align-warn {
+        margin-top: 10px; border: 1px solid var(--warn); border-radius: 12px;
+        padding: 10px 11px; background: var(--warn-soft); font-size: 12px;
+        color: var(--ink); line-height: 1.55;
+      }
+      .roman-align-warn .btn { margin-top: 8px; width: 100%; justify-content: center; }
       .overwrite-gate {
         margin-top: 10px; border: 1px solid var(--line); border-radius: 12px;
         padding: 10px 11px; background: var(--bg-sink); font-size: 12px; color: var(--ink-2); line-height: 1.55;
@@ -1849,6 +1855,10 @@
                 <button type="button" class="btn small ghost" id="overwriteGateCancelBtn">取消</button>
               </div>
             </div>
+            <div class="roman-align-warn" id="romanAlignWarn" hidden>
+              <div id="romanAlignWarnText" role="status"></div>
+              <button type="button" class="btn small primary" id="romanAlignFixBtn">一键按正文分段修复注音</button>
+            </div>
             <p class="overwrite-status" id="overwriteStatus" role="status"></p>
             <div class="undo-row">
               <button type="button" class="btn small ghost" id="overwriteStopBtn" hidden>停止，保留旧版</button>
@@ -2392,18 +2402,11 @@ function headTextMaps(doc) {
 }
 
 /* ---------- Japanese ruby annotation （日语注音） ----------
-   For Japanese lines the romanization is NOT a separate line: like
-   the player in the user's screenshot (YOASOBI「たぶん」), each word's
-   romaji sits directly above that word as a ruby annotation. Pairing
-   comes from timing: the head <transliteration> entry carries its
-   own per-word <span begin/end>, and those timings are identical to
-   the body's per-word spans, so units pair up by begin time. When a
-   line's romanization has no timings of its own (typed in, or
-   auto-generated as one string), it pairs by word order instead —
-   but only when the word count matches the timed-unit count exactly,
-   so a romaji is never pinned above the wrong word.
-   Returns an array parallel to line.timedSpans (romaji string or
-   null per unit), or null when this line gets no ruby annotation. */
+   For Japanese lines the romanization is NOT a separate line: each
+   body span's romaji sits directly above that span as a ruby
+   annotation, exactly where 光锥音乐 puts it. Pairing is 1:1 with
+   the body's timed spans — see the alignment section below
+   jaRubyPairs for why a merged word-group span never renders. */
 function isJapaneseLine(line) {
   if (/[\u3040-\u30ff]/.test(line.mainText || "")) return true;
   return /^ja(\b|-)/i.test(line.romanLang || "");
@@ -2452,61 +2455,484 @@ function romanLangTag(lang) {
   if (lang === "ko") return "ko-Latn";
   return "";
 }
-function jaRubyPairs(line) {
-  if (!line || !line.timedSpans || !line.timedSpans.length) return null;
+/* ---------- 注音分段对齐 (transliteration span alignment) ----------
+   光锥音乐 (and Apple Music) render a head transliteration span
+   ONLY when its begin/end exactly match ONE body lyric span.
+   A merged word-group span (doudemoiiyouna covering どう/でも/
+   いいような) is silently dropped by the player — the file looks
+   complete, the player shows only the few spans that happen to
+   align (yoru, kimi, mo…). So every romanization this tool
+   generates, repairs, previews or exports is split onto the body
+   spans 1:1: one 注音 span per body span, begin/end copied from
+   the body span verbatim, never crossing a body span. Word
+   groups are still how a reading is understood internally
+   (響めき = hibimeki as a word), but the group reading is split
+   across its body spans (hibi / meki) before it is stored,
+   shown or written. The body segmentation itself never changes. */
+function romanBodyUnits(line) {
+  if (!line) return [];
+  if (line.editedMain !== null && line.editedMain !== undefined) {
+    return (line.begin && line.end)
+      ? [{ text: line.editedMain, begin: line.begin, end: line.end }] : [];
+  }
+  return effectiveBodyUnits(line);
+}
+function romanTimeEq(a, b) {
+  var x = parseTime(a), y = parseTime(b);
+  return x !== null && y !== null && Math.abs(x - y) < 0.0005;
+}
+function romanAlignInfo(line) {
+  var body = romanBodyUnits(line);
+  var timed = (line && line.romanTimed) || [];
+  var exact = 0, cross = 0, empty = 0, i, j;
+  var bodyHit = body.map(function () { return false; });
+  timed.forEach(function (t) {
+    if (!String(t.text || "").trim()) empty++;
+    var rb = parseTime(t.begin), re = parseTime(t.end), overlaps = 0, exactIdx = -1;
+    for (j = 0; j < body.length; j++) {
+      var bb = parseTime(body[j].begin), be = parseTime(body[j].end);
+      if (rb !== null && re !== null && bb !== null && be !== null &&
+          rb < be - 0.0005 && re > bb + 0.0005) overlaps++;
+      if (romanTimeEq(t.begin, body[j].begin) && romanTimeEq(t.end, body[j].end)) exactIdx = j;
+    }
+    if (overlaps > 1) cross++;
+    if (exactIdx >= 0 && String(t.text || "").trim()) { exact++; bodyHit[exactIdx] = true; }
+  });
+  var missing = 0;
+  for (i = 0; i < body.length; i++) if (!bodyHit[i]) missing++;
+  return {
+    bodyCount: body.length, romanCount: timed.length,
+    exact: exact, cross: cross, missing: missing, empty: empty,
+    aligned: body.length > 0 && timed.length === body.length &&
+      exact === body.length && cross === 0 && empty === 0
+  };
+}
+/* Fold a Japanese romanization stream for splitting: macrons
+   expand to the kana spelling (ō → ou), spaces and the n'
+   apostrophe drop out. The letters themselves are preserved. */
+function normalizeJaRomanStream(s) {
+  return String(s || "")
+    .replace(/ā/g, "aa").replace(/ī/g, "ii").replace(/ū/g, "uu")
+    .replace(/ē/g, "ee").replace(/ō/g, "ou")
+    .replace(/Ā/g, "Aa").replace(/Ī/g, "Ii").replace(/Ū/g, "Uu")
+    .replace(/Ē/g, "Ee").replace(/Ō/g, "Ou")
+    .replace(/['’]/g, "").replace(/\s+/g, "");
+}
+function escapeRegExp(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+/* Romaji → regex source accepting the common spelling variants
+   (shi/si, chi/ti, ou/oo/oh, ei/ee, wo/o…) so a reading written
+   in any Hepburn-flavoured style still anchors to its kana. */
+function jaRomajiPattern(romaji) {
+  var alts = [
+    ["tchi", "(?:tchi|cchi)"], ["cchi", "(?:tchi|cchi)"],
+    ["shi", "(?:shi|si)"], ["chi", "(?:chi|ti)"], ["tsu", "(?:tsu|tu)"],
+    ["sha", "(?:sha|sya)"], ["shu", "(?:shu|syu)"], ["sho", "(?:sho|syo)"],
+    ["cha", "(?:cha|tya|cya)"], ["chu", "(?:chu|tyu|cyu)"], ["cho", "(?:cho|tyo|cyo)"],
+    ["ja", "(?:ja|jya|zya)"], ["ju", "(?:ju|jyu|zyu)"], ["jo", "(?:jo|jyo|zyo)"],
+    ["ji", "(?:ji|zi|di)"], ["zu", "(?:zu|du)"], ["fu", "(?:fu|hu)"],
+    ["wo", "(?:wo|o)"], ["we", "(?:we|e)"], ["wi", "(?:wi|i)"],
+    ["ou", "(?:ou|oo|oh)"], ["ei", "(?:ei|ee)"],
+    ["aa", "(?:aa|a)"], ["ii", "(?:ii|i)"], ["uu", "(?:uu|u)"],
+    ["ee", "(?:ee|e)"], ["oo", "(?:oo|o)"]
+  ];
+  var out = "", i = 0, r = String(romaji || "");
+  while (i < r.length) {
+    var hit = null, k;
+    for (k = 0; k < alts.length; k++) {
+      if (r.slice(i, i + alts[k][0].length) === alts[k][0]) { hit = alts[k]; break; }
+    }
+    if (hit) { out += hit[1]; i += hit[0].length; continue; }
+    if (r.charAt(i) === "n" && /[bpm]/.test(r.charAt(i + 1))) { out += "(?:n|m)"; i++; continue; }
+    out += escapeRegExp(r.charAt(i)); i++;
+  }
+  return out;
+}
+function isKanaChar(ch) { return /[\u3040-\u30ff]/.test(ch); }
+function isKanjiChar(ch) { return /[\u3400-\u9fff\uf900-\ufaff\u3005]/.test(ch); }
+/* The pattern one body span's 注音 part must match: kana runs are
+   exact anchors (めき must come out meki), kanji runs are
+   wildcards guided by their candidate reading, Latin / digits /
+   quotes are exact. A trailing っ doubles the NEXT span's first
+   consonant （止まっ/た → toma/tta), and a particle は/へ/を at a
+   span's end may read wa/e/o. */
+function jaSpanPatternInfo(unitText, prevSokuon) {
+  var text = normalizeJaVariants(String(unitText || ""));
+  var trailingSokuon = text.length > 1 && /[っッ]$/.test(text);
+  var core = trailingSokuon ? text.slice(0, -1) : text;
+  var segments = [], expected = 0, wildcards = 0, i = 0;
+  while (i < core.length) {
+    var ch = core.charAt(i), j = i + 1, run;
+    if (isKanaChar(ch)) {
+      while (j < core.length && isKanaChar(core.charAt(j))) j++;
+      run = core.slice(i, j);
+      var romaji = kanaToRomaji(run);
+      var particle = "";
+      if (j === core.length && core.length > 1 && /[はへを]$/.test(run)) {
+        particle = run.charAt(run.length - 1);
+        romaji = romaji.replace(/(ha|he|wo)$/, "");
+      }
+      if (romaji) { segments.push({ exact: romaji }); expected += romaji.length; }
+      if (particle) {
+        segments.push({ raw: particle === "は" ? "(?:wa|ha)" : particle === "へ" ? "(?:e|he)" : "(?:o|wo)" });
+        expected += particle === "は" ? 2 : 1;
+      }
+      i = j;
+    } else if (isKanjiChar(ch)) {
+      while (j < core.length && isKanjiChar(core.charAt(j))) j++;
+      run = core.slice(i, j);
+      var cand = (typeof JA_WORD_ROMAJI !== "undefined" && JA_WORD_ROMAJI[run]) ||
+        (typeof jaFallbackRomanize === "function" ? jaFallbackRomanize(run) : null);
+      segments.push({ wild: true });
+      wildcards++;
+      expected += cand ? cand.length : Math.round(run.length * 2.5);
+      i = j;
+    } else if (/[A-Za-z0-9]/.test(ch)) {
+      while (j < core.length && /[A-Za-z0-9]/.test(core.charAt(j))) j++;
+      run = core.slice(i, j);
+      segments.push({ exact: run, literal: true });
+      expected += run.length;
+      i = j;
+    } else if (/\s/.test(ch)) {
+      i = j;
+    } else {
+      segments.push({ raw: escapeRegExp(ch) + "?" });
+      i = j;
+    }
+  }
+  if (core === "は") { segments = [{ raw: "(?:wa|ha)" }]; expected = 2; wildcards = 0; }
+  else if (core === "へ") { segments = [{ raw: "(?:e|he)" }]; expected = 1; wildcards = 0; }
+  else if (core === "を") { segments = [{ raw: "(?:o|wo)" }]; expected = 1; wildcards = 0; }
+  else if (/^[っッ]$/.test(core)) {
+    segments = [{ raw: "[bcdfghjklmpqrstvwxz]" }]; expected = 1; wildcards = 0;
+  }
+  var candidate = null;
+  if (typeof localRomanize === "function") candidate = localRomanize(text, true) || null;
+  if (!candidate && typeof jaFallbackRomanize === "function") candidate = jaFallbackRomanize(text);
+  if (candidate) candidate = normalizeJaRomanStream(candidate);
+  if (candidate && trailingSokuon && /[bcdfghjklmpqrstvwxz]$/.test(candidate)) {
+    candidate = candidate.slice(0, -1);
+  }
+  if (prevSokuon && segments.length) {
+    var first = segments[0];
+    if (first.exact && /^[bcdfghjklmpqrstvwxz]/i.test(first.exact)) {
+      first.exact = /^ch/i.test(first.exact) ? "t" + first.exact
+        : first.exact.charAt(0) + first.exact;
+      expected += 1;
+    } else if (first.wild) {
+      first.sokuonWild = true;
+      expected += 1;
+    }
+    if (candidate && /^[bcdfghjklmpqrstvwxz]/i.test(candidate)) {
+      candidate = /^ch/i.test(candidate) ? "t" + candidate
+        : candidate.charAt(0) + candidate;
+    }
+  }
+  var src = segments.map(function (sg) {
+    if (sg.raw) return sg.raw;
+    if (sg.wild) return sg.sokuonWild
+      ? "(?:([bcdfghjklmpqrstvwxz])\\1|tch)[a-z]*" : "[a-z]+";
+    return sg.literal ? escapeRegExp(sg.exact) : jaRomajiPattern(sg.exact.toLowerCase());
+  }).join("");
+  return {
+    regex: new RegExp("^" + src + "$", "i"),
+    candidate: candidate, expected: Math.max(1, expected),
+    wildcards: wildcards, trailingSokuon: trailingSokuon
+  };
+}
+/* Partition a romanization letter stream across body spans by
+   dynamic programming: every part must match its span's pattern,
+   and the cheapest partition (candidate readings and expected
+   lengths) wins. This is what keeps 入り浸った = iribitatta
+   splitting as iri/bi/tatta instead of a character-count cut. */
+function partitionRomanStream(stream, infos) {
+  var n = infos.length, m = stream.length;
+  if (!n || m < n) return null;
+  var INF = Infinity;
+  var dp = [], back = [], i, pos, q;
+  for (i = 0; i <= n; i++) { dp.push([]); back.push([]); for (pos = 0; pos <= m; pos++) { dp[i].push(INF); back[i].push(-1); } }
+  dp[0][0] = 0;
+  for (i = 0; i < n; i++) {
+    for (pos = 0; pos <= m; pos++) {
+      if (dp[i][pos] === INF) continue;
+      var maxQ = m - (n - i - 1);
+      for (q = pos + 1; q <= maxQ; q++) {
+        var part = stream.slice(pos, q);
+        var info = infos[i];
+        if (!info.regex.test(part)) continue;
+        var cost;
+        if (info.candidate && part.toLowerCase() === info.candidate.toLowerCase()) cost = 0;
+        else if (!info.wildcards) cost = 0.2;
+        else cost = 1 + Math.abs(part.length - info.expected) * 1.5 + info.wildcards * 0.1;
+        if (dp[i][pos] + cost < dp[i + 1][q]) {
+          dp[i + 1][q] = dp[i][pos] + cost;
+          back[i + 1][q] = pos;
+        }
+      }
+    }
+  }
+  if (dp[n][m] === INF) return null;
+  var parts = [], cur = m;
+  for (i = n; i > 0; i--) {
+    var prev = back[i][cur];
+    if (prev < 0) return null;
+    parts.unshift(stream.slice(prev, cur));
+    cur = prev;
+  }
+  return parts;
+}
+function partitionJaRoman(roman, units) {
+  var stream = normalizeJaRomanStream(roman);
+  var infos = [], prevSokuon = false;
+  units.forEach(function (u) {
+    var info = jaSpanPatternInfo(u.text, prevSokuon);
+    infos.push(info);
+    prevSokuon = info.trailingSokuon;
+  });
+  return partitionRomanStream(stream, infos);
+}
+function partitionGenericRoman(roman, units, lang) {
+  var stream = String(roman || "").replace(/\s+/g, "");
+  var infos = units.map(function (u) {
+    var cand = null;
+    if (lang === "yue" && typeof jyutpingForText === "function") cand = jyutpingForText(u.text);
+    else if (typeof localRomanize === "function") cand = localRomanize(u.text, lang === "ja") || null;
+    if (!cand && !segNeedsRoman(u.text)) cand = String(u.text || "").trim();
+    if (cand) cand = cand.replace(/\s+/g, "");
+    return {
+      regex: cand
+        ? new RegExp("^(?:" + escapeRegExp(cand) + "|[A-Za-zÀ-ɏ]+)$", "i")
+        : /^[A-Za-zÀ-ɏ]+$/,
+      candidate: cand,
+      expected: cand ? cand.length : Math.max(2, String(u.text || "").length * 3),
+      wildcards: cand ? 0 : 1, trailingSokuon: false
+    };
+  });
+  return partitionRomanStream(stream, infos);
+}
+function hanCountOf(text) {
+  return (String(text || "").match(/[\u3400-\u9fff\uf900-\ufaff]/g) || []).length;
+}
+/* Split one romanization (a word group's, or a whole line's)
+   across the body spans it covers. Returns one non-empty part
+   per body span, or null when no reliable split exists — the
+   caller then re-derives per span or reports the line instead
+   of writing a merged span the player would drop. */
+function splitRomanGroup(roman, units, line, lang, groupText) {
+  var text = String(roman || "").trim();
+  if (!text || !units || !units.length) return null;
+  if (units.length === 1) return [text];
+  var toks = text.split(/\s+/).filter(function (t) { return t !== ""; });
+  /* Cantonese / Mandarin: one syllable token per han character,
+     distributed by each body span's han count （喜歡/香港 as two
+     spans → "hei2 fun1" / "hoeng1 gong2") */
+  if (lang === "yue" || lang === "zh") {
+    var syll = toks;
+    if (lang === "yue" && syll.length === 1) {
+      var byDigit = text.match(/[A-Za-z]+[1-6]/g);
+      if (byDigit && byDigit.join("") === text.replace(/\s+/g, "")) syll = byDigit;
+    }
+    var counts = units.map(function (u) {
+      var h = hanCountOf(u.text);
+      if (h) return h;
+      return /[A-Za-z0-9]/.test(u.text) ? 1 : 0;
+    });
+    var total = counts.reduce(function (a, b) { return a + b; }, 0);
+    if (total === syll.length && counts.every(function (c) { return c > 0; })) {
+      var out = [], at = 0;
+      counts.forEach(function (c) { out.push(syll.slice(at, at + c).join(" ")); at += c; });
+      return out;
+    }
+    if (lang === "yue" && typeof jyutpingForText === "function") {
+      var derivedYue = units.map(function (u) {
+        return segNeedsRoman(u.text) ? jyutpingForText(u.text)
+          : String(u.text || "").trim();
+      });
+      if (derivedYue.every(function (x) { return !!x; })) return derivedYue;
+    }
+  }
+  if (toks.length === units.length) return toks;
+  if (lang === "ja") {
+    /* tokens may be word groups: split each group in turn */
+    var groups = groupUnits(units, line);
+    if (groups.length > 1 && groups.length < units.length && toks.length === groups.length) {
+      var grouped = [], okG = true;
+      groups.forEach(function (g, gi) {
+        if (!okG) return;
+        var sub = splitRomanGroup(toks[gi],
+          units.slice(g.spanStart, g.spanStart + g.spanCount), line, lang, g.text);
+        if (!sub) { okG = false; return; }
+        grouped = grouped.concat(sub);
+      });
+      if (okG && grouped.length === units.length) return grouped;
+    }
+    /* a curated word reading beats a near-miss stream: the old
+       merged 響めき = hibikimeki splits as hibi/meki from the
+       word reading hibimeki, not hibiki/meki */
+    var streamRoman = text;
+    var dict = groupText && typeof JA_WORD_ROMAJI !== "undefined"
+      ? JA_WORD_ROMAJI[normalizeJaVariants(groupText)] : null;
+    if (dict && foldRomanText(dict) !== foldRomanText(text) &&
+        levenshtein(foldRomanText(dict), foldRomanText(text)) <= 2) {
+      streamRoman = dict;
+    }
+    var parts = partitionJaRoman(streamRoman, units);
+    if (parts) return parts;
+    /* cannot split reliably: re-transcribe each body span on
+       its own rather than cutting the romaji by character count */
+    var derived = units.map(function (u) {
+      if (!segNeedsRoman(u.text)) return String(u.text || "").trim();
+      return (typeof localRomanize === "function" ? localRomanize(u.text, true) : "") ||
+        (typeof jaFallbackRomanize === "function" ? jaFallbackRomanize(u.text) : null);
+    });
+    if (derived.every(function (x) { return !!x; })) return derived;
+    return null;
+  }
+  var generic = partitionGenericRoman(text, units, lang);
+  if (generic) return generic;
+  var derivedG = units.map(function (u) {
+    if (!segNeedsRoman(u.text)) return String(u.text || "").trim();
+    if (lang === "yue" && typeof jyutpingForText === "function") return jyutpingForText(u.text);
+    return typeof localRomanize === "function" ? localRomanize(u.text, false) : "";
+  });
+  if (derivedG.every(function (x) { return !!x; })) return derivedG;
+  return null;
+}
+/* The per-body-span 注音 parts for a line, from whichever form
+   its romanization currently takes: exact timed spans, merged
+   timed spans (split by their time overlap), word-group tokens,
+   or a flat string. Null when no reliable split exists. */
+function splitRomanToBodySpans(line, romanText, romanTimed) {
+  if (!line) return null;
+  var body = romanBodyUnits(line);
+  var roman = romanText !== undefined ? String(romanText || "")
+    : String(line.roman || "");
+  if (!body.length || !roman.trim()) return null;
+  if (body.length === 1) return [roman.trim()];
+  var timed = romanTimed !== undefined ? (romanTimed || []) : (line.romanTimed || []);
+  var edited = line.romanOrig !== null && line.romanOrig !== undefined &&
+    String(line.roman || "") !== String(line.romanOrig);
+  if (romanText !== undefined && romanText !== line.roman) edited = true;
+  var lang = detectRomanLang(line).lang ||
+    (isJapaneseLine(line) ? "ja" : isCantoneseLine(line) ? "yue" : "");
+  var cacheKey = lang + "|" + (edited ? "e" : "-") + "|" + roman + "|" +
+    timed.map(function (t) { return t.begin + "-" + t.end + ":" + t.text; }).join(",") + "|" +
+    body.map(function (u) { return u.begin + "-" + u.end + ":" + u.text; }).join(",");
+  if (line._romanSplitCache && line._romanSplitCache.key === cacheKey) {
+    return line._romanSplitCache.parts;
+  }
+  var result = null;
+  /* already 1:1 with the body: keep the authored parts verbatim */
+  if (timed.length === body.length && timed.every(function (t, i) {
+    return String(t.text || "").trim() &&
+      romanTimeEq(t.begin, body[i].begin) && romanTimeEq(t.end, body[i].end);
+  })) {
+    result = timed.map(function (t) { return String(t.text).trim(); });
+  }
+  /* merged timed spans from an older export: when the offline
+     word-group readings reproduce the line within two letters,
+     they are the reliable split （響めき hibikimeki → hibi/meki,
+     二人刻もう futari kizami mou → futari/kiza/mou, 出しては
+     dashiteha → dashite/wa). A hand edit is never overridden. */
+  if (!result && !edited && lang === "ja" && timed.length &&
+      !line.syllUnits && line.timedSpans && line.timedSpans.length === body.length) {
+    var groups = wordGroupsForLine(line);
+    var readings = groups.map(function (g) {
+      return (typeof localRomanize === "function" ? localRomanize(g.text, true) : "") ||
+        (typeof jaFallbackRomanize === "function" ? jaFallbackRomanize(g.text) : null);
+    });
+    if (groups.length && readings.every(function (x) { return !!x; }) &&
+        levenshtein(foldRomanText(readings.join("")), foldRomanText(roman)) <= 2) {
+      var auth = [], okA = true;
+      groups.forEach(function (g, gi) {
+        if (!okA) return;
+        var sub = splitRomanGroup(readings[gi],
+          body.slice(g.spanStart, g.spanStart + g.spanCount), line, lang, g.text);
+        if (!sub) { okA = false; return; }
+        auth = auth.concat(sub);
+      });
+      if (okA && auth.length === body.length) result = auth;
+    }
+  }
+  /* merged timed spans: each covers a contiguous run of body
+     spans by time overlap; split its reading across that run */
+  if (!result && timed.length && !edited) {
+    var parts = body.map(function () { return null; });
+    var cursor = 0, okT = true;
+    for (var ti = 0; ti < timed.length && okT; ti++) {
+      var t = timed[ti], rb = parseTime(t.begin), re = parseTime(t.end);
+      if (rb === null || re === null || !String(t.text || "").trim()) { okT = false; break; }
+      var subset = [];
+      body.forEach(function (u, ui) {
+        var bb = parseTime(u.begin), be = parseTime(u.end);
+        if (bb !== null && be !== null && rb < be - 0.0005 && re > bb + 0.0005) subset.push(ui);
+      });
+      if (!subset.length || subset[0] !== cursor ||
+          subset[subset.length - 1] !== cursor + subset.length - 1) { okT = false; break; }
+      var subUnits = subset.map(function (ui) { return body[ui]; });
+      var subParts = splitRomanGroup(String(t.text).trim(), subUnits, line, lang,
+        subUnits.map(function (u) { return u.text; }).join(""));
+      if (!subParts) { okT = false; break; }
+      subset.forEach(function (ui, k) { parts[ui] = subParts[k]; });
+      cursor += subset.length;
+    }
+    if (okT && cursor === body.length && parts.every(function (x) { return !!x; })) {
+      result = parts;
+    }
+  }
+  if (!result) {
+    result = splitRomanGroup(roman, body, line, lang,
+      body.map(function (u) { return u.text; }).join(""));
+  }
+  line._romanSplitCache = { key: cacheKey, parts: result };
+  return result;
+}
+/* A line whose stored 注音 segmentation does not match the body:
+   merged spans the player drops, missing spans, or a flat
+   reading that cannot be split. `cheap` skips the split attempt
+   (status rendering); the full form also reports repairability. */
+function lineRomanAlignIssue(line, cheap) {
+  if (!line || !line.roman || !String(line.roman).trim()) return null;
   if (line.editedMain !== null && line.editedMain !== undefined) return null;
-  if (line.syllUnits) return null;
-  if (!isJapaneseLine(line)) return null;
-  if (!line.roman || !String(line.roman).trim()) return null;
-  var pairs = line.timedSpans.map(function () { return null; });
-  var matched = 0, i, j;
-  /* an edited romanization pairs from its own current text first, so
-     the 注音 above the words never shows the pre-edit wording */
-  var edited = line.romanOrig !== null && line.romanOrig !== undefined && String(line.roman) !== String(line.romanOrig);
-  if (edited) {
-    var etoks = String(line.roman).replace(/^\s+|\s+$/g, "").split(/\s+/);
-    if (etoks.length === line.timedSpans.length) return etoks;
+  var body = romanBodyUnits(line);
+  if (body.length <= 1) return null;
+  var edited = line.romanOrig !== null && line.romanOrig !== undefined &&
+    String(line.roman) !== String(line.romanOrig);
+  if (line.romanTimed && line.romanTimed.length && !edited) {
+    var info = romanAlignInfo(line);
+    if (info.aligned) return null;
+    info.repairable = cheap ? null : !!splitRomanToBodySpans(line);
+    return info;
   }
-  if (line.romanTimed && line.romanTimed.length) {
-    var used = {};
-    for (i = 0; i < line.timedSpans.length; i++) {
-      var ub = parseTime(line.timedSpans[i].begin), best = -1;
-      for (j = 0; j < line.romanTimed.length; j++) {
-        if (used[j]) continue;
-        var rb = parseTime(line.romanTimed[j].begin);
-        if (ub !== null && rb !== null && Math.abs(rb - ub) < 0.011) { best = j; break; }
-      }
-      if (best >= 0) {
-        used[best] = true;
-        var rt = String(line.romanTimed[best].text || "").replace(/^\s+|\s+$/g, "");
-        if (rt) { pairs[i] = rt; matched++; }
-      }
-    }
-    if (!matched && line.romanTimed.length === line.timedSpans.length) {
-      for (i = 0; i < pairs.length; i++) {
-        var rt2 = String(line.romanTimed[i].text || "").replace(/^\s+|\s+$/g, "");
-        if (rt2) { pairs[i] = rt2; matched++; }
-      }
+  if (cheap) return null;
+  var lang = detectRomanLang(line).lang;
+  if (lang === "ja" || lang === "yue" || line.romanSource === "head") {
+    if (!splitRomanToBodySpans(line)) {
+      return { bodyCount: body.length, romanCount: 0, exact: 0,
+        cross: 0, missing: body.length, empty: 0, aligned: false,
+        repairable: false };
     }
   }
-  if (!matched) {
-    var toks = String(line.roman).replace(/^\s+|\s+$/g, "").split(/\s+/);
-    if (toks.length === line.timedSpans.length) {
-      for (i = 0; i < toks.length; i++) { pairs[i] = toks[i]; matched++; }
-    }
-  }
-  return matched ? pairs : null;
+  return null;
+}
+function jaRubyPairs(line) {
+  var groups = jaRubyGroups(line);
+  if (!groups) return null;
+  var pairs = groups.map(function (g) { return g.roman; });
+  return pairs.some(function (x) { return !!x; }) ? pairs : null;
 }
 
 /* ---------- word-group arrangement （词组排编） ----------
-   Romanization segments are WORD GROUPS, not single characters:
-   starting from the body's per-character (per-span) timeline,
-   adjacent spans are arranged into words / phrases (Intl.Segmenter
-   word segmentation where available, a script heuristic as
-   fallback), and each romanization segment covers its whole group
-   — its begin is the group's first span's begin, its end the
-   group's last span's end. The body's own segmentation is never
-   changed; a head segment may span several body spans. */
+   A reading is understood by WORD GROUPS, not single characters:
+   adjacent body spans are arranged into words / phrases
+   (Intl.Segmenter word segmentation where available, a script
+   heuristic as fallback) so 響めき reads hibimeki as a word.
+   Groups are internal only — before a group reading is stored,
+   shown or exported it is split back onto the body spans 1:1
+   (splitRomanGroup), because the player drops any head span
+   that crosses body spans. The body's segmentation never
+   changes to accommodate the 注音. */
 function segmenterLangFor(text, line) {
   if (line && isJapaneseLine(line)) return "ja";
   if (/[\uac00-\ud7af\u1100-\u11ff]/.test(text)) return "ko";
@@ -2648,11 +3074,15 @@ function wordGroupsForLine(line) {
   if (!line || !line.timedSpans || !line.timedSpans.length) return [];
   return groupUnits(line.timedSpans, line);
 }
-/* The ruby annotation view of a line, grouped by word: returns
-   [{text, begin, end, spanStart, spanCount, roman}] parallel to the
-   word groups (roman is the group's romaji, combined from per-span
-   readings when the file stores those), or null when this line gets
-   no ruby annotation. */
+/* The ruby annotation view of a line: one entry per BODY span
+   (spanCount always 1), roman set only where that span's 注音
+   will actually render in the player. A stored merged span
+   contributes nothing here — the preview shows the same sparse
+   注音 光锥音乐 shows, next to the 分段不一致 warning and the
+   one-click repair, instead of previewing a full annotation
+   that the export then loses. A hand-edited or untimed reading
+   is split onto the body spans the same way the export splits
+   it, so preview and export agree there too. */
 function jaRubyGroups(line) {
   if (!line || !line.timedSpans || !line.timedSpans.length) return null;
   if (line.editedMain !== null && line.editedMain !== undefined) return null;
@@ -2663,53 +3093,33 @@ function jaRubyGroups(line) {
      Mandarin in a Cantonese line) is never shown as 注音 */
   if (typeof lineRomanNeedsFix === "function" && lineRomanNeedsFix(line)) return null;
   if (!line.roman || !String(line.roman).trim()) return null;
-  var groups = wordGroupsForLine(line);
-  if (!groups.length) return null;
-  var out = groups.map(function (g) {
-    return { text: g.text, begin: g.begin, end: g.end, spanStart: g.spanStart, spanCount: g.spanCount, roman: null };
+  var out = line.timedSpans.map(function (u, i) {
+    return { text: u.text, begin: u.begin, end: u.end,
+      spanStart: i, spanCount: 1, roman: null };
   });
-  var matched = 0, i, g;
-  function fill(romans) {
-    for (i = 0; i < out.length; i++) {
-      var r = String(romans[i] || "").replace(/^\s+|\s+$/g, "");
-      if (r && isCantoneseLine(line) && !jyutToneOn()) r = stripJyutTones(r);
-      if (r) { out[i].roman = r; matched++; }
-    }
+  function put(i, r) {
+    r = String(r || "").trim();
+    if (r && isCantoneseLine(line) && !jyutToneOn()) r = stripJyutTones(r);
+    if (r) out[i].roman = r;
   }
-  var edited = line.romanOrig !== null && line.romanOrig !== undefined && String(line.roman) !== String(line.romanOrig);
-  var toks = String(line.roman).replace(/^\s+|\s+$/g, "").split(/\s+/);
-  if (edited && toks.length === out.length) { fill(toks); return matched ? out : null; }
-  if (line.romanTimed && line.romanTimed.length) {
-    if (line.romanTimed.length === out.length) {
-      var okG = true;
-      for (i = 0; i < out.length; i++) {
-        var gb = parseTime(out[i].begin), rb = parseTime(line.romanTimed[i].begin);
-        if (gb === null || rb === null || Math.abs(gb - rb) > 0.011) { okG = false; break; }
-      }
-      if (okG) { fill(line.romanTimed.map(function (u) { return u.text; })); if (matched) return out; }
-    }
-    if (line.romanTimed.length === line.timedSpans.length) {
-      var perSpan = jaRubyPairs(line);
-      if (perSpan) {
-        for (g = 0; g < out.length; g++) {
-          var parts = [];
-          for (i = out[g].spanStart; i < out[g].spanStart + out[g].spanCount; i++) {
-            if (perSpan[i]) parts.push(perSpan[i]);
-          }
-          if (parts.length) { out[g].roman = parts.join(" "); matched++; }
+  var edited = line.romanOrig !== null && line.romanOrig !== undefined &&
+    String(line.roman) !== String(line.romanOrig);
+  if (!edited && line.romanTimed && line.romanTimed.length) {
+    line.timedSpans.forEach(function (u, i) {
+      for (var j = 0; j < line.romanTimed.length; j++) {
+        var t = line.romanTimed[j];
+        if (romanTimeEq(t.begin, u.begin) && romanTimeEq(t.end, u.end)) {
+          put(i, t.text);
+          break;
         }
-        if (matched) return out;
       }
-    }
+    });
+    return out;
   }
-  if (toks.length === out.length) fill(toks);
-  else if (toks.length === line.timedSpans.length) {
-    for (g = 0; g < out.length; g++) {
-      out[g].roman = toks.slice(out[g].spanStart, out[g].spanStart + out[g].spanCount).join(" ");
-      matched++;
-    }
-  }
-  return matched ? out : null;
+  var parts = splitRomanToBodySpans(line, line.roman, []);
+  if (!parts) return null;
+  parts.forEach(function (r, i) { put(i, r); });
+  return out;
 }
 
 function buildModel(doc) {
@@ -2978,180 +3388,32 @@ function spacedGaps(n) {
   g.push("");
   return g;
 }
-/* Last-resort alignment, used only when neither the timed segments
-   nor a word-for-word pairing nor a per-segment re-derivation can
-   place the wording: the romanization is NEVER written back as one
-   flat text. Tokens are grouped onto the body units in order
-   (surplus tokens merge forward); when there are fewer tokens than
-   units, the space-free letter stream is cut across the units in
-   proportion to their durations — preferring nearby token
-   boundaries — so the joined segments always reproduce the exact
-   wording, every segment carries its body unit's begin / end, and
-   the segments stay separated by single spaces. */
-function forceAlignRomanSegments(roman, units) {
-  var toks = roman.replace(/^\s+|\s+$/g, "").split(/\s+/).filter(function (t) { return t !== ""; });
-  var n = units.length, i, j;
-  if (!toks.length || !n) return null;
-  var texts = null;
-  if (toks.length >= n) {
-    texts = [];
-    var per = Math.floor(toks.length / n), extra = toks.length % n, cur = 0;
-    for (i = 0; i < n; i++) {
-      var take = per + (i < extra ? 1 : 0);
-      texts.push(toks.slice(cur, cur + take).join(" "));
-      cur += take;
-    }
-  } else {
-    var stream = toks.join("");
-    var bounds = [], acc = 0;
-    toks.forEach(function (t) { acc += t.length; bounds.push(acc); });
-    var durs = units.map(function (u) {
-      var b = parseTime(u.begin), e = parseTime(u.end);
-      return (b !== null && e !== null && e > b) ? (e - b) : 1;
-    });
-    var total = durs.reduce(function (a, b) { return a + b; }, 0) || n;
-    texts = [];
-    var pos = 0, cum = 0;
-    for (i = 0; i < n; i++) {
-      cum += durs[i];
-      var target = (i === n - 1) ? stream.length : Math.round(stream.length * cum / total);
-      if (i < n - 1) {
-        var bestB = -1;
-        for (j = 0; j < bounds.length; j++) {
-          if (bounds[j] > pos && bounds[j] < stream.length &&
-              (bestB < 0 || Math.abs(bounds[j] - target) < Math.abs(bestB - target))) bestB = bounds[j];
-        }
-        if (bestB > 0 && Math.abs(bestB - target) <= Math.max(2, Math.round(stream.length / n / 2))) target = bestB;
-        if (target <= pos) target = pos + 1;
-        if (target >= stream.length) target = stream.length - (n - 1 - i);
-      }
-      texts.push(stream.slice(pos, target));
-      pos = target;
-    }
-    if (texts.some(function (t) { return t === ""; })) return null;
-  }
-  return {
-    segs: units.map(function (u, i2) { return { text: texts[i2], begin: u.begin, end: u.end }; }),
-    gaps: spacedGaps(n)
-  };
-}
-/* Per-segment data for one line's head entry, in the strict Apple
-   shape: one segment per CURRENT body unit, timings copied from the
-   body units themselves so they match the exported <p> spans
-   exactly. Returns null only when the line has no timing at all to
-   align to. */
+/* Per-segment data for one line's head entry, in the strict
+   shape the player renders: ONE segment per body span, begin/end
+   copied from that body span verbatim, every segment non-empty,
+   no segment crossing body spans. A merged word-group reading
+   (stored, hand-edited or freshly generated) is split onto the
+   body spans here; when no reliable split exists this returns
+   null and the export guard blocks the download with the line
+   named, instead of silently writing spans the player drops. */
 function jaHeadSegments(line) {
-  var bodyUnits = effectiveBodyUnits(line);
+  var bodyUnits = romanBodyUnits(line);
   if (!bodyUnits.length) return null;
   var roman = String(line.roman || "");
   if (!roman.trim()) return null;
-  /* head segments are WORD GROUPS: adjacent body units are arranged
-     into words (see groupUnits) and each head <span> covers its
-     whole group — begin from the group's first body unit, end from
-     its last — so a per-character body never produces per-character
-     romaji fragments. After a syllable split the split pieces stay
-     the units (that feature rewrites the body itself). */
-  var units = line.syllUnits ? bodyUnits : groupUnits(bodyUnits, line);
-  /* combine a per-body-unit romanization (an original per-span head
-     entry, or per-syllable TME tokens) into word-group segments */
-  function combinePerUnit(texts) {
-    return {
-      segs: units.map(function (g) {
-        var parts = [];
-        for (var k = 0; k < g.spanCount; k++) {
-          var t = String(texts[g.spanStart + k] || "").replace(/^\s+|\s+$/g, "");
-          if (t) parts.push(t);
-        }
-        return { text: parts.join(" "), begin: g.begin, end: g.end };
-      }),
-      gaps: spacedGaps(units.length)
-    };
-  }
-  /* the romanization's own timed segments carry the same letters
-     (original head entry, or a word-group auto generation): re-pair
-     them onto the current word groups — by begin time when the
-     segmentation moved (对轴）, 1:1 when the counts match */
-  if (line.romanTimed && line.romanTimed.length) {
-    var joined = line.romanTimed.map(function (u) { return u.text; }).join("");
-    if (stripWs(joined) === stripWs(roman)) {
-      if (line.romanTimed.length === units.length) {
-        return {
-          segs: units.map(function (u, i) { return { text: line.romanTimed[i].text, begin: u.begin, end: u.end }; }),
-          gaps: (line.romanGaps && line.romanGaps.length === units.length + 1) ? line.romanGaps : spacedGaps(units.length)
-        };
-      }
-      if (!line.syllUnits && line.romanTimed.length === bodyUnits.length) {
-        return combinePerUnit(line.romanTimed.map(function (u) { return u.text; }));
-      }
-      var usedR = {}, rePaired = [], okR = true;
-      units.forEach(function (u) {
-        var ub = parseTime(u.begin), best = -1, j;
-        for (j = 0; j < line.romanTimed.length; j++) {
-          if (usedR[j]) continue;
-          var rb = parseTime(line.romanTimed[j].begin);
-          if (ub !== null && rb !== null && Math.abs(rb - ub) < 0.011) { best = j; break; }
-        }
-        if (best < 0) { okR = false; return; }
-        usedR[best] = true;
-        rePaired.push({ text: line.romanTimed[best].text, begin: u.begin, end: u.end });
-      });
-      if (okR && rePaired.length === units.length) return { segs: rePaired, gaps: spacedGaps(units.length) };
-    }
-  }
-  /* word-for-word pairing: the wording's whitespace tokens line up
-     with the word groups exactly — or with the raw body units, in
-     which case they are combined into the groups */
-  var toks = roman.replace(/^\s+|\s+$/g, "").split(/\s+/);
-  if (toks.length === units.length) {
-    return {
-      segs: units.map(function (u, i) { return { text: toks[i], begin: u.begin, end: u.end }; }),
-      gaps: spacedGaps(units.length)
-    };
-  }
-  if (!line.syllUnits && toks.length === bodyUnits.length) return combinePerUnit(toks);
-  /* the head entry shadowed by an inline x-roman sometimes holds
-     the file's own per-syllable breakdown (TME-style exports): when
-     its tokens pair 1:1 with the body units and the two
-     romanizations are the same wording modulo macrons / spacing
-     (small edit distance after folding), those tokens ARE the
-     correct per-segment alignment — prefer them over re-deriving */
-  if (line.headRomanAlt && line.headRomanAlt.text) {
-    var atoks = String(line.headRomanAlt.text).replace(/^\s+|\s+$/g, "").split(/\s+/);
-    if ((atoks.length === units.length || (!line.syllUnits && atoks.length === bodyUnits.length)) &&
-        atoks.every(function (t) { return t !== ""; })) {
-      var fa = foldRomanText(atoks.join("")), fb = foldRomanText(roman);
-      var maxDist = Math.max(2, Math.floor(Math.max(fa.length, fb.length) * 0.2));
-      if (levenshtein(fa, fb) <= maxDist) {
-        if (atoks.length === units.length) {
-          return {
-            segs: units.map(function (u, i) { return { text: atoks[i], begin: u.begin, end: u.end }; }),
-            gaps: spacedGaps(units.length)
-          };
-        }
-        return combinePerUnit(atoks);
-      }
-    }
-  }
-  /* re-derive per segment from the body texts with the offline
-     converters: when the letters come out identical to the current
-     wording (only the spacing differed), the per-segment readings
-     are the correct alignment */
-  var derived = [], derivable = true;
-  units.forEach(function (u) {
-    if (!segNeedsRoman(u.text)) { derived.push(String(u.text || "").trim()); return; }
-    var loc = localRomanize(u.text, isJapaneseLine(line));
-    if (!loc) { derivable = false; return; }
-    derived.push(loc);
-  });
-  if (derivable && stripWs(derived.join("")) === stripWs(roman)) {
-    return {
-      segs: units.map(function (u, i) { return { text: derived[i], begin: u.begin, end: u.end }; }),
-      gaps: spacedGaps(units.length)
-    };
-  }
-  /* strict format wins over a flat fallback: force the alignment */
-  return forceAlignRomanSegments(roman, units);
+  var edited = line.romanOrig !== null && line.romanOrig !== undefined &&
+    roman !== String(line.romanOrig);
+  var parts = splitRomanToBodySpans(line, roman, edited ? [] : line.romanTimed);
+  if (!parts || parts.length !== bodyUnits.length ||
+      parts.some(function (x) { return !String(x || "").trim(); })) return null;
+  return {
+    segs: bodyUnits.map(function (u, i) {
+      return { text: String(parts[i]).trim(), begin: u.begin, end: u.end };
+    }),
+    gaps: spacedGaps(bodyUnits.length)
+  };
 }
+
 /* Rewrite one head <text for="…"> entry with per-segment timed spans.
    A flat whole-line text is written ONLY when the line carries no
    timing anywhere to align segments to. */
@@ -3438,13 +3700,15 @@ function buildExport(file, opts) {
 
     /* Japanese 注音 first: for a Japanese line with a line key, the
        head <text for="…"> entry IS the annotation （光锥音乐 reads
-       only that). An unchanged entry is left completely untouched —
-       a load → export round-trip keeps its per-segment spans,
-       timings and key mapping exactly as authored. An edited or
-       newly generated romanization is rewritten as per-segment
-       timed spans aligned with the body's spans, never flattened
-       into one flat text (a flat entry shows no 注音 in the player),
-       and a line that had no entry gets one in the same shape. */
+       only that). An unchanged entry that already aligns 1:1 with
+       the body spans is left completely untouched — a load →
+       export round-trip keeps its spans, timings and key mapping
+       exactly as authored. An edited, newly generated or merged
+       (cross-body-span) romanization is rewritten split onto the
+       body spans, one timed span each with the body span's own
+       begin/end, never flattened into one flat text and never
+       merged across spans (the player drops both shapes), and a
+       line that had no entry gets one in the same shape. */
     var jaHeadDone = false;
     var headLangTag = isJapaneseLine(line) ? "ja-Latn"
       : (isCantoneseLine(line) || detectRomanLang(line).lang === "yue") ? "yue-Latn" : "";
@@ -3475,9 +3739,20 @@ function buildExport(file, opts) {
       if (String(line.roman).trim() === "") {
         if (jaEntry && jaEntry.el.parentNode) { jaEntry.el.parentNode.removeChild(jaEntry.el); removed++; }
       } else if (jaEntry) {
+        /* untouched only when the stored entry already aligns 1:1
+           with the body spans (same count, every begin/end exactly
+           matching one body span, none empty): a load → export
+           round-trip then keeps it verbatim. A merged entry —
+           however unchanged — is rebuilt split onto the body
+           spans, because the player drops merged spans. */
+        var jaBodyUnits = romanBodyUnits(line);
         var jaUnchanged = line.romanOrig !== null && line.romanOrig !== undefined &&
           line.roman === line.romanOrig && stripWs(jaEntry.text) === stripWs(line.roman) &&
-          jaEntry.timed.length > 0 && jaEntry.timed.length === effectiveBodyUnits(line).length &&
+          jaEntry.timed.length === jaBodyUnits.length &&
+          jaEntry.timed.every(function (t, ti) {
+            return String(t.text || "").trim() &&
+              t.begin === jaBodyUnits[ti].begin && t.end === jaBodyUnits[ti].end;
+          }) &&
           !(headLangTag === "yue-Latn" && !jyutToneOn() && /[1-6]/.test(jaEntry.text));
         if (!jaUnchanged) fillHeadRomanText(doc, jaEntry.el, line);
       } else {
@@ -3512,10 +3787,12 @@ function buildExport(file, opts) {
       var rwantH = line.roman;
       if (rwantH !== null && rwantH !== undefined && romanEntry.el.parentNode) {
         if (String(rwantH).trim() === "") { romanEntry.el.parentNode.removeChild(romanEntry.el); removed++; }
-        else if (line.romanOrig !== null && line.romanOrig !== undefined && rwantH !== line.romanOrig) {
-          /* an edited head entry is rebuilt as per-segment timed
-             spans aligned with the body, never flattened into one
-             whole-line text */
+        else if ((line.romanOrig !== null && line.romanOrig !== undefined && rwantH !== line.romanOrig) ||
+                 lineRomanAlignIssue(line, true)) {
+          /* an edited head entry — or an unchanged one whose spans
+             merge across body spans, which the player drops — is
+             rebuilt as per-body-span timed spans, never flattened
+             into one whole-line text */
           if (!fillHeadRomanText(doc, romanEntry.el, line)) romanEntry.el.textContent = rwantH;
         }
       }
@@ -4792,11 +5069,10 @@ function segmentsHTML(segs, rubyOff) {
 function unitsHTML(line, forPreview, opts) {
   var gaps = line.timedGaps || [];
   var out = "";
-  /* Japanese ruby annotation: romaji above each WORD GROUP (adjacent
-     per-character spans arranged into words; the romaji covers the
-     whole group). Governed by the 音译 switch alone — the 注音 lives
-     in the file head, not in body <rt>, so the 字上拼音 switch does
-     not hide it */
+  /* Japanese ruby annotation: romaji above each BODY SPAN, 1:1 —
+     the same segmentation 光锥音乐 renders. Governed by the 音译
+     switch alone — the 注音 lives in the file head, not in body
+     <rt>, so the 字上拼音 switch does not hide it */
   var jaGroups = !opts.roman ? jaRubyGroups(line) : null;
   if (jaGroups) {
     jaGroups.forEach(function (g) {
@@ -4821,10 +5097,6 @@ function unitsHTML(line, forPreview, opts) {
         if (s.syll) out += '<span class="syll-sep">·</span>';
         out += esc(s.text);
       });
-      return;
-    }
-    if (jaPairs && jaPairs[ui]) {
-      out += "<ruby>" + esc(u.text) + "<rt>" + esc(jaPairs[ui]) + "</rt></ruby>";
       return;
     }
     if (forPreview && opts.ruby) { out += esc(u.text); return; }
@@ -5132,6 +5404,22 @@ function syncComponentUI() {
       (off.length ? "；暂时关闭（数据保留）：<b>" + off.join(" · ") + "</b>" : "") +
       (empty.length ? "；暂无<b>" + empty.join("、") + "</b>，点上面按钮直接生成" : "");
   }
+  /* merged 注音 spans are invisible in 光锥音乐: warn in place
+     with the one-click per-body-span repair */
+  var alignWarn = $("romanAlignWarn");
+  if (alignWarn) {
+    var alignBad = file && file.model ? romanAlignIssueLines(file.model, true) : [];
+    alignWarn.hidden = !alignBad.length;
+    if (alignBad.length) {
+      var alignText = $("romanAlignWarnText");
+      if (alignText) {
+        alignText.textContent = "注音分段与正文不一致（" + alignBad.length +
+          " 行）：注音合并跨了多段正文，光锥音乐只显示与正文单段完全对齐的注音，所以只剩零星几段。导出时会自动拆分，也可以先一键修复，歌词板立刻按正文逐段显示。";
+      }
+      var alignBtn = $("romanAlignFixBtn");
+      if (alignBtn) alignBtn.disabled = busy;
+    }
+  }
 }
 function snapshotOverwrite(file, scope) {
   return {
@@ -5183,6 +5471,69 @@ function undoOverwrite() {
   renderAll();
   setOverwriteStatus("已撤销覆盖，恢复上一版。", "ok");
   toast("已恢复上一版");
+}
+/* One-click repair for a file whose stored 注音 spans merge
+   across body spans (the shape 光锥音乐 drops): every affected
+   line's reading is split onto its body spans 1:1 and stored
+   that way, so preview, editor and export all show the full
+   annotation again. Lines that cannot be split reliably are
+   named and left untouched; the whole repair is undoable. */
+function romanAlignIssueLines(model, cheap) {
+  var out = [];
+  if (!model) return out;
+  model.lines.forEach(function (line, i) {
+    if (lineRomanAlignIssue(line, cheap)) out.push(i);
+  });
+  return out;
+}
+function repairRomanAlignment() {
+  var file = state.files[state.active];
+  if (!file || !file.model || overwriteJob) return;
+  var targets = romanAlignIssueLines(file.model, false);
+  if (!targets.length) {
+    setRomanStatus("注音分段与正文一致，无需修复。", "ok");
+    syncComponentUI();
+    return;
+  }
+  var staged = [], failed = [];
+  targets.forEach(function (idx) {
+    var line = file.model.lines[idx];
+    var parts = splitRomanToBodySpans(line);
+    if (!parts) { failed.push(idx + 1); return; }
+    staged.push({ i: idx, parts: parts });
+  });
+  if (!staged.length) {
+    var names0 = failed.map(function (n) { return "第 " + n + " 行"; }).join("、");
+    setRomanStatus(names0 + " 注音分段无法可靠修复，点「覆盖新注音」重新生成。", "err");
+    setOverwriteStatus("注音分段修复失败：" + names0 + "，旧注音保留。", "err");
+    toast("分段修复失败，旧注音保留");
+    return;
+  }
+  file.replaceBackup = snapshotOverwrite(file, "roman");
+  staged.forEach(function (item) {
+    var line = file.model.lines[item.i];
+    var body = romanBodyUnits(line);
+    line.roman = item.parts.join(" ");
+    line.romanOrig = line.roman;
+    line.romanTimed = body.map(function (u, k) {
+      return { text: item.parts[k], begin: u.begin, end: u.end };
+    });
+    line.romanGaps = spacedGaps(body.length);
+    line.romanTimedCover = true;
+    line.romanMissing = [];
+    if (line.romanSource !== "head") line.romanSource = "generated";
+    line._romanSplitCache = null;
+  });
+  recountModel(file);
+  $("optRoman").checked = true;
+  renderAll();
+  var msg = "已按正文分段修复注音 " + staged.length + " 行，每段注音与正文一一对齐，可撤销。";
+  if (failed.length) {
+    msg += "第 " + failed.join("、") + " 行无法可靠拆分，点「覆盖新注音」重新生成。";
+  }
+  setRomanStatus(msg, failed.length ? "err" : "ok");
+  setOverwriteStatus(msg, failed.length ? "err" : "ok");
+  toast("已修复注音分段 " + staged.length + " 行");
 }
 /* LLM gate: when the user picked 大模型 (or has a saved config
    still locked) but no usable key is in memory, pause in place
@@ -5247,14 +5598,37 @@ function openLlmConfigForOverwrite() {
   if (anchor && anchor.scrollIntoView) anchor.scrollIntoView({ behavior: "smooth", block: "center" });
   setTimeout(function () { if (target) target.focus(); }, 350);
 }
-function validateStagedRoman(staged) {
+function validateStagedRoman(staged, model) {
   var bad = [];
   staged.forEach(function (item) {
     var rom = String(item.gen.rom || "").trim();
     var seg = item.gen.seg;
     if (!rom || (seg && seg.missing && seg.missing.length)) { bad.push(item.i + 1); return; }
-    if (item.gen.lang === "ja" && (romanHasPinyinLeak(rom, item.src) || romanIsMandarinFor(item.src, rom))) bad.push(item.i + 1);
-    else if (item.gen.lang === "yue" && !isJyutpingResult(rom, item.src)) bad.push(item.i + 1);
+    if (item.gen.lang === "ja" && (romanHasPinyinLeak(rom, item.src) || romanIsMandarinFor(item.src, rom))) { bad.push(item.i + 1); return; }
+    if (item.gen.lang === "yue" && !isJyutpingResult(rom, item.src)) { bad.push(item.i + 1); return; }
+    /* alignment is part of validity: the staged 注音 must split
+       onto the body spans 1:1 (same count, begin/end verbatim,
+       none empty, none crossing) or the overwrite does not
+       commit and the old 注音 stays */
+    var line = model && model.lines ? model.lines[item.i] : null;
+    if (line && (item.gen.lang === "ja" || item.gen.lang === "yue")) {
+      var body = romanBodyUnits(line);
+      if (body.length > 1) {
+        if (seg && seg.timed) {
+          var segBody = line.timedSpans || body;
+          var aligned = seg.timed.length === segBody.length && seg.timed.every(function (t, ti) {
+            return String(t.text || "").trim() &&
+              t.begin === segBody[ti].begin && t.end === segBody[ti].end;
+          });
+          if (!aligned) bad.push(item.i + 1);
+          else if (line.syllUnits && !splitRomanGroup(rom, body, line, item.gen.lang,
+              body.map(function (u) { return u.text; }).join(""))) bad.push(item.i + 1);
+        } else if (!splitRomanGroup(rom, body, line, item.gen.lang,
+            body.map(function (u) { return u.text; }).join(""))) {
+          bad.push(item.i + 1);
+        }
+      }
+    }
   });
   return bad;
 }
@@ -5365,7 +5739,7 @@ async function overwriteComponents(scope) {
     syncComponentUI();
     return;
   }
-  var badRoman = validateStagedRoman(stagedRoman);
+  var badRoman = validateStagedRoman(stagedRoman, file.model);
   var badTrans = validateStagedTrans(stagedTrans);
   if (failures.length || badRoman.length || badTrans.length ||
       stagedRoman.length !== romanIdx.length || stagedTrans.length !== transJobs.length) {
@@ -5469,6 +5843,7 @@ function renderLines(opts) {
     if (line.hasRuby) badges += '<span class="badge py' + (opts.ruby ? " off" : "") + '">字上拼音</span>';
     if (line.roman) badges += '<span class="badge py' + (opts.roman ? " off" : "") + '">' + (jaPairsEd ? "日语注音" : "音译") + '</span>';
     if (lineRomanNeedsFix(line)) badges += '<span class="badge py" title="原注音疑似错语言（如日语混入拼音），点「生成」按所选语言纠正">注音疑似错语言</span>';
+    if (lineRomanAlignIssue(line, true)) badges += '<span class="badge py" title="注音合并跨了多段正文，光锥音乐只显示与正文单段完全对齐的注音。点成分管理里的「一键按正文分段修复注音」，或直接导出（导出时自动拆分）">注音分段不一致</span>';
     if (line.translation) badges += '<span class="badge tr">翻译</span>';
     if (line.bg !== null) badges += '<span class="badge bg">背景人声</span>';
     if (line.syllUnits) badges += '<span class="badge tr">已分音节 ' + line.syllCount + ' 段</span>';
@@ -5568,11 +5943,10 @@ function pvFallbackHTML(line) {
 function pvUnitsHTML(line, opts) {
   var gaps = line.timedGaps || [];
   var out = "";
-  /* Japanese ruby annotation: the romaji rides on top of its WORD
-     GROUP — the group's per-character karaoke spans stay separate
-     inside one <ruby>, so the fill still sweeps character by
-     character while the romaji covers the whole word, exactly
-     where a player that reads the head transliterations puts it */
+  /* Japanese ruby annotation: each body span carries its own
+     romaji in a <ruby> around its karaoke span — 1:1 with the
+     body, exactly where a player that reads the head
+     transliterations puts it */
   var jaGroups = !opts.roman ? jaRubyGroups(line) : null;
   if (jaGroups) {
     jaGroups.forEach(function (g) {
@@ -5656,6 +6030,17 @@ function renderPreview(opts) {
     if (needTrans) html += '<button type="button" data-pv-overwrite="trans"' + (busy ? " disabled" : "") + '>生成新翻译（' + tT + ' 处）</button>';
     html += "</div></div>";
   })();
+  /* merged 注音 spans render sparse here exactly as in 光锥音乐；
+     say so on the board and offer the per-body-span repair */
+  (function () {
+    var alignBad = romanAlignIssueLines(model, true);
+    if (!alignBad.length) return;
+    var busy = typeof overwriteJob !== "undefined" && !!overwriteJob;
+    html += '<div class="pv-empty"><div>注音分段与正文不一致（' + alignBad.length +
+      ' 行），光锥可能不显示合并的注音，下面只显示与正文单段对齐的几段。</div>' +
+      '<div class="pv-empty-actions"><button type="button" class="primary" data-pv-align-fix="1"' +
+      (busy ? " disabled" : "") + '>一键按正文分段修复</button></div></div>';
+  })();
   /* duet / multi-part view: distinct ttm:agent values in order of
      first appearance; lines of different agents get a labelled chip
      and an alternate accent so parts are distinguishable at a glance */
@@ -5697,6 +6082,7 @@ function renderPreview(opts) {
     st += '<span class="pv-chip ' + (hasTr ? "ok" : "no") + '">' + (hasTr ? "有译文" : "无译文") + "</span>";
     st += '<span class="pv-chip ' + (hasRom ? "ok" : "no") + '">' + (hasRom ? (isJapaneseLine(line) ? "有注音" : "有音译") : "无音译") + "</span>";
     if (lineRomanNeedsFix(line)) st += '<span class="pv-chip warn">注音疑似错语言 · 待纠正</span>';
+    if (lineRomanAlignIssue(line, true)) st += '<span class="pv-chip warn">注音分段不一致 · 光锥可能不显示</span>';
     if (line.bg !== null) st += '<span class="pv-chip bgc">含背景歌词</span>';
     st += "</div>";
     h += st;
@@ -7593,7 +7979,7 @@ function mapScript(input, table) {
    match wins; a kanji outside the table still falls through to
    the online / LLM paths instead of being read wrong. */
 var JA_WORD_ROMAJI = {
-  "響めき": "hibikimeki", "煌めき": "kirameki", "色めき": "iromeki", "ときめき": "tokimeki",
+  "響めき": "hibimeki", "煌めき": "kirameki", "色めき": "iromeki", "ときめき": "tokimeki",
   "入り浸った": "iribitatta", "入り浸る": "iribitaru", "散らかる": "chirakaru",
   "無駄話": "mudabanashi", "無邪気": "mujaki", "無駄": "muda",
   "思い出して": "omoidashite", "思い出": "omoide", "思い": "omoi",
@@ -8167,7 +8553,7 @@ async function romanizeSegmentsLLM(segTexts) {
   if (!c.key) throw new Error("已选大模型，但还没有填 API Key");
   var numbered = segTexts.map(function (t, i) { return (i + 1) + ". " + normalizeJaVariants(t); }).join("\n");
   var out = await llmChat([
-    { role: "system", content: "你是一位歌词音译员。用户会给出一行日语歌词的逐词组段列表（带序号，每段是一个完整的词或词组）。请逐段转写成 Hepburn 罗马字：日语音译就是日语发音，段里的汉字必须按它在日语里的实际读音转写，按词的读法选音读或训读（例：長く＝nagaku、僕＝boku、頭＝atama、願って＝negatte、響めき＝hibikimeki、煌めき＝kirameki、入り浸った＝iribitatta、無駄話＝mudabanashi、二人＝futari、明日＝ashita），绝对禁止按中文读音写成汉语拼音（不得出现 zhǎng、pū、tóu、yuàn 这类拼音，也不要带 á ǎ à 等拼音声调符号）。严格按原顺序输出，每段的罗马音之间用 \" | \" 分隔，段数必须与给出的段数完全一致，不要把一个词组拆成逐假名的碎片，不要输出序号、引号、解释或任何多余文字。本来就是拉丁字母 / 数字 / 标点的段原样输出。" },
+    { role: "system", content: "你是一位歌词音译员。用户会给出一行日语歌词的逐词组段列表（带序号，每段是一个完整的词或词组）。请逐段转写成 Hepburn 罗马字：日语音译就是日语发音，段里的汉字必须按它在日语里的实际读音转写，按词的读法选音读或训读（例：長く＝nagaku、僕＝boku、頭＝atama、願って＝negatte、響めき＝hibimeki、煌めき＝kirameki、入り浸った＝iribitatta、無駄話＝mudabanashi、二人＝futari、明日＝ashita、刻もう＝kizamou；助词は读 wa、を读 o、へ读 e），绝对禁止按中文读音写成汉语拼音（不得出现 zhǎng、pū、tóu、yuàn 这类拼音，也不要带 á ǎ à 等拼音声调符号）。严格按原顺序输出，每段的罗马音之间用 \" | \" 分隔，段数必须与给出的段数完全一致，不要把一个词组拆成逐假名的碎片，不要输出序号、引号、解释或任何多余文字。本来就是拉丁字母 / 数字 / 标点的段原样输出。" },
     { role: "user", content: "请逐词组段音译这一行（共 " + segTexts.length + " 段）：\n" + numbered }
   ]);
   var cleaned = String(out || "").replace(/```[a-zA-Z]*|```/g, "").trim();
@@ -8183,11 +8569,13 @@ async function romanizeSegmentsLLM(segTexts) {
   }
   return parts;
 }
-/* Generate a Japanese line's romanization word-group by word-group.
-   Returns { text, timed:[{text,begin,end}], gaps, missing:[group
-   texts still without romaji], covered, total } — timed aligned
-   with the word groups; export splits each group across its body
-   spans. A line is never all-or-nothing any more: every group is
+/* Generate a Japanese line's romanization word-group by word-group
+   (groups are how the reading is understood), then split each
+   group reading onto its body spans. Returns { text,
+   timed:[{text,begin,end}], gaps, missing:[group texts still
+   without romaji], covered, total } — timed aligned 1:1 with
+   the BODY spans, begin/end copied verbatim, because the player
+   drops any head span that crosses body spans. A line is never all-or-nothing any more: every group is
    filled by the fastest tier that can read it, and whatever is
    still missing after every tier is reported in `missing` instead
    of silently dropping the whole line (or exporting blanks).
@@ -8212,7 +8600,7 @@ async function romanizeSegmentsForLine(line, force, lang) {
   if (!units.length) return null;
   var segTexts = units.map(function (u) { return u.text; });
   if (!segTexts.some(function (t) { return segNeedsRoman(t); })) return null;
-  var cacheKey = "v3|" + lang + "|" + (llmActive() ? "llm" : "free") + "\n" + segTexts.join("\u0001") +
+  var cacheKey = "v4|" + lang + "|" + (llmActive() ? "llm" : "free") + "\n" + segTexts.join("\u0001") +
     "\n" + (line.hasRuby ? romanFromRuby(line) : "");
   if (!force && romanLineCache[cacheKey]) {
     var cachedParts = await romanLineCache[cacheKey];
@@ -8223,7 +8611,7 @@ async function romanizeSegmentsForLine(line, force, lang) {
         (lang === "yue" ? !isJyutpingResult(x, segTexts[i])
                         : romanHasPinyinLeak(x, segTexts[i]) || romanIsMandarinFor(segTexts[i], x));
     });
-    if (!poisoned) return buildSegResult(units, cachedParts.slice());
+    if (!poisoned) return buildSegResult(units, cachedParts.slice(), line, lang);
     delete romanLineCache[cacheKey];
   }
   var promise = lang === "yue" ? romanizeGroupsYue(segTexts, line, force)
@@ -8235,20 +8623,44 @@ async function romanizeSegmentsForLine(line, force, lang) {
   if (parts.some(function (x) { return !x; }) && romanLineCache[cacheKey] === promise) {
     delete romanLineCache[cacheKey];
   }
-  return buildSegResult(units, parts.slice());
+  return buildSegResult(units, parts.slice(), line, lang);
 }
-function buildSegResult(units, parts) {
-  var gaps = parts.map(function (t, i) { return i === 0 ? "" : " "; });
-  gaps.push("");
+/* Group readings in, per-body-span 注音 out: each word group's
+   reading is split across the body spans it covers, so the
+   stored timed segments align 1:1 with the body (begin/end
+   copied verbatim) and every segment is non-empty. A group that
+   could not be read, or whose reading cannot be split reliably,
+   lands in `missing` and blocks the overwrite — the old 注音
+   stays instead of a merged span the player would drop. */
+function buildSegResult(units, parts, line, lang) {
+  var body = (line && line.timedSpans) || [];
+  var timedParts = body.map(function () { return null; });
   var missing = [];
-  units.forEach(function (u, i) { if (!parts[i] && segNeedsRoman(u.text)) missing.push(u.text); });
+  units.forEach(function (g, gi) {
+    var subUnits = body.slice(g.spanStart, g.spanStart + g.spanCount);
+    if (!parts[gi]) {
+      if (segNeedsRoman(g.text)) missing.push(g.text);
+      else subUnits.forEach(function (u, k) {
+        timedParts[g.spanStart + k] = String(u.text || "").trim();
+      });
+      return;
+    }
+    var sub = splitRomanGroup(parts[gi], subUnits, line, lang, g.text);
+    if (!sub) { missing.push(g.text); return; }
+    sub.forEach(function (x, k) { timedParts[g.spanStart + k] = x; });
+  });
+  var gaps = timedParts.map(function (t, i) { return i === 0 ? "" : " "; });
+  gaps.push("");
+  var covered = timedParts.filter(function (x) { return !!x; }).length;
   return {
-    text: parts.filter(function (x) { return !!x; }).join(" "),
-    timed: units.map(function (u, i) { return { text: parts[i] || "", begin: u.begin, end: u.end }; }),
+    text: timedParts.filter(function (x) { return !!x; }).join(" "),
+    timed: body.map(function (u, i) {
+      return { text: timedParts[i] || "", begin: u.begin, end: u.end };
+    }),
     gaps: gaps,
     missing: missing,
-    covered: units.length - missing.length,
-    total: units.length
+    covered: covered,
+    total: body.length
   };
 }
 async function romanizeGroups(segTexts, line, force) {
@@ -8474,7 +8886,7 @@ async function romanizeLineAt(idx, btn) {
   setRomanStatus("正在生成第 " + (idx + 1) + " 行新注音，旧注音保留中…");
   try {
     var gen = await generateRomanForLine(line, src, true);
-    var bad = validateStagedRoman([{ i: idx, src: src, gen: gen }]);
+    var bad = validateStagedRoman([{ i: idx, src: src, gen: gen }], file.model);
     if (bad.length) {
       var missing = gen.seg && gen.seg.missing && gen.seg.missing.length ? "（缺：" + gen.seg.missing.join("、") + "）" : "";
       setRomanStatus("第 " + (idx + 1) + " 行新注音没生成完整" + missing + "，旧注音保留，可重试。", "err");
@@ -8516,8 +8928,13 @@ function loadTextInto(name, text, silent) {
   setRomanStatus("");
   $("workspace").hidden = false;
   $("actionbar").hidden = false;
-  if (!silent) showOk("已载入「" + name + "」：" + model.lines.length + " 行歌词，拼音 " + (model.counts.ruby + model.counts.roman) + " 处，翻译 " + model.counts.trans + " 行。");
+  var alignBad = romanAlignIssueLines(model, true);
+  if (!silent) showOk("已载入「" + name + "」：" + model.lines.length + " 行歌词，拼音 " + (model.counts.ruby + model.counts.roman) + " 处，翻译 " + model.counts.trans + " 行。" +
+    (alignBad.length ? "注意：注音分段与正文不一致（" + alignBad.length + " 行），光锥可能不显示合并的注音，可一键按正文分段修复。" : ""));
   renderAll();
+  if (alignBad.length) {
+    setRomanStatus("注音分段与正文不一致（" + alignBad.length + " 行）：合并跨段的注音在光锥音乐里不会显示。点成分管理或歌词板上的「一键按正文分段修复」，或直接导出（导出时自动拆分）。", "err");
+  }
   return true;
 }
 
@@ -8806,6 +9223,7 @@ $("overwriteStopBtn").addEventListener("click", function () {
   }
 });
 $("overwriteUndoBtn").addEventListener("click", function () { undoOverwrite(); });
+$("romanAlignFixBtn").addEventListener("click", function () { repairRomanAlignment(); });
 $("overwriteRetryBtn").addEventListener("click", function () {
   if (lastOverwriteFailedScope) overwriteComponents(lastOverwriteFailedScope);
 });
@@ -8950,6 +9368,8 @@ $("pvBody").addEventListener("touchstart", cancelPvScroll, { passive: true });
 $("pvBody").addEventListener("click", function (e) {
   var ow = e.target.closest ? e.target.closest("[data-pv-overwrite]") : null;
   if (ow) { overwriteComponents(ow.getAttribute("data-pv-overwrite")); return; }
+  var af = e.target.closest ? e.target.closest("[data-pv-align-fix]") : null;
+  if (af) { repairRomanAlignment(); return; }
   var el = e.target.closest("[data-pv]");
   if (!el) return;
   var idx = parseInt(el.getAttribute("data-pv"), 10);
@@ -9103,16 +9523,25 @@ $("viewCode").addEventListener("click", function () {
 /* downloads */
 /* Final scan before anything leaves the page: a Japanese line
    still carrying Mandarin pinyin, a Cantonese line carrying
-   Mandarin instead of Jyutping, or a line with groups still
-   missing 注音 blocks the export with the lines named — wrong or
-   incomplete 注音 is never exported silently. Turning the 音译
-   switch off exports without romanization and passes. */
+   Mandarin instead of Jyutping, a line with groups still
+   missing 注音， or a line whose 注音 cannot be split onto its
+   body spans 1:1 blocks the export with the lines named — wrong,
+   incomplete or player-invisible 注音 is never exported
+   silently. (Merged spans that CAN be split are auto-repaired
+   by the exporter and pass.) Turning the 音译 switch off
+   exports without romanization and passes. */
 function exportRomanProblems(file) {
   if (!file || !file.model || !options || options().roman) return [];
   var bad = [];
   file.model.lines.forEach(function (line, i) {
-    if (lineRomanNeedsFix(line)) bad.push(i + 1);
-    else if (line.romanMissing && line.romanMissing.length) bad.push(i + 1);
+    if (lineRomanNeedsFix(line)) { bad.push(i + 1); return; }
+    if (line.romanMissing && line.romanMissing.length) { bad.push(i + 1); return; }
+    if (line.roman && String(line.roman).trim() && romanBodyUnits(line).length > 1) {
+      var lang = detectRomanLang(line).lang;
+      if ((lang === "ja" || lang === "yue" || line.romanSource === "head" ||
+           (line.romanTimed && line.romanTimed.length)) &&
+          !jaHeadSegments(line)) bad.push(i + 1);
+    }
   });
   return bad;
 }
@@ -9120,7 +9549,7 @@ function guardExport(file) {
   var bad = exportRomanProblems(file);
   if (!bad.length) return true;
   var names = bad.map(function (n) { return "第 " + n + " 行"; }).join("、");
-  setRomanStatus(names + " 注音疑似错语言或未补全，先点「生成」纠正，或关掉音译开关再导出。", "err");
+  setRomanStatus(names + " 注音疑似错语言、未补全或分段无法修复，先点「一键按正文分段修复注音」或「覆盖新注音」纠正，或关掉注音开关再导出。", "err");
   toast("注音有问题，已拦下导出：" + names);
   return false;
 }
@@ -9385,6 +9814,10 @@ async function embedIntoAudio() {
     return;
   }
   refreshExportOnly();
+  if (!guardExport(file)) {
+    setEmbedStatus("注音有问题，已拦下嵌入：先修复注音分段 / 重新生成，或关掉注音开关。", "err");
+    return;
+  }
   var ttml = state.exportCache;
   var lrc = buildLrcText();
   if (!lrc) { setEmbedStatus("当前 TTML 没有可嵌入的歌词行。", "err"); return; }
