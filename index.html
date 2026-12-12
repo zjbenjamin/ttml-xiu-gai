@@ -2289,6 +2289,43 @@ function isBgEl(el) {
   return r === "x-bg" || r.indexOf("background") >= 0;
 }
 function isSpecialEl(el) { return isRomanEl(el) || isTransEl(el) || isBgEl(el); }
+function rubyAttrOf(el) {
+  if (!el || el.nodeType !== 1) return "";
+  return (el.getAttribute("tts:ruby") || el.getAttribute("ruby") || "").toLowerCase();
+}
+function isRubyTextEl(el) {
+  if (!el || el.nodeType !== 1) return false;
+  var ln = el.localName;
+  if (ln === "rt" || ln === "rtc" || ln === "rp") return true;
+  var ra = rubyAttrOf(el);
+  return ra === "text" || ra === "textcontainer" || ra === "delimiter";
+}
+function isRubyContainerEl(el) {
+  if (!el || el.nodeType !== 1) return false;
+  return el.localName === "ruby" || rubyAttrOf(el) === "container";
+}
+function rubyTextInside(container) {
+  if (!container) return "";
+  var out = "", all = container.getElementsByTagName("*"), i, c, ra;
+  for (i = 0; i < all.length; i++) {
+    c = all[i];
+    ra = rubyAttrOf(c);
+    if (c.localName === "rt" || ra === "text") {
+      out += c.textContent || "";
+    }
+  }
+  return out.replace(/\s+/g, " ").trim();
+}
+function hasTimedDescendant(el) {
+  var all = el.getElementsByTagName("*"), i, c;
+  for (i = 0; i < all.length; i++) {
+    c = all[i];
+    if (isSpecialEl(c) || isRubyTextEl(c)) continue;
+    if (isInside(c, el, isSpecialEl) || isInside(c, el, isRubyTextEl)) continue;
+    if (c.hasAttribute && c.hasAttribute("begin")) return true;
+  }
+  return false;
+}
 function stripWs(s) { return String(s == null ? "" : s).replace(/\s+/g, ""); }
 /* Background-vocal lines in Apple Music TTML are conventionally wrapped
    in （）/() — "(backing vocal)" — and their translations inherit the
@@ -2355,7 +2392,14 @@ function findTimedUnits(p) {
     for (i = 0; i < node.childNodes.length; i++) {
       c = node.childNodes[i];
       if (c.nodeType !== 1) continue;
-      if (isSpecialEl(c)) continue;
+      if (isSpecialEl(c) || isRubyTextEl(c)) continue;
+      /* 若 <ruby> / tts:ruby="container" 自身带 begin 但内部仍有逐字/逐词 timed span，
+         下钻取内部真正的正文 span，避免把整块 ruby 当成一个粗粒度段 */
+      var isRubWrap = isRubyContainerEl(c) || rubyAttrOf(c) === "basecontainer";
+      if (isRubWrap && hasTimedDescendant(c)) {
+        walk(c, inside);
+        continue;
+      }
       var has = !!(c.hasAttribute && c.hasAttribute("begin"));
       if (has && !inside) { units.push(c); walk(c, true); }
       else walk(c, inside || has);
@@ -2406,19 +2450,20 @@ function collectSegments(p) {
       if (child.nodeType === 3) {
         if (child.nodeValue) segs.push({ text: child.nodeValue, ruby: null });
       } else if (child.nodeType === 1) {
-        if (isSpecialEl(child)) continue;
-        if (child.localName === "rt" || child.localName === "rtc") continue;
-        if (child.localName === "ruby") {
-          var rb = null, rt = null, j;
-          for (j = 0; j < child.childNodes.length; j++) {
-            var c = child.childNodes[j];
-            if (c.nodeType === 1 && c.localName === "rb") rb = c;
-            if (c.nodeType === 1 && c.localName === "rt") rt = c;
-          }
-          segs.push({ text: rb ? rb.textContent : child.textContent, ruby: rt ? rt.textContent : null });
+        if (isSpecialEl(child) || isRubyTextEl(child)) continue;
+        if (isRubyContainerEl(child)) {
+          /* 无论是否带 <rb>（如 <ruby>昨日<rt>きのう</rt></ruby> 或 TTML2 tts:ruby="container"），
+             正文一律排除 <rt>/<rp>/tts:ruby="text"，绝不把振假名混进正文 */
+          var baseText = textExcluding(child, [isSpecialEl, isRubyTextEl]);
+          var rtText = rubyTextInside(child);
+          if (baseText) segs.push({ text: baseText, ruby: rtText || null });
           continue;
         }
-        if (child.localName === "rb") { segs.push({ text: child.textContent, ruby: null }); continue; }
+        if (child.localName === "rb" || rubyAttrOf(child) === "base") {
+          var rbText = textExcluding(child, [isSpecialEl, isRubyTextEl]);
+          if (rbText) segs.push({ text: rbText, ruby: null });
+          continue;
+        }
         if (child.localName === "br") { segs.push({ text: " ", ruby: null }); continue; }
         walk(child);
       }
@@ -2977,8 +3022,21 @@ function jaSpanPatternInfo(unitText, prevSokuon, yoonBefore, yoonAfter) {
         expected += leadPart === "は" ? 2 : 1;
       }
       if (run) {
-        var romaji = kanaToRomaji(run);
-        if (romaji) { segments.push({ exact: romaji }); expected += romaji.length; }
+        if (run.indexOf("を") >= 0) {
+          var subParts = run.split("を");
+          subParts.forEach(function (sp, spi) {
+            if (sp) {
+              var r0 = kanaToRomaji(sp);
+              if (r0) { segments.push({ exact: r0 }); expected += r0.length; }
+            }
+            if (spi < subParts.length - 1) {
+              segments.push({ raw: "(?:o|wo)" }); expected += 1;
+            }
+          });
+        } else {
+          var romaji = kanaToRomaji(run);
+          if (romaji) { segments.push({ exact: romaji }); expected += romaji.length; }
+        }
       }
       if (trailPart) {
         segments.push({ raw: trailPart === "は" ? "(?:wa|ha)" : trailPart === "へ" ? "(?:e|he)" : "(?:o|wo)" });
@@ -3690,6 +3748,25 @@ function groupUnits(units, line) {
       full.length / units.length <= 1.35) {
     groups = heuristicJaGroups(units);
   }
+  /* 同一个 <ruby> 包裹的多个正文 span（如 <ruby><rb><span>逃</span><span>避</span><span>行</span></rb><rt>とうひこう</rt></ruby>）
+     天然属于同一个词组，绝不能拆散 */
+  if (groups.length > 1) {
+    var mergedRub = [];
+    groups.forEach(function (g) {
+      var prev = mergedRub.length ? mergedRub[mergedRub.length - 1] : null;
+      var prevLast = prev ? units[prev.spanStart + prev.spanCount - 1] : null;
+      var curFirst = units[g.spanStart];
+      if (prev && prevLast && curFirst && prevLast.parentRuby && curFirst.parentRuby &&
+          prevLast.parentRuby.id === curFirst.parentRuby.id) {
+        prev.text += g.text;
+        prev.end = g.end;
+        prev.spanCount += g.spanCount;
+      } else {
+        mergedRub.push(g);
+      }
+    });
+    groups = mergedRub;
+  }
   if (line && isJapaneseLine(line) && groups.length > 1) groups = mergeJaWordGroups(groups);
   return groups;
 }
@@ -4008,14 +4085,34 @@ function buildModel(doc) {
       : (bgEl && outBgTransEls.length > 1 ? outBgTransEls[1] : findBgTrans(bgEl));
     var extraTransEls = allTransEls.filter(function (el) { return el !== transEl && el !== bgTransEl; });
     var mainText = segs.map(function (s) { return s.text; }).join("");
+    var rubyAncList = [];
+    function rubyAncInfo(el) {
+      var n = el.parentNode;
+      while (n && n !== p) {
+        if (n.nodeType === 1 && isRubyContainerEl(n)) {
+          var rid = rubyAncList.indexOf(n);
+          if (rid < 0) { rid = rubyAncList.length; rubyAncList.push(n); }
+          var rt = rubyTextInside(n);
+          return rt ? { id: rid + 1, text: rt } : null;
+        }
+        n = n.parentNode;
+      }
+      return null;
+    }
     var timedSpans = findTimedUnits(p).map(function (u) {
-      var usegs = collectSegments(u);
+      var usegs = isRubyContainerEl(u)
+        ? [{ text: textExcluding(u, [isSpecialEl, isRubyTextEl]), ruby: rubyTextInside(u) || null }]
+        : collectSegments(u);
+      var pRub = rubyAncInfo(u);
+      var ownRub = isRubyContainerEl(u) || allByLocalName(u, "ruby").length > 0 ||
+        allByLocalName(u, "rt").length > 0 || usegs.some(function (s) { return !!s.ruby; });
       return {
         text: usegs.map(function (s) { return s.text; }).join(""),
         segs: usegs,
         begin: u.getAttribute("begin") || "",
         end: u.getAttribute("end") || "",
-        hasRuby: allByLocalName(u, "ruby").length > 0 || allByLocalName(u, "rt").length > 0
+        hasRuby: !!(ownRub || pRub),
+        parentRuby: pRub
       };
     }).filter(function (u) { return /\S/.test(u.text || ""); });
     var unitsText = timedSpans.map(function (u) { return u.text; }).join("");
@@ -4147,7 +4244,7 @@ function buildModel(doc) {
   }
   /* 署名 / 标题行自带的注音不计入含拼音：它们不参与注音，
      覆盖生成与导出时会被移除 */
-  var rubyCount = countInDoc(doc, function (el) { return el.localName === "rt"; });
+  var rubyCount = countInDoc(doc, function (el) { return el.localName === "rt" || rubyAttrOf(el) === "text"; });
   lines.forEach(function (l) {
     if (!romanSkipReason(l)) return;
     if (l.roman && String(l.roman).trim()) romanCount = Math.max(0, romanCount - 1);
@@ -4666,22 +4763,54 @@ function buildExport(file, opts) {
     }
 
     if (opts.ruby || creditLine) {
-      /* remove <rt>, unwrap <ruby> keeping <rb> text */
-      var rts = allByLocalName(p, "rt");
-      rts.forEach(function (rt) { if (rt.parentNode) { rt.parentNode.removeChild(rt); removed++; } });
-      var rubies = allByLocalName(p, "ruby");
-      rubies.forEach(function (ruby) {
-        if (!ruby.parentNode) return;
-        var rb = null, j;
-        for (j = 0; j < ruby.childNodes.length; j++) {
-          var c = ruby.childNodes[j];
-          if (c.nodeType === 1 && c.localName === "rb") rb = c;
+      /* 移除振假名/拼音标签（<rt>/<rtc>/<rp> 及 TTML2 tts:ruby="text"），
+         解包 <ruby>/<rb> 和 tts:ruby="container"/"base" 时必须完整保留内部
+         所有 <span begin end>（若 <ruby>/<rb> 自身带 begin/end 则转为 <span>），
+         绝不能用纯文本节点覆盖，否则光锥音乐会丢掉所有汉字！ */
+      var allRubNodes = Array.prototype.slice.call(p.getElementsByTagName("*"));
+      allRubNodes.forEach(function (el) {
+        if (!el.parentNode) return;
+        if (isRubyTextEl(el)) {
+          var isCounted = el.localName === "rt" || rubyAttrOf(el) === "text";
+          el.parentNode.removeChild(el);
+          if (isCounted) removed++;
         }
-        var txt = doc.createTextNode(rb ? rb.textContent : ruby.textContent);
-        ruby.parentNode.replaceChild(txt, ruby);
       });
-      var rtcs = allByLocalName(p, "rtc");
-      rtcs.forEach(function (rtc) { if (rtc.parentNode) rtc.parentNode.removeChild(rtc); });
+      function unwrapKeepingTiming(el) {
+        if (!el || !el.parentNode) return;
+        var parent = el.parentNode;
+        var hasInnerTimed = hasTimedDescendant(el);
+        var ownBegin = el.getAttribute("begin") || "";
+        var ownEnd = el.getAttribute("end") || "";
+        var kids = Array.prototype.slice.call(el.childNodes);
+        if (!hasInnerTimed && ownBegin) {
+          var sp = doc.createElementNS(parent.namespaceURI || TTML_NS, "span");
+          sp.setAttribute("begin", ownBegin);
+          if (ownEnd) sp.setAttribute("end", ownEnd);
+          kids.forEach(function (ch) { sp.appendChild(ch); });
+          parent.replaceChild(sp, el);
+        } else {
+          kids.forEach(function (ch) { parent.insertBefore(ch, el); });
+          parent.removeChild(el);
+        }
+      }
+      /* 先解包内层 <rb>，再解包外层 <ruby> */
+      allByLocalName(p, "rb").forEach(unwrapKeepingTiming);
+      allByLocalName(p, "ruby").forEach(unwrapKeepingTiming);
+      /* TTML2 tts:ruby="base" / "baseContainer" / "container" 从内到外安全解包 */
+      var ttml2Rub = Array.prototype.slice.call(p.getElementsByTagName("*")).filter(function (el) {
+        var ra = rubyAttrOf(el);
+        return ra === "base" || ra === "basecontainer" || ra === "container";
+      }).reverse();
+      ttml2Rub.forEach(function (el) {
+        if (!el.parentNode) return;
+        ["tts:ruby", "ruby", "tts:rubyAlign", "tts:rubyPosition", "tts:rubyOffset"].forEach(function (a) {
+          if (el.hasAttribute(a)) el.removeAttribute(a);
+        });
+        var hasInnerTimed = hasTimedDescendant(el);
+        var ownBegin = el.getAttribute("begin") || "";
+        if (hasInnerTimed || !ownBegin) unwrapKeepingTiming(el);
+      });
     }
 
     /* translation edits (only when translations are kept) */
@@ -10180,7 +10309,7 @@ var KANA_ROMAJI = {
   "ま": "ma", "み": "mi", "む": "mu", "め": "me", "も": "mo",
   "や": "ya", "ゆ": "yu", "よ": "yo",
   "ら": "ra", "り": "ri", "る": "ru", "れ": "re", "ろ": "ro",
-  "わ": "wa", "ゐ": "wi", "ゑ": "we", "を": "wo", "ん": "n",
+  "わ": "wa", "ゐ": "wi", "ゑ": "we", "を": "o", "ん": "n",
   "が": "ga", "ぎ": "gi", "ぐ": "gu", "げ": "ge", "ご": "go",
   "ざ": "za", "じ": "ji", "ず": "zu", "ぜ": "ze", "ぞ": "zo",
   "だ": "da", "ぢ": "ji", "づ": "zu", "で": "de", "ど": "do",
@@ -10446,7 +10575,17 @@ var JA_WORD_ROMAJI = {
   "集まる": "atsumaru", "集める": "atsumeru", "並ぶ": "narabu", "並べる": "naraberu",
   "並んで": "narande", "並んだ": "naranda", "並び": "narabi",
   "越えて": "koete", "越える": "koeru", "届いて": "todoite", "伝えて": "tsutaete",
-  "迎えて": "mukaete", "渡って": "watatte", "泳いで": "oyoide", "沈んで": "shizunde"
+  "迎えて": "mukaete", "渡って": "watatte", "泳いで": "oyoide", "沈んで": "shizunde",
+  "逃避行": "touhikou", "逃避": "touhi", "逃げる": "nigeru", "逃げて": "nigete", "逃げた": "nigeta",
+  "飛び込んだ": "tobikonda", "飛び込ん": "tobikon", "飛び込む": "tobikomu", "飛び出し": "tobidashi",
+  "飛び出す": "tobidasu", "飛び出した": "tobidashita", "飛び": "tobi", "込んだ": "konda", "込ん": "kon",
+  "酔い": "yoi", "酔って": "yotte", "酔う": "you", "醒めない": "samenai", "醒め": "same", "醒める": "sameru",
+  "抜け出す": "nukedasu", "抜け出し": "nukedashi", "抜け出して": "nukedashite", "抜ける": "nukeru", "抜け": "nuke",
+  "行こう": "ikou", "行く": "iku", "行って": "itte", "行った": "itta", "見たい": "mitai", "見て": "mite", "見た": "mita",
+  "吹きすさぶ": "fukisusabu", "吹く": "fuku", "吹いて": "fuite", "引きずる": "hikizuru", "引きずって": "hikizutte",
+  "呟く": "tsubuyaku", "呟いた": "tsubuyaita", "呟いて": "tsubuyaite", "囁く": "sasayaku", "囁いて": "sasayaite",
+  "本当": "hontou", "大丈夫": "daijoubu", "一緒": "issho", "一生懸命": "isshoukenmei", "一人": "hitori",
+  "全部": "zenbu", "心臓": "shinzou", "感情": "kanjou", "表情": "hyoujou", "愛情": "aijou", "純情": "junjou"
 };
 /* Japanese text → romaji via the word table + kana conversion.
    Returns null when a kanji has no known reading here. */
@@ -10598,7 +10737,9 @@ var JA_KANJI_FALLBACK = {
   "震": "furu", "潤": "uruo", "濁": "nigo", "集": "atsu", "並": "nara",
   "越": "ko", "超": "ko", "届": "todo", "伝": "tsuta", "贈": "oku",
   "迎": "muka", "送": "oku", "渡": "wata", "泳": "oyo", "潜": "mogu",
-  "沈": "shizu"
+  "沈": "shizu", "逃": "ni", "避": "sa", "飛": "to", "込": "ko",
+  "酔": "yo", "醒": "sa", "抜": "nu", "吹": "fu", "引": "hi",
+  "呟": "tsubuya", "囁": "sasaya", "丈": "jou", "夫": "bu"
 };
 function jaFallbackRomanize(text) {
   var s = normalizeJaVariants(text);
@@ -11409,13 +11550,14 @@ function parseRomanParts(out, expected) {
    for that group only — the other groups keep their readings
    and the missing group falls to the next tier, instead of one
    bad part failing the whole line. */
-async function romanizeSegmentsLLM(segTexts) {
+async function romanizeSegmentsLLM(segTexts, fullLine) {
   var c = llmConfig();
   if (!c.key) throw new Error("已选大模型，但还没有填 API Key");
   var numbered = segTexts.map(function (t, i) { return (i + 1) + ". " + normalizeJaVariants(t); }).join("\n");
+  var ctxPrefix = fullLine ? ("整行上下文（仅供判断词组音读/训读，不要输出整行）：" + normalizeJaVariants(fullLine) + "\n\n") : "";
   var out = await llmChat([
-    { role: "system", content: "你是一位歌词音译员。用户会给出一行日语歌词的逐词组段列表（带序号，每段是一个完整的词或词组）。请逐段转写成 Hepburn 罗马字：日语音译就是日语发音，段里的汉字必须按它在日语里的实际读音转写，按词的读法选音读或训读（例：長く＝nagaku、僕＝boku、頭＝atama、願って＝negatte、響めき＝hibimeki、煌めき＝kirameki、入り浸った＝iribitatta、無駄話＝mudabanashi、二人＝futari、明日＝ashita、刻もう＝kizamou；助词は读 wa、を读 o、へ读 e），绝对禁止按中文读音写成汉语拼音（不得出现 zhǎng、pū、tóu、yuàn 这类拼音，也不要带 á ǎ à 等拼音声调符号）。严格按原顺序输出，每段的罗马音之间用 \" | \" 分隔，段数必须与给出的段数完全一致，不要把一个词组拆成逐假名的碎片，不要输出序号、引号、解释或任何多余文字。本来就是拉丁字母 / 数字 / 标点的段原样输出。" },
-    { role: "user", content: "请逐词组段音译这一行（共 " + segTexts.length + " 段）：\n" + numbered }
+    { role: "system", content: "你是一位歌词音译员。用户会给出一行日语歌词的逐词组段列表（带序号，每段是一个完整的词或词组，并附整行上下文供判断多音汉字词组读音）。请逐段转写成 Hepburn 罗马字：日语音译就是日语发音，段里的汉字必须结合上下文按它在日语词组里的实际读音转写，准确区分音读、训读与熟字训（例：逃避行＝touhikou、飛び込んだ＝tobikonda、昨日の酔い＝kinou no yoi、醒めない＝samenai、抜け出す＝nukedasu、長く＝nagaku、僕＝boku、頭＝atama、願って＝negatte、響めき＝hibimeki、入り浸った＝iribitatta、無駄話＝mudabanashi、二人＝futari、明日＝ashita、刻もう＝kizamou；助词は读 wa、を读 o、へ读 e），绝对禁止按中文读音写成汉语拼音（不得出现 zhǎng、pū、tóu、yuàn 这类拼音，也不要带 á ǎ à 等拼音声调符号）。严格按原顺序输出，每段的罗马音之间用 \" | \" 分隔，段数必须与给出的段数完全一致，不要把一个词组拆成逐假名的碎片，不要输出序号、引号、解释或任何多余文字。本来就是拉丁字母 / 数字 / 标点的段原样输出。" },
+    { role: "user", content: ctxPrefix + "请逐词组段音译以下 " + segTexts.length + " 段：\n" + numbered }
   ]);
   var parts = parseRomanParts(out, segTexts.length);
   if (!parts) return null;
@@ -11561,7 +11703,7 @@ async function romanizeSegmentsForLine(line, force, lang) {
     delete romanLineCache[cacheKey];
   }
   var promise = lang === "yue" ? romanizeGroupsYue(segTexts, line, force)
-    : lang === "ja" ? romanizeGroups(segTexts, line, force)
+    : lang === "ja" ? romanizeGroups(segTexts, line, force, units)
     : romanizeGroupsGeneric(segTexts, line, force, lang);
   romanLineCache[cacheKey] = promise;
   var parts;
@@ -11615,9 +11757,58 @@ function buildSegResult(units, parts, line, lang) {
     total: body.length
   };
 }
-async function romanizeGroups(segTexts, line, force) {
-  var parts = segTexts.map(function (t) {
+/* 直接从该词组覆盖的正文段提取文件自带的振假名读音（支持 <ruby> 包单段或多段，
+   如 <ruby><rb><span>昨</span><span>日</span></rb><rt>きのう</rt></ruby> → kinou，
+   以及 醒<rt>さ</rt> + めない → samenai），不依赖词组总数恰好相等 */
+function rubyReadingForGroup(line, g) {
+  if (!line || !line.timedSpans || !g || typeof g.spanStart !== "number") return null;
+  var spans = line.timedSpans.slice(g.spanStart, g.spanStart + (g.spanCount || 1));
+  if (!spans.length) return null;
+  var hasAnyRuby = spans.some(function (u) {
+    return !!(u.parentRuby || (u.segs && u.segs.some(function (s) { return !!s.ruby; })));
+  });
+  if (!hasAnyRuby) return null;
+  var consumed = {}, raw = "";
+  spans.forEach(function (u) {
+    if (u.parentRuby) {
+      if (!consumed[u.parentRuby.id]) {
+        consumed[u.parentRuby.id] = true;
+        raw += u.parentRuby.text;
+      }
+      return;
+    }
+    (u.segs || []).forEach(function (s) {
+      if (s.ruby) raw += s.ruby;
+      else raw += s.text || "";
+    });
+  });
+  raw = raw.replace(/\s+/g, "").trim();
+  if (!raw) return null;
+  if (/[\u3400-\u9fff\uf900-\ufaff]/.test(raw)) return null;
+  var rom = raw;
+  if (/[\u3040-\u30ff]/.test(rom)) {
+    if (rom === "は") rom = "wa";
+    else if (rom === "へ") rom = "e";
+    else if (rom === "を") rom = "o";
+    else rom = kanaToRomaji(rom);
+  }
+  rom = rom.replace(/\s+/g, " ").trim();
+  if (!rom || /[\u3040-\u30ff\u3400-\u9fff]/.test(rom)) return null;
+  if (romanHasPinyinLeak(rom, g.text || "") || romanIsMandarinFor(g.text || "", rom)) return null;
+  return rom;
+}
+async function romanizeGroups(segTexts, line, force, units) {
+  var groupUnitsList = units || (line ? wordGroupsForLine(line) : []);
+  var lineFullText = (line && (line.editedMain !== null && line.editedMain !== undefined
+    ? line.editedMain : line.mainText)) || segTexts.join("");
+  var parts = segTexts.map(function (t, gi) {
     if (!segNeedsRoman(t)) return String(t || "").trim();
+    /* 1. 文件自带的合法振假名优先（能准确保留歌词作者的特殊词组读音/当て字） */
+    if (line && line.hasRuby && groupUnitsList[gi]) {
+      var rub = rubyReadingForGroup(line, groupUnitsList[gi]);
+      if (rub) return rub;
+    }
+    /* 2. 会话缓存与本地词表 */
     return romanGroupCached("ja", t, force) || localRomanize(t, true) || null;
   });
   function missingIdx() {
@@ -11635,7 +11826,7 @@ async function romanizeGroups(segTexts, line, force) {
     return parts;
   }
   if (!missingIdx().length) return storeAll();
-  /* ruby readings from the file itself, when they pair with the
+  /* ruby readings from the file itself (whole-line fallback), when they pair with the
      groups or the body spans — unless they are pinyin-contaminated */
   var fromRuby = romanFromRuby(line);
   if (fromRuby && romanHasPinyinLeak(fromRuby, line.mainText || "")) fromRuby = "";
@@ -11646,7 +11837,7 @@ async function romanizeGroups(segTexts, line, force) {
     var units0 = wordGroupsForLine(line);
     units0.forEach(function (g, gi) {
       if (!parts[gi]) {
-        var joined = rubyToks.slice(g.spanStart, g.spanStart + g.spanCount).join(" ");
+        var joined = rubyToks.slice(g.spanStart, g.spanStart + g.spanCount).join("");
         if (joined) parts[gi] = joined;
       }
     });
@@ -11655,7 +11846,7 @@ async function romanizeGroups(segTexts, line, force) {
   /* one whole-line request instead of one request per group */
   var whole = null;
   if (llmActive()) {
-    try { whole = await romanizeSegmentsLLM(segTexts); } catch (e) { whole = null; }
+    try { whole = await romanizeSegmentsLLM(segTexts, lineFullText); } catch (e) { whole = null; }
   }
   if (!whole || whole.some(function (t, i) { return !parts[i] && !t && segNeedsRoman(segTexts[i]); })) {
     var lineText = segTexts.join("");
@@ -11700,7 +11891,7 @@ async function romanizeGroups(segTexts, line, force) {
     var miss = missingIdx();
     var retry = null;
     try {
-      retry = await romanizeSegmentsLLM(miss.map(function (i) { return segTexts[i]; }));
+      retry = await romanizeSegmentsLLM(miss.map(function (i) { return segTexts[i]; }), lineFullText);
     } catch (e) { retry = null; }
     if (retry) retry.forEach(function (t, k) { if (t) parts[miss[k]] = t; });
   }
