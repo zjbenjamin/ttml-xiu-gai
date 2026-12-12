@@ -1,10 +1,7 @@
 ![TTML 修改](assets/banner.svg)
 
 <p align="center">
-  <a href="https://zjbenjamin.github.io/ttml-xiu-gai/"><img alt="GitHub Pages 在线" src="https://img.shields.io/badge/GitHub_Pages-在线-2ea44f?style=for-the-badge&logo=github&logoColor=white"></a>
-  <a href="https://developed-fuchsia-a8puvuns.edgeone.dev/"><img alt="EdgeOne 在线" src="https://img.shields.io/badge/EdgeOne-在线-1f6feb?style=for-the-badge"></a>
   <a href="https://github.com/zjbenjamin/ttml-xiu-gai/commits/main"><img alt="Last Commit" src="https://img.shields.io/github/last-commit/zjbenjamin/ttml-xiu-gai?style=for-the-badge"></a>
-  <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/zjbenjamin/ttml-xiu-gai?style=for-the-badge"></a>
   <a href="https://github.com/zjbenjamin/ttml-xiu-gai"><img alt="Repo Size" src="https://img.shields.io/github/repo-size/zjbenjamin/ttml-xiu-gai?style=for-the-badge"></a>
 </p>
 
