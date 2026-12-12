@@ -12,7 +12,7 @@
 ## 在线使用
 
 <p align="center">
-  <a href="https://zjbenjamin.github.io/ttml-xiu-gai/"><img alt="GitHub Pages 在线使用" width="220" src="assets/buttons/github-pages.svg"></a>
+  <a href="https://zjbenjamin.github.io/ttml-xiu-gai/"><img alt="TTML 修改" width="220" src="assets/buttons/ttml.svg"></a>
   <a href="https://developed-fuchsia-a8puvuns.edgeone.dev/"><img alt="EdgeOne 在线使用" width="220" src="assets/buttons/edgeone.svg"></a>
   <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/latest"><img alt="下载最新版" width="220" src="assets/buttons/release.svg"></a>
 </p>
