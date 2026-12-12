@@ -108,4 +108,5 @@
   <a href="https://163cn.tv/bmP5ABNm"><img alt="网易云音乐" src="https://img.shields.io/badge/网易云-浙裡本傑-c20c0c?style=for-the-badge&logo=neteasecloudmusic&logoColor=white"></a>
   <a href="https://v.douyin.com/sky3pD3m8B4/"><img alt="抖音" src="https://img.shields.io/badge/抖音-BBB--AC-000000?style=for-the-badge&logo=tiktok&logoColor=white"></a>
   <a href="https://x.com/TheRock_Dev"><img alt="X" src="https://img.shields.io/badge/X-TheRock__Dev-000000?style=for-the-badge&logo=x&logoColor=white"></a>
+  <a href="https://t.me/ttmlxiugai"><img alt="Telegram" src="https://img.shields.io/badge/Telegram-ttmlxiugai-26A5E4?style=for-the-badge&logo=telegram&logoColor=white"></a>
 </p>
