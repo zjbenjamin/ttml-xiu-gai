@@ -1,6 +1,12 @@
 ![TTML 修改](assets/banner.svg)
 
-[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-在线-brightgreen?style=for-the-badge)](https://zjbenjamin.github.io/ttml-xiu-gai/) [![EdgeOne](https://img.shields.io/badge/EdgeOne-在线-blue?style=for-the-badge)](https://developed-fuchsia-a8puvuns.edgeone.dev/) [![Last Commit](https://img.shields.io/github/last-commit/zjbenjamin/ttml-xiu-gai?style=for-the-badge)](https://github.com/zjbenjamin/ttml-xiu-gai/commits/main) [![Release](https://img.shields.io/github/v/release/zjbenjamin/ttml-xiu-gai?style=for-the-badge)](https://github.com/zjbenjamin/ttml-xiu-gai/releases/latest) [![Repo Size](https://img.shields.io/github/repo-size/zjbenjamin/ttml-xiu-gai?style=for-the-badge)](https://github.com/zjbenjamin/ttml-xiu-gai)
+<p align="center">
+  [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-在线-brightgreen?style=for-the-badge)](https://zjbenjamin.github.io/ttml-xiu-gai/)
+  [![EdgeOne](https://img.shields.io/badge/EdgeOne-在线-blue?style=for-the-badge)](https://developed-fuchsia-a8puvuns.edgeone.dev/)
+  [![Last Commit](https://img.shields.io/github/last-commit/zjbenjamin/ttml-xiu-gai?style=for-the-badge)](https://github.com/zjbenjamin/ttml-xiu-gai/commits/main)
+  [![Release](https://img.shields.io/github/v/release/zjbenjamin/ttml-xiu-gai?style=for-the-badge)](https://github.com/zjbenjamin/ttml-xiu-gai/releases/latest)
+  [![Repo Size](https://img.shields.io/github/repo-size/zjbenjamin/ttml-xiu-gai?style=for-the-badge)](https://github.com/zjbenjamin/ttml-xiu-gai)
+</p>
 
 # TTML 修改
 
