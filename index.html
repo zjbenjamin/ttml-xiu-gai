@@ -1732,8 +1732,8 @@
           <div class="import-main">
             <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="选择或拖入 TTML 文件">
               <div class="dz-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg></div>
-              <div class="dz-title">把 TTML 文件拖到这里</div>
-              <div class="dz-sub">支持 .ttml / .xml，可多选，也可粘贴载入。</div>
+              <div class="dz-title">把 TTML / LRC / 歌词文件拖到这里</div>
+              <div class="dz-sub">支持 .ttml / .xml / .lrc / .txt，可多选，也可直接粘贴。</div>
             </div>
             <!-- The action buttons and file inputs deliberately live OUTSIDE
                  #dropzone: nested inside it, a tap on「添加歌曲文件」still
@@ -1742,12 +1742,12 @@
                  picker. As siblings, no click path can ever reach the
                  dropzone handler from these controls. -->
             <div class="dz-btns">
-              <button class="btn primary" id="pickTtmlBtn" type="button">选择 TTML 文件</button>
-              <button class="btn" id="pasteToggle" type="button">从剪贴板粘贴 TTML</button>
+              <button class="btn primary" id="pickTtmlBtn" type="button">选择歌词文件</button>
+              <button class="btn" id="pasteToggle" type="button">从剪贴板粘贴歌词</button>
             </div>
             <div class="pastebox" id="pastebox">
               <button class="paste-mini" id="pasteMiniBtn" type="button" aria-label="展开剪贴板歌词框">剪贴板歌词 · 展开</button>
-              <textarea id="pasteArea" placeholder="把 TTML 文件的全部内容粘贴到这里…"></textarea>
+              <textarea id="pasteArea" placeholder="把 TTML、LRC 或纯文本歌词粘贴到这里…"></textarea>
               <div class="row">
                 <button class="btn small" id="pasteClear" type="button" disabled>清空</button>
                 <button class="btn small" id="pasteCancel" type="button">取消</button>
@@ -1770,7 +1770,7 @@
         <div class="alert err" id="errBox" role="alert"></div>
         <div class="alert ok" id="okBox" role="status"></div>
       </section>
-      <input type="file" id="fileInput" accept=".ttml,.xml,text/xml,application/xml" multiple hidden />
+      <input type="file" id="fileInput" accept=".ttml,.xml,.lrc,.txt,text/xml,application/xml,text/plain" multiple hidden />
       <input type="file" id="audioInput" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg,.oga,.opus,.aac,.m4b,.webm" hidden />
 
       <section class="intro-panel" id="introFeatures" aria-label="功能一览">
@@ -2095,11 +2095,27 @@
               <div class="trans-status" id="syllStatus" role="status"></div>
             </div>
 
-            <div class="ctrl-sec">5 · AI 歌词对轴</div>
+            <div class="ctrl-sec">5 · AI 逐字 TTML</div>
             <div class="translate-box">
-              <p class="t-hint">需歌曲文件和大模型 Key（在「2 · 翻译」里填）；音频不上传。</p>
-              <button class="btn primary" id="alignBtn" type="button">AI 歌词对轴</button>
-              <button class="btn ghost" id="alignUndoBtn" type="button" hidden style="width:100%;justify-content:center;margin-top:8px;">撤销对轴</button>
+              <p class="t-hint">把逐行 / 纯文本歌词生成标准逐字 TTML（支持大模型节拍拖音 + 本地声学起音校准，音频不上传）。</p>
+              <div class="field" style="margin-top:0;">
+                <label for="wordTtmlGran">逐字切分方式</label>
+                <select id="wordTtmlGran">
+                  <option value="smart" selected>智能（中日逐字 · 韩英等逐词）</option>
+                  <option value="char">全部逐字 / 逐音节</option>
+                  <option value="word">全部逐词</option>
+                </select>
+              </div>
+              <label class="overwrite" style="margin:8px 0 10px;">
+                <input type="checkbox" id="optWordRealignLines" checked />
+                <span>按歌曲重新校准行时间轴（已加歌曲时生效）</span>
+              </label>
+              <button class="btn primary" id="alignBtn" type="button">AI 生成逐字 TTML</button>
+              <button class="btn ghost" id="alignStopBtn" type="button" hidden style="width:100%;justify-content:center;margin-top:8px;">停止生成</button>
+              <button class="btn ghost" id="alignUndoBtn" type="button" hidden style="width:100%;justify-content:center;margin-top:8px;">撤销 AI 逐字</button>
+              <div class="trans-progress" id="alignProgress" aria-hidden="true">
+                <div class="bar"><i id="alignBar"></i></div>
+              </div>
               <div class="trans-status" id="alignStatus" role="status"></div>
             </div>
 
@@ -4703,17 +4719,76 @@ function buildExport(file, opts) {
     } else if ((opts.roman || creditLine) && romanEntry && romanEntry.el.parentNode) { romanEntry.el.parentNode.removeChild(romanEntry.el); removed++; }
     if (opts.trans && transEntry && transEntry.el.parentNode) { transEntry.el.parentNode.removeChild(transEntry.el); removed++; }
 
-    /* timing write-back: when the model's line window no longer
-       matches the document's (AI 对轴 rewrote it), put the new
-       begin / end on the <p> and stretch every timed span inside —
-       main and background alike, translation / romanization subtrees
-       excluded — by the same linear map, so word timings keep their
-       relative positions inside the new window. Runs before the
-       syllable split below: that branch only uses the doc units as
-       anchors and rewrites them from model data anyway. */
+    /* AI 逐字 TTML 写回：将生成的逐字 / 逐词 <span begin end> 写入 <p>，
+       空格放在 span 之间（兼容光锥音乐 / Apple Music / AMLL），并保留译文、背景等特殊节点。 */
     var nbT = parseTime(line.begin), neT = parseTime(line.end);
     var obT = parseTime(p.getAttribute("begin")), oeT = parseTime(p.getAttribute("end"));
-    if (nbT !== null && neT !== null && obT !== null && oeT !== null && oeT > obT &&
+    if (line.wordTimedGenerated && (line.editedMain === null || line.editedMain === undefined) &&
+        line.timedSpans && line.timedSpans.length) {
+      if (line.begin) p.setAttribute("begin", line.begin);
+      if (line.end) p.setAttribute("end", line.end);
+      /* 补齐 <tt itunes:timing="Word"> 与行 key，便于播放器识别逐字 TTML */
+      var ttRootW = doc.documentElement;
+      if (ttRootW) {
+        if (!ttRootW.getAttribute("xmlns:itunes")) {
+          try { ttRootW.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns:itunes", ITUNES_NS); } catch (e) {}
+        }
+        try { ttRootW.setAttributeNS(ITUNES_NS, "itunes:timing", "Word"); } catch (e) {
+          try { ttRootW.setAttribute("itunes:timing", "Word"); } catch (e2) {}
+        }
+      }
+      if (!lineKeyOf(p)) {
+        var wk = line.key || ("L" + (idx + 1));
+        try { p.setAttributeNS(ITUNES_NS, "itunes:key", wk); } catch (e) {
+          try { p.setAttribute("itunes:key", wk); } catch (e2) {}
+        }
+      }
+      var keepSpecW = [];
+      Array.prototype.slice.call(p.childNodes).forEach(function (n) {
+        if (n.nodeType === 1 && isSpecialEl(n)) keepSpecW.push(n);
+      });
+      while (p.firstChild) p.removeChild(p.firstChild);
+      var wGaps = line.timedGaps || [];
+      line.timedSpans.forEach(function (u, ui) {
+        if (wGaps[ui]) p.appendChild(doc.createTextNode(wGaps[ui]));
+        var wsp = doc.createElementNS(p.namespaceURI || TTML_NS, "span");
+        if (u.begin) wsp.setAttribute("begin", u.begin);
+        if (u.end) wsp.setAttribute("end", u.end);
+        wsp.textContent = u.text;
+        p.appendChild(wsp);
+      });
+      if (wGaps.length > line.timedSpans.length && wGaps[line.timedSpans.length]) {
+        p.appendChild(doc.createTextNode(wGaps[line.timedSpans.length]));
+      }
+      keepSpecW.forEach(function (n) { p.appendChild(n); });
+      /* 背景人声逐字写回 */
+      if (!opts.bg && line.bgTimedGenerated && line.bgTimed && line.bgTimed.length) {
+        var bgElW = findSpecial(p, isBgEl);
+        if (bgElW) {
+          var keepBgSpec = [];
+          Array.prototype.slice.call(bgElW.childNodes).forEach(function (n) {
+            if (n.nodeType === 1 && (isTransEl(n) || isRomanEl(n))) keepBgSpec.push(n);
+          });
+          while (bgElW.firstChild) bgElW.removeChild(bgElW.firstChild);
+          var bgW = line.bgGaps || [];
+          line.bgTimed.forEach(function (bu, bui) {
+            if (bgW[bui]) bgElW.appendChild(doc.createTextNode(bgW[bui]));
+            var bsp = doc.createElementNS(bgElW.namespaceURI || TTML_NS, "span");
+            if (bu.begin) bsp.setAttribute("begin", bu.begin);
+            if (bu.end) bsp.setAttribute("end", bu.end);
+            bsp.textContent = bu.text;
+            bgElW.appendChild(bsp);
+          });
+          if (bgW.length > line.bgTimed.length && bgW[line.bgTimed.length]) {
+            bgElW.appendChild(doc.createTextNode(bgW[line.bgTimed.length]));
+          }
+          keepBgSpec.forEach(function (n) { bgElW.appendChild(n); });
+        }
+      }
+    } else if (nbT !== null && neT !== null && (obT === null || oeT === null || !(oeT > obT))) {
+      p.setAttribute("begin", line.begin);
+      p.setAttribute("end", line.end);
+    } else if (nbT !== null && neT !== null && obT !== null && oeT !== null && oeT > obT &&
         (Math.abs(nbT - obT) > 0.001 || Math.abs(neT - oeT) > 0.001)) {
       p.setAttribute("begin", line.begin);
       p.setAttribute("end", line.end);
@@ -5406,7 +5481,7 @@ function loadAudioFile(f) {
   if ((f.size || 0) > AUDIO_CACHE_LIMIT) {
     audioState.cacheState = "too-large";
     setAudioErr("这首歌较大（" + fmtSize(f.size) + "），为避免占用过多内存没有整首缓存到本地；" +
-      "元数据和内嵌歌词会立即识别，AI 对轴 / 直嵌时再读取原文件，若读取失败请重新选择歌曲。", true);
+      "元数据和内嵌歌词会立即识别，AI 逐字 TTML / 直嵌时再读取原文件，若读取失败请重新选择歌曲。", true);
     recognizeSongMeta(f);
     return;
   }
@@ -6835,11 +6910,21 @@ function updateActionStates() {
   if (!file || !file.model) return;
   var alb = $("alignBtn");
   if (alb && !alignRunning) {
-    alb.disabled = !audioState.loaded;
-    alb.textContent = !audioState.loaded
-      ? "AI 歌词对轴 · 先添加歌曲文件"
-      : "AI 歌词对轴（共 " + file.model.lines.length + " 行）";
+    var hasLineTimes = file.model.lines.some(function (l) {
+      return parseTime(l.begin) !== null;
+    });
+    var canRunWord = audioState.loaded || hasLineTimes;
+    alb.disabled = !canRunWord;
+    if (!canRunWord) {
+      alb.textContent = "AI 逐字 TTML · 先添加歌曲文件";
+    } else if (audioState.loaded) {
+      alb.textContent = "AI 生成逐字 TTML（共 " + file.model.lines.length + " 行 · 含声学校准）";
+    } else {
+      alb.textContent = "AI 生成逐字 TTML（共 " + file.model.lines.length + " 行 · 按现有行时间）";
+    }
   }
+  var alStop = $("alignStopBtn");
+  if (alStop) alStop.hidden = !alignRunning;
   var sb = $("syllBtn");
   if (sb) {
     var cand = countSyllableCandidates(file.model);
@@ -9522,25 +9607,34 @@ function countExistingTranslations(model) {
   });
   return n;
 }
-/* ---------- AI lyric alignment （歌词对轴） ----------
-   Shares the translation section's LLM setup (same provider, key,
-   base URL and model — llmConfig / llmChat). The audio itself never
-   leaves the device: the song is decoded locally and reduced to a
-   list of vocal-activity segments (where singing actually happens),
-   and only those segment times plus the lyric lines go to the LLM,
-   which matches each line to a segment and returns per-line
-   begin / end seconds. Results are validated (coverage, order,
-   bounds), gaps are filled proportionally, then applied to the
-   model: line windows move and every timed span inside a line —
-   main, background, romanization, syllable pieces — is remapped by
-   the same linear map, and buildExport writes the new windows back
-   into the file. The pre-align timing is kept on the file object so
-   撤销对轴 can restore it, mirroring 撤销分音节. */
+/* ---------- AI 逐字 TTML（逐字 / 逐词时间轴生成） ----------
+   Shares the translation section's LLM setup (llmConfig / llmChat).
+   1. When a song file is loaded, decodes locally (never uploaded) to
+      extract both vocal-activity segments (for line-level alignment)
+      and a fine 25ms RMS + onset-flux envelope (for snapping word /
+      character boundaries to real singing attacks & breath pauses).
+   2. Line-level timing: when lyrics lack line timings or the user
+      keeps「按歌曲重新校准行时间轴」checked, matches lines to vocal
+      segments via LLM; when lyrics already carry line timings (e.g.
+      LRC / line-level TTML), can also run directly without re-aligning
+      line windows (even without an audio file).
+   3. Word/character tokenization (`smart` / `char` / `word`): splits
+      CJK / Japanese moras cleanly (keeping yōon like しゃ/きょ intact),
+      words for English / Korean / Cyrillic / etc., spaces stored in
+      timedGaps outside <span> for 光锥音乐 / Apple Music compatibility.
+   4. Batched LLM duration & breath-pause weighting + local acoustic
+      onset snapping produces smooth, monotonic, non-overlapping
+      per-word / per-character <span begin end> timestamps, writes
+      itunes:timing="Word" on export, re-aligns existing romanization,
+      and snapshots full state for one-click 撤销 AI 逐字. */
 function setAlignStatus(msg, kind) {
   var el = $("alignStatus");
   if (!el) return;
   el.textContent = msg || "";
   el.className = "trans-status" + (kind ? " " + kind : "");
+}
+function setAlignProgress(done, total, show) {
+  setGenProgressBar("alignProgress", "alignBar", done, total, show);
 }
 async function analyzeAudioSegments() {
   /* 用导入时缓存的字节副本（getCachedAudioBytes 返回副本，
@@ -9561,28 +9655,36 @@ async function analyzeAudioSegments() {
   var sr = audioBuf.sampleRate;
   var ch0 = audioBuf.getChannelData(0);
   var ch1 = audioBuf.numberOfChannels > 1 ? audioBuf.getChannelData(1) : null;
-  var hop = Math.max(512, Math.round(sr * 0.05)); /* 50ms frames */
+  /* 25ms 细粒度帧：同时支撑行级人声活动段检测与逐字起音（onset）贴合 */
+  var hop = Math.max(256, Math.round(sr * 0.025));
   var frames = Math.floor(audioBuf.length / hop);
-  if (frames < 10) throw new Error("音频太短，没法分析。");
+  if (frames < 16) throw new Error("音频太短，没法分析。");
   var rms = new Float32Array(frames);
   var f, j;
   for (f = 0; f < frames; f++) {
-    var s = 0, off = f * hop;
+    var s = 0, off = f * hop, cntS = 0;
     for (j = 0; j < hop; j += 4) {
       var v = ch1 ? (ch0[off + j] + ch1[off + j]) * 0.5 : ch0[off + j];
       s += v * v;
+      cntS++;
     }
-    rms[f] = Math.sqrt(s / (hop / 4));
+    rms[f] = Math.sqrt(s / Math.max(1, cntS));
   }
-  /* light smoothing (~0.2s) so short consonant dips don't split a line */
+  /* 轻度平滑（~0.2s）用于行级人声段提取，防止短辅音断行 */
   var sm = new Float32Array(frames);
   for (f = 0; f < frames; f++) {
     var acc = 0, cnt = 0, k;
-    for (k = -2; k <= 2; k++) {
+    for (k = -4; k <= 4; k++) {
       var idx = f + k;
       if (idx >= 0 && idx < frames) { acc += rms[idx]; cnt++; }
     }
     sm[f] = acc / cnt;
+  }
+  /* 正向能量跃变（onset flux）用于捕捉逐字/逐词起音点 */
+  var onset = new Float32Array(frames);
+  for (f = 1; f < frames; f++) {
+    var diff = rms[f] - rms[f - 1];
+    onset[f] = diff > 0 ? diff : 0;
   }
   var sorted = Array.prototype.slice.call(sm).sort(function (a, b) { return a - b; });
   var floor = sorted[Math.floor(frames * 0.2)];
@@ -9617,7 +9719,15 @@ async function analyzeAudioSegments() {
     merged[bestI].e = merged[bestI + 1].e;
     merged.splice(bestI + 1, 1);
   }
-  return { duration: audioBuf.duration, segments: merged };
+  return {
+    duration: audioBuf.duration,
+    segments: merged,
+    frameSec: frameSec,
+    rms: rms,
+    onset: onset,
+    floor: floor,
+    peak: peak
+  };
 }
 function remapSpanList(list, ob, oe, nb, ne) {
   if (!list || !list.length || !(oe > ob)) return;
@@ -9641,31 +9751,65 @@ function applyLineWindow(line, nb, ne) {
   }
 }
 function snapshotTiming(model) {
-  function grab(list) { return list ? list.map(function (u) { return { b: u.begin, e: u.end }; }) : null; }
+  function cloneUnits(list) {
+    if (!list) return null;
+    return list.map(function (u) {
+      return {
+        text: u.text, begin: u.begin, end: u.end,
+        hasRuby: !!u.hasRuby,
+        parentRuby: u.parentRuby ? { id: u.parentRuby.id, text: u.parentRuby.text } : null,
+        segs: u.segs ? u.segs.map(function (s) { return { text: s.text, ruby: s.ruby }; }) : null
+      };
+    });
+  }
   return model.lines.map(function (line) {
     return {
       begin: line.begin, end: line.end,
-      ts: grab(line.timedSpans), bg: grab(line.bgTimed), rm: grab(line.romanTimed),
-      syll: line.syllUnits ? line.syllUnits.map(function (rep) { return rep ? grab(rep) : null; }) : null
+      mainText: line.mainText, editedMain: line.editedMain,
+      segments: line.segments ? line.segments.map(function (s) { return { text: s.text, ruby: s.ruby }; }) : [],
+      timedSpans: cloneUnits(line.timedSpans),
+      timedGaps: line.timedGaps ? line.timedGaps.slice() : [],
+      timedCover: !!line.timedCover,
+      wordTimedGenerated: !!line.wordTimedGenerated,
+      bgTimed: cloneUnits(line.bgTimed),
+      bgGaps: line.bgGaps ? line.bgGaps.slice() : [],
+      bgTimedCover: !!line.bgTimedCover,
+      bgTimedGenerated: !!line.bgTimedGenerated,
+      romanTimed: cloneUnits(line.romanTimed),
+      romanGaps: line.romanGaps ? line.romanGaps.slice() : [],
+      romanTimedCover: !!line.romanTimedCover,
+      romanOrig: line.romanOrig,
+      syllUnits: line.syllUnits ? line.syllUnits.map(function (rep) {
+        return rep ? rep.map(function (p) { return { text: p.text, begin: p.begin, end: p.end, syll: !!p.syll }; }) : null;
+      }) : null,
+      syllCount: line.syllCount || 0
     };
   });
 }
 function restoreTiming(model, snap) {
-  function put(list, saved) {
-    if (!list || !saved) return;
-    list.forEach(function (u, i) { if (saved[i]) { u.begin = saved[i].b; u.end = saved[i].e; } });
-  }
   model.lines.forEach(function (line, i) {
     var s = snap[i];
     if (!s) return;
     line.begin = s.begin;
     line.end = s.end;
-    put(line.timedSpans, s.ts);
-    put(line.bgTimed, s.bg);
-    put(line.romanTimed, s.rm);
-    if (line.syllUnits && s.syll) {
-      line.syllUnits.forEach(function (rep, ri) { if (rep) put(rep, s.syll[ri]); });
-    }
+    line.mainText = s.mainText;
+    line.editedMain = s.editedMain;
+    line.segments = s.segments;
+    line.timedSpans = s.timedSpans || [];
+    line.timedGaps = s.timedGaps || [];
+    line.timedCover = s.timedCover;
+    line.wordTimedGenerated = s.wordTimedGenerated;
+    line.bgTimed = s.bgTimed || [];
+    line.bgGaps = s.bgGaps || [];
+    line.bgTimedCover = s.bgTimedCover;
+    line.bgTimedGenerated = s.bgTimedGenerated;
+    line.romanTimed = s.romanTimed || [];
+    line.romanGaps = s.romanGaps || [];
+    line.romanTimedCover = s.romanTimedCover;
+    line.romanOrig = s.romanOrig;
+    line.syllUnits = s.syllUnits;
+    line.syllCount = s.syllCount;
+    line._romanSplitCache = null;
   });
 }
 function parseAlignResult(text, count) {
@@ -9735,77 +9879,587 @@ function buildAlignWindows(byIdx, lines, dur) {
   }
   return win;
 }
+/* 从现有行时间构建完整行窗口（无需重新对行时，仅补齐缺失的 end） */
+function existingLineWindows(lines, fallbackDur) {
+  var n = lines.length, win = new Array(n), i;
+  var hasAny = false;
+  for (i = 0; i < n; i++) {
+    var b = parseTime(lines[i].begin), e = parseTime(lines[i].end);
+    if (b !== null) hasAny = true;
+    win[i] = { b: b, e: (b !== null && e !== null && e > b) ? e : null };
+  }
+  if (!hasAny) return null;
+  for (i = 0; i < n; i++) {
+    if (win[i].b === null) {
+      win[i].b = i > 0 && win[i - 1].e !== null ? win[i - 1].e : 0;
+    }
+    if (win[i].e === null) {
+      var nxtB = (i + 1 < n && win[i + 1].b !== null) ? win[i + 1].b : null;
+      if (nxtB !== null && nxtB > win[i].b + 0.1) win[i].e = nxtB;
+      else if (fallbackDur && fallbackDur > win[i].b + 0.2) win[i].e = Math.min(fallbackDur, win[i].b + 4.0);
+      else win[i].e = win[i].b + 3.0;
+    }
+    if (i > 0 && win[i].b < win[i - 1].e) {
+      if (win[i].b < win[i - 1].b) win[i].b = win[i - 1].e;
+    }
+    if (win[i].e <= win[i].b) win[i].e = win[i].b + 0.5;
+  }
+  return win;
+}
+/* 多语言逐字 / 逐词切分：
+   返回 { tokens: [str...], gaps: [str...] }（gaps.length === tokens.length + 1），
+   交错拼回严格等于原文本；空格永远留在 gaps 中，标点依附在相邻词/字上。 */
+function tokenizeLineForWordTTML(text, line, gran) {
+  var s = String(text || "");
+  if (!s.trim()) return { tokens: [], gaps: [s] };
+  gran = gran || "smart";
+  var OPEN_P = "（「『【《〈([\"“‘";
+  var CLOSE_P = "，。！？、,.!?;:：；）」』】》〉)]\"”’…~～";
+  var SMALL_KANA = "ゃゅょぁぃぅぇぉャュョァィゥェォー";
+  var raw = []; /* [{text, isSpace, isPunct, isOpen}] */
+  function pushAtom(t, isSpace) {
+    if (!t) return;
+    if (isSpace) { raw.push({ text: t, isSpace: true }); return; }
+    var onlyP = /^[\s，。！？、,.!?;:：；（）()「」『』【】《》〈〉\[\]"“”‘’…~～\-—·•]+$/.test(t);
+    var isOpen = onlyP && OPEN_P.indexOf(t.charAt(0)) >= 0 && CLOSE_P.indexOf(t.charAt(t.length - 1)) < 0;
+    raw.push({ text: t, isSpace: false, isPunct: onlyP, isOpen: isOpen });
+  }
+  if (gran === "word" && typeof Intl !== "undefined" && Intl.Segmenter) {
+    try {
+      var segW = new Intl.Segmenter(segmenterLangFor(s, line), { granularity: "word" });
+      Array.from(segW.segment(s)).forEach(function (p) {
+        pushAtom(p.segment, /^\s+$/.test(p.segment));
+      });
+    } catch (e) { raw = []; }
+  }
+  if (!raw.length) {
+    var i = 0, n = s.length;
+    while (i < n) {
+      var ch = s.charAt(i);
+      if (/\s/.test(ch)) {
+        var j0 = i + 1;
+        while (j0 < n && /\s/.test(s.charAt(j0))) j0++;
+        pushAtom(s.slice(i, j0), true);
+        i = j0;
+        continue;
+      }
+      /* CJK 汉字 */
+      if (/[\u3400-\u9fff\uf900-\ufaff\u3005\u2e80-\u2fdf]/.test(ch)) {
+        if (gran === "word") {
+          var jh = i + 1;
+          while (jh < n && /[\u3400-\u9fff\uf900-\ufaff\u3005\u2e80-\u2fdf]/.test(s.charAt(jh))) jh++;
+          pushAtom(s.slice(i, jh), false);
+          i = jh;
+        } else {
+          pushAtom(ch, false);
+          i++;
+        }
+        continue;
+      }
+      /* 日语假名：小假名拗音（ゃゅょぁぃぅぇぉ）与长音（ー）依附于前一个假名 */
+      if (/[\u3040-\u30ff]/.test(ch)) {
+        if (gran === "word") {
+          var jk = i + 1;
+          while (jk < n && /[\u3040-\u30ff]/.test(s.charAt(jk))) jk++;
+          pushAtom(s.slice(i, jk), false);
+          i = jk;
+        } else {
+          var jk2 = i + 1;
+          while (jk2 < n && SMALL_KANA.indexOf(s.charAt(jk2)) >= 0) jk2++;
+          pushAtom(s.slice(i, jk2), false);
+          i = jk2;
+        }
+        continue;
+      }
+      /* 韩语谚文：smart/word 按词（空格分隔），char 按单音节字 */
+      if (/[\uac00-\ud7af\u1100-\u11ff\u3130-\u318f]/.test(ch)) {
+        if (gran === "char") {
+          pushAtom(ch, false);
+          i++;
+        } else {
+          var jko = i + 1;
+          while (jko < n && /[\uac00-\ud7af\u1100-\u11ff\u3130-\u318f]/.test(s.charAt(jko))) jko++;
+          pushAtom(s.slice(i, jko), false);
+          i = jko;
+        }
+        continue;
+      }
+      /* 拉丁 / 英文 / 数字 / 缩写（don't / I'm / re-run） */
+      if (/[A-Za-z0-9\u00c0-\u024f\u1e00-\u1eff]/.test(ch)) {
+        var jl = i + 1;
+        while (jl < n && (/[A-Za-z0-9\u00c0-\u024f\u1e00-\u1eff]/.test(s.charAt(jl)) ||
+            ((s.charAt(jl) === "'" || s.charAt(jl) === "’" || s.charAt(jl) === "-") &&
+             jl + 1 < n && /[A-Za-z0-9\u00c0-\u024f\u1e00-\u1eff]/.test(s.charAt(jl + 1))))) {
+          jl++;
+        }
+        var word = s.slice(i, jl);
+        if (gran === "char" && /[A-Za-z\u00c0-\u024f]/.test(word)) {
+          var sylls = splitWordSyllables(word);
+          sylls.forEach(function (sy) { pushAtom(sy, false); });
+        } else {
+          pushAtom(word, false);
+        }
+        i = jl;
+        continue;
+      }
+      /* 其他字母文字（西里尔 / 希腊 / 阿拉伯 / 希伯来 / 天城文 / 泰文等） */
+      if (/[\u0370-\u03ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0750-\u077f\u0900-\u097f\u0e00-\u0e7f]/.test(ch)) {
+        var jo = i + 1;
+        while (jo < n && /[\u0370-\u03ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0750-\u077f\u0900-\u097f\u0e00-\u0e7f]/.test(s.charAt(jo))) jo++;
+        var runO = s.slice(i, jo);
+        if (/[\u0e00-\u0e7f]/.test(ch) && typeof Intl !== "undefined" && Intl.Segmenter) {
+          try {
+            var segTh = new Intl.Segmenter("th", { granularity: "word" });
+            Array.from(segTh.segment(runO)).forEach(function (p) { pushAtom(p.segment, false); });
+          } catch (e) { pushAtom(runO, false); }
+        } else {
+          pushAtom(runO, false);
+        }
+        i = jo;
+        continue;
+      }
+      pushAtom(ch, false);
+      i++;
+    }
+  }
+  /* 合并标点到相邻词/字，空格保留为词间 gap */
+  var tokens = [], gaps = [""];
+  var pendingOpen = "";
+  raw.forEach(function (a) {
+    if (a.isSpace) {
+      if (pendingOpen) {
+        if (tokens.length) { tokens[tokens.length - 1] += pendingOpen; pendingOpen = ""; }
+        else { gaps[0] += pendingOpen; pendingOpen = ""; }
+      }
+      gaps[gaps.length - 1] += a.text;
+      return;
+    }
+    if (a.isPunct) {
+      if (a.isOpen) {
+        pendingOpen += a.text;
+      } else if (tokens.length && !gaps[gaps.length - 1]) {
+        tokens[tokens.length - 1] += a.text;
+      } else {
+        gaps[gaps.length - 1] += a.text;
+      }
+      return;
+    }
+    tokens.push(pendingOpen + a.text);
+    pendingOpen = "";
+    gaps.push("");
+  });
+  if (pendingOpen) {
+    if (tokens.length) tokens[tokens.length - 1] += pendingOpen;
+    else gaps[0] += pendingOpen;
+  }
+  if (!tokens.length) return { tokens: [s.trim()], gaps: ["", ""] };
+  return { tokens: tokens, gaps: gaps };
+}
+var EN_SHORT_WORDS = { a: 1, an: 1, the: 1, to: 1, of: 1, in: 1, on: 1, at: 1, for: 1, and: 1, or: 1, but: 1, is: 1, are: 1, am: 1, be: 1, it: 1, my: 1, me: 1, we: 1, us: 1, so: 1, if: 1 };
+function baseTokenWeight(tok, idx, total, nextGap) {
+  var t = String(tok || "").trim();
+  if (!t) return 0.5;
+  var w = 1.0;
+  if (/^[A-Za-z\u00c0-\u024f']+/.test(t)) {
+    var clean = t.replace(/[^A-Za-z\u00c0-\u024f]/g, "").toLowerCase();
+    var sylls = clean ? splitWordSyllables(clean).length : 1;
+    w = Math.max(0.65, sylls * 0.95);
+    if (EN_SHORT_WORDS[clean]) w *= 0.65;
+  } else if (/[\uac00-\ud7af]/.test(t)) {
+    var koCnt = (t.match(/[\uac00-\ud7af]/g) || []).length;
+    w = Math.max(0.8, koCnt * 0.95);
+  } else {
+    var chCnt = t.replace(/[，。！？、,.!?;:：；（）()「」『』【】"“”‘’]/g, "").length;
+    w = Math.max(0.75, chCnt);
+    if (/[ー〜～]/.test(t)) w += 0.65;
+    if (/^[っッ]$/.test(t)) w = 0.45;
+  }
+  if (/[，、,;；]/.test(t) || /[，、,;；]/.test(nextGap || "")) w *= 1.25;
+  if (idx === total - 1 && total > 1) w *= 1.35;
+  return w;
+}
+/* 从本地音频分析结果提取某一行时间窗口内的能量起音峰值 */
+function lineAudioOnsets(ana, lineB, lineE) {
+  if (!ana || !ana.onset || !ana.frameSec) return [];
+  var f0 = Math.max(1, Math.floor(lineB / ana.frameSec));
+  var f1 = Math.min(ana.onset.length - 2, Math.ceil(lineE / ana.frameSec));
+  if (f1 <= f0) return [];
+  var localMax = 0, f;
+  for (f = f0; f <= f1; f++) if (ana.onset[f] > localMax) localMax = ana.onset[f];
+  var thr = Math.max((ana.peak - ana.floor) * 0.06, localMax * 0.18);
+  var peaks = [];
+  for (f = f0; f <= f1; f++) {
+    var v = ana.onset[f];
+    if (v >= thr && v >= ana.onset[f - 1] && v >= ana.onset[f + 1]) {
+      var t = f * ana.frameSec;
+      if (!peaks.length || t - peaks[peaks.length - 1].t >= 0.08) {
+        peaks.push({ t: t, v: v });
+      } else if (v > peaks[peaks.length - 1].v) {
+        peaks[peaks.length - 1] = { t: t, v: v };
+      }
+    }
+  }
+  return peaks;
+}
+/* 解析大模型返回的逐字权重与气口 JSON：
+   [{"i":1,"w":[1,1,2.4,...],"p":[[3,0.3]]}, ...] */
+function parseWordWeightBatch(text, batchItems) {
+  var m = String(text || "").match(/\[[\s\S]*\]/);
+  if (!m) return {};
+  var arr;
+  try { arr = JSON.parse(m[0]); } catch (e) { return {}; }
+  if (!Array.isArray(arr)) return {};
+  var byLineIdx = {};
+  var validMap = {};
+  batchItems.forEach(function (it) { validMap[it.i + 1] = it; });
+  arr.forEach(function (row) {
+    if (!row || typeof row !== "object") return;
+    var num = parseInt(row.i !== undefined ? row.i : row.line, 10);
+    var target = validMap[num];
+    if (!target) return;
+    var w = Array.isArray(row.w) ? row.w : (Array.isArray(row.weights) ? row.weights : null);
+    if (!w || w.length !== target.tokens.length) return;
+    var cleanW = w.map(function (v) {
+      var x = parseFloat(v);
+      return isFinite(x) && x > 0 ? Math.max(0.25, Math.min(8.0, x)) : 1.0;
+    });
+    var pauses = {};
+    var rawP = Array.isArray(row.p) ? row.p : (Array.isArray(row.pauses) ? row.pauses : []);
+    rawP.forEach(function (pr) {
+      if (Array.isArray(pr) && pr.length >= 2) {
+        var afterIdx = parseInt(pr[0], 10) - 1;
+        var sec = parseFloat(pr[1]);
+        if (afterIdx >= 0 && afterIdx < target.tokens.length - 1 && isFinite(sec) && sec > 0.03) {
+          pauses[afterIdx] = Math.min(1.5, sec);
+        }
+      }
+    });
+    byLineIdx[target.i] = { w: cleanW, pauses: pauses };
+  });
+  return byLineIdx;
+}
+/* 根据权重 + 气口 + 本地音频起音，为一行生成逐字/逐词 timedSpans */
+function buildWordSpansForWindow(tokens, gaps, lineB, lineE, weights, pauses, ana) {
+  var n = tokens.length;
+  if (!n) return [];
+  var winB = lineB, winE = Math.max(lineB + 0.15, lineE);
+  var winDur = winE - winB;
+  if (ana && ana.rms && ana.frameSec && winDur > 0.8) {
+    var fStart = Math.max(0, Math.floor(winB / ana.frameSec));
+    var fEnd = Math.min(ana.rms.length - 1, Math.ceil(winE / ana.frameSec));
+    var activeThr = ana.floor + (ana.peak - ana.floor) * 0.14;
+    var maxTrimF = Math.floor((winDur * 0.12) / ana.frameSec);
+    var fL = fStart, fR = fEnd;
+    while (fL < fStart + maxTrimF && fL < fEnd - 4 && ana.rms[fL] < activeThr) fL++;
+    while (fR > fEnd - maxTrimF && fR > fL + 4 && ana.rms[fR] < activeThr) fR--;
+    var newB = Math.max(winB, fL * ana.frameSec);
+    var newE = Math.min(winE, (fR + 1) * ana.frameSec);
+    if (newE - newB >= Math.max(0.35, n * 0.05)) { winB = newB; winE = newE; winDur = winE - winB; }
+  }
+  var pauseArr = new Array(n).fill(0), pauseSum = 0, i;
+  if (pauses) {
+    for (i = 0; i < n - 1; i++) {
+      if (pauses[i] > 0) { pauseArr[i] = pauses[i]; pauseSum += pauses[i]; }
+    }
+  }
+  var maxPause = winDur * 0.35;
+  if (pauseSum > maxPause && pauseSum > 0) {
+    var pScale = maxPause / pauseSum;
+    for (i = 0; i < n - 1; i++) pauseArr[i] *= pScale;
+    pauseSum = maxPause;
+  }
+  var singDur = Math.max(0.1, winDur - pauseSum);
+  var wSum = 0;
+  for (i = 0; i < n; i++) wSum += (weights[i] || 1);
+  if (!(wSum > 0)) wSum = n;
+
+  var starts = new Array(n), ends = new Array(n), cur = winB;
+  for (i = 0; i < n; i++) {
+    var d = singDur * ((weights[i] || 1) / wSum);
+    starts[i] = cur;
+    ends[i] = cur + d;
+    cur = ends[i] + pauseArr[i];
+  }
+  ends[n - 1] = winE;
+
+  /* 声学起音贴合：在有界弹性窗口内把词/字边界对齐到真实演唱起音点 */
+  if (ana && n >= 2) {
+    var peaks = lineAudioOnsets(ana, winB, winE);
+    if (peaks.length) {
+      var minDur = Math.min(0.045, singDur / (n * 2.5));
+      for (i = 1; i < n; i++) {
+        if (pauseArr[i - 1] > 0.08) continue;
+        var origT = starts[i];
+        var leftLim = starts[i - 1] + Math.max(minDur, (origT - starts[i - 1]) * 0.55);
+        var rightLim = ends[i] - Math.max(minDur, (ends[i] - origT) * 0.55);
+        var searchRad = Math.min(0.14, Math.min(origT - leftLim, rightLim - origT));
+        if (!(searchRad > 0.015)) continue;
+        var bestPeak = null, bestScore = 0;
+        for (var pi = 0; pi < peaks.length; pi++) {
+          var dist = Math.abs(peaks[pi].t - origT);
+          if (dist <= searchRad) {
+            var score = peaks[pi].v * (1 - dist / (searchRad * 1.4));
+            if (score > bestScore) { bestScore = score; bestPeak = peaks[pi]; }
+          }
+        }
+        if (bestPeak) {
+          var snapped = origT + (bestPeak.t - origT) * 0.72;
+          snapped = Math.max(leftLim, Math.min(rightLim, snapped));
+          ends[i - 1] = snapped;
+          starts[i] = snapped;
+        }
+      }
+    }
+  }
+  for (i = 0; i < n; i++) {
+    if (i > 0 && starts[i] < ends[i - 1]) starts[i] = ends[i - 1];
+    if (ends[i] <= starts[i]) ends[i] = Math.min(winE, starts[i] + 0.04);
+  }
+  ends[n - 1] = Math.max(starts[n - 1] + 0.04, winE);
+
+  return tokens.map(function (tok, idx) {
+    return {
+      text: tok,
+      segs: [{ text: tok, ruby: null }],
+      begin: formatTime(starts[idx]),
+      end: formatTime(ends[idx]),
+      hasRuby: false,
+      parentRuby: null
+    };
+  });
+}
+
 var alignRunning = false;
+var alignStopRequested = false;
 async function alignLyricsAI() {
   if (alignRunning) return;
   var file = state.files[state.active];
-  if (!file || !file.model) { setAlignStatus("先载入一份 TTML 歌词文件。", "err"); return; }
-  if (!audioState.file) { setAlignStatus("先添加歌曲文件。", "err"); return; }
-  if (audioState.cacheState === "failed") {
+  if (!file || !file.model) { setAlignStatus("先载入一份歌词文件（TTML / LRC / 纯文本）。", "err"); return; }
+  if (audioState.file && audioState.cacheState === "failed") {
     setAlignStatus("歌曲文件读取失败，请点歌曲区的「重新选择歌曲」重新添加一次，原时间轴未改。", "err");
     return;
   }
-  if (autoTranslating) { setAlignStatus("等翻译完成后再对轴。", "err"); return; }
+  if (autoTranslating || overwriteJob) { setAlignStatus("等当前翻译 / 注音任务完成后再生成逐字 TTML。", "err"); return; }
+  var lines = file.model.lines;
+  var hasAnyLineTime = lines.some(function (l) { return parseTime(l.begin) !== null; });
+  var missingLineTime = lines.filter(function (l) { return parseTime(l.begin) === null; }).length;
+  var wantRealign = !!($("optWordRealignLines") && $("optWordRealignLines").checked);
+  var needLineAlign = !hasAnyLineTime || (missingLineTime > Math.floor(lines.length * 0.25)) || (audioState.loaded && wantRealign);
+  var gran = ($("wordTtmlGran") && $("wordTtmlGran").value) || "smart";
   var c = llmConfig();
-  if (!c.key) { setAlignStatus("先在「2 · 翻译」里填大模型 Key。", "err"); return; }
-  if (!c.base || !c.model) { setAlignStatus("大模型设置不完整，去「2 · 翻译」确认。", "err"); return; }
+  var useLlm = !!(c.key && c.base && c.model && c.mode !== "free");
+
+  if (!hasAnyLineTime && !audioState.file) {
+    setAlignStatus("当前歌词没有行级时间，请先添加歌曲文件再生成逐字 TTML。", "err");
+    return;
+  }
+  if (needLineAlign && !audioState.file) {
+    setAlignStatus("需要按歌曲校准行时间轴，请先添加歌曲文件。", "err");
+    return;
+  }
+  if (needLineAlign && !useLlm) {
+    if (!hasAnyLineTime || missingLineTime > Math.floor(lines.length * 0.25)) {
+      setAlignStatus("纯文本歌词生成行时间轴需要大模型 Key（请在「2 · 翻译」里填写）。", "err");
+      return;
+    }
+    needLineAlign = false;
+  }
+  if (c.mode === "llm" && !useLlm) {
+    setAlignStatus("当前翻译方式为「只用大模型」，请先在「2 · 翻译」里填写 / 解锁大模型 Key。", "err");
+    return;
+  }
+
   alignRunning = true;
+  alignStopRequested = false;
   var btn = $("alignBtn");
   btn.disabled = true;
-  btn.textContent = "对轴中…";
+  btn.textContent = "生成逐字 TTML 中…";
+  var stopBtn = $("alignStopBtn");
+  if (stopBtn) stopBtn.hidden = false;
+  setAlignProgress(0, 100, true);
   try {
-    setAlignStatus("正在分析音频…");
-    var ana = await analyzeAudioSegments();
-    if (!ana.segments.length) throw new Error("没在音频里分析出人声活动段，检查一下音频是否正常。");
-    var lines = file.model.lines;
-    var segText = ana.segments.map(function (sg, i) {
-      return "S" + (i + 1) + " " + sg.b.toFixed(2) + "-" + sg.e.toFixed(2);
-    }).join("\n");
-    var lineText = lines.map(function (line, i) {
-      var src = line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText;
-      var chars = String(src || "").replace(/\s/g, "").length;
-      var cur = (parseTime(line.begin) !== null && parseTime(line.end) !== null)
-        ? "，现有时间 " + parseTime(line.begin).toFixed(2) + "-" + parseTime(line.end).toFixed(2) : "";
-      return "L" + (i + 1) + "（" + chars + " 字" + cur + "）：" + src;
-    }).join("\n");
-    setAlignStatus("正在对轴（" + c.model + "，" + lines.length + " 行）…");
-    var sys = "你是一名专业的歌词时间轴对轴师。根据给定的歌曲总时长、本地声学分析得到的人声活动段（演唱实际发生的区间）和按演唱顺序排列的歌词，为每一行歌词给出开始和结束时间（单位：秒）。";
-    var user = "歌曲总时长：" + ana.duration.toFixed(2) + " 秒。\n\n" +
-      "人声活动段（S 编号 起点-终点，单位秒）：\n" + segText + "\n\n" +
-      "歌词共 " + lines.length + " 行，按演唱顺序：\n" + lineText + "\n\n" +
-      "要求：\n" +
-      "1. 每行歌词应落在某个人声活动段内或紧贴其边缘；前奏、间奏、尾奏等无人声的区间不要安排歌词；\n" +
-      "2. 行与行按顺序排列、不重叠，后一行的开始不早于前一行的结束；\n" +
-      "3. 同一段人声里有多行时，按各行字数比例切分时间；副歌重复段落按出现顺序依次匹配后面的人声段；\n" +
-      "4. 现有时间只能作参考，以人声活动段为准修正；\n" +
-      "5. 只输出一个 JSON 数组，不要任何解释、注释或代码块标记，格式：[{\"i\":1,\"b\":3.20,\"e\":8.40}, ...]，必须覆盖全部 " + lines.length + " 行，b / e 为秒（保留两位小数）。";
-    var out = await llmChat([
-      { role: "system", content: sys },
-      { role: "user", content: user }
-    ]);
-    var byIdx = parseAlignResult(out, lines.length);
-    if (!byIdx) throw new Error("大模型没有返回可用的时间数据，可重试一次，或换一个模型。");
-    var win = buildAlignWindows(byIdx, lines, ana.duration);
-    if (!win) throw new Error("大模型返回的时间覆盖不到一半歌词行，可重试一次，或换一个模型。");
-    file.alignBackup = snapshotTiming(file.model);
-    var moved = 0, maxShift = 0;
-    lines.forEach(function (line, i) {
-      var ob = parseTime(line.begin);
-      if (ob !== null) {
-        var shift = Math.abs(win[i].b - ob);
-        if (shift > 0.05) moved++;
-        if (shift > maxShift) maxShift = shift;
-      }
-      applyLineWindow(line, win[i].b, win[i].e);
+    var ana = null;
+    if (audioState.file) {
+      setAlignStatus("正在本地分析音频能量与起音点（音频不上传）…");
+      ana = await analyzeAudioSegments();
+      if (alignStopRequested) throw new Error("已停止生成");
+    }
+    setAlignProgress(15, 100, true);
+
+    /* 1. 行级时间窗口 */
+    var win = null;
+    if (needLineAlign) {
+      if (!ana || !ana.segments.length) throw new Error("没在音频里分析出人声活动段，检查一下音频是否正常。");
+      var segText = ana.segments.map(function (sg, i) {
+        return "S" + (i + 1) + " " + sg.b.toFixed(2) + "-" + sg.e.toFixed(2);
+      }).join("\n");
+      var lineText = lines.map(function (line, i) {
+        var src = line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText;
+        var chars = String(src || "").replace(/\s/g, "").length;
+        var cur = (parseTime(line.begin) !== null && parseTime(line.end) !== null)
+          ? "，现有时间 " + parseTime(line.begin).toFixed(2) + "-" + parseTime(line.end).toFixed(2) : "";
+        return "L" + (i + 1) + "（" + chars + " 字" + cur + "）：" + src;
+      }).join("\n");
+      setAlignStatus("第 1/2 步：AI 正在校准行时间轴（" + c.model + "，" + lines.length + " 行）…");
+      var sys = "你是一名专业的歌词时间轴对轴师。根据给定的歌曲总时长、本地声学分析得到的人声活动段（演唱实际发生的区间）和按演唱顺序排列的歌词，为每一行歌词给出开始和结束时间（单位：秒）。";
+      var user = "歌曲总时长：" + ana.duration.toFixed(2) + " 秒。\n\n" +
+        "人声活动段（S 编号 起点-终点，单位秒）：\n" + segText + "\n\n" +
+        "歌词共 " + lines.length + " 行，按演唱顺序：\n" + lineText + "\n\n" +
+        "要求：\n" +
+        "1. 每行歌词应落在某个人声活动段内或紧贴其边缘；前奏、间奏、尾奏等无人声的区间不要安排歌词；\n" +
+        "2. 行与行按顺序排列、不重叠，后一行的开始不早于前一行的结束；\n" +
+        "3. 同一段人声里有多行时，按各行字数比例切分时间；副歌重复段落按出现顺序依次匹配后面的人声段；\n" +
+        "4. 现有时间只能作参考，以人声活动段为准修正；\n" +
+        "5. 只输出一个 JSON 数组，不要任何解释、注释或代码块标记，格式：[{\"i\":1,\"b\":3.20,\"e\":8.40}, ...]，必须覆盖全部 " + lines.length + " 行，b / e 为秒（保留两位小数）。";
+      var out = await llmChat([
+        { role: "system", content: sys },
+        { role: "user", content: user }
+      ]);
+      if (alignStopRequested) throw new Error("已停止生成");
+      var byIdx = parseAlignResult(out, lines.length);
+      if (!byIdx) throw new Error("大模型没有返回可用的行时间数据，可重试一次，或换一个模型。");
+      win = buildAlignWindows(byIdx, lines, ana.duration);
+      if (!win) throw new Error("大模型返回的时间覆盖不到一半歌词行，可重试一次，或换一个模型。");
+    } else {
+      win = existingLineWindows(lines, ana ? ana.duration : null);
+      if (!win) throw new Error("当前歌词缺少可用行时间，请添加歌曲文件并勾选「按歌曲重新校准行时间轴」。");
+    }
+    setAlignProgress(35, 100, true);
+
+    /* 2. 逐行切分 token，并分批调用大模型估算每字/词演唱时长权重与气口 */
+    var items = lines.map(function (line, i) {
+      var src = (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText) || "";
+      var tk = tokenizeLineForWordTTML(src, line, gran);
+      return { i: i, src: src, tokens: tk.tokens, gaps: tk.gaps, b: win[i].b, e: win[i].e };
     });
+
+    var aiWeights = {}, aiHitLines = 0;
+    if (useLlm) {
+      var BATCH = 18;
+      var totalBatches = Math.ceil(items.length / BATCH);
+      var sysW = "你是专业音乐歌词逐字时间轴制作师（Apple Music / AMLL 逐字 TTML 标准）。根据每行歌词的起止时长、切分好的字/词数组（以及本地音频提取的起音时间参考），为每个字/词估算相对演唱时长权重 w（正数：正常音节约 1.0，快口/虚词/助词约 0.5-0.8，拖音/长音/句尾延音约 1.8-4.5），如有明显的句中换气停顿可在 p 中标注 [[第几个词之后(1起), 停顿秒数]]。";
+      for (var bi = 0; bi < totalBatches; bi++) {
+        if (alignStopRequested) throw new Error("已停止生成");
+        var slice = items.slice(bi * BATCH, (bi + 1) * BATCH);
+        setAlignStatus("第 2/2 步：AI 正在生成逐字节拍（" + c.model + "，第 " + (bi + 1) + "/" + totalBatches + " 批）…");
+        var batchDesc = slice.map(function (it) {
+          var durS = Math.max(0.1, it.e - it.b).toFixed(2);
+          var onsetNote = "";
+          if (ana) {
+            var pks = lineAudioOnsets(ana, it.b, it.e).slice(0, 20);
+            if (pks.length) {
+              onsetNote = "，声学起音(秒):[" + pks.map(function (p) { return (p.t - it.b).toFixed(2); }).join(",") + "]";
+            }
+          }
+          return "L" + (it.i + 1) + "（时长 " + durS + "s，共 " + it.tokens.length + " 段" + onsetNote + "）：" + JSON.stringify(it.tokens);
+        }).join("\n");
+        var userW = "请为以下 " + slice.length + " 行歌词输出逐字权重 JSON 数组：\n" + batchDesc + "\n\n" +
+          "严格要求：\n" +
+          "1. 只输出一个纯 JSON 数组，不要任何解释或代码块标记；\n" +
+          "2. 每项格式：{\"i\":行号,\"w\":[权重1,权重2,...],\"p\":[[词序,停顿秒]]}（无停顿可省略 p）；\n" +
+          "3. 每行 w 数组的长度必须与该行给出的段数完全一致，不能多也不能少。";
+        try {
+          var outW = await llmChat([
+            { role: "system", content: sysW },
+            { role: "user", content: userW }
+          ]);
+          var parsedW = parseWordWeightBatch(outW, slice);
+          Object.keys(parsedW).forEach(function (k) {
+            aiWeights[k] = parsedW[k];
+            aiHitLines++;
+          });
+        } catch (batchErr) {
+          /* 单批失败不中断整首，该批自动回落本地声学/音节权重 */
+        }
+        setAlignProgress(35 + Math.round(((bi + 1) / totalBatches) * 58), 100, true);
+      }
+    }
+    if (alignStopRequested) throw new Error("已停止生成");
+
+    /* 3. 生成逐字 timedSpans，并在有音频时做局部声学起音贴合；原子提交并保留快照 */
+    file.alignBackup = snapshotTiming(file.model);
+    var totalSpans = 0, reAlignedRoman = 0;
+    items.forEach(function (it) {
+      var line = lines[it.i];
+      var aw = aiWeights[it.i];
+      var weights = aw ? aw.w : it.tokens.map(function (tok, ti) {
+        return baseTokenWeight(tok, ti, it.tokens.length, it.gaps[ti + 1]);
+      });
+      var pauses = aw ? aw.pauses : null;
+      var spans = buildWordSpansForWindow(it.tokens, it.gaps, it.b, it.e, weights, pauses, ana);
+      if (line.editedMain !== null && line.editedMain !== undefined) {
+        line.mainText = line.editedMain;
+        line.editedMain = null;
+      }
+      line.begin = formatTime(it.b);
+      line.end = formatTime(it.e);
+      line.timedSpans = spans;
+      line.timedGaps = it.gaps;
+      line.timedCover = true;
+      line.wordTimedGenerated = true;
+      line.segments = [{ text: line.mainText, ruby: null }];
+      line.syllUnits = null;
+      line.syllCount = 0;
+      line._romanSplitCache = null;
+      if (!line.key) line.key = "L" + (it.i + 1);
+      totalSpans += spans.length;
+
+      /* 背景人声同步生成逐字时间 */
+      if (line.bg !== null && String(line.bg || "").trim()) {
+        var bgB = it.b, bgE = it.e;
+        if (line.bgTimed && line.bgTimed.length) {
+          var b0 = parseTime(line.bgTimed[0].begin), e0 = parseTime(line.bgTimed[line.bgTimed.length - 1].end);
+          if (b0 !== null && e0 !== null && e0 > b0 && !needLineAlign) { bgB = b0; bgE = e0; }
+        }
+        var bgTk = tokenizeLineForWordTTML(line.bg, line, gran);
+        var bgW = bgTk.tokens.map(function (tok, ti) {
+          return baseTokenWeight(tok, ti, bgTk.tokens.length, bgTk.gaps[ti + 1]);
+        });
+        line.bgTimed = buildWordSpansForWindow(bgTk.tokens, bgTk.gaps, bgB, bgE, bgW, null, ana);
+        line.bgGaps = bgTk.gaps;
+        line.bgTimedCover = true;
+        line.bgTimedGenerated = true;
+      }
+
+      /* 若该行原本已有注音，自动重新按新逐字分段对齐 */
+      if (line.roman && String(line.roman).trim() && !isCreditLine(line)) {
+        var rParts = splitRomanToBodySpans(line, line.roman, []);
+        if (rParts && rParts.length === spans.length) {
+          line.romanTimed = spans.map(function (u, k) {
+            return { text: rParts[k], begin: u.begin, end: u.end };
+          });
+          line.romanGaps = spacedGaps(spans.length);
+          line.romanTimedCover = true;
+          line.romanOrig = line.roman;
+          reAlignedRoman++;
+        } else {
+          line.romanTimed = [];
+          line.romanTimedCover = false;
+        }
+      }
+    });
+
+    setAlignProgress(100, 100, true);
     renderAll();
-    setAlignStatus("对轴完成：" + lines.length + " 行，调整 " + moved + " 行。播放检查后下载，不对可撤销。", "ok");
-    toast("AI 对轴完成，共 " + lines.length + " 行");
+    var modeNote = useLlm
+      ? ("大模型 " + c.model + " 节拍权重覆盖 " + aiHitLines + "/" + lines.length + " 行" + (ana ? " + 本地声学起音贴合" : ""))
+      : (ana ? "本地声学起音贴合 + 音节节奏权重（未填大模型 Key）" : "按现有行时间 + 本地音节节奏权重（未填大模型 Key）");
+    setAlignStatus("逐字 TTML 生成完成：" + lines.length + " 行、共 " + totalSpans + " 个逐字时间戳（" + modeNote + "）" +
+      (reAlignedRoman ? "，已自动同步 " + reAlignedRoman + " 行注音分段" : "") + "。试听预览后即可下载，不对可撤销。", "ok");
+    toast("AI 逐字 TTML 完成，共 " + totalSpans + " 段");
   } catch (err) {
-    setAlignStatus("对轴失败：" + friendlyFileReadError(err) + "，原时间轴未改。", "err");
-    toast("AI 对轴失败");
+    if (alignStopRequested || /已停止生成/.test(String((err && err.message) || err))) {
+      setAlignStatus("已停止生成，原时间轴未改。", "err");
+      toast("已停止生成");
+    } else {
+      setAlignStatus("生成逐字 TTML 失败：" + friendlyFileReadError(err) + "，原时间轴未改。", "err");
+      toast("AI 逐字 TTML 失败");
+    }
   } finally {
     alignRunning = false;
+    alignStopRequested = false;
+    setAlignProgress(0, 0, false);
+    if (stopBtn) stopBtn.hidden = true;
     updateActionStates();
   }
 }
@@ -9816,8 +10470,8 @@ function undoAlign() {
   file.alignBackup = null;
   restoreTiming(file.model, backup);
   renderAll();
-  setAlignStatus("已撤销对轴。");
-  toast("已撤销对轴");
+  setAlignStatus("已撤销 AI 逐字 TTML，恢复原时间轴。");
+  toast("已撤销 AI 逐字");
 }
 
 var autoTranslating = false;
@@ -12230,9 +12884,31 @@ async function romanizeLineAt(idx, btn) {
 var autoRomanizing = false;
 var romanCancel = false;
 /* ================= file loading ================= */
+function plainOrLrcToTtml(name, rawText) {
+  var t = String(rawText || "").replace(/\r\n?/g, "\n").trim();
+  if (!t) return null;
+  var isSynced = /\[\d{1,2}:\d{2}(?:[.:]\d{1,3})?\]/.test(t);
+  var title = String(name || "歌词").replace(/\.[^.]+$/, "");
+  return embeddedLyricsToTtml({
+    title: title,
+    lyricsText: t,
+    lyricsKind: isSynced ? "synced" : "plain"
+  });
+}
 function loadTextInto(name, text, silent) {
-  var parsed = parseXML(text);
+  var raw = String(text || "");
+  var convertedFrom = "";
+  if (!/^\s*</.test(raw)) {
+    var conv = plainOrLrcToTtml(name, raw);
+    if (conv) {
+      convertedFrom = /\[\d{1,2}:\d{2}(?:[.:]\d{1,3})?\]/.test(raw) ? "LRC" : "纯文本";
+      raw = conv;
+      if (!/\.(ttml|xml)$/i.test(name)) name = name.replace(/\.[^.]+$/, "") + ".ttml";
+    }
+  }
+  var parsed = parseXML(raw);
   if (parsed.error) { showError("解析失败：" + parsed.error); return false; }
+  text = raw;
   var model = buildModel(parsed.doc);
   if (!model.lines.length) { showError("没有找到歌词行。"); return false; }
   var existing = -1, i;
@@ -12249,7 +12925,7 @@ function loadTextInto(name, text, silent) {
   $("workspace").hidden = false;
   $("actionbar").hidden = false;
   var alignBad = romanAlignIssueLines(model, true);
-  if (!silent) showOk("已载入「" + name + "」：" + model.lines.length + " 行歌词，拼音 " + (model.counts.ruby + model.counts.roman) + " 处，翻译 " + model.counts.trans + " 行。" +
+  if (!silent) showOk("已载入「" + name + "」" + (convertedFrom ? "（由 " + convertedFrom + " 自动转为 TTML，可点「5 · AI 逐字 TTML」生成逐字时间轴）" : "") + "：" + model.lines.length + " 行歌词，拼音 " + (model.counts.ruby + model.counts.roman) + " 处，翻译 " + model.counts.trans + " 行。" +
     (alignBad.length ? "注意：注音分段与正文不一致（" + alignBad.length + " 行），光锥可能不显示合并的注音，可一键按正文分段修复。" : ""));
   renderAll();
   if (alignBad.length) {
@@ -12619,6 +13295,7 @@ $("romanBtn").addEventListener("click", function () { overwriteComponents("roman
 $("syllBtn").addEventListener("click", function () { computeSyllables(); });
 $("syllUndoBtn").addEventListener("click", function () { undoSyllables(); });
 $("alignBtn").addEventListener("click", function () { alignLyricsAI(); });
+$("alignStopBtn").addEventListener("click", function () { alignStopRequested = true; });
 $("alignUndoBtn").addEventListener("click", function () { undoAlign(); });
 $("lineList").addEventListener("click", function (e) {
   var timeEl = e.target.closest ? e.target.closest("[data-seek]") : null;
