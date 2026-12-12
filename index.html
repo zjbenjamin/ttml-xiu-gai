@@ -261,11 +261,14 @@
         grid-template-areas: "controls editor preview";
         align-items: start;
       }
+      /* lyric board first: in stacked layouts the preview sits
+         above the line editor, and neither the file stats (in
+         controls) nor search/filter (in the editor) block it */
       @media (max-width: 1080px) {
-        .grid { grid-template-columns: 272px minmax(0, 1fr); grid-template-areas: "controls editor" "preview editor"; }
+        .grid { grid-template-columns: 272px minmax(0, 1fr); grid-template-areas: "preview editor" "controls editor"; }
       }
       @media (max-width: 760px) {
-        .grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "controls" "editor" "preview"; }
+        .grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "preview" "controls" "editor"; }
       }
       .panel {
         background: linear-gradient(155deg, var(--glass-1), var(--glass-2) 52%, rgba(255,255,255,0) 88%), var(--bg-raise);
@@ -329,6 +332,18 @@
       }
       .overwrite-gate .gate-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
       .overwrite-gate .btn { flex: 1 1 auto; justify-content: center; min-width: 0; }
+      .overwrite-partial {
+        margin-top: 10px; border: 1px solid var(--warn); border-radius: 12px;
+        padding: 10px 11px; background: var(--warn-soft); font-size: 12px;
+        color: var(--ink); line-height: 1.55;
+      }
+      .overwrite-partial .gate-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+      .overwrite-partial .btn { flex: 1 1 auto; justify-content: center; min-width: 0; }
+      .overwrite-fail-list {
+        margin: 7px 0 0; padding: 0 0 0 16px; max-height: 168px; overflow-y: auto;
+        font-size: 12px; line-height: 1.6; color: var(--ink);
+      }
+      .overwrite-fail-list li { margin: 2px 0; overflow-wrap: anywhere; }
       .comp.removing { background: transparent; border-style: dashed; }
       .comp.removing .comp-state { background: var(--warn-soft); color: var(--warn); }
       .comp.removing .comp-desc, .comp.removing .comp-top b { opacity: .55; }
@@ -571,6 +586,9 @@
       .badge.py.off { text-decoration: line-through; opacity: .55; }
       .badge.tr { background: var(--accent-soft); color: var(--accent); }
       .badge.bg { background: var(--bg-sink); color: var(--ink-2); }
+      .badge.voice-left { background: rgba(96,165,250,.16); color: #2563eb; }
+      .badge.voice-right { background: rgba(251,191,36,.18); color: #b45309; }
+      .badge.voice-center { background: var(--bg-sink); color: var(--ink-2); }
       .line-main { font-size: 17px; font-weight: 650; line-height: 1.75; letter-spacing: .01em; overflow-wrap: anywhere; }
       /* 逐词注音词组：一个原文词一个盒子，注音在盒子顶部居中，
          盒子宽度取原文与注音较宽者（--rw-min 由 JS 按注音长度算，
@@ -870,6 +888,24 @@
       .pv-chip.bgc { background: rgba(246,195,217,.14); color: #f6c3d9; border-color: rgba(246,195,217,.25); }
       .pv-chip.warn { background: rgba(251,191,36,.18); color: #fcd34d; border-color: rgba(251,191,36,.35); }
       .pv-line.agent-alt .pv-chip.agent { background: rgba(251,191,36,.16); color: #fcd34d; border-color: rgba(251,191,36,.30); }
+      /* duet layout: V1 left, V2 right, chorus / unmarked centre.
+         注音 / 原文 / 背景 / 翻译 are one block inside .pv-line and
+         follow the same alignment; long lines wrap, never clip. */
+      .pv-line.voice-left { text-align: left; margin-right: 14%; }
+      .pv-line.voice-right { text-align: right; margin-left: 14%; transform-origin: 100% 50%; }
+      .pv-line.voice-center { text-align: center; margin-left: 7%; margin-right: 7%; transform-origin: 50% 50%; }
+      .pv-line.voice-left .pv-status { justify-content: flex-start; }
+      .pv-line.voice-right .pv-status { justify-content: flex-end; }
+      .pv-line.voice-center .pv-status { justify-content: center; }
+      .pv-line.voice-right::before { left: auto; right: -4px; }
+      .pv-line.voice-left .pv-main, .pv-line.voice-right .pv-main,
+      .pv-line.voice-center .pv-main, .pv-line .pv-roman,
+      .pv-line .pv-tr, .pv-line .pv-bg { overflow-wrap: anywhere; }
+      @media (max-width: 760px) {
+        .pv-line.voice-left { margin-right: 9%; }
+        .pv-line.voice-right { margin-left: 9%; }
+        .pv-line.voice-center { margin-left: 4%; margin-right: 4%; }
+      }
       .pv-empty {
         margin: 4px 0 14px; padding: 11px 12px; border-radius: 14px;
         background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14);
@@ -1819,6 +1855,7 @@
                 <span class="sm-lnote" id="smLyricsNote"></span>
                 <span style="flex:1"></span>
                 <button class="btn small primary" id="smLoadLyrics" type="button" hidden>载入这份内嵌歌词</button>
+                <button class="btn small" id="smUndoLoad" type="button" hidden>撤销自动载入</button>
                 <button class="btn small" id="smToggleLyrics" type="button" hidden>查看歌词</button>
                 <button class="btn small ghost" id="smCopyLyrics" type="button" hidden>复制歌词</button>
               </div>
@@ -1885,8 +1922,17 @@
               <button type="button" class="btn small primary" id="romanAlignFixBtn">一键按正文分段修复注音</button>
             </div>
             <p class="overwrite-status" id="overwriteStatus" role="status"></p>
+            <div class="overwrite-partial" id="overwritePartial" hidden>
+              <div id="overwritePartialText" role="status"></div>
+              <ul class="overwrite-fail-list" id="overwriteFailList"></ul>
+              <div class="gate-actions">
+                <button type="button" class="btn small primary" id="overwriteApplyPartialBtn">应用成功行</button>
+                <button type="button" class="btn small" id="overwriteRetryFailedBtn">只重试失败行</button>
+                <button type="button" class="btn small ghost" id="overwriteCancelPartialBtn">取消，保留旧版</button>
+              </div>
+            </div>
             <div class="undo-row">
-              <button type="button" class="btn small ghost" id="overwriteStopBtn" hidden>停止，保留旧版</button>
+              <button type="button" class="btn small ghost" id="overwriteStopBtn" hidden>停止（已完成的可保留）</button>
               <button type="button" class="btn small ghost" id="overwriteRetryBtn" hidden>重试</button>
               <button type="button" class="btn small ghost" id="overwriteUndoBtn" hidden>撤销覆盖</button>
             </div>
@@ -2067,28 +2113,6 @@
             </div>
           </aside>
 
-          <div class="panel" id="editorPanel">
-            <div class="ed-toolbar">
-              <div class="search">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-                <input id="searchInput" type="search" placeholder="搜索歌词行…" aria-label="搜索歌词行" />
-              </div>
-              <div class="seg" role="group" aria-label="视图切换">
-                <button type="button" id="viewList" class="on">逐行编辑</button>
-                <button type="button" id="viewCode">结果代码</button>
-              </div>
-            </div>
-            <div class="filterrow" role="group" aria-label="歌词行筛选">
-              <button type="button" class="fchip on" data-filter="all">全部</button>
-              <button type="button" class="fchip" data-filter="pending">待翻译</button>
-              <button type="button" class="fchip" data-filter="foreign">外文行</button>
-              <button type="button" class="fchip" data-filter="pinyin">含拼音</button>
-              <button type="button" class="fchip" data-filter="bg">背景人声</button>
-            </div>
-            <div id="lineList"></div>
-            <pre id="codeView" aria-label="处理后的 TTML 代码"></pre>
-          </div>
-
           <aside class="panel" id="previewPanel" aria-label="播放器效果预览">
             <div class="pv-art" aria-hidden="true"></div>
             <div class="pv-shade" aria-hidden="true"></div>
@@ -2126,6 +2150,28 @@
               </div>
             </div>
           </aside>
+          <div class="panel" id="editorPanel">
+            <div class="ed-toolbar">
+              <div class="search">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+                <input id="searchInput" type="search" placeholder="搜索歌词行…" aria-label="搜索歌词行" />
+              </div>
+              <div class="seg" role="group" aria-label="视图切换">
+                <button type="button" id="viewList" class="on">逐行编辑</button>
+                <button type="button" id="viewCode">结果代码</button>
+              </div>
+            </div>
+            <div class="filterrow" role="group" aria-label="歌词行筛选">
+              <button type="button" class="fchip on" data-filter="all">全部</button>
+              <button type="button" class="fchip" data-filter="pending">待翻译</button>
+              <button type="button" class="fchip" data-filter="foreign">外文行</button>
+              <button type="button" class="fchip" data-filter="pinyin">含拼音</button>
+              <button type="button" class="fchip" data-filter="bg">背景人声</button>
+            </div>
+            <div id="lineList"></div>
+            <pre id="codeView" aria-label="处理后的 TTML 代码"></pre>
+          </div>
+
         </div>
         <div class="panel" style="margin-top:12px;">
           <h2>导出 · 直嵌歌曲</h2>
@@ -3802,8 +3848,29 @@ function buildModel(doc) {
   });
   var docLang = (doc.documentElement ? (doc.documentElement.getAttribute("xml:lang") || doc.documentElement.getAttribute("lang") || "") : "").toLowerCase();
   lines.forEach(function (l) { l._docLang = docLang; l._hintLines = lines; });
+  /* head agent definitions （声部）: id -> {type, name}. Display
+     only — export keeps the file's own agent data untouched. */
+  var agents = {};
+  allByLocalName(doc, "agent").forEach(function (el) {
+    var id = el.getAttribute("xml:id") || el.getAttribute("id") || "";
+    if (!id) return;
+    var nameEl = null;
+    Array.prototype.forEach.call(el.getElementsByTagName("*"), function (c) {
+      if (!nameEl && c.localName === "name") nameEl = c;
+    });
+    agents[id] = {
+      type: (el.getAttribute("type") || "").toLowerCase(),
+      name: nameEl ? String(nameEl.textContent || "").trim() : ""
+    };
+  });
+  lines.forEach(function (l) {
+    var a = l.agent ? agents[l.agent] : null;
+    l.agentType = a ? a.type : "";
+    l.agentName = a ? a.name : "";
+  });
   return {
     lines: lines,
+    agents: agents,
     docLang: docLang,
     counts: {
       ruby: rubyCount,
@@ -5339,11 +5406,13 @@ function renderSongMeta(meta) {
       ? (meta.lyricsText.match(/<p[\s>]/g) || []).length : 0;
     var srcNote = meta.lyricsSource ? "来源 " + meta.lyricsSource + "。" : "";
     $("smLyricsNote").textContent = (meta.lyricsKind === "ttml"
-      ? "共 " + ttmlLines + " 行，载入后可直接编辑、翻译、导出。"
+      ? "共 " + ttmlLines + " 行，识别后自动载入编辑区，可直接编辑、翻译、导出。"
       : meta.lyricsKind === "synced"
-        ? "共 " + lineCount + " 行，载入时按时间戳转成 TTML。"
-        : "共 " + lineCount + " 行，载入后逐行编辑；没有时间轴，预览演示不会滚动。") + srcNote;
+        ? "共 " + lineCount + " 行，自动载入时按时间戳转成 TTML。"
+        : "共 " + lineCount + " 行，自动载入后逐行编辑；没有时间轴，预览演示不会滚动。") + srcNote;
     $("smLoadLyrics").hidden = false;
+    $("smLoadLyrics").textContent = "载入这份内嵌歌词";
+    $("smUndoLoad").hidden = true;
     $("smToggleLyrics").hidden = false;
     $("smCopyLyrics").hidden = false;
     var pre = $("smLyricsText");
@@ -5354,6 +5423,7 @@ function renderSongMeta(meta) {
     $("smLyricsKind").textContent = "内嵌歌词";
     $("smLyricsNote").textContent = "没有内嵌歌词。";
     $("smLoadLyrics").hidden = true;
+    $("smUndoLoad").hidden = true;
     $("smToggleLyrics").hidden = true;
     $("smCopyLyrics").hidden = true;
     $("smLyricsText").hidden = true;
@@ -5374,6 +5444,10 @@ async function recognizeSongMeta(file) {
   if (token !== audioState.metaToken || audioState.file !== file) return; /* a newer song replaced it */
   audioState.meta = meta;
   renderSongMeta(meta);
+  /* embedded lyrics load themselves: no extra tap. Complete TTML
+     wins over synced / plain (offerLyrics already ranked them);
+     the previous editor state is kept for one-tap undo. */
+  if (meta.lyricsText && autoLoadEmbeddedLyrics(meta)) return;
   if (meta.title || meta.artist || meta.lyricsText) {
     toast("已识别歌曲信息" + (meta.title ? "：《" + meta.title + "》" : "") + (meta.lyricsKind ? "，含内嵌歌词" : ""));
   }
@@ -5407,15 +5481,128 @@ function embeddedLyricsToTtml(meta) {
   var plain = text.split("\n").map(function (s) { return s.trim(); }).filter(function (s) { return s; });
   return head + plain.map(function (s) { return "<p>" + esc(s) + "</p>"; }).join("\n") + "\n" + tail;
 }
+/* ---------- embedded lyrics auto-load with undo ----------
+   Importing a song whose tags carry lyrics (complete TTML first,
+   then synced, then plain — ranked in offerLyrics) loads them
+   into the editor, lyric board and export state immediately.
+   Whatever was in the editor before — another lyric file, unsaved
+   edits — is snapshotted first and one tap on 撤销自动载入
+   restores it exactly; nothing is silently lost. */
+var autoLoadUndo = null;
+function editorSwitchSnapshot() {
+  var ids = ["optRoman", "optTrans", "optRuby", "optBg", "optJyutTone"], out = {};
+  ids.forEach(function (id) { var el = $(id); if (el) out[id] = el.checked; });
+  return out;
+}
+function restoreEditorSwitches(snap) {
+  if (!snap) return;
+  Object.keys(snap).forEach(function (id) {
+    var el = $(id);
+    if (el) el.checked = snap[id];
+  });
+}
+function autoLoadEmbeddedLyrics(meta) {
+  if (!meta || !meta.lyricsText) return false;
+  var base = (audioState.name || "歌曲").replace(/\.[^.]+$/, "");
+  var suffix = meta.lyricsKind === "ttml" ? "（内嵌TTML）.ttml"
+    : meta.lyricsKind === "synced" ? "（内嵌同步歌词）.ttml" : "（内嵌歌词）.ttml";
+  var name = base + suffix;
+  var prevFile = state.files[state.active] || null;
+  var snapshot = {
+    files: state.files.slice(),
+    active: state.active,
+    switches: editorSwitchSnapshot()
+  };
+  if (!loadTextInto(name, embeddedLyricsToTtml(meta), true)) {
+    $("smLyricsNote").textContent = "识别到内嵌歌词，但自动载入失败（内容可能不完整），可点「载入这份内嵌歌词」重试，编辑区未改动。";
+    $("smLoadLyrics").hidden = false;
+    $("smUndoLoad").hidden = true;
+    return false;
+  }
+  var loaded = state.files[state.active];
+  var lineCount = loaded && loaded.model ? loaded.model.lines.length : 0;
+  autoLoadUndo = {
+    snapshot: snapshot,
+    entry: loaded,
+    loadedName: name,
+    prevName: prevFile ? prevFile.name : "",
+    token: audioState.metaToken
+  };
+  var kindLabel = meta.lyricsKind === "ttml" ? "内嵌歌词 · 完整 TTML"
+    : meta.lyricsKind === "synced" ? "内嵌歌词 · 带时间轴" : "内嵌歌词 · 纯文本（无时间轴）";
+  $("smLyricsKind").textContent = kindLabel + " · 已自动载入";
+  $("smLyricsNote").textContent = "已自动载入编辑区和歌词板，共 " + lineCount + " 行" +
+    (meta.lyricsSource ? "，来源 " + meta.lyricsSource : "") + "。" +
+    (prevFile
+      ? "上一份「" + prevFile.name + "」已保留，点「撤销自动载入」可恢复，不会丢失。"
+      : "点「撤销自动载入」可移除这份歌词。");
+  $("smLoadLyrics").hidden = true;
+  var undoBtn = $("smUndoLoad");
+  undoBtn.hidden = false;
+  undoBtn.textContent = prevFile ? "撤销自动载入（恢复上一份）" : "撤销自动载入";
+  showOk("已自动载入歌曲内嵌歌词「" + name + "」：" + lineCount + " 行" +
+    (prevFile ? "，上一份「" + prevFile.name + "」可撤销恢复。" : "。"));
+  toast("已自动载入内嵌歌词（" + lineCount + " 行）");
+  return true;
+}
+function clearEditorToEmpty() {
+  state.exportCache = "";
+  $("fileName").textContent = "—";
+  $("fileSwitch").hidden = true;
+  $("downloadAllBtn").hidden = true;
+  $("chipLines").textContent = "0 行";
+  $("chipPinyin").hidden = true;
+  $("chipTrans").hidden = true;
+  $("chipSize").textContent = "0 KB";
+  $("lineList").innerHTML = "";
+  $("codeView").textContent = "";
+  $("pvBody").innerHTML = '<div class="pv-empty"><div>尚未载入歌词。添加带内嵌歌词的歌曲会自动载入，或在上方载入 TTML 文件。</div></div>';
+  $("statBefore").textContent = "—";
+  $("statAfter").textContent = "—";
+  $("statRemoved").textContent = "0";
+  $("statLines").textContent = "0";
+  $("actionSummary").textContent = "尚未载入文件";
+  syncComponentUI();
+  updateFilterChips({ lines: [] });
+}
+function undoAutoLoad() {
+  if (!autoLoadUndo) return;
+  var undo = autoLoadUndo;
+  autoLoadUndo = null;
+  /* only undo while the auto-loaded entry is still the active one;
+     if the user has since loaded something else, do not yank it */
+  if (state.files[state.active] !== undo.entry) {
+    $("smUndoLoad").hidden = true;
+    $("smLoadLyrics").hidden = false;
+    $("smLoadLyrics").textContent = "重新载入内嵌歌词";
+    toast("编辑区已切换到其他歌词，未撤销");
+    return;
+  }
+  state.files = undo.snapshot.files;
+  state.active = undo.snapshot.active;
+  restoreEditorSwitches(undo.snapshot.switches);
+  pendingPartial = null;
+  lastFailedRetry = null;
+  hidePartialPanel();
+  if (state.files[state.active] && state.files[state.active].model) renderAll();
+  else clearEditorToEmpty();
+  $("smUndoLoad").hidden = true;
+  $("smLoadLyrics").hidden = false;
+  $("smLoadLyrics").textContent = "重新载入内嵌歌词";
+  $("smLyricsNote").textContent = undo.prevName
+    ? "已撤销自动载入，恢复上一份「" + undo.prevName + "」。需要时可重新载入这份内嵌歌词。"
+    : "已撤销自动载入，编辑区已清空。需要时可重新载入这份内嵌歌词。";
+  showOk(undo.prevName
+    ? "已恢复上一份歌词「" + undo.prevName + "」。"
+    : "已移除自动载入的内嵌歌词。");
+  toast(undo.prevName ? "已恢复上一份歌词" : "已撤销自动载入");
+}
 $("smLoadLyrics").addEventListener("click", function () {
   var meta = audioState.meta;
   if (!meta || !meta.lyricsText) return;
-  var base = (audioState.name || "歌曲").replace(/\.[^.]+$/, "");
-  var suffix = meta.lyricsKind === "ttml" ? "（内嵌TTML）.ttml" : meta.lyricsKind === "synced" ? "（内嵌同步歌词）.ttml" : "（内嵌歌词）.ttml";
-  if (loadTextInto(base + suffix, embeddedLyricsToTtml(meta))) {
-    toast("已载入歌曲里嵌着的歌词");
-  }
+  autoLoadEmbeddedLyrics(meta);
 });
+$("smUndoLoad").addEventListener("click", function () { undoAutoLoad(); });
 $("smToggleLyrics").addEventListener("click", function () {
   var pre = $("smLyricsText");
   pre.hidden = !pre.hidden;
@@ -6100,7 +6287,15 @@ var COMP_LABELS = { ruby: "字上拼音", roman: "注音", trans: "翻译", bg: 
    it back on so the new version is visible immediately. */
 var overwriteJob = null;
 var pendingOverwriteScope = null;
+var pendingGateRetry = false;
 var lastOverwriteFailedScope = null;
+/* Partial-success staging: successful lines wait here while the
+   user chooses 应用成功行 / 只重试失败行 / 取消； failed lines keep
+   their old 注音 / 翻译 either way. lastFailedRetry remembers the
+   failed subset (after an apply or an all-fail run) so one tap
+   retries only those lines, never the whole song. */
+var pendingPartial = null;
+var lastFailedRetry = null;
 function romanTargetIndexes(model) {
   var out = [];
   if (!model) return out;
@@ -6193,7 +6388,18 @@ function syncComponentUI() {
   var stopBtn = $("overwriteStopBtn"), undoBtn = $("overwriteUndoBtn"), retryBtn = $("overwriteRetryBtn");
   if (stopBtn) stopBtn.hidden = !busy;
   if (undoBtn) undoBtn.hidden = busy || !(file && file.replaceBackup);
-  if (retryBtn) retryBtn.hidden = busy || !lastOverwriteFailedScope;
+  /* a pending partial for another file is stale: drop it quietly */
+  if (pendingPartial && pendingPartial.file !== file) {
+    pendingPartial = null;
+    var pp = $("overwritePartial");
+    if (pp) pp.hidden = true;
+  }
+  if (lastFailedRetry && lastFailedRetry.file !== file) lastFailedRetry = null;
+  var retryInfo = (!busy && !pendingPartial && lastFailedRetry) ? lastFailedRetry : null;
+  if (retryBtn) {
+    retryBtn.hidden = !retryInfo;
+    if (retryInfo) retryBtn.textContent = "只重试失败行（" + retryInfo.failures.length + "）";
+  }
   var kept = ["原文"], off = [], empty = [];
   ["roman", "trans", "ruby", "bg"].forEach(function (key) {
     if (counts[key] > 0 && sw[key]) kept.push(COMP_LABELS[key]);
@@ -6393,8 +6599,9 @@ function overwriteLlmGate() {
 function overwriteScopeName(scope) {
   return scope === "roman" ? "注音" : scope === "trans" ? "翻译" : "注音和翻译";
 }
-function showOverwriteGate(scope) {
+function showOverwriteGate(scope, retryFailed) {
   pendingOverwriteScope = scope;
+  pendingGateRetry = !!retryFailed;
   var gate = $("overwriteGate"), text = $("overwriteGateText");
   var cont = $("overwriteGateContinueBtn"), cfgBtn = $("overwriteGateConfigBtn");
   if (!gate || !text) return;
@@ -6417,6 +6624,7 @@ function showOverwriteGate(scope) {
 }
 function hideOverwriteGate() {
   pendingOverwriteScope = null;
+  pendingGateRetry = false;
   var gate = $("overwriteGate");
   if (gate) gate.hidden = true;
 }
@@ -6424,7 +6632,7 @@ function hideOverwriteGate() {
    overwrite was waiting on the LLM, bring the user back to it. */
 function maybeResumeOverwriteGate() {
   if (!pendingOverwriteScope) return;
-  showOverwriteGate(pendingOverwriteScope);
+  showOverwriteGate(pendingOverwriteScope, pendingGateRetry);
   var gate = $("overwriteGate");
   if (gate && !overwriteLlmGate() && gate.scrollIntoView) {
     gate.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -6441,183 +6649,206 @@ function openLlmConfigForOverwrite() {
   if (anchor && anchor.scrollIntoView) anchor.scrollIntoView({ behavior: "smooth", block: "center" });
   setTimeout(function () { if (target) target.focus(); }, 350);
 }
-function validateStagedRoman(staged, model) {
-  var bad = [];
+/* Clean a staged reading before judging it: full-width spaces,
+   stray separators / numbering / quotes and doubled spaces are
+   presentation noise, not wrong readings. */
+function cleanStagedRomanText(s) {
+  var t = String(s || "").replace(/　/g, " ").trim();
+  t = t.replace(/\|/g, " ");
+  t = t.replace(/^\s*(?:\[\d+\]|\d+\s*[.、．:：)])\s*/, "");
+  t = t.replace(/^(音译|罗马音|转写|注音)\s*[:：]\s*/, "");
+  if ((t.charAt(0) === "「" && t.charAt(t.length - 1) === "」") ||
+      (t.charAt(0) === "\"" && t.charAt(t.length - 1) === "\"")) {
+    t = t.slice(1, -1).trim();
+  }
+  t = t.replace(/\s+([，。！？；：、,.!?;:])/g, "$1");
+  t = t.replace(/\s+/g, " ").trim();
+  return t;
+}
+/* Validate staged 注音 line by line, repairing first: clean the
+   text, correct the language tag from detection, re-cut the
+   reading across the word groups / body spans when the timed
+   segments drifted. Only a line that still fails after repair is
+   reported — with its reason — and that line alone keeps its old
+   注音; the rest of the song can still apply.
+   Returns { ok: [items], bad: [{i, msg}] }. */
+function repairValidateStagedRoman(staged, model) {
+  var ok = [], bad = [];
   staged.forEach(function (item) {
-    var rom = String(item.gen.rom || "").trim();
+    var line = model && model.lines ? model.lines[item.i] : null;
+    /* language-tag correction: detection wins over a stale tag */
+    if (line) {
+      var det = detectRomanLang(line);
+      if (det.lang && item.gen.lang !== det.lang &&
+          romanResultValidForLang(item.gen.rom, item.src, det.lang)) {
+        item.gen.lang = det.lang;
+      } else if (!item.gen.lang && det.lang) {
+        item.gen.lang = det.lang;
+      }
+    }
+    item.gen.rom = cleanStagedRomanText(item.gen.rom);
+    var rom = item.gen.rom;
     var seg = item.gen.seg;
-    if (!rom || (seg && seg.missing && seg.missing.length)) { bad.push(item.i + 1); return; }
-    if (!item.gen.lang || !romanResultValidForLang(rom, item.src, item.gen.lang)) { bad.push(item.i + 1); return; }
+    if (seg && seg.timed) {
+      seg.timed.forEach(function (t) { t.text = cleanStagedRomanText(t.text); });
+      if (!rom) {
+        rom = seg.timed.map(function (t) { return t.text; })
+          .filter(function (x) { return !!x; }).join(" ");
+        item.gen.rom = rom;
+      }
+    }
+    if (!rom) { bad.push({ i: item.i, msg: "没有生成出注音" }); return; }
+    if (seg && seg.missing && seg.missing.length) {
+      bad.push({ i: item.i, msg: romanLangName(item.gen.lang) + "定不了读音（缺：" +
+        seg.missing.join("、") + "），需联网或填大模型 Key" +
+        (isDialectLang(item.gen.lang) ? "，不会用普通话拼音冒充" : "") +
+        recentGtxErrorNote() });
+      return;
+    }
+    if (!item.gen.lang || !romanResultValidForLang(rom, item.src, item.gen.lang)) {
+      bad.push({ i: item.i, msg: item.gen.lang === "ja"
+        ? "转写混入中文拼音或校验不合格，已拦截，旧注音保留"
+        : item.gen.lang === "yue"
+          ? "转写不是粤拼，已拦截，旧注音保留"
+          : romanLangName(item.gen.lang) + "转写校验不合格，已拦截，旧注音保留" });
+      return;
+    }
     /* alignment is part of validity: the staged 注音 must split
        onto the body spans 1:1 (same count, begin/end verbatim,
-       none empty, none crossing) or the overwrite does not
-       commit and the old 注音 stays */
-    var line = model && model.lines ? model.lines[item.i] : null;
+       none empty, none crossing) or 光锥 drops it. Repair by
+       re-splitting the flat reading onto the body spans. */
     if (line && item.gen.lang) {
       var body = romanBodyUnits(line);
       if (body.length > 1) {
-        if (seg && seg.timed) {
-          var segBody = line.timedSpans || body;
-          var aligned = seg.timed.length === segBody.length && seg.timed.every(function (t, ti) {
+        var segBody = line.timedSpans || body;
+        var aligned = seg && seg.timed && seg.timed.length === segBody.length &&
+          seg.timed.every(function (t, ti) {
             return String(t.text || "").trim() &&
               t.begin === segBody[ti].begin && t.end === segBody[ti].end;
           });
-          if (!aligned) bad.push(item.i + 1);
-          else if (line.syllUnits && !splitRomanGroup(rom, body, line, item.gen.lang,
-              body.map(function (u) { return u.text; }).join(""))) bad.push(item.i + 1);
-        } else if (!splitRomanGroup(rom, body, line, item.gen.lang,
-            body.map(function (u) { return u.text; }).join(""))) {
-          bad.push(item.i + 1);
+        if (!aligned || (line.syllUnits &&
+            !splitRomanGroup(rom, body, line, item.gen.lang,
+              body.map(function (u) { return u.text; }).join("")))) {
+          var split = splitRomanGroup(rom, body, line, item.gen.lang,
+            body.map(function (u) { return u.text; }).join(""));
+          if (!split) {
+            var words = String(item.src || "").trim().split(/\s+/)
+              .filter(function (w) { return w !== ""; });
+            var perWord = words.length > 1
+              ? resegmentRomanForWords(rom, words, item.gen.lang) : null;
+            if (perWord) {
+              split = splitRomanGroup(perWord.join(" "), body, line, item.gen.lang,
+                body.map(function (u) { return u.text; }).join(""));
+            }
+          }
+          if (!split || split.some(function (x) { return !String(x || "").trim(); })) {
+            bad.push({ i: item.i, msg: "注音分段与正文对不齐，自动重切仍失败，旧注音保留" });
+            return;
+          }
+          item.gen.seg = {
+            text: split.join(" "),
+            timed: body.map(function (u, k) {
+              return { text: split[k], begin: u.begin, end: u.end };
+            }),
+            gaps: spacedGaps(body.length),
+            missing: [],
+            covered: body.length,
+            total: body.length
+          };
+          item.gen.rom = item.gen.seg.text;
         }
       }
     }
+    ok.push(item);
   });
-  return bad;
+  return { ok: ok, bad: bad };
+}
+function validateStagedRoman(staged, model) {
+  return repairValidateStagedRoman(staged, model).bad.map(function (b) { return b.i + 1; });
+}
+function repairValidateStagedTrans(staged) {
+  var ok = [], bad = [];
+  staged.forEach(function (item) {
+    var zh = String(item.zh || "").trim()
+      .replace(/^\s*(?:\[\d+\]|\d+\s*[.、．:：)])\s*/, "")
+      .replace(/^(译文|翻译|中文译文)\s*[:：]\s*/, "");
+    if ((zh.charAt(0) === "「" && zh.charAt(zh.length - 1) === "」") ||
+        (zh.charAt(0) === "\"" && zh.charAt(zh.length - 1) === "\"")) {
+      zh = zh.slice(1, -1).trim();
+    }
+    item.zh = zh;
+    if (!zh) bad.push({ i: item.i, part: item.part, msg: "没有返回译文" });
+    else if (zh === item.src.trim()) bad.push({ i: item.i, part: item.part, msg: "译文与原文相同，未译出" });
+    else ok.push(item);
+  });
+  return { ok: ok, bad: bad };
 }
 function validateStagedTrans(staged) {
-  var bad = [];
-  staged.forEach(function (item) {
-    var zh = String(item.zh || "").trim();
-    if (!zh || zh === item.src.trim()) bad.push(item.i + 1);
-  });
-  return bad;
+  return repairValidateStagedTrans(staged).bad.map(function (b) { return b.i + 1; });
 }
-async function overwriteComponents(scope) {
-  var file = state.files[state.active];
-  if (!file || !file.model) { toast("先载入一份 TTML 文件"); return; }
-  if (overwriteJob) return;
-  if (autoTranslating || autoRomanizing) { toast("正在生成中，先等它完成"); return; }
+/* ---------- partial success: stage, list, choose, retry ----------
+   One bad line no longer discards the whole song. Successful
+   lines stage, failed lines keep their old 注音 / 翻译 and are
+   listed with line number + reason; the user then applies the
+   successes, retries only the failures, or cancels and keeps
+   the old version entire. Stopping mid-run keeps whatever had
+   already finished for the same choice. */
+function failurePartLabel(part) {
+  return part === "roman" ? "注音" : part === "bg" ? "背景翻译" : "翻译";
+}
+function dedupeFailures(failures) {
+  var seen = {}, out = [];
+  failures.forEach(function (f) {
+    var k = f.i + "|" + f.part;
+    if (seen[k]) return;
+    seen[k] = true;
+    out.push(f);
+  });
+  out.sort(function (a, b) { return a.i - b.i; });
+  return out;
+}
+function hidePartialPanel() {
+  var panel = $("overwritePartial");
+  if (panel) panel.hidden = true;
+}
+function showPartialPanel(pending) {
+  var panel = $("overwritePartial"), text = $("overwritePartialText"),
+      list = $("overwriteFailList");
+  if (!panel || !text || !list) return;
+  var stagedCount = pending.stagedRoman.length + pending.stagedTrans.length;
+  var failCount = pending.failures.length;
+  text.textContent = (pending.stopped ? "已停止。" : "") +
+    (stagedCount
+      ? "成功 " + stagedCount + " 处已暂存，失败 " + failCount +
+        " 处保留旧版。可以先应用成功行，或只重试失败行；取消则全部保留旧版，不会静默丢旧注音 / 翻译。"
+      : "这次没有生成成功的行，旧版完整保留。失败原因如下，可只重试失败行。");
+  list.innerHTML = pending.failures.map(function (f) {
+    return "<li>第 " + (f.i + 1) + " 行（" + failurePartLabel(f.part) + "）：" +
+      esc(f.msg || "生成失败") + "</li>";
+  }).join("");
+  var applyBtn = $("overwriteApplyPartialBtn"), retryBtn = $("overwriteRetryFailedBtn");
+  if (applyBtn) {
+    applyBtn.hidden = !stagedCount;
+    applyBtn.textContent = "应用成功行（" + stagedCount + "），失败行保留旧版";
+  }
+  if (retryBtn) retryBtn.textContent = "只重试失败行（" + failCount + "）";
+  panel.hidden = false;
+}
+function setGenProgressBar(id, barId, done, total, show) {
+  var box = $(id), bar = $(barId);
+  if (!box || !bar) return;
+  if (!show || !total) { box.classList.remove("show"); bar.style.width = "0%"; return; }
+  box.classList.add("show");
+  bar.style.width = Math.round((done / total) * 100) + "%";
+}
+/* Commit staged successes (all of them, or the partial subset the
+   user chose to apply). One snapshot first, so 撤销覆盖 restores
+   the previous version whole. Failed lines are untouched. */
+function commitOverwrite(file, scope, stagedRoman, stagedTrans, failures, countsBefore) {
   var doRoman = scope === "roman" || scope === "both";
   var doTrans = scope === "trans" || scope === "both";
-  var romanIdx = doRoman ? romanTargetIndexes(file.model) : [];
-  var transJobs = doTrans ? transTargetList(file.model) : [];
-  if (!romanIdx.length && !transJobs.length) {
-    setOverwriteStatus("没有可生成的" + overwriteScopeName(scope) + "。");
-    toast("没有可生成的行");
-    return;
-  }
-  if (doRoman && romanIdx.length) {
-    var amb = romanIdx.filter(function (i) {
-      return !detectRomanLang(file.model.lines[i]).lang;
-    });
-    if (amb.length) {
-      var ambNames = amb.slice(0, 6).map(function (i) { return "第 " + (i + 1) + " 行"; }).join("、");
-      setRomanStatus(ambNames + " 识别不了具体语言 / 方言（特征不足），请在「注音语言 / 方言」里手动选择" +
-        "（普通话 / 粤语 / 闽南语 / 客家话 / 吴语 / 四川话等）后再生成，旧注音保留。", "err");
-      setOverwriteStatus("有行识别不了具体方言，已暂停生成，旧版完整保留。", "err");
-      toast("请先手动选择方言 / 语言");
-      var sel = $("romanLangMode");
-      if (sel && sel.scrollIntoView) sel.scrollIntoView({ behavior: "smooth", block: "center" });
-      return;
-    }
-  }
-  if (overwriteLlmGate()) { showOverwriteGate(scope); return; }
-  hideOverwriteGate();
-  lastOverwriteFailedScope = null;
-  var countsBefore = liveCompCounts(file.model);
-  var total = romanIdx.length + transJobs.length;
-  var job = { scope: scope, cancelled: false, done: 0, total: total };
-  overwriteJob = job;
-  var stagedRoman = [], stagedTrans = [], failures = [];
-  function progress(phase) {
-    setOverwriteStatus("正在生成新" + phase + " " + job.done + " / " + total + "，旧版保留中…");
-    if (doTrans) setTransStatus("正在生成新翻译 " + job.done + " / " + total + "，旧翻译保留中…");
-    if (doRoman) setRomanStatus("正在生成新注音 " + job.done + " / " + total + "，旧注音保留中…");
-    syncComponentUI();
-  }
-  progress(overwriteScopeName(scope));
-  /* stage roman: identical lines share one generation */
-  if (romanIdx.length) {
-    var romanBySrc = {};
-    var queue = romanIdx.slice();
-    async function romanWorker() {
-      while (queue.length && !job.cancelled) {
-        var idx = queue.shift();
-        var line = file.model.lines[idx];
-        var src = (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText || "").trim();
-        try {
-          var cacheKey = detectRomanLang(line).lang + "\n" + src + "\n" +
-            (line.timedSpans ? line.timedSpans.map(function (u) { return u.text; }).join("\u0001") : "");
-          if (!romanBySrc[cacheKey]) romanBySrc[cacheKey] = generateRomanForLine(line, src, true);
-          var gen = await romanBySrc[cacheKey];
-          if (!job.cancelled) stagedRoman.push({ i: idx, src: src, gen: gen });
-        } catch (e) {
-          if (!job.cancelled) failures.push({ i: idx, part: "roman", msg: e && e.message ? e.message : "生成失败" });
-        }
-        job.done++;
-        progress(overwriteScopeName(scope));
-      }
-    }
-    var rPool = [];
-    for (var rw = 0; rw < Math.min(llmActive() ? 3 : 6, queue.length); rw++) rPool.push(romanWorker());
-    await Promise.all(rPool);
-  }
-  /* stage translation: identical sources translated once */
-  if (!job.cancelled && transJobs.length && !failures.length) {
-    var groups = [], bySrc = {};
-    transJobs.forEach(function (t) {
-      if (!bySrc[t.src]) { bySrc[t.src] = { src: t.src, targets: [] }; groups.push(bySrc[t.src]); }
-      bySrc[t.src].targets.push(t);
-    });
-    var gQueue = groups.slice();
-    async function transWorker() {
-      while (gQueue.length && !job.cancelled) {
-        var g = gQueue.shift();
-        try {
-          var zh = await translateMixed(g.src, lineContext(file, g.targets[0].i, g.targets[0].part === "bg"), true);
-          if (zh === null || !String(zh).trim()) throw new Error("没有返回译文");
-          if (!job.cancelled) {
-            g.targets.forEach(function (t) {
-              stagedTrans.push({ i: t.i, part: t.part, src: t.src, zh: t.part === "bg" ? stripWrapParens(zh) : zh });
-            });
-          }
-        } catch (e) {
-          if (!job.cancelled) {
-            g.targets.forEach(function (t) {
-              failures.push({ i: t.i, part: "trans", msg: e && e.message ? e.message : "翻译失败" });
-            });
-          }
-        }
-        job.done += g.targets.length;
-        progress(overwriteScopeName(scope));
-      }
-    }
-    var tPool = [];
-    for (var tw = 0; tw < Math.min(llmActive() ? 2 : 3, gQueue.length); tw++) tPool.push(transWorker());
-    await Promise.all(tPool);
-  }
-  overwriteJob = null;
-  if (job.cancelled) {
-    lastOverwriteFailedScope = scope;
-    setOverwriteStatus("已停止，旧" + overwriteScopeName(scope) + "完整保留。可重试。", "err");
-    if (doTrans) setTransStatus("已停止，旧翻译完整保留。", "err");
-    if (doRoman) setRomanStatus("已停止，旧注音完整保留。", "err");
-    toast("已停止，旧版保留");
-    syncComponentUI();
-    return;
-  }
-  var badRoman = validateStagedRoman(stagedRoman, file.model);
-  var badTrans = validateStagedTrans(stagedTrans);
-  if (failures.length || badRoman.length || badTrans.length ||
-      stagedRoman.length !== romanIdx.length || stagedTrans.length !== transJobs.length) {
-    lastOverwriteFailedScope = scope;
-    var badLines = {};
-    failures.forEach(function (f) { badLines[f.i + 1] = true; });
-    badRoman.concat(badTrans).forEach(function (n) { badLines[n] = true; });
-    var badKeys = Object.keys(badLines);
-    var names = badKeys.slice(0, 6).map(function (n) { return "第 " + n + " 行"; }).join("、") +
-      (badKeys.length > 6 ? " 等 " + badKeys.length + " 行" : "");
-    var firstMsg = failures.length ? failures[0].msg : "校验不合格";
-    setOverwriteStatus("新" + overwriteScopeName(scope) + "没生成完整（" + (names || "未知行") + "：" + firstMsg + "），旧版完整保留。可重试。", "err");
-    if (doTrans) setTransStatus("覆盖新翻译失败，旧翻译完整保留。", "err");
-    if (doRoman) setRomanStatus("覆盖新注音失败，旧注音完整保留。", "err");
-    toast("生成失败，旧版保留");
-    syncComponentUI();
-    return;
-  }
-  /* commit: one snapshot, then swap staged data in */
   file.replaceBackup = snapshotOverwrite(file, scope);
-  if (doRoman) {
+  if (doRoman && stagedRoman.length) {
     /* 创作者信息 / 标题行自带的注音随覆盖一并移除，不写回 */
     file.model.lines.forEach(function (l) {
       if (!isCreditLine(l)) return;
@@ -6642,24 +6873,301 @@ async function overwriteComponents(scope) {
       line.transLang = "zh-Hans";
     }
   });
-  if (doTrans && transJobs.length) {
+  if (doTrans && stagedTrans.length) {
     file.model.lines.forEach(function (l) {
       if (l.extraTrans && l.extraTrans.length) l.extraTransGone = true;
     });
   }
   recountModel(file);
-  if (doRoman && romanIdx.length) $("optRoman").checked = true;
-  if (doTrans && transJobs.length) $("optTrans").checked = true;
+  if (doRoman && stagedRoman.length) $("optRoman").checked = true;
+  if (doTrans && stagedTrans.length) $("optTrans").checked = true;
   renderAll();
   var parts = [];
-  if (romanIdx.length) parts.push("注音 " + romanIdx.length + " 行");
-  if (transJobs.length) parts.push("翻译 " + transJobs.length + " 处");
+  if (stagedRoman.length) parts.push("注音 " + stagedRoman.length + " 行");
+  if (stagedTrans.length) parts.push("翻译 " + stagedTrans.length + " 处");
   var verb = (scope === "roman" && countsBefore.roman > 0) || (scope === "trans" && countsBefore.trans > 0) ||
     (scope === "both" && countsBefore.roman > 0 && countsBefore.trans > 0) ? "已覆盖" : "已生成";
-  setOverwriteStatus(verb + "：" + parts.join("、") + "。歌词板已更新，可撤销覆盖。", "ok");
-  if (doTrans) setTransStatus(verb + "新翻译 " + transJobs.length + " 处，可逐行修改。", "ok");
-  if (doRoman) setRomanStatus(verb + "新注音 " + romanIdx.length + " 行，可逐行修改。", "ok");
-  toast(verb + " " + parts.join("、"));
+  var failNote = failures.length
+    ? "失败 " + failures.length + " 处保留旧版，可点「只重试失败行」。"
+    : "";
+  setOverwriteStatus(verb + "：" + parts.join("、") + "。歌词板已更新，可撤销覆盖。" + failNote,
+    failures.length ? "err" : "ok");
+  if (doTrans && stagedTrans.length) {
+    setTransStatus(verb + "新翻译 " + stagedTrans.length + " 处，可逐行修改。" +
+      (failures.some(function (f) { return f.part !== "roman"; }) ? "失败行保留旧翻译。" : ""),
+      failures.some(function (f) { return f.part !== "roman"; }) ? "err" : "ok");
+  }
+  if (doRoman && stagedRoman.length) {
+    setRomanStatus(verb + "新注音 " + stagedRoman.length + " 行，可逐行修改。" +
+      (failures.some(function (f) { return f.part === "roman"; }) ? "失败行保留旧注音。" : ""),
+      failures.some(function (f) { return f.part === "roman"; }) ? "err" : "ok");
+  }
+  toast(verb + " " + parts.join("、") + (failures.length ? "，失败行保留旧版" : ""));
+}
+function applyPendingPartial() {
+  var pending = pendingPartial;
+  if (!pending || overwriteJob) return;
+  var file = state.files[state.active];
+  if (!file || pending.file !== file) { pendingPartial = null; hidePartialPanel(); return; }
+  pendingPartial = null;
+  hidePartialPanel();
+  lastFailedRetry = pending.failures.length
+    ? { scope: pending.scope, file: file, failures: pending.failures } : null;
+  lastOverwriteFailedScope = pending.failures.length ? pending.scope : null;
+  commitOverwrite(file, pending.scope, pending.stagedRoman, pending.stagedTrans,
+    pending.failures, pending.countsBefore);
+  syncComponentUI();
+}
+function cancelPendingPartial() {
+  var pending = pendingPartial;
+  if (!pending || overwriteJob) return;
+  pendingPartial = null;
+  hidePartialPanel();
+  var file = state.files[state.active];
+  lastFailedRetry = pending.failures.length && pending.file === file
+    ? { scope: pending.scope, file: file, failures: pending.failures } : null;
+  lastOverwriteFailedScope = lastFailedRetry ? pending.scope : null;
+  setOverwriteStatus("已取消应用，旧" + overwriteScopeName(pending.scope) +
+    "完整保留。" + (lastFailedRetry ? "可点「只重试失败行」。" : ""), "err");
+  toast("已取消，旧版保留");
+  syncComponentUI();
+}
+function retryFailedOnly() {
+  var src = pendingPartial || lastFailedRetry;
+  if (!src || overwriteJob) return;
+  overwriteComponents(src.scope, { retryFailed: true });
+}
+async function overwriteComponents(scope, opts) {
+  opts = opts || {};
+  var file = state.files[state.active];
+  if (!file || !file.model) { toast("先载入一份 TTML 文件"); return; }
+  if (overwriteJob) return;
+  if (autoTranslating || autoRomanizing) { toast("正在生成中，先等它完成"); return; }
+  var doRoman = scope === "roman" || scope === "both";
+  var doTrans = scope === "trans" || scope === "both";
+  var romanIdx, transJobs, carryRoman = [], carryTrans = [], countsBefore;
+  if (opts.retryFailed) {
+    var srcPending = pendingPartial || lastFailedRetry;
+    if (!srcPending || srcPending.file !== file || !srcPending.failures.length) {
+      toast("没有可重试的失败行");
+      return;
+    }
+    romanIdx = [];
+    transJobs = [];
+    srcPending.failures.forEach(function (f) {
+      var line = file.model.lines[f.i];
+      if (!line) return;
+      if (f.part === "roman") {
+        if (romanIdx.indexOf(f.i) < 0) romanIdx.push(f.i);
+      } else {
+        var srcText = f.part === "bg" ? String(line.bg || "").trim()
+          : (line.editedMain !== null && line.editedMain !== undefined
+              ? line.editedMain : line.mainText || "").trim();
+        if (srcText) transJobs.push({ i: f.i, part: f.part, src: srcText });
+      }
+    });
+    if (pendingPartial) {
+      carryRoman = pendingPartial.stagedRoman.slice();
+      carryTrans = pendingPartial.stagedTrans.slice();
+      countsBefore = pendingPartial.countsBefore;
+    } else {
+      countsBefore = liveCompCounts(file.model);
+    }
+  } else {
+    romanIdx = doRoman ? romanTargetIndexes(file.model) : [];
+    transJobs = doTrans ? transTargetList(file.model) : [];
+    countsBefore = liveCompCounts(file.model);
+  }
+  if (!romanIdx.length && !transJobs.length) {
+    setOverwriteStatus("没有可生成的" + overwriteScopeName(scope) + "。");
+    toast("没有可生成的行");
+    return;
+  }
+  if (overwriteLlmGate()) { showOverwriteGate(scope, !!opts.retryFailed); return; }
+  hideOverwriteGate();
+  hidePartialPanel();
+  if (!opts.retryFailed) {
+    pendingPartial = null;
+    lastFailedRetry = null;
+  }
+  lastOverwriteFailedScope = null;
+  /* lines whose language / dialect cannot be identified fail on
+     their own with the reason listed; they no longer block the
+     rest of the song, and retrying after a manual selection
+     picks exactly those lines up again */
+  var ambFailures = [], runnableRoman = [];
+  romanIdx.forEach(function (i) {
+    if (detectRomanLang(file.model.lines[i]).lang) runnableRoman.push(i);
+    else ambFailures.push({ i: i, part: "roman",
+      msg: "识别不了具体语言 / 方言（特征不足），请在「注音语言 / 方言」里手动选择后只重试失败行，不会默认按普通话拼音生成" });
+  });
+  var total = runnableRoman.length + transJobs.length;
+  var job = { scope: scope, cancelled: false, done: 0, total: total,
+    okRoman: 0, failRoman: ambFailures.length, okTrans: 0, failTrans: 0 };
+  overwriteJob = job;
+  var stagedRoman = [], stagedTrans = [], failures = ambFailures.slice();
+  function progress() {
+    var ok = job.okRoman + job.okTrans;
+    var fail = job.failRoman + job.failTrans;
+    var pending = Math.max(0, total - job.done);
+    setOverwriteStatus("正在生成新" + overwriteScopeName(scope) +
+      "：成功 " + ok + " · 失败 " + fail + " · 待生成 " + pending +
+      " / 共 " + total + (opts.retryFailed ? "（只重试失败行）" : "") +
+      "，旧版保留中…");
+    if (doRoman) {
+      setRomanStatus("正在生成新注音：成功 " + job.okRoman + " · 失败 " +
+        job.failRoman + " · 待生成 " +
+        Math.max(0, runnableRoman.length - job.okRoman -
+          (job.failRoman - ambFailures.length)) + "，旧注音保留中…");
+    }
+    if (doTrans) {
+      setTransStatus("正在生成新翻译：成功 " + job.okTrans + " · 失败 " +
+        job.failTrans + " · 待生成 " +
+        Math.max(0, transJobs.length - job.okTrans - job.failTrans) +
+        "，旧翻译保留中…");
+    }
+    setGenProgressBar("romanProgress", "romanBar", job.done, total, doRoman);
+    setGenProgressBar("transProgress", "transBar", job.done, total, doTrans);
+    syncComponentUI();
+  }
+  progress();
+  /* stage roman: identical lines share one generation */
+  if (runnableRoman.length) {
+    var romanBySrc = {};
+    var queue = runnableRoman.slice();
+    async function romanWorker() {
+      while (queue.length && !job.cancelled) {
+        var idx = queue.shift();
+        var line = file.model.lines[idx];
+        var src = (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText || "").trim();
+        try {
+          var cacheKey = detectRomanLang(line).lang + "\n" + src + "\n" +
+            (line.timedSpans ? line.timedSpans.map(function (u) { return u.text; }).join("\u0001") : "");
+          if (!romanBySrc[cacheKey]) romanBySrc[cacheKey] = generateRomanForLine(line, src, true);
+          var gen = await romanBySrc[cacheKey];
+          stagedRoman.push({ i: idx, src: src, gen: gen });
+          job.okRoman++;
+        } catch (e) {
+          failures.push({ i: idx, part: "roman",
+            msg: friendlyNetReason(e) });
+          job.failRoman++;
+        }
+        job.done++;
+        progress();
+      }
+    }
+    var rPool = [];
+    for (var rw = 0; rw < Math.min(llmActive() ? 3 : 4, queue.length); rw++) rPool.push(romanWorker());
+    await Promise.all(rPool);
+  }
+  /* stage translation regardless of roman failures: identical
+     sources translated once, a failed group fails its lines only */
+  if (!job.cancelled && transJobs.length) {
+    var groups = [], bySrc = {};
+    transJobs.forEach(function (t) {
+      if (!bySrc[t.src]) { bySrc[t.src] = { src: t.src, targets: [] }; groups.push(bySrc[t.src]); }
+      bySrc[t.src].targets.push(t);
+    });
+    var gQueue = groups.slice();
+    async function transWorker() {
+      while (gQueue.length && !job.cancelled) {
+        var g = gQueue.shift();
+        try {
+          var zh = await translateMixed(g.src, lineContext(file, g.targets[0].i, g.targets[0].part === "bg"), true);
+          if (zh === null || !String(zh).trim()) throw new Error("没有返回译文");
+          g.targets.forEach(function (t) {
+            stagedTrans.push({ i: t.i, part: t.part, src: t.src, zh: t.part === "bg" ? stripWrapParens(zh) : zh });
+          });
+          job.okTrans += g.targets.length;
+        } catch (e) {
+          g.targets.forEach(function (t) {
+            failures.push({ i: t.i, part: t.part, msg: friendlyNetReason(e) });
+          });
+          job.failTrans += g.targets.length;
+        }
+        job.done += g.targets.length;
+        progress();
+      }
+    }
+    var tPool = [];
+    for (var tw = 0; tw < Math.min(llmActive() ? 2 : 3, gQueue.length); tw++) tPool.push(transWorker());
+    await Promise.all(tPool);
+  }
+  overwriteJob = null;
+  setGenProgressBar("romanProgress", "romanBar", 0, 0, false);
+  setGenProgressBar("transProgress", "transBar", 0, 0, false);
+  /* repair + validate per line: a line that still fails joins the
+     failure list with its reason; its neighbours still apply */
+  var romanCheck = repairValidateStagedRoman(stagedRoman, file.model);
+  romanCheck.bad.forEach(function (b) {
+    failures.push({ i: b.i, part: "roman", msg: b.msg });
+  });
+  var transCheck = repairValidateStagedTrans(stagedTrans);
+  transCheck.bad.forEach(function (b) {
+    failures.push({ i: b.i, part: b.part, msg: b.msg });
+  });
+  failures = dedupeFailures(failures);
+  /* merge carried successes from the partial the user retried from */
+  var mergedRoman = carryRoman.slice(), mergedTrans = carryTrans.slice();
+  romanCheck.ok.forEach(function (item) {
+    mergedRoman = mergedRoman.filter(function (x) { return x.i !== item.i; });
+    mergedRoman.push(item);
+  });
+  transCheck.ok.forEach(function (item) {
+    mergedTrans = mergedTrans.filter(function (x) {
+      return !(x.i === item.i && x.part === item.part);
+    });
+    mergedTrans.push(item);
+  });
+  /* a line that succeeded this round is no longer a failure */
+  var okKeys = {};
+  mergedRoman.forEach(function (x) { okKeys[x.i + "|roman"] = true; });
+  mergedTrans.forEach(function (x) { okKeys[x.i + "|" + x.part] = true; });
+  failures = failures.filter(function (f) { return !okKeys[f.i + "|" + f.part]; });
+  var stagedCount = mergedRoman.length + mergedTrans.length;
+  if (!failures.length && stagedCount) {
+    pendingPartial = null;
+    lastFailedRetry = null;
+    lastOverwriteFailedScope = null;
+    commitOverwrite(file, scope, mergedRoman, mergedTrans, [], countsBefore);
+    syncComponentUI();
+    return;
+  }
+  /* partial success, all-fail, or stopped with work done: stage
+     what succeeded, list what failed, let the user choose */
+  pendingPartial = {
+    scope: scope, file: file,
+    stagedRoman: mergedRoman, stagedTrans: mergedTrans,
+    failures: failures, countsBefore: countsBefore,
+    stopped: !!job.cancelled
+  };
+  lastFailedRetry = null;
+  lastOverwriteFailedScope = scope;
+  showPartialPanel(pendingPartial);
+  var summary = (job.cancelled ? "已停止。" : "") +
+    "成功 " + stagedCount + " 处暂存，失败 " + failures.length +
+    " 处保留旧版。";
+  setOverwriteStatus(summary + (stagedCount
+    ? "请选择应用成功行、只重试失败行，或取消保留旧版。"
+    : "可只重试失败行。"), "err");
+  if (doRoman) {
+    var rFail = failures.filter(function (f) { return f.part === "roman"; }).length;
+    setRomanStatus("新注音成功 " + mergedRoman.length + " 行，失败 " + rFail +
+      " 行保留旧注音" + (rFail ? "，失败行号和原因见成分管理下方列表" : "") + "。",
+      rFail ? "err" : "ok");
+  }
+  if (doTrans) {
+    var tFail = failures.filter(function (f) { return f.part !== "roman"; }).length;
+    setTransStatus("新翻译成功 " + mergedTrans.length + " 处，失败 " + tFail +
+      " 处保留旧翻译" + (tFail ? "，失败行号和原因见成分管理下方列表" : "") + "。",
+      tFail ? "err" : "ok");
+  }
+  toast(stagedCount ? "部分成功，请选择应用或重试失败行" : "生成失败，旧版保留");
+  syncComponentUI();
+  var panel = $("overwritePartial");
+  if (panel && panel.scrollIntoView) {
+    panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
 }
 
 function lineMatchesFilter(line) {
@@ -6696,6 +7204,7 @@ function updateFilterChips(model) {
 function renderLines(opts) {
   var file = state.files[state.active];
   var model = file.model;
+  var voiceInfo = voiceInfoForModel(model);
   var q = ($("searchInput").value || "").trim().toLowerCase();
   updateFilterChips(model);
   var visibleCount = 0;
@@ -6706,6 +7215,14 @@ function renderLines(opts) {
     else if ((line.syllUnits || jaPairsEd) && line.timedCover) mainDisplay = unitsHTML(line, false, opts);
     else mainDisplay = segmentsHTML(line.segments, opts.ruby);
     var badges = "";
+    var edVoiceSide = voiceInfo.sideOf(line);
+    if (voiceInfo.duet && edVoiceSide) {
+      badges += '<span class="badge voice-' + edVoiceSide + '" title="对唱声部：V1 靠左、V2 靠右、合唱居中（仅显示，导出声部数据不变）">声部 ' +
+        esc(voiceInfo.labelOf(line)) + "</span>";
+    } else if (line.agent) {
+      badges += '<span class="badge voice-center" title="声部（仅显示，导出声部数据不变）">声部 ' +
+        esc(line.agentName || line.agent) + "</span>";
+    }
     var skipReason = romanSkipReason(line);
     if (skipReason) badges += '<span class="badge bg" title="创作者信息 / 标题行不参与注音，原文和时间轴保留">' +
       (skipReason === "title" ? "标题行 · 不注音" : "创作者信息 · 不注音") + "</span>";
@@ -6881,6 +7398,67 @@ function pvRomanHTML(line) {
   return out;
 }
 
+/* ---------- duet voices （对唱声部） ----------
+   V1 sings from the left, V2 from the right, chorus / unmarked
+   lines centre. Explicit v1 / v2 agent ids win; a head agent of
+   type group (or named 合唱 / chorus) is the chorus; otherwise
+   the first two distinct person agents take left / right in
+   order of appearance. Display only: export agent data and
+   timings are never touched. */
+function voiceNormId(id) {
+  return String(id || "").toLowerCase().replace(/[\s_-]/g, "");
+}
+function voiceExplicitSide(line) {
+  var id = voiceNormId(line.agent);
+  if (/^(v|voice|singer|vocal|person)1$/.test(id)) return "left";
+  if (/^(v|voice|singer|vocal|person)2$/.test(id)) return "right";
+  return "";
+}
+function voiceIsChorus(line) {
+  if (!line.agent) return false;
+  if (line.agentType === "group") return true;
+  var id = voiceNormId(line.agent);
+  if (/^(chorus|all|both|group|choir|together)$/.test(id)) return true;
+  var name = String(line.agentName || "");
+  return /合唱|齐唱|众人|chorus/i.test(name) || /合唱|齐唱/.test(String(line.agent || ""));
+}
+function voiceInfoForModel(model) {
+  var personOrder = [], hasLeft = false, hasRight = false, hasChorus = false;
+  model.lines.forEach(function (l) {
+    if (!l.agent) return;
+    if (voiceIsChorus(l)) { hasChorus = true; return; }
+    var side = voiceExplicitSide(l);
+    if (side === "left") hasLeft = true;
+    if (side === "right") hasRight = true;
+    if (personOrder.indexOf(l.agent) < 0) personOrder.push(l.agent);
+  });
+  var duet = (hasLeft && hasRight) || personOrder.length > 1 ||
+    ((hasLeft || hasRight) && hasChorus);
+  function sideOf(line) {
+    if (!duet) return "";
+    if (voiceIsChorus(line)) return "center";
+    var explicit = voiceExplicitSide(line);
+    if (explicit) return explicit;
+    if (!line.agent) return "center";
+    var idx = personOrder.indexOf(line.agent);
+    if (idx === 0) return "left";
+    if (idx === 1) return "right";
+    return "center";
+  }
+  function labelOf(line) {
+    var side = sideOf(line);
+    if (!side) return line.agentName || line.agent || "";
+    if (side === "center" && (voiceIsChorus(line) || !line.agent)) return "合唱";
+    var explicit = voiceExplicitSide(line);
+    if (explicit === "left") return "V1";
+    if (explicit === "right") return "V2";
+    if (line.agentName) return line.agentName;
+    if (side === "left") return "V1";
+    if (side === "right") return "V2";
+    return line.agent || "合唱";
+  }
+  return { duet: duet, sideOf: sideOf, labelOf: labelOf, personOrder: personOrder };
+}
 function renderPreview(opts) {
   var file = state.files[state.active];
   var model = file.model;
@@ -6926,14 +7504,10 @@ function renderPreview(opts) {
       '<div class="pv-empty-actions"><button type="button" class="primary" data-pv-align-fix="1"' +
       (busy ? " disabled" : "") + '>一键按正文分段修复</button></div></div>';
   })();
-  /* duet / multi-part view: distinct ttm:agent values in order of
-     first appearance; lines of different agents get a labelled chip
-     and an alternate accent so parts are distinguishable at a glance */
-  var agentOrder = [];
-  model.lines.forEach(function (l) {
-    if (l.agent && agentOrder.indexOf(l.agent) < 0) agentOrder.push(l.agent);
-  });
-  var multiAgent = agentOrder.length > 1;
+  /* duet view: V1 left, V2 right, chorus / unmarked centre;
+     注音 / 原文 / 背景 / 翻译 move as one block with the voice */
+  var voiceInfo = voiceInfoForModel(model);
+  var multiAgent = voiceInfo.duet;
   model.lines.forEach(function (line, i) {
     /* AMLL interlude: a break of 3s or more before this line (the
        intro before line 1 counts) gets a breathing-dots row */
@@ -6950,9 +7524,11 @@ function renderPreview(opts) {
     else if (!line.hasRuby && line.begin && line.end) mainHTML = pvFallbackHTML(line);
     else if (opts.ruby) mainHTML = mainSegs.map(function (s) { return esc(s.text); }).join("");
     else mainHTML = segmentsHTML(mainSegs, false);
-    var agentIdx = line.agent ? agentOrder.indexOf(line.agent) : -1;
-    var h = '<div class="pv-line' + (multiAgent && agentIdx > 0 ? " agent-alt" : "") + '" data-pv="' + i + '"' +
-      (line.agent ? ' data-agent="' + esc(line.agent) + '"' : "") + '>';
+    var voiceSide = voiceInfo.sideOf(line);
+    var h = '<div class="pv-line' + (voiceSide ? " voice-" + voiceSide : "") +
+      (voiceSide === "right" ? " agent-alt" : "") + '" data-pv="' + i + '"' +
+      (line.agent ? ' data-agent="' + esc(line.agent) + '"' : "") +
+      (voiceSide ? ' data-voice="' + voiceSide + '"' : "") + '>';
     /* per-line status row: translation / romanization presence is
        shown from the DATA (not the temporary switches), so a line's
        state is visible even while a component is switched off;
@@ -6961,8 +7537,8 @@ function renderPreview(opts) {
                    (line.bgTranslation && String(line.bgTranslation).trim()));
     var hasRom = !!((line.roman && String(line.roman).trim()) || line.hasRuby);
     var st = '<div class="pv-status">';
-    if (multiAgent && line.agent) {
-      st += '<span class="pv-chip agent">声部 ' + esc(line.agent) + "</span>";
+    if (multiAgent && voiceSide) {
+      st += '<span class="pv-chip agent">声部 ' + esc(voiceInfo.labelOf(line)) + "</span>";
     }
     st += '<span class="pv-chip ' + (hasTr ? "ok" : "no") + '">' + (hasTr ? "有译文" : "无译文") + "</span>";
     var pvDet = detectRomanLang(line);
@@ -7054,14 +7630,109 @@ function needsTranslation(src, existing, overwrite) {
   if (!overwrite && hasChinese(existing)) return false;
   return true;
 }
-/* fetch with a hard timeout, so a hung translation request fails and
-   can be retried instead of stalling the whole batch forever. */
+/* fetch with a hard timeout, so a hung request fails and can be
+   retried instead of stalling the whole batch forever. Timeout and
+   network failures are typed (code timeout / network) so the retry
+   layer and the failure list can tell them apart from HTTP errors. */
 function fetchT(url, options, ms) {
   var ctrl = new AbortController();
   var timer = setTimeout(function () { ctrl.abort(); }, ms || 20000);
   var o = options || {};
   o.signal = ctrl.signal;
-  return fetch(url, o).then(function (r) { clearTimeout(timer); return r; }, function (e) { clearTimeout(timer); throw e; });
+  return fetch(url, o).then(function (r) { clearTimeout(timer); return r; }, function (e) {
+    clearTimeout(timer);
+    if (e && e.name === "AbortError") {
+      var te = new Error("联网超时"); te.code = "timeout"; throw te;
+    }
+    if (e && e.name === "TypeError") {
+      var ne = new Error("网络连接失败"); ne.code = "network"; throw ne;
+    }
+    throw e;
+  });
+}
+/* ---------- network resilience: bounded retry + concurrency caps ----
+   Free endpoints and LLM APIs throttle (429), blip (5xx) and hang
+   (timeout) often enough that one attempt per line made whole-song
+   generation feel fragile. Every romanization / LLM request now
+   goes through a concurrency limiter (so per-group parallel calls
+   cannot burst into a 429) and a bounded retry with exponential
+   backoff + jitter, honouring Retry-After. Only transient failures
+   retry: network, timeout, 408 / 425 / 429 / 5xx. A 4xx that means
+   "fix your config" (401 / 403 / 404 …) fails fast with its status. */
+function isRetryableNet(e) {
+  if (!e) return false;
+  if (e.code === "timeout" || e.code === "network") return true;
+  var s = e.status || 0;
+  return s === 408 || s === 425 || s === 429 || (s >= 500 && s <= 599);
+}
+function httpNetError(label, status, detail, retryAfterMs) {
+  var e = new Error(label + "返回 " + status + (detail ? "：" + detail : ""));
+  e.status = status;
+  if (retryAfterMs) e.retryAfterMs = retryAfterMs;
+  return e;
+}
+function retryAfterMsOf(r) {
+  try {
+    var h = r && r.headers && r.headers.get ? r.headers.get("Retry-After") : null;
+    if (!h) return 0;
+    var sec = parseFloat(h);
+    if (!isNaN(sec)) return Math.min(8000, Math.max(0, sec * 1000));
+    var t = Date.parse(h);
+    if (!isNaN(t)) return Math.min(8000, Math.max(0, t - Date.now()));
+  } catch (e) { /* header unreadable: plain backoff */ }
+  return 0;
+}
+function makeLimiter(max) {
+  var active = 0, queue = [];
+  function pump() {
+    while (active < max && queue.length) {
+      var job = queue.shift();
+      active++;
+      job.fn().then(function (v) { active--; job.resolve(v); pump(); },
+        function (e) { active--; job.reject(e); pump(); });
+    }
+  }
+  return function (fn) {
+    return new Promise(function (resolve, reject) {
+      queue.push({ fn: fn, resolve: resolve, reject: reject });
+      pump();
+    });
+  };
+}
+var gtxLimit = makeLimiter(3);   /* free endpoint: 3 in flight at most */
+var llmLimit = makeLimiter(2);   /* LLM: 2 in flight at most */
+async function withNetRetry(attemptFn, maxAttempts) {
+  var lastErr = null, attempt;
+  for (attempt = 1; attempt <= maxAttempts; attempt++) {
+    try { return await attemptFn(attempt); }
+    catch (e) {
+      lastErr = e;
+      if (attempt >= maxAttempts || !isRetryableNet(e)) break;
+      var wait = (e && e.retryAfterMs) ||
+        Math.min(4000, 600 * Math.pow(2, attempt - 1)) + Math.floor(Math.random() * 300);
+      await sleep(wait);
+    }
+  }
+  if (lastErr && maxAttempts > 1 && isRetryableNet(lastErr) &&
+      String(lastErr.message || "").indexOf("已自动重试") < 0) {
+    lastErr.message += "（已自动重试 " + (maxAttempts - 1) + " 次）";
+  }
+  throw lastErr;
+}
+/* Human-readable reason for the failure list: what happened and
+   whether it is worth retrying, never a raw English stack string. */
+function friendlyNetReason(e) {
+  if (!e) return "生成失败";
+  var msg = String(e.message || e);
+  /* an already-detailed Chinese reason (missing groups, language
+     isolation, local-coverage guidance) is kept whole; only raw
+     network / HTTP errors are rewritten into plain language */
+  var detailed = msg.length > 36 && /[，。；：（）]/.test(msg);
+  if (e.code === "timeout" || (!detailed && /联网超时/.test(msg))) return "联网超时" + (msg.indexOf("已自动重试") >= 0 ? "，已自动重试仍超时，稍后再只重试失败行" : "");
+  if (e.code === "network" || (!detailed && /网络连接失败|Failed to fetch|NetworkError/i.test(msg))) return "网络连接失败" + (msg.indexOf("已自动重试") >= 0 ? "，已自动重试仍连不上" : "");
+  if (e.status === 429 || (!detailed && /\b429\b/.test(msg))) return "服务限流（429），已自动退避重试仍被限流，稍后再只重试失败行";
+  if (e.status >= 500 || (!detailed && /\b5\d\d\b/.test(msg))) return "服务暂时异常（" + (e.status || "5xx") + "），已自动重试仍失败";
+  return msg;
 }
 /* In-page translation cache: choruses repeat the same lines over and
    over, so an identical source text is translated once per engine and
@@ -7414,27 +8085,43 @@ async function llmChat(messages) {
   /* MiMo's platform also accepts (and its docs use) an api-key header;
      sending it alongside Bearer is harmless there. */
   if (c.provider === "mimo") headers["api-key"] = c.key;
-  var r;
-  try {
-    r = await fetchT(c.base + "/chat/completions", {
-      method: "POST",
-      headers: headers,
-      body: JSON.stringify({ model: c.model, messages: messages, temperature: 0.4 })
-    }, 45000);
-  } catch (netErr) {
-    throw new Error("连不上这家大模型服务（网络或跨域限制），可换一家或改用免费翻译");
-  }
-  var raw = await r.text();
-  var j = null;
-  try { j = JSON.parse(raw); } catch (e) {}
-  if (!r.ok) {
-    var em = (j && j.error && (j.error.message || j.error.code)) || raw.slice(0, 120) || ("HTTP " + r.status);
-    throw new Error("大模型返回 " + r.status + "：" + em);
-  }
-  var content = j && j.choices && j.choices[0] && j.choices[0].message ? j.choices[0].message.content : "";
-  content = String(content || "").trim();
-  if (!content) throw new Error("大模型没有返回内容");
-  return content;
+  /* bounded retry + concurrency cap: 429 / 5xx / timeout / network
+     blips retry with backoff (Retry-After honoured); config errors
+     (401 / 403 / 404) fail fast. At most 2 LLM calls in flight, so
+     a whole-song batch cannot burst itself into a rate limit. */
+  return llmLimit(function () {
+    return withNetRetry(async function () {
+      var r;
+      try {
+        r = await fetchT(c.base + "/chat/completions", {
+          method: "POST",
+          headers: headers,
+          body: JSON.stringify({ model: c.model, messages: messages, temperature: 0.4 })
+        }, 45000);
+      } catch (netErr) {
+        if (netErr && (netErr.code === "timeout" || netErr.code === "network")) throw netErr;
+        var ne = new Error("连不上这家大模型服务（网络或跨域限制），可换一家或改用免费翻译");
+        ne.code = "network";
+        throw ne;
+      }
+      var raw = await r.text();
+      var j = null;
+      try { j = JSON.parse(raw); } catch (e) {}
+      if (!r.ok) {
+        var em = (j && j.error && (j.error.message || j.error.code)) || raw.slice(0, 120) || ("HTTP " + r.status);
+        throw httpNetError("大模型", r.status, em, retryAfterMsOf(r));
+      }
+      var content = j && j.choices && j.choices[0] && j.choices[0].message ? j.choices[0].message.content : "";
+      content = String(content || "").trim();
+      if (!content) {
+        /* an empty completion is a transient provider blip: retry it */
+        var ee = new Error("大模型没有返回内容");
+        ee.status = 502;
+        throw ee;
+      }
+      return content;
+    }, 3);
+  });
 }
 function cleanLLMText(s) {
   var t = String(s || "").trim();
@@ -8010,7 +8697,7 @@ async function translateLineAt(idx, btn) {
     setOverwriteStatus("第 " + (idx + 1) + " 行已覆盖新翻译，可撤销覆盖。", "ok");
     toast("第 " + (idx + 1) + " 行已覆盖新翻译");
   } catch (err) {
-    setTransStatus("第 " + (idx + 1) + " 行覆盖新翻译失败：" + (err && err.message ? err.message : "网络或翻译服务异常") + "。旧翻译保留，可重试。", "err");
+    setTransStatus("第 " + (idx + 1) + " 行覆盖新翻译失败：" + friendlyNetReason(err) + "。旧翻译保留，可重试。", "err");
     toast("生成失败，旧翻译保留");
   } finally {
     if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = oldLabel || "覆盖新翻译"; }
@@ -8050,7 +8737,7 @@ async function translateBgAt(idx, btn) {
     setOverwriteStatus("第 " + (idx + 1) + " 行背景已覆盖新翻译，可撤销覆盖。", "ok");
     toast("背景行已覆盖新翻译");
   } catch (err) {
-    setTransStatus("第 " + (idx + 1) + " 行背景覆盖新翻译失败：" + (err && err.message ? err.message : "网络或翻译服务异常") + "。旧翻译保留，可重试。", "err");
+    setTransStatus("第 " + (idx + 1) + " 行背景覆盖新翻译失败：" + friendlyNetReason(err) + "。旧翻译保留，可重试。", "err");
     toast("生成失败，旧翻译保留");
   } finally {
     if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = oldLabel || "覆盖新翻译"; }
@@ -8411,7 +9098,7 @@ function defaultRomanLang(text) {
      the caller prompts for a manual dialect / 普通话 choice */
   return "";
 }
-var ROMAN_CANDIDATE_RE = /[\u0370-\u03ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0750-\u077f\u0900-\u097f\u0e00-\u0e7f\u2e80-\u2fdf\u3040-\u30ff\uac00-\ud7af\u1100-\u11ff\u3400-\u9fff\uf900-\ufaff]/;
+var ROMAN_CANDIDATE_RE = /[\u0370-\u03ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0750-\u077f\u0900-\u097f\u0e00-\u0e7f\u2e80-\u2fdf\u3040-\u30ff\uac00-\ud7af\u1100-\u11ff\u3130-\u318f\u3400-\u9fff\uf900-\ufaff]/;
 function romanCandidate(text) {
   /* lines already written in Latin script need no romanization;
      candidates are kana / hangul / Han / Cyrillic / Greek /
@@ -8844,8 +9531,20 @@ function kanaToRomaji(input) {
 var RR_INITIAL = ["g", "kk", "n", "d", "tt", "r", "m", "b", "pp", "s", "ss", "", "j", "jj", "ch", "k", "t", "p", "h"];
 var RR_MEDIAL = ["a", "ae", "ya", "yae", "eo", "e", "yeo", "ye", "o", "wa", "wae", "oe", "yo", "u", "wo", "we", "wi", "yu", "eu", "ui", "i"];
 var RR_FINAL = ["", "k", "k", "k", "n", "n", "n", "t", "l", "k", "m", "l", "l", "l", "p", "l", "m", "p", "p", "t", "t", "ng", "t", "t", "k", "t", "p", "t"];
+var JAMO_RR = {
+  "ㄱ": "g", "ㄲ": "kk", "ㄴ": "n", "ㄷ": "d", "ㄸ": "tt", "ㄹ": "r", "ㅁ": "m",
+  "ㅂ": "b", "ㅃ": "pp", "ㅅ": "s", "ㅆ": "ss", "ㅇ": "ng", "ㅈ": "j", "ㅉ": "jj",
+  "ㅊ": "ch", "ㅋ": "k", "ㅌ": "t", "ㅍ": "p", "ㅎ": "h",
+  "ㅏ": "a", "ㅐ": "ae", "ㅑ": "ya", "ㅒ": "yae", "ㅓ": "eo", "ㅔ": "e",
+  "ㅕ": "yeo", "ㅖ": "ye", "ㅗ": "o", "ㅛ": "yo", "ㅜ": "u", "ㅠ": "yu",
+  "ㅡ": "eu", "ㅢ": "ui", "ㅣ": "i", "ㅘ": "wa", "ㅙ": "wae", "ㅚ": "oe",
+  "ㅝ": "wo", "ㅞ": "we", "ㅟ": "wi"
+};
 function hangulToRR(input) {
   var s = String(input || ""), out = "", i, code, n;
+  /* standalone jamo (ㄱㄴㄷ…, compatibility block) convert too, so a
+     line mixing syllables and jamo still finishes fully offline */
+  s = s.split("").map(function (ch) { return JAMO_RR[ch] !== undefined ? JAMO_RR[ch] : ch; }).join("");
   var syl = [];
   for (i = 0; i < s.length; i++) {
     code = s.charCodeAt(i);
@@ -8899,7 +9598,11 @@ var CYRILLIC_LATIN = {
   "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e", "ё": "yo", "ж": "zh",
   "з": "z", "и": "i", "й": "y", "к": "k", "л": "l", "м": "m", "н": "n", "о": "o",
   "п": "p", "р": "r", "с": "s", "т": "t", "у": "u", "ф": "f", "х": "kh", "ц": "ts",
-  "ч": "ch", "ш": "sh", "щ": "shch", "ъ": "", "ы": "y", "ь": "", "э": "e", "ю": "yu", "я": "ya"
+  "ч": "ch", "ш": "sh", "щ": "shch", "ъ": "", "ы": "y", "ь": "", "э": "e", "ю": "yu", "я": "ya",
+  /* sister Cyrillic scripts, so a Bulgarian / Serbian / Macedonian /
+     Belarusian / Ukrainian line also converts fully offline */
+  "ђ": "dj", "ћ": "c", "џ": "dz", "љ": "lj", "њ": "nj", "ѕ": "dz",
+  "і": "i", "ї": "yi", "є": "ye", "ґ": "g", "ў": "u", "ѣ": "e"
 };
 var UKRAINIAN_LATIN = {
   "а": "a", "б": "b", "в": "v", "г": "h", "ґ": "g", "д": "d", "е": "e", "є": "ye",
@@ -8912,7 +9615,8 @@ var GREEK_LATIN = {
   "α": "a", "β": "v", "γ": "g", "δ": "d", "ε": "e", "ζ": "z", "η": "i", "θ": "th",
   "ι": "i", "κ": "k", "λ": "l", "μ": "m", "ν": "n", "ξ": "x", "ο": "o", "π": "p",
   "ρ": "r", "σ": "s", "ς": "s", "τ": "t", "υ": "y", "φ": "ph", "χ": "ch", "ψ": "ps",
-  "ω": "o", "ά": "a", "έ": "e", "ή": "i", "ί": "i", "ό": "o", "ύ": "y", "ώ": "o", "ϊ": "i", "ϋ": "y"
+  "ω": "o", "ά": "a", "έ": "e", "ή": "i", "ί": "i", "ό": "o", "ύ": "y", "ώ": "o", "ϊ": "i", "ϋ": "y",
+  "ΐ": "i", "ΰ": "y"
 };
 function mapScript(input, table) {
   var s = String(input || ""), out = "", i, ch, low, r;
@@ -8997,7 +9701,26 @@ var JA_WORD_ROMAJI = {
   "光る": "hikaru", "照らす": "terasu", "照らして": "terashite",
   "未来へ": "miraie", "明日へ": "ashitae", "夢中": "muchuu",
   "大丈夫": "daijoubu", "ありがとう": "arigatou", "さよなら": "sayonara",
-  "おはよう": "ohayou", "おやすみ": "oyasumi", "ただいま": "tadaima"
+  "おはよう": "ohayou", "おやすみ": "oyasumi", "ただいま": "tadaima",
+  "宿命": "shukumei", "瞬間": "shunkan", "刹那": "setsuna", "現在": "genzai",
+  "記録": "kiroku", "証明": "shoumei", "誓い": "chikai", "祈り": "inori",
+  "微笑み": "hohoemi", "微笑む": "hohoemu", "百合": "yuri", "薔薇": "bara",
+  "向日葵": "himawari", "瞳": "hitomi", "唇": "kuchibiru", "頬": "hoo",
+  "桜": "sakura", "梅": "ume", "桃": "momo", "菊": "kiku", "藤": "fuji",
+  "椿": "tsubaki", "楓": "kaede", "柳": "yanagi", "松": "matsu", "竹": "take",
+  "葵": "aoi", "蓮": "hasu", "蘭": "ran", "逢う": "au", "揺れる": "yureru",
+  "濡れる": "nureru", "乾く": "kawaku", "澄む": "sumu", "輝き": "kagayaki",
+  "舞う": "mau", "奏でる": "kanaderu", "鳴る": "naru", "叫ぶ": "sakebu",
+  "囁く": "sasayaku", "嘆く": "nageku", "瞑る": "tsumuru", "掴む": "tsukamu",
+  "握る": "nigiru", "離す": "hanasu", "撫でる": "naderu", "咲く": "saku",
+  "枯れる": "kareru", "萎れる": "shioreru", "黙る": "damaru", "語る": "kataru",
+  "詠う": "utau", "描く": "egaku", "染まる": "somaru", "結ぶ": "musubu",
+  "解く": "toku", "包む": "tsutsumu", "覆う": "oou", "飾る": "kazaru",
+  "震える": "furueru", "潤う": "uruou", "濁る": "nigoru", "翔ぶ": "tobu",
+  "集まる": "atsumaru", "集める": "atsumeru", "並ぶ": "narabu", "並べる": "naraberu",
+  "並んで": "narande", "並んだ": "naranda", "並び": "narabi",
+  "越えて": "koete", "越える": "koeru", "届いて": "todoite", "伝えて": "tsutaete",
+  "迎えて": "mukaete", "渡って": "watatte", "泳いで": "oyoide", "沈んで": "shizunde"
 };
 /* Japanese text → romaji via the word table + kana conversion.
    Returns null when a kanji has no known reading here. */
@@ -9131,7 +9854,25 @@ var JA_KANJI_FALLBACK = {
   "氣": "ki", "體": "karada", "頭2": "atama", "顏": "kao", "髮": "kami",
   "齒": "ha", "龍": "ryuu", "龜": "kame", "鳥2": "tori", "魚2": "sakana",
   "馬2": "uma", "車": "kuruma", "電": "den", "話3": "wa", "銀": "gin",
-  "鐵": "tetsu", "銅": "dou", "島": "shima", "橋": "hashi", "灣": "wan"
+  "鐵": "tetsu", "銅": "dou", "島": "shima", "橋": "hashi", "灣": "wan",
+  "逢": "a", "揺": "yu", "濡": "nu", "乾": "kawa", "澄": "su", "輝": "kagaya",
+  "瞬": "matata", "駆": "ka", "翔": "to", "舞": "ma", "奏": "kana", "鳴": "na",
+  "叫": "sake", "囁": "sasaya", "嘆": "nage", "頷": "unazu", "瞑": "tsumu",
+  "彫": "ho", "掴": "tsuka", "握": "nigi", "離": "hana", "寄": "yo", "撫": "na",
+  "擦": "su", "磨": "miga", "鍛": "kita", "錆": "sa", "腐": "kusa", "枯": "ka",
+  "萎": "shio", "咲": "sa", "熟": "u", "酸": "su", "塩": "shio", "味": "aji",
+  "匂": "nio", "騒": "sawa", "黙": "dama", "語": "kata", "詠": "uta", "描": "ega",
+  "塗": "nu", "染": "so", "織": "o", "編": "a", "縫": "nu", "結": "musu",
+  "絡": "kara", "包": "tsutsu", "覆": "oo", "被": "kabu", "着": "ki", "脱": "nu",
+  "履": "ha", "飾": "kaza", "桜": "sakura", "梅": "ume", "桃": "momo",
+  "菊": "kiku", "藤": "fuji", "椿": "tsubaki", "楓": "kaede", "柳": "yanagi",
+  "松": "matsu", "竹": "take", "葵": "aoi", "蓮": "hasu", "蘭": "ran",
+  "瞳": "hitomi", "唇": "kuchibiru", "頬": "hoo", "額": "hitai", "眉": "mayu",
+  "顎": "ago", "喉": "nodo", "腰": "koshi", "膝": "hiza", "爪": "tsume",
+  "震": "furu", "潤": "uruo", "濁": "nigo", "集": "atsu", "並": "nara",
+  "越": "ko", "超": "ko", "届": "todo", "伝": "tsuta", "贈": "oku",
+  "迎": "muka", "送": "oku", "渡": "wata", "泳": "oyo", "潜": "mogu",
+  "沈": "shizu"
 };
 function jaFallbackRomanize(text) {
   var s = normalizeJaVariants(text);
@@ -9192,13 +9933,13 @@ function localRomanize(text, jaHint, lang) {
   if (lang && isDialectLang(lang) && typeof dialectRomanize === "function") {
     return dialectRomanize(s, lang) || "";
   }
-  if (!/[\u3040-\u30ff\uac00-\ud7af\u1100-\u11ff\u0400-\u04ff\u0370-\u03ff]/.test(s)) return "";
+  if (!/[\u3040-\u30ff\uac00-\ud7af\u1100-\u11ff\u3130-\u318f\u0400-\u04ff\u0370-\u03ff]/.test(s)) return "";
   var out = kanaToRomaji(s);
   out = hangulToRR(out);
   out = mapScript(out, lang === "uk" ? UKRAINIAN_LATIN : CYRILLIC_LATIN);
   out = greekToLatin(out);
   out = out.replace(/\s+/g, " ").trim();
-  if (/[\u3040-\u30ff\uac00-\ud7af\u1100-\u11ff\u0400-\u04ff\u0370-\u03ff\u3400-\u9fff\u2e80-\u2fdf\uf900-\ufaff]/.test(out)) return "";
+  if (/[\u3040-\u30ff\uac00-\ud7af\u1100-\u11ff\u3130-\u318f\u0400-\u04ff\u0370-\u03ff\u3400-\u9fff\u2e80-\u2fdf\uf900-\ufaff]/.test(out)) return "";
   return /[A-Za-z\u00c0-\u024f]/.test(out) ? out : "";
 }
 /* ---------- Cantonese Jyutping （粤拼） ----------
@@ -9369,7 +10110,12 @@ var YUE_CHAR_JYUTPING = {
   "虫": "cung4", "蝶": "dip6", "蜂": "fung1", "龍": "lung4", "龙": "lung4",
   "鳳": "fung6", "凤": "fung6", "虎": "fu2", "豹": "paau3", "狼": "long4",
   "熊": "hung4", "猴": "hau4", "兔": "tou3", "蛇": "se4", "龜": "gwai1",
-  "龟": "gwai1"
+  "龟": "gwai1",
+  "啦": "laa1", "喇": "laa3", "呀": "aa3", "啊": "aa3", "喔": "o1", "哦": "o4",
+  "唉": "aai1", "哼": "hang1", "喂": "wai2", "嗰": "go2", "呢": "ni1",
+  "噉": "gam2", "啩": "gwaa3", "嘥": "saai1", "嗱": "naa4", "咯": "lo3",
+  "囉": "lo3", "啵": "bo3", "嗨": "haai1", "哇": "waa1", "哎": "aai1",
+  "唷": "jo1", "噢": "ou1", "嗯": "ng6"
 };
 function jyutpingForText(text) {
   var s = String(text || "");
@@ -9619,6 +10365,27 @@ function isJyutpingResult(text, sourceText) {
   }
   return true;
 }
+/* Jyutping without tone digits: the free endpoint often answers
+   Cantonese in tone-less Jyutping, and rejecting it outright
+   failed lines whose reading was right. Accept it only when every
+   syllable is a legal Jyutping shape — initials b p m f d t n l
+   g k ng h gw kw w z c s j (never Mandarin x / q / zh / ch / sh /
+   r / y) and a Jyutping final — and it is not the Mandarin reading
+   of the source. "xi huan" / "xiang gang" / "yin yue" still fail. */
+var JYUT_SYLLABLE_RE = /^(?:gw|kw|ng|[bpmfdtnlkhwzcsj])?(?:aa(?:i|u|m|n|ng|p|t|k)?|a(?:i|u|m|n|ng|p|t|k)?|e(?:i|u|m|ng|p|k)?|i(?:u|m|n|ng|p|t|k)?|o(?:i|u|n|ng|t|k)?|oe(?:i|ng|k)?|eo(?:i|n|t)?|u(?:i|n|ng|t|k)?|yu(?:n|t)?|m|ng)$/;
+function isJyutpingLoose(text, sourceText) {
+  var s = String(text || "").trim();
+  if (!s || /[1-6]/.test(s)) return false;
+  if (romanIsMandarinFor(sourceText, s)) return false;
+  var toks = s.toLowerCase().split(/\s+/), i, t;
+  for (i = 0; i < toks.length; i++) {
+    t = toks[i].replace(/^[^a-z]+|[^a-z]+$/g, "");
+    if (!t) continue;
+    if (t === "le" || t === "de" || t === "ne") return false;
+    if (!JYUT_SYLLABLE_RE.test(t)) return false;
+  }
+  return true;
+}
 function stripJyutTones(text) {
   return String(text || "").replace(/([A-Za-z])[1-6](?=\s|$|[^A-Za-z0-9])/g, "$1");
 }
@@ -9634,10 +10401,27 @@ function jyutToneOn() {
    "ja" — with sl=auto a kanji-heavy segment is detected as Chinese
    and comes back in pinyin （長く → zhǎng ku), which is precisely
    the contamination this tool must never write. */
+/* last free-endpoint failure, for the per-line failure reason:
+   group-level callers swallow the error into "missing", so the
+   reason is kept here (with its time) and quoted when a line
+   ultimately cannot be read */
+var lastGtxError = null;
+function recentGtxErrorNote() {
+  if (!lastGtxError || Date.now() - lastGtxError.at > 120000) return "";
+  return "（联网转写：" + friendlyNetReason(lastGtxError.err) + "）";
+}
 async function gtxRomanize(text, slHint) {
   var url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" + encodeURIComponent(slHint || "auto") + "&tl=en&dt=rm&q=" + encodeURIComponent(normalizeJaVariants(text));
-  var r = await fetchT(url, null, 7000);
-  if (!r.ok) return "";
+  /* 3 attempts with backoff behind a 3-wide limiter: a 429 / 5xx /
+     timeout on one group no longer fails the group (and the line,
+     and the song) on the first blip */
+  var r = await gtxLimit(function () {
+    return withNetRetry(async function () {
+      var resp = await fetchT(url, null, 9000);
+      if (!resp.ok) throw httpNetError("联网转写服务", resp.status, "", retryAfterMsOf(resp));
+      return resp;
+    }, 3);
+  });
   var j = await r.json();
   if (!j || !Array.isArray(j[0])) return "";
   var out = "";
@@ -9685,7 +10469,7 @@ function romanResultValidForLang(text, src, lang) {
   if (!t || !/[A-Za-zÀ-ɏ]/.test(t)) return false;
   if (ROMAN_CANDIDATE_RE.test(t)) return false;
   if (lang === "ja") return !romanHasPinyinLeak(t, src) && !romanIsMandarinFor(src, t);
-  if (lang === "yue") return isJyutpingResult(t, src);
+  if (lang === "yue") return isJyutpingResult(t, src) || isJyutpingLoose(t, src);
   if (isDialectLang(lang) && lang !== "sichuan" && lang !== "dongbei" && lang !== "cjy") {
     if (romanIsMandarinFor(src, t)) return false;
   }
@@ -9716,15 +10500,47 @@ async function romanizeLineLLM(text, lang) {
 var gtxSegCache = {};
 function gtxRomanizeCached(text, slHint, force) {
   var key = "v3|" + (slHint || "auto") + "\n" + text;
-  if (!force && gtxSegCache[key]) return gtxSegCache[key];
-  var promise = (async function () {
-    try { return await gtxRomanize(text, slHint); } catch (e) { return ""; }
+  var hit = gtxSegCache[key];
+  /* identical groups (repeated choruses, the same word in many
+     lines) share one request: an in-flight lookup is shared even
+     under force — force only bypasses a completed result */
+  if (hit && (!force || !hit.done)) return hit.promise;
+  var entry = { done: false, promise: null };
+  entry.promise = (async function () {
+    try {
+      var g = await gtxRomanize(text, slHint);
+      entry.done = true;
+      if (g) lastGtxError = null;
+      return g;
+    } catch (e) {
+      entry.done = true;
+      lastGtxError = { err: e, at: Date.now() };
+      return "";
+    }
   })();
-  gtxSegCache[key] = promise;
+  gtxSegCache[key] = entry;
   /* a failed lookup is not cached for the whole session: the next
-     generation (or the automatic retry pass) may reach the network */
-  promise.then(function (g) { if (!g && gtxSegCache[key] === promise) delete gtxSegCache[key]; });
-  return promise;
+     generation (or 只重试失败行） may reach the network */
+  entry.promise.then(function (g) {
+    if (!g && gtxSegCache[key] === entry) delete gtxSegCache[key];
+  });
+  return entry.promise;
+}
+/* Successful word-group readings, shared across lines in this
+   session: the same group in a repeated chorus is read once.
+   Keyed by language + engine + group text, so a Japanese reading
+   is never reused for Cantonese (or the reverse). Failures are
+   never cached. force bypasses the read, not the write. */
+var romanGroupCache = {};
+function romanGroupCacheKey(lang, text) {
+  return lang + "|" + (llmActive() ? "llm" : "free") + "\n" + text;
+}
+function romanGroupCached(lang, text, force) {
+  if (force) return null;
+  return romanGroupCache[romanGroupCacheKey(lang, text)] || null;
+}
+function romanGroupStore(lang, text, part) {
+  if (part) romanGroupCache[romanGroupCacheKey(lang, text)] = part;
 }
 function segNeedsRoman(segText) {
   return ROMAN_CANDIDATE_RE.test(String(segText || ""));
@@ -9753,10 +10569,58 @@ async function romanizeOneSegment(segText, slHint, force) {
   }
   return null;
 }
+/* Repair an LLM segment answer into exactly `expected` parts, or
+   null when it cannot be aligned reliably. Models drift from the
+   asked shape in predictable ways — numbering left on, one part
+   per line instead of " | ", a trailing separator, code fences —
+   and each of those used to fail the whole line. Alignment is
+   never guessed: only shapes whose part count matches exactly
+   (after dropping empty / punctuation-only extras) are accepted. */
+function parseRomanParts(out, expected) {
+  var cleaned = String(out || "").replace(/```[a-zA-Z]*|```/g, "").trim();
+  if (!cleaned || !expected) return null;
+  function tidy(parts) {
+    return parts.map(function (x) {
+      return cleanRomanText(String(x || "").replace(/^\s*(?:\[\d+\]|\d+\s*[.、．:：)])\s*/, ""));
+    });
+  }
+  function accept(parts) {
+    var p = parts.slice();
+    while (p.length && !String(p[0]).trim()) p.shift();
+    while (p.length && !String(p[p.length - 1]).trim()) p.pop();
+    if (p.length === expected) return tidy(p);
+    if (p.length > expected) {
+      var kept = p.filter(function (x) { return /[A-Za-zÀ-ɏ0-9]/.test(x); });
+      if (kept.length === expected) return tidy(kept);
+    }
+    return null;
+  }
+  var lines = cleaned.split(/\r?\n/).map(function (x) { return x.trim(); })
+    .filter(function (x) { return x !== ""; });
+  var i, got;
+  for (i = 0; i < lines.length; i++) {
+    if (lines[i].indexOf("|") >= 0) {
+      got = accept(lines[i].split("|"));
+      if (got) return got;
+    }
+  }
+  got = accept(cleaned.split("|"));
+  if (got) return got;
+  if (lines.length > 1) {
+    got = accept(lines);
+    if (got) return got;
+  }
+  got = accept(cleaned.split(/\s+\/\s+/));
+  if (got) return got;
+  return null;
+}
 /* LLM, one call per line: the segments go in numbered, and the
    answer must come back with exactly one romaji per segment, in
-   order, separated by " | ". Any other shape is rejected (null),
-   so a misaligned answer never reaches the file. */
+   order, separated by " | " (repaired shapes accepted, see
+   parseRomanParts). A part in the wrong language becomes null
+   for that group only — the other groups keep their readings
+   and the missing group falls to the next tier, instead of one
+   bad part failing the whole line. */
 async function romanizeSegmentsLLM(segTexts) {
   var c = llmConfig();
   if (!c.key) throw new Error("已选大模型，但还没有填 API Key");
@@ -9765,16 +10629,14 @@ async function romanizeSegmentsLLM(segTexts) {
     { role: "system", content: "你是一位歌词音译员。用户会给出一行日语歌词的逐词组段列表（带序号，每段是一个完整的词或词组）。请逐段转写成 Hepburn 罗马字：日语音译就是日语发音，段里的汉字必须按它在日语里的实际读音转写，按词的读法选音读或训读（例：長く＝nagaku、僕＝boku、頭＝atama、願って＝negatte、響めき＝hibimeki、煌めき＝kirameki、入り浸った＝iribitatta、無駄話＝mudabanashi、二人＝futari、明日＝ashita、刻もう＝kizamou；助词は读 wa、を读 o、へ读 e），绝对禁止按中文读音写成汉语拼音（不得出现 zhǎng、pū、tóu、yuàn 这类拼音，也不要带 á ǎ à 等拼音声调符号）。严格按原顺序输出，每段的罗马音之间用 \" | \" 分隔，段数必须与给出的段数完全一致，不要把一个词组拆成逐假名的碎片，不要输出序号、引号、解释或任何多余文字。本来就是拉丁字母 / 数字 / 标点的段原样输出。" },
     { role: "user", content: "请逐词组段音译这一行（共 " + segTexts.length + " 段）：\n" + numbered }
   ]);
-  var cleaned = String(out || "").replace(/```[a-zA-Z]*|```/g, "").trim();
-  var firstLine = cleaned.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x !== ""; })[0] || "";
-  var parts = firstLine.split("|").map(function (x) { return cleanRomanText(x); });
-  if (parts.length !== segTexts.length) return null;
+  var parts = parseRomanParts(out, segTexts.length);
+  if (!parts) return null;
   for (var i = 0; i < parts.length; i++) {
-    if (!parts[i] && segNeedsRoman(segTexts[i])) return null;
+    if (!segNeedsRoman(segTexts[i])) continue;
     /* a segment answered in Chinese pinyin is a wrong reading, not
-       a result: reject the batch so the caller retries per segment */
-    if (parts[i] && segNeedsRoman(segTexts[i]) &&
-        (romanHasPinyinLeak(parts[i], segTexts[i]) || romanIsMandarinFor(segTexts[i], parts[i]))) return null;
+       a result: drop that group only, keep the rest of the batch */
+    if (!parts[i] || romanHasPinyinLeak(parts[i], segTexts[i]) ||
+        romanIsMandarinFor(segTexts[i], parts[i])) parts[i] = null;
   }
   return parts;
 }
@@ -9790,12 +10652,11 @@ async function romanizeSegmentsLLMGeneric(segTexts, lang) {
     { role: "system", content: "你是一位歌词注音员。用户会给出一行歌词的逐词组段列表（带序号，每段是一个完整的词或词组）。" + romanLangPrompt(lang) + "严格按原顺序逐段转写，每段之间用 \" | \" 分隔，段数必须与给出的段数完全一致，每个词都要有注音，不要漏词，不要输出序号、引号、解释或任何多余文字。本来就是拉丁字母 / 数字 / 标点的段原样输出。" },
     { role: "user", content: "请逐词组段注音这一行（共 " + segTexts.length + " 段）：\n" + numbered }
   ]);
-  var cleaned = String(out || "").replace(/```[a-zA-Z]*|```/g, "").trim();
-  var firstLine = cleaned.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x !== ""; })[0] || "";
-  var parts = firstLine.split("|").map(function (x) { return cleanRomanText(x); });
-  if (parts.length !== segTexts.length) return null;
+  var parts = parseRomanParts(out, segTexts.length);
+  if (!parts) return null;
   for (var i = 0; i < parts.length; i++) {
-    if (segNeedsRoman(segTexts[i]) && !romanResultValidForLang(parts[i], segTexts[i], lang)) return null;
+    if (segNeedsRoman(segTexts[i]) &&
+        !romanResultValidForLang(parts[i], segTexts[i], lang)) parts[i] = null;
   }
   return parts;
 }
@@ -9810,6 +10671,8 @@ async function romanizeSegmentsLLMGeneric(segTexts, lang) {
 async function romanizeGroupsGeneric(segTexts, line, force, lang) {
   var parts = segTexts.map(function (t) {
     if (!segNeedsRoman(t)) return String(t || "").trim();
+    var cached = romanGroupCached(lang, t, force);
+    if (cached) return cached;
     if (isDialectLang(lang)) return dialectRomanize(t, lang);
     return localRomanize(t, false, lang) || null;
   });
@@ -9818,12 +10681,18 @@ async function romanizeGroupsGeneric(segTexts, line, force, lang) {
     parts.forEach(function (x, i) { if (!x) out.push(i); });
     return out;
   }
-  if (!missingIdx().length) return parts;
+  function storeAll() {
+    parts.forEach(function (x, i) {
+      if (x && segNeedsRoman(segTexts[i])) romanGroupStore(lang, segTexts[i], x);
+    });
+    return parts;
+  }
+  if (!missingIdx().length) return storeAll();
   if (llmActive()) {
     var whole = null;
     try { whole = await romanizeSegmentsLLMGeneric(segTexts, lang); } catch (e) { whole = null; }
     if (whole) whole.forEach(function (t, i) { if (!parts[i] && t) parts[i] = t; });
-    if (!missingIdx().length) return parts;
+    if (!missingIdx().length) return storeAll();
   }
   if (!isDialectLang(lang)) {
     var sl = (ROMAN_LANG_META[lang] && ROMAN_LANG_META[lang].sl) || "auto";
@@ -9831,8 +10700,20 @@ async function romanizeGroupsGeneric(segTexts, line, force, lang) {
       var g = await gtxRomanizeCached(segTexts[i], sl, force);
       if (g && romanResultValidForLang(g, segTexts[i], lang)) parts[i] = g;
     }));
+    if (!missingIdx().length) return storeAll();
   }
-  return parts;
+  /* last tier: one more LLM call carrying ONLY the still-missing
+     groups — a smaller batch aligns far more reliably than
+     re-asking the whole line after a shape / language miss */
+  if (llmActive() && missingIdx().length) {
+    var miss = missingIdx();
+    var retry = null;
+    try {
+      retry = await romanizeSegmentsLLMGeneric(miss.map(function (i) { return segTexts[i]; }), lang);
+    } catch (e) { retry = null; }
+    if (retry) retry.forEach(function (t, k) { if (t) parts[miss[k]] = t; });
+  }
+  return storeAll();
 }
 /* Generate a Japanese line's romanization word-group by word-group
    (groups are how the reading is understood), then split each
@@ -9949,14 +10830,23 @@ function buildSegResult(units, parts, line, lang) {
 async function romanizeGroups(segTexts, line, force) {
   var parts = segTexts.map(function (t) {
     if (!segNeedsRoman(t)) return String(t || "").trim();
-    return localRomanize(t, true) || null;
+    return romanGroupCached("ja", t, force) || localRomanize(t, true) || null;
   });
   function missingIdx() {
     var out = [];
     parts.forEach(function (x, i) { if (!x) out.push(i); });
     return out;
   }
-  if (!missingIdx().length) return parts;
+  function storeAll() {
+    parts.forEach(function (x, i) {
+      if (x && segNeedsRoman(segTexts[i]) &&
+          !romanHasPinyinLeak(x, segTexts[i]) && !romanIsMandarinFor(segTexts[i], x)) {
+        romanGroupStore("ja", segTexts[i], x);
+      }
+    });
+    return parts;
+  }
+  if (!missingIdx().length) return storeAll();
   /* ruby readings from the file itself, when they pair with the
      groups or the body spans — unless they are pinyin-contaminated */
   var fromRuby = romanFromRuby(line);
@@ -9973,23 +10863,32 @@ async function romanizeGroups(segTexts, line, force) {
       }
     });
   }
-  if (!missingIdx().length) return parts;
+  if (!missingIdx().length) return storeAll();
   /* one whole-line request instead of one request per group */
   var whole = null;
   if (llmActive()) {
     try { whole = await romanizeSegmentsLLM(segTexts); } catch (e) { whole = null; }
   }
-  if (!whole) {
+  if (!whole || whole.some(function (t, i) { return !parts[i] && !t && segNeedsRoman(segTexts[i]); })) {
     var lineText = segTexts.join("");
     var g = await gtxRomanizeCached(lineText, "ja", force);
     if (g && !romanHasPinyinLeak(g, lineText) && !romanIsMandarinFor(lineText, g)) {
       var toks = g.replace(/^\s+|\s+$/g, "").split(/\s+/);
-      if (toks.length === segTexts.length) whole = toks;
+      var gWhole = null;
+      if (toks.length === segTexts.length) gWhole = toks;
       else if (toks.length === line.timedSpans.length) {
         var units1 = wordGroupsForLine(line);
-        whole = units1.map(function (gr) {
+        gWhole = units1.map(function (gr) {
           return toks.slice(gr.spanStart, gr.spanStart + gr.spanCount).join(" ");
         });
+      } else {
+        /* token count drifted: re-cut the whole-line reading across
+           the word groups by their local candidates before giving up */
+        gWhole = resegmentRomanForWords(g, segTexts, "ja");
+      }
+      if (gWhole) {
+        if (!whole) whole = gWhole;
+        else gWhole.forEach(function (t, i) { if (!whole[i] && t) whole[i] = t; });
       }
     }
   }
@@ -9998,7 +10897,7 @@ async function romanizeGroups(segTexts, line, force) {
       if (!parts[i] && t && !romanHasPinyinLeak(t, segTexts[i]) && !romanIsMandarinFor(segTexts[i], t)) parts[i] = t;
     });
   }
-  if (!missingIdx().length) return parts;
+  if (!missingIdx().length) return storeAll();
   /* still missing: per-group requests, concurrently, missing only.
      Identical groups across the song collapse through the gtx
      promise cache; kana groups already resolved offline above. */
@@ -10006,7 +10905,24 @@ async function romanizeGroups(segTexts, line, force) {
     var one = await romanizeOneSegment(segTexts[i], "ja", force);
     if (one) parts[i] = one;
   }));
-  return parts;
+  if (!missingIdx().length) return storeAll();
+  /* one more LLM call with only the missing groups, then the
+     single-kanji Japanese fallback as the final local tier */
+  if (llmActive()) {
+    var miss = missingIdx();
+    var retry = null;
+    try {
+      retry = await romanizeSegmentsLLM(miss.map(function (i) { return segTexts[i]; }));
+    } catch (e) { retry = null; }
+    if (retry) retry.forEach(function (t, k) { if (t) parts[miss[k]] = t; });
+  }
+  missingIdx().forEach(function (i) {
+    var fb = jaFallbackRomanize(segTexts[i]);
+    if (fb && !romanHasPinyinLeak(fb, segTexts[i]) && !romanIsMandarinFor(segTexts[i], fb)) {
+      parts[i] = fb;
+    }
+  });
+  return storeAll();
 }
 /* Cantonese word groups → Jyutping, same tier shape as Japanese:
    offline Jyutping table first, then one LLM call explicitly for
@@ -10020,37 +10936,66 @@ async function romanizeSegmentsLLMYue(segTexts) {
     { role: "system", content: "你是一位粤语歌词注音员。用户会给出一行粤语歌词的逐词组段列表（带序号）。请逐段转写成粤拼 Jyutping（香港语言学学会粤语拼音方案），每个音节带声调数字 1-6，音节之间用空格分隔（例：我唔知＝ngo5 m4 zi1、喜歡＝hei2 fun1、香港＝hoeng1 gong2、音樂＝jam1 ngok6、快樂＝faai3 lok6、長大＝zoeng2 daai6、長夜＝coeng4 je6）。这是粤语发音，绝对禁止普通话拼音（不得出现 xi huan、xiang gang、yin yue 这类读音），多音字按歌词语境选粤语读音。严格按原顺序输出，每段之间用 \" | \" 分隔，段数必须与给出的段数完全一致，不要输出序号、引号、解释或任何多余文字。本来就是拉丁字母 / 数字 / 标点的段原样输出。" },
     { role: "user", content: "请逐词组段粤拼注音这一行（共 " + segTexts.length + " 段）：\n" + numbered }
   ]);
-  var cleaned = String(out || "").replace(/```[a-zA-Z]*|```/g, "").trim();
-  var firstLine = cleaned.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x !== ""; })[0] || "";
-  var parts = firstLine.split("|").map(function (x) { return cleanRomanText(x); });
-  if (parts.length !== segTexts.length) return null;
+  var parts = parseRomanParts(out, segTexts.length);
+  if (!parts) return null;
   for (var i = 0; i < parts.length; i++) {
-    if (segNeedsRoman(segTexts[i]) && !isJyutpingResult(parts[i], segTexts[i])) return null;
+    if (segNeedsRoman(segTexts[i]) &&
+        !romanResultValidForLang(parts[i], segTexts[i], "yue")) parts[i] = null;
   }
   return parts;
 }
 async function romanizeGroupsYue(segTexts, line, force) {
   var parts = segTexts.map(function (t) {
     if (!segNeedsRoman(t)) return String(t || "").trim();
-    return jyutpingForText(t);
+    return romanGroupCached("yue", t, force) || jyutpingForText(t);
   });
   function missingIdx() {
     var out = [];
     parts.forEach(function (x, i) { if (!x) out.push(i); });
     return out;
   }
-  if (!missingIdx().length) return parts;
+  function storeAll() {
+    parts.forEach(function (x, i) {
+      if (x && segNeedsRoman(segTexts[i])) romanGroupStore("yue", segTexts[i], x);
+    });
+    return parts;
+  }
+  if (!missingIdx().length) return storeAll();
   if (llmActive()) {
     var whole = null;
     try { whole = await romanizeSegmentsLLMYue(segTexts); } catch (e) { whole = null; }
     if (whole) whole.forEach(function (t, i) { if (!parts[i] && t) parts[i] = t; });
-    if (!missingIdx().length) return parts;
+    if (!missingIdx().length) return storeAll();
   }
   await Promise.all(missingIdx().map(async function (i) {
     var g = await gtxRomanizeCached(segTexts[i], "yue", force);
-    if (g && isJyutpingResult(g, segTexts[i])) parts[i] = g;
+    if (g && romanResultValidForLang(g, segTexts[i], "yue")) parts[i] = g;
   }));
-  return parts;
+  if (!missingIdx().length) return storeAll();
+  /* per-character online fallback: a group with one character
+     outside the local table can still be read char by char, as
+     long as every character comes back as Jyutping */
+  await Promise.all(missingIdx().map(async function (i) {
+    var chars = String(segTexts[i]).split("").filter(function (ch) { return /\S/.test(ch); });
+    if (chars.length < 2 || chars.length > 8) return;
+    var reads = await Promise.all(chars.map(async function (ch) {
+      var local = jyutpingForText(ch);
+      if (local) return local;
+      var g = await gtxRomanizeCached(ch, "yue", force);
+      return g && romanResultValidForLang(g, ch, "yue") ? g : null;
+    }));
+    if (reads.every(function (x) { return !!x; })) parts[i] = reads.join(" ");
+  }));
+  if (!missingIdx().length) return storeAll();
+  if (llmActive()) {
+    var miss = missingIdx();
+    var retry = null;
+    try {
+      retry = await romanizeSegmentsLLMYue(miss.map(function (i) { return segTexts[i]; }));
+    } catch (e) { retry = null; }
+    if (retry) retry.forEach(function (t, k) { if (t) parts[miss[k]] = t; });
+  }
+  return storeAll();
 }
 /* the online endpoint's source-language pin for a line, from its
    detected romanization language: Japanese text MUST go in as "ja"
@@ -10060,35 +11005,57 @@ function gtxSlForText(text) {
   if (script && ROMAN_LANG_META[script.lang]) return ROMAN_LANG_META[script.lang].sl;
   return "auto";
 }
+/* Whole-line romanization, local first: a reading the device can
+   determine on its own （假名 / 韩语 / 西里尔 / 希腊 / 粤语与方言
+   词表 / 文件自带 ruby）never touches the network and never
+   fails on a throttle. Only what local cannot cover goes to the
+   LLM (when connected), then the free endpoint pinned to the
+   detected language, then the Japanese single-kanji fallback.
+   Every tier's answer is validated for the line's language; a
+   wrong-language answer falls through to the next tier instead
+   of failing the line, and no tier ever substitutes Mandarin
+   pinyin for Japanese or a dialect. */
 async function romanizeForLine(line, text, force) {
   var detLang = detectRomanLang(line).lang;
-  if (llmActive() && detLang !== "yue") {
-    var llmRom = await romanizeLineLLM(text, detLang);
-    if (romanResultValidForLang(llmRom, text, detLang)) return llmRom;
-    throw new Error(romanLangName(detLang) + "转写校验不合格，已拦截；重试或手写");
-  }
   var ja = detLang === "ja" || isJapaneseLine(line);
   var fromRuby = romanFromRuby(line);
   /* a Japanese line's ruby-derived text that is really Chinese
      pinyin is not its pronunciation — never reuse it */
   if (fromRuby && ja && romanHasPinyinLeak(fromRuby, text)) fromRuby = "";
-  if (fromRuby) return fromRuby;
+  if (fromRuby && romanResultValidForLang(fromRuby, text, detLang)) return fromRuby;
   var local = isDialectLang(detLang) ? (dialectRomanize(text, detLang) || "")
     : localRomanize(text, ja, detLang);
-  if (local) return local;
-  var g = "";
+  if (local && romanResultValidForLang(local, text, detLang)) return local;
+  var llmErr = null;
+  if (llmActive()) {
+    try {
+      var llmRom = await romanizeLineLLM(text, detLang);
+      if (romanResultValidForLang(llmRom, text, detLang)) return llmRom;
+      llmErr = new Error(romanLangName(detLang) + "大模型转写校验不合格，已拦截");
+    } catch (e) { llmErr = e; }
+  }
   /* source language is pinned by the detected 注音 language: a
      Japanese line goes in as ja and a Cantonese line as yue,
-     never auto/zh, so kanji/hanzi are never read as Mandarin */
-  if (isDialectLang(detLang) && detLang !== "yue") {
+     never auto/zh, so kanji/hanzi are never read as Mandarin.
+     Dialects other than Cantonese have no reliable free endpoint,
+     so they stop at local + LLM rather than Mandarin. */
+  if (!(isDialectLang(detLang) && detLang !== "yue")) {
+    var sl = (ROMAN_LANG_META[detLang] && ROMAN_LANG_META[detLang].sl) || gtxSlForText(text);
+    var g = "";
+    try { g = await gtxRomanizeCached(text, sl, force); } catch (e) { g = ""; }
+    if (g && romanResultValidForLang(g, text, detLang)) return g;
+  }
+  if (ja) {
+    var fb = jaFallbackRomanize(text);
+    if (fb && !romanHasPinyinLeak(fb, text) && !romanIsMandarinFor(text, fb)) return fb;
+  }
+  if (isDialectLang(detLang) && detLang !== "yue" && !llmActive()) {
     throw new Error(romanLangName(detLang) + "本地词表覆盖不了这行，需填大模型 Key 按" +
       romanLangName(detLang) + "生成，不会用普通话拼音冒充");
   }
-  var sl = (ROMAN_LANG_META[detLang] && ROMAN_LANG_META[detLang].sl) || gtxSlForText(text);
-  try { g = await gtxRomanizeCached(text, sl, force); } catch (e) { g = ""; }
-  if (g && !romanResultValidForLang(g, text, detLang)) g = "";
-  if (g) return g;
-  throw new Error(romanLangName(detLang) + "离线定不了这行读音，需联网或填大模型 Key");
+  if (llmErr) throw new Error(friendlyNetReason(llmErr));
+  throw new Error(romanLangName(detLang) + "离线定不了这行读音，需联网或填大模型 Key" +
+    recentGtxErrorNote());
 }
 /* Store a generation result on the line. When the segmented
    result exists it becomes the line's timed romanization (and its
@@ -10132,14 +11099,47 @@ async function generateRomanForLine(line, src, force) {
   if (lang) {
     var seg = null;
     try { seg = await romanizeSegmentsForLine(line, force, lang); } catch (e) { seg = null; }
-    /* a segmented result is kept even when a group or two could not
-       be read by any tier: the covered groups keep their 注音 and
-       the missing ones are reported, instead of the whole line
-       falling back to a flat string or failing outright */
-    if (seg && seg.covered > 0) return { seg: seg, rom: seg.text, lang: lang };
+    if (seg && !seg.missing.length && seg.covered > 0) {
+      return { seg: seg, rom: seg.text, lang: lang };
+    }
     if (seg && seg.missing.length) {
+      /* some groups unread: try the whole-line pipeline and re-cut
+         its reading onto the body spans before calling the line
+         failed — a flat whole-line answer often covers the group
+         the per-group tiers could not */
+      var filled = null;
+      try {
+        var wholeRom = await romanizeForLine(line, src, force);
+        if (romanResultValidForLang(wholeRom, src, lang)) {
+          var body = romanBodyUnits(line);
+          var split = body.length > 1
+            ? splitRomanGroup(wholeRom, body, line, lang,
+                body.map(function (u) { return u.text; }).join(""))
+            : [wholeRom];
+          if (split && split.every(function (x) { return !!String(x || "").trim(); })) {
+            filled = {
+              text: split.join(" "),
+              timed: body.map(function (u, k) {
+                return { text: split[k], begin: u.begin, end: u.end };
+              }),
+              gaps: spacedGaps(body.length),
+              missing: [],
+              covered: body.length,
+              total: body.length
+            };
+          }
+        }
+      } catch (e) { filled = null; }
+      if (filled) return { seg: filled, rom: filled.text, lang: lang };
+      if (seg.covered > 0) {
+        /* partial segmented result: returned so the batch can list
+           this line as failed with its missing groups while the
+           rest of the song still applies; old 注音 stays */
+        return { seg: seg, rom: seg.text, lang: lang };
+      }
       throw new Error(romanLangName(lang) + "定不了这行读音（缺：" + seg.missing.join("、") +
-        "），需联网或填大模型 Key" + (isDialectLang(lang) ? "，不会用普通话拼音冒充" : ""));
+        "），需联网或填大模型 Key" + (isDialectLang(lang) ? "，不会用普通话拼音冒充" : "") +
+        recentGtxErrorNote());
     }
   }
   var rom = await romanizeForLine(line, src, force);
@@ -10149,7 +11149,7 @@ async function generateRomanForLine(line, src, force) {
   if (lang === "ja" && (romanHasPinyinLeak(rom, src) || romanIsMandarinFor(src, rom))) {
     throw new Error("转写混入中文拼音，已拦截；填大模型 Key 重试或手写");
   }
-  if (lang === "yue" && !isJyutpingResult(rom, src)) {
+  if (lang === "yue" && !romanResultValidForLang(rom, src, "yue")) {
     throw new Error("转写不是粤拼，已拦截；填大模型 Key 重试或手写");
   }
   if (!romanResultValidForLang(rom, src, lang)) {
@@ -10204,7 +11204,7 @@ async function romanizeLineAt(idx, btn) {
     setOverwriteStatus("第 " + (idx + 1) + " 行已覆盖新注音，可撤销覆盖。", "ok");
     toast("第 " + (idx + 1) + " 行已覆盖新注音");
   } catch (err) {
-    setRomanStatus("第 " + (idx + 1) + " 行覆盖新注音失败：" + (err && err.message ? err.message : "未知错误") + "。旧注音保留，可重试。", "err");
+    setRomanStatus("第 " + (idx + 1) + " 行覆盖新注音失败：" + friendlyNetReason(err) + "。旧注音保留，可重试。", "err");
     toast("生成失败，旧注音保留");
   } finally {
     if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = oldLabel || "覆盖新注音"; }
@@ -10530,27 +11530,29 @@ Array.prototype.forEach.call(document.querySelectorAll("[data-overwrite]"), func
 $("overwriteStopBtn").addEventListener("click", function () {
   if (overwriteJob) {
     overwriteJob.cancelled = true;
-    setOverwriteStatus("正在停止，旧版完整保留…", "err");
+    setOverwriteStatus("正在停止，已完成的行会暂存供选择，旧版保留中…", "err");
   }
 });
+$("overwriteApplyPartialBtn").addEventListener("click", function () { applyPendingPartial(); });
+$("overwriteRetryFailedBtn").addEventListener("click", function () { retryFailedOnly(); });
+$("overwriteCancelPartialBtn").addEventListener("click", function () { cancelPendingPartial(); });
 $("overwriteUndoBtn").addEventListener("click", function () { undoOverwrite(); });
 $("romanAlignFixBtn").addEventListener("click", function () { repairRomanAlignment(); });
-$("overwriteRetryBtn").addEventListener("click", function () {
-  if (lastOverwriteFailedScope) overwriteComponents(lastOverwriteFailedScope);
-});
+$("overwriteRetryBtn").addEventListener("click", function () { retryFailedOnly(); });
 $("overwriteGateConfigBtn").addEventListener("click", function () { openLlmConfigForOverwrite(); });
 $("overwriteGateContinueBtn").addEventListener("click", function () {
-  var scope = pendingOverwriteScope;
-  if (scope) overwriteComponents(scope);
+  var scope = pendingOverwriteScope, retry = pendingGateRetry;
+  if (scope) overwriteComponents(scope, { retryFailed: retry });
 });
 $("overwriteGateFreeBtn").addEventListener("click", function () {
   var scope = pendingOverwriteScope;
   if (!scope) return;
+  var retryFree = pendingGateRetry;
   $("transMode").value = "free";
   syncTransModeUI();
   syncVaultUI();
   hideOverwriteGate();
-  overwriteComponents(scope);
+  overwriteComponents(scope, { retryFailed: retryFree });
 });
 $("overwriteGateCancelBtn").addEventListener("click", function () {
   hideOverwriteGate();
