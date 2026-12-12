@@ -1,8 +1,8 @@
 ![TTML 修改](assets/banner.svg)
 
 <p align="center">
-<a href="https://github.com/zjbenjamin/ttml-xiu-gai/commits/main"><img alt="Last Commit" width="220" src="assets/buttons/last-commit.svg"></a>
-<a href="https://github.com/zjbenjamin/ttml-xiu-gai"><img alt="Repo Size" width="220" src="assets/buttons/repo-size.svg"></a>
+<a href="https://github.com/zjbenjamin/ttml-xiu-gai/commits/main"><img alt="Last Commit" src="assets/buttons/last-commit.svg"></a>
+<a href="https://github.com/zjbenjamin/ttml-xiu-gai"><img alt="Repo Size" src="assets/buttons/repo-size.svg"></a>
 </p>
 
 # TTML 修改
@@ -12,9 +12,9 @@
 ## 在线使用
 
 <p align="center">
-  <a href="https://zjbenjamin.github.io/ttml-xiu-gai/"><img alt="TTML 修改" width="220" src="assets/buttons/ttml.svg"></a>
-  <a href="https://developed-fuchsia-a8puvuns.edgeone.dev/"><img alt="EdgeOne 在线使用" width="220" src="assets/buttons/edgeone.svg"></a>
-  <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/latest"><img alt="下载最新版" width="220" src="assets/buttons/release.svg"></a>
+  <a href="https://zjbenjamin.github.io/ttml-xiu-gai/"><img alt="TTML 修改" src="assets/buttons/ttml.svg"></a>
+  <a href="https://developed-fuchsia-a8puvuns.edgeone.dev/"><img alt="EdgeOne 在线使用" src="assets/buttons/edgeone.svg"></a>
+  <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/latest"><img alt="下载最新版" src="assets/buttons/release.svg"></a>
 </p>
 
 不用安装、不用注册，两个入口是同一份工具；离线用下 Release 单文件版。
@@ -37,10 +37,10 @@
 ## 运营者
 
 <p align="center">
-  <a href="mailto:rockdev2003@gmail.com"><img alt="邮箱" width="220" src="assets/buttons/email.svg"></a>
-  <a href="https://weibo.com/u/3649199135"><img alt="微博" width="220" src="assets/buttons/weibo.svg"></a>
-  <a href="https://163cn.tv/bmP5ABNm"><img alt="网易云" width="220" src="assets/buttons/netease.svg"></a>
-  <a href="https://v.douyin.com/sky3pD3m8B4/"><img alt="抖音" width="220" src="assets/buttons/douyin.svg"></a>
-  <a href="https://x.com/TheRock_Dev"><img alt="X" width="220" src="assets/buttons/x.svg"></a>
-  <a href="https://t.me/ttmlxiugai"><img alt="Telegram" width="220" src="assets/buttons/telegram.svg"></a>
+  <a href="mailto:rockdev2003@gmail.com"><img alt="邮箱" src="assets/buttons/email.svg"></a>
+  <a href="https://weibo.com/u/3649199135"><img alt="微博" src="assets/buttons/weibo.svg"></a>
+  <a href="https://163cn.tv/bmP5ABNm"><img alt="网易云" src="assets/buttons/netease.svg"></a>
+  <a href="https://v.douyin.com/sky3pD3m8B4/"><img alt="抖音" src="assets/buttons/douyin.svg"></a>
+  <a href="https://x.com/TheRock_Dev"><img alt="X" src="assets/buttons/x.svg"></a>
+  <a href="https://t.me/ttmlxiugai"><img alt="Telegram" src="assets/buttons/telegram.svg"></a>
 </p>
