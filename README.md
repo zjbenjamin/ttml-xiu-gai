@@ -1,12 +1,8 @@
 ![TTML 修改](assets/banner.svg)
 
 <p align="center">
-<a href="mailto:rockdev2003@gmail.com"><img alt="邮箱" width="360" src="assets/buttons/email.svg"></a>
-<a href="https://weibo.com/u/3649199135"><img alt="微博" width="360" src="assets/buttons/weibo.svg"></a>
-<a href="https://163cn.tv/bmP5ABNm"><img alt="网易云" width="360" src="assets/buttons/netease.svg"></a>
-<a href="https://v.douyin.com/sky3pD3m8B4/"><img alt="抖音" width="360" src="assets/buttons/douyin.svg"></a>
-<a href="https://x.com/TheRock_Dev"><img alt="X" width="360" src="assets/buttons/x.svg"></a>
-<a href="https://t.me/ttmlxiugai"><img alt="Telegram" width="360" src="assets/buttons/telegram.svg"></a>
+<a href="https://github.com/zjbenjamin/ttml-xiu-gai/commits/main"><img alt="Last Commit" width="360" src="assets/buttons/last-commit.svg"></a>
+<a href="https://github.com/zjbenjamin/ttml-xiu-gai"><img alt="Repo Size" width="360" src="assets/buttons/repo-size.svg"></a>
 </p>
 
 # TTML 修改
@@ -16,9 +12,9 @@
 ## 在线使用
 
 <p align="center">
-  <a href="https://zjbenjamin.github.io/ttml-xiu-gai/"><img alt="GitHub Pages 在线使用" src="https://img.shields.io/badge/GitHub_Pages-在线使用-2ea44f?style=for-the-badge&logo=github&logoColor=white"></a>
-  <a href="https://developed-fuchsia-a8puvuns.edgeone.dev/"><img alt="EdgeOne 在线使用" src="https://img.shields.io/badge/EdgeOne-在线使用-1f6feb?style=for-the-badge&logo=tencentqq&logoColor=white"></a>
-  <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/latest"><img alt="下载最新版" src="https://img.shields.io/badge/Release-下载最新版-8957e5?style=for-the-badge&logo=github&logoColor=white"></a>
+  <a href="https://zjbenjamin.github.io/ttml-xiu-gai/"><img alt="GitHub Pages 在线使用" width="360" src="assets/buttons/github-pages.svg"></a>
+  <a href="https://developed-fuchsia-a8puvuns.edgeone.dev/"><img alt="EdgeOne 在线使用" width="360" src="assets/buttons/edgeone.svg"></a>
+  <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/latest"><img alt="下载最新版" width="360" src="assets/buttons/release.svg"></a>
 </p>
 
 打开就能用，不用安装，不上传文件到服务器，所有处理都在浏览器本地完成。
@@ -104,10 +100,10 @@
 ## 运营者
 
 <p align="center">
-  <a href="mailto:rockdev2003@gmail.com"><img alt="邮箱" src="https://img.shields.io/badge/邮箱-rockdev2003%40gmail.com-d14836?style=for-the-badge&logo=gmail&logoColor=white"></a>
-  <a href="https://weibo.com/u/3649199135"><img alt="微博" src="https://img.shields.io/badge/微博-ROCK_Zhejiang-e6162d?style=for-the-badge&logo=sinaweibo&logoColor=white"></a>
-  <a href="https://163cn.tv/bmP5ABNm"><img alt="网易云音乐" src="https://img.shields.io/badge/网易云-浙裡本傑-c20c0c?style=for-the-badge&logo=neteasecloudmusic&logoColor=white"></a>
-  <a href="https://v.douyin.com/sky3pD3m8B4/"><img alt="抖音" src="https://img.shields.io/badge/抖音-BBB--AC-000000?style=for-the-badge&logo=tiktok&logoColor=white"></a>
-  <a href="https://x.com/TheRock_Dev"><img alt="X" src="https://img.shields.io/badge/X-TheRock__Dev-000000?style=for-the-badge&logo=x&logoColor=white"></a>
-  <a href="https://t.me/ttmlxiugai"><img alt="Telegram" src="https://img.shields.io/badge/Telegram-ttmlxiugai-26A5E4?style=for-the-badge&logo=telegram&logoColor=white"></a>
+  <a href="mailto:rockdev2003@gmail.com"><img alt="邮箱" width="360" src="assets/buttons/email.svg"></a>
+  <a href="https://weibo.com/u/3649199135"><img alt="微博" width="360" src="assets/buttons/weibo.svg"></a>
+  <a href="https://163cn.tv/bmP5ABNm"><img alt="网易云音乐" width="360" src="assets/buttons/netease.svg"></a>
+  <a href="https://v.douyin.com/sky3pD3m8B4/"><img alt="抖音" width="360" src="assets/buttons/douyin.svg"></a>
+  <a href="https://x.com/TheRock_Dev"><img alt="X" width="360" src="assets/buttons/x.svg"></a>
+  <a href="https://t.me/ttmlxiugai"><img alt="Telegram" width="360" src="assets/buttons/telegram.svg"></a>
 </p>
