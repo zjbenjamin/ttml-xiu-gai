@@ -1,6 +1,6 @@
 ![TTML 修改](assets/banner.svg)
 
-[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-在线-brightgreen)](https://zjbenjamin.github.io/ttml-xiu-gai/) [![EdgeOne](https://img.shields.io/badge/EdgeOne-在线-blue)](https://developed-fuchsia-a8puvuns.edgeone.dev/) [![Last Commit](https://img.shields.io/github/last-commit/zjbenjamin/ttml-xiu-gai)](https://github.com/zjbenjamin/ttml-xiu-gai/commits/main) [![Release](https://img.shields.io/github/v/release/zjbenjamin/ttml-xiu-gai)](https://github.com/zjbenjamin/ttml-xiu-gai/releases/latest) [![Repo Size](https://img.shields.io/github/repo-size/zjbenjamin/ttml-xiu-gai)](https://github.com/zjbenjamin/ttml-xiu-gai)
+[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-在线-brightgreen?style=for-the-badge)](https://zjbenjamin.github.io/ttml-xiu-gai/) [![EdgeOne](https://img.shields.io/badge/EdgeOne-在线-blue?style=for-the-badge)](https://developed-fuchsia-a8puvuns.edgeone.dev/) [![Last Commit](https://img.shields.io/github/last-commit/zjbenjamin/ttml-xiu-gai?style=for-the-badge)](https://github.com/zjbenjamin/ttml-xiu-gai/commits/main) [![Release](https://img.shields.io/github/v/release/zjbenjamin/ttml-xiu-gai?style=for-the-badge)](https://github.com/zjbenjamin/ttml-xiu-gai/releases/latest) [![Repo Size](https://img.shields.io/github/repo-size/zjbenjamin/ttml-xiu-gai?style=for-the-badge)](https://github.com/zjbenjamin/ttml-xiu-gai)
 
 # TTML 修改
 
@@ -8,8 +8,11 @@
 
 ## 在线使用
 
-- GitHub Pages：https://zjbenjamin.github.io/ttml-xiu-gai/
-- EdgeOne：https://developed-fuchsia-a8puvuns.edgeone.dev/
+<p align="center">
+  <a href="https://zjbenjamin.github.io/ttml-xiu-gai/"><img alt="GitHub Pages 在线使用" src="https://img.shields.io/badge/GitHub_Pages-在线使用-2ea44f?style=for-the-badge&logo=github&logoColor=white"></a>
+  <a href="https://developed-fuchsia-a8puvuns.edgeone.dev/"><img alt="EdgeOne 在线使用" src="https://img.shields.io/badge/EdgeOne-在线使用-1f6feb?style=for-the-badge&logo=tencentqq&logoColor=white"></a>
+  <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/latest"><img alt="下载最新版" src="https://img.shields.io/badge/Release-下载最新版-8957e5?style=for-the-badge&logo=github&logoColor=white"></a>
+</p>
 
 打开就能用，不用安装，不上传文件到服务器，所有处理都在浏览器本地完成。
 
@@ -93,9 +96,10 @@
 
 ## 运营者
 
-Rock · rockdev2003@gmail.com
-
-- 微博：https://weibo.com/u/3649199135
-- 网易云：https://163cn.tv/bmP5ABNm
-- 抖音：https://v.douyin.com/sky3pD3m8B4/
-- X：https://x.com/TheRock_Dev
+<p align="center">
+  <a href="mailto:rockdev2003@gmail.com"><img alt="邮箱" src="https://img.shields.io/badge/邮箱-rockdev2003%40gmail.com-d14836?style=for-the-badge&logo=gmail&logoColor=white"></a>
+  <a href="https://weibo.com/u/3649199135"><img alt="微博" src="https://img.shields.io/badge/微博-ROCK_Zhejiang-e6162d?style=for-the-badge&logo=sinaweibo&logoColor=white"></a>
+  <a href="https://163cn.tv/bmP5ABNm"><img alt="网易云音乐" src="https://img.shields.io/badge/网易云-浙裡本傑-c20c0c?style=for-the-badge&logo=neteasecloudmusic&logoColor=white"></a>
+  <a href="https://v.douyin.com/sky3pD3m8B4/"><img alt="抖音" src="https://img.shields.io/badge/抖音-BBB--AC-000000?style=for-the-badge&logo=tiktok&logoColor=white"></a>
+  <a href="https://x.com/TheRock_Dev"><img alt="X" src="https://img.shields.io/badge/X-TheRock__Dev-000000?style=for-the-badge&logo=x&logoColor=white"></a>
+</p>
