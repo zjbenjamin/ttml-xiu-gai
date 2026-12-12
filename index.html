@@ -2603,13 +2603,13 @@ function romanLangTag(lang) {
    more than a character several dialects share （伊 / 唔 / 佢） */
 var DIALECT_FEATURES = {
   yue: [["唔",2],["嘅",3],["咗",3],["喺",3],["佢",1],["冇",2],["嚟",3],["啲",3],["咁",2],["乜嘢",3],["乜",2],["哋",3],["畀",2],["諗",2],["睇",2],["瞓",3],["攰",3],["靚",2],["叻",2],["啱",3],["晒",1],["啫",2],["喎",3],["掂",2],["撳",3]],
-  nan: [["阮",3],["恁",3],["啥物",3],["袂",3],["佇",3],["遮",2],["遐",2],["毋",2],["攏",2],["佮",3],["甲",1],["閣",1],["猶",1],["著",1],["欲",1],["伊",1],["歡喜",1],["心肝",2],["目屎",3],["月娘",2],["天公",1],["講話",1],["食飯",1],["轉去",2],["來去",1],["啥人",2],["按呢",3],["按怎",3],["敢",1]],
+  nan: [["阮",3],["恁",3],["啥物",3],["袂",3],["佇",3],["遮",1],["遐",1],["毋",2],["攏",2],["佮",3],["甲",1],["閣",1],["猶",1],["著",1],["欲",1],["伊",1],["歡喜",1],["心肝",1],["目屎",3],["月娘",2],["天公",1],["講話",1],["食飯",1],["轉去",2],["來去",1],["啥人",2],["按呢",3],["按怎",3],["敢",1]],
   hak: [["𠊎",4],["𠊎兜",4],["你兜",3],["佢兜",3],["麼個",3],["么个",3],["唔曾",3],["毋曾",3],["兜",1],["分𠊎",3],["講麼個",3],["食飯",1],["轉屋",2],["屋下",2],["阿姆",2],["老弟",1],["細妹",1],["打鬥敘",3]],
-  wuu: [["阿拉",3],["侬",3],["覅",4],["辰光",3],["勿",2],["迭个",3],["搿",3],["伊拉",2],["倷",3],["啥体",3],["为啥",1],["老早",1],["夜到",2],["今朝",2],["明朝",1],["欢喜",1],["晓得",1],["物事",2],["事体",2],["搭",1],["汏",3]],
+  wuu: [["阿拉",3],["侬",3],["覅",4],["辰光",3],["勿",2],["迭个",3],["搿",3],["伊拉",2],["倷",3],["啥体",3],["为啥",1],["老早",1],["夜到",2],["今朝",1],["明朝",1],["欢喜",1],["晓得",1],["物事",2],["事体",2],["搭",1],["汏",3]],
   sichuan: [["啥子",3],["莫得",3],["巴适",3],["咋个",3],["啷个",3],["勒个",2],["阔以",2],["要得",2],["安逸",2],["摆龙门阵",4],["瓜娃子",3],["雄起",2],["耍",1],["晓得",1],["不得",1],["咋子",3],["好生",1],["遭",1]],
-  hsn: [["冒得",3],["么子",3],["咯",2],["啵",2],["哒",2],["恰饭",2],["韵味",1],["堂客",2],["妹陀",3],["伢子",1],["咧",1],["哈",1]],
+  hsn: [["冒得",3],["么子",3],["咯",1],["啵",1],["哒",1],["恰饭",2],["韵味",1],["堂客",2],["妹陀",3],["伢子",1],["咧",1],["哈",1]],
   gan: [["伢子",2],["崽伢子",3],["恰饭",2],["冇得",2],["么事",2],["咋个",1],["屋里",1],["老表",2],["恰",1],["崽",1]],
-  cjy: [["圪",3],["闹甚",3],["甚",2],["咋来",2],["嘞",1],["哩",1],["圪蹴",3],["忽拉",1],["老汉",1],["婆姨",2]],
+  cjy: [["圪",3],["闹甚",3],["甚",1],["咋来",2],["嘞",1],["哩",1],["圪蹴",3],["忽拉",1],["老汉",1],["婆姨",2]],
   dongbei: [["啥玩意",3],["咋整",3],["嘎哈",3],["贼拉",3],["埋汰",3],["磕碜",3],["唠嗑",3],["老铁",2],["忽悠",2],["整一个",2],["得劲",2],["敞亮",2],["杠杠",1],["咋地",2]]
 };
 function dialectScores(text) {
@@ -3057,8 +3057,8 @@ function partitionGenericRoman(roman, units, lang) {
     var share = Math.max(1, String(u.text || "").replace(/\s+/g, "").length) / totalChars;
     return {
       regex: cand
-        ? new RegExp("^(?:" + escapeRegExp(cand) + "|[A-Za-zÀ-ɏ'’]+)$", "i")
-        : /^[A-Za-zÀ-ɏ'’]+$/,
+        ? new RegExp("^(?:" + escapeRegExp(cand) + "|[A-Za-z0-9À-ɏ\u1e00-\u1eff\u0300-\u036f'’]+)$", "i")
+        : /^[A-Za-z0-9À-ɏḀ-ỿ̀-ͯ'’]+$/,
       candidate: cand,
       expected: cand ? cand.length : Math.max(1, Math.round(stream.length * share)),
       wildcards: cand ? 0 : 1, trailingSokuon: false
@@ -3068,6 +3068,40 @@ function partitionGenericRoman(roman, units, lang) {
 }
 function hanCountOf(text) {
   return (String(text || "").match(/[\u3400-\u9fff\uf900-\ufaff]/g) || []).length;
+}
+/* 普通话连写拼音按合法音节切分（Xǐhuān nǐ -> ["Xǐ", "huān", "nǐ"]），
+   避免对齐到逐字正文 span 时被按字符数硬切（Xǐh / uān / nǐ） */
+var PINYIN_SYLL_RE = /^(?:zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw])?(?:iang|iong|uang|ang|eng|ing|ong|iao|ian|uai|uan|van|ia|ie|iu|in|ua|uo|ui|un|ue|ve|ai|ei|ao|ou|an|en|er|a|o|e|i|u|v)$/;
+function splitPinyinSyllables(text) {
+  var rawToks = String(text || "").trim().split(/[\s'’]+/).filter(function (t) { return t !== ""; });
+  var out = [], ti;
+  for (ti = 0; ti < rawToks.length; ti++) {
+    var tok = rawToks[ti];
+    var chars = tok.split("");
+    var fChars = chars.map(function (c) {
+      var l = c.toLowerCase();
+      if (l === "ü" || "ǖǘǚǜ".indexOf(l) >= 0) return "v";
+      if (typeof ROMAN_FOLD_MAP !== "undefined" && ROMAN_FOLD_MAP[l]) return ROMAN_FOLD_MAP[l];
+      return /[a-z]/.test(l) ? l : "";
+    });
+    if (fChars.some(function (x) { return !x; })) { out.push(tok); continue; }
+    var n = chars.length, dp = [], p, len;
+    for (p = 0; p <= n; p++) dp.push(null);
+    dp[0] = [];
+    for (p = 0; p < n; p++) {
+      if (!dp[p]) continue;
+      for (len = Math.min(6, n - p); len >= 1; len--) {
+        var sub = fChars.slice(p, p + len).join("");
+        if (PINYIN_SYLL_RE.test(sub)) {
+          var cand = dp[p].concat([chars.slice(p, p + len).join("")]);
+          if (!dp[p + len] || cand.length < dp[p + len].length) dp[p + len] = cand;
+        }
+      }
+    }
+    if (dp[n]) out = out.concat(dp[n]);
+    else out.push(tok);
+  }
+  return out;
 }
 /* Split one romanization (a word group's, or a whole line's)
    across the body spans it covers. Returns one non-empty part
@@ -3092,6 +3126,10 @@ function splitRomanGroup(roman, units, line, lang, groupText) {
     if (syll.length === 1) {
       var byDigit = text.match(/[A-Za-zÀ-ɏ]+[1-6]/g);
       if (byDigit && byDigit.join("") === text.replace(/[\s-]+/g, "")) syll = byDigit;
+    }
+    if (lang === "zh" && syll.length < hanTotal0) {
+      var pyParts = splitPinyinSyllables(text);
+      if (pyParts.length > syll.length) syll = pyParts;
     }
     var counts = units.map(function (u) {
       var h = hanCountOf(u.text);
@@ -3890,6 +3928,8 @@ function buildModel(doc) {
       editedMain: null,               // string when user edited the line text
       roman: romanText,
       romanOrig: romanText,           // as parsed; export compares to spot edits
+      romanRaw: romanText,
+      romanTimedRaw: romanTimed && romanTimed.length ? romanTimed.map(function (t) { return { text: t.text, begin: t.begin, end: t.end }; }) : null,
       romanLang: romanEl ? (romanEl.getAttribute("xml:lang") || "") : (headRoman ? headRoman.lang : ""),
       romanSource: romanEl ? "inline" : (headRoman ? "head" : null),
       romanTimed: romanTimed,
@@ -6775,6 +6815,7 @@ function snapshotOverwrite(file, scope) {
     lines: file.model.lines.map(function (l) {
       return {
         roman: l.roman, romanOrig: l.romanOrig, romanLang: l.romanLang,
+        romanRaw: l.romanRaw, romanTimedRaw: l.romanTimedRaw,
         romanSource: l.romanSource, romanTimed: l.romanTimed,
         romanGaps: l.romanGaps, romanTimedCover: l.romanTimedCover,
         romanMissing: l.romanMissing, headRomanAlt: l.headRomanAlt,
@@ -6802,9 +6843,11 @@ function undoOverwrite() {
     if (!s) return;
     if (b.scope === "roman" || b.scope === "both") {
       l.roman = s.roman; l.romanOrig = s.romanOrig; l.romanLang = s.romanLang;
+      l.romanRaw = s.romanRaw; l.romanTimedRaw = s.romanTimedRaw;
       l.romanSource = s.romanSource; l.romanTimed = s.romanTimed;
       l.romanGaps = s.romanGaps; l.romanTimedCover = s.romanTimedCover;
       l.romanMissing = s.romanMissing; l.headRomanAlt = s.headRomanAlt;
+      l._romanSplitCache = null;
     }
     if (b.scope === "trans" || b.scope === "both") {
       l.translation = s.translation; l.transLang = s.transLang; l.transOrig = s.transOrig;
@@ -7299,6 +7342,27 @@ function retryFailedOnly() {
   if (!src || overwriteJob) return;
   overwriteComponents(src.scope, { retryFailed: true });
 }
+/* 复制一份带当前行真实时间戳的生成结果，避免重复副歌共享同一
+   gen 引用，导致后续校验/写入时互相覆盖彼此的 begin/end */
+function cloneGenForLine(gen, line) {
+  if (!gen) return gen;
+  var out = { seg: null, rom: gen.rom, lang: gen.lang };
+  if (gen.seg) {
+    var body = romanBodyUnits(line);
+    out.seg = {
+      text: gen.seg.text,
+      gaps: (gen.seg.gaps || []).slice(),
+      missing: (gen.seg.missing || []).slice(),
+      covered: gen.seg.covered,
+      total: gen.seg.total,
+      timed: (gen.seg.timed || []).map(function (t, k) {
+        var b = body[k];
+        return { text: t.text, begin: b ? b.begin : t.begin, end: b ? b.end : t.end };
+      })
+    };
+  }
+  return out;
+}
 async function overwriteComponents(scope, opts) {
   opts = opts || {};
   var file = state.files[state.active];
@@ -7407,7 +7471,7 @@ async function overwriteComponents(scope, opts) {
             (line.timedSpans ? line.timedSpans.map(function (u) { return u.text; }).join("\u0001") : "");
           if (!romanBySrc[cacheKey]) romanBySrc[cacheKey] = generateRomanForLine(line, src, true);
           var gen = await romanBySrc[cacheKey];
-          stagedRoman.push({ i: idx, src: src, gen: gen });
+          stagedRoman.push({ i: idx, src: src, gen: cloneGenForLine(gen, line) });
           job.okRoman++;
         } catch (e) {
           failures.push({ i: idx, part: "roman",
@@ -7937,7 +8001,9 @@ function renderPreview(opts) {
        注音 above the words (inside pvUnitsHTML) — no separate 音译 row */
     var jaPairsPv = (!opts.roman && line.editedMain === null && line.timedSpans.length && line.timedCover) ? jaRubyGroups(line) : null;
     if (!opts.roman && line.roman && !jaPairsPv && !isCreditLine(line)) {
-      h += '<div class="pv-roman">' + (line.romanTimedCover ? pvRomanHTML(line)
+      var romEditedPv = line.romanOrig !== null && line.romanOrig !== undefined &&
+        String(line.roman) !== String(line.romanOrig);
+      h += '<div class="pv-roman">' + (line.romanTimedCover && !romEditedPv ? pvRomanHTML(line)
         : esc(spacedRomanText(line) || line.roman)) + "</div>";
     }
     h += '<div class="pv-main">' + mainHTML + "</div>";
@@ -9568,12 +9634,12 @@ var KANJI_PINYIN_CONTEXT = [
   { k: "记", py: ["ji"], ja: ["ki", "shiru"] },
   { k: "憶", py: ["yi"], ja: ["oku"] },
   { k: "忆", py: ["yi"], ja: ["oku"] },
-  { k: "私", py: ["si"], ja: ["watashi", "watakushi"] },
+  { k: "私", py: ["si"], ja: ["watashi", "watakushi", "atashi"] },
   { k: "思", py: ["si"], ja: ["omo", "shi"] },
   /* regression set from real files: toneless pinyin that is also a
      legal Hepburn syllable （足 zu, 踏 ta, 触 chu, 夜 ye) is caught
      here by context, not by letter shape */
-  { k: "足", py: ["zu"], ja: ["ashi", "soku"] },
+  { k: "足", py: ["zu"], ja: ["ashi", "soku", "ta"] },
   { k: "踏", py: ["ta"], ja: ["fumi", "bumi", "fu", "tou"] },
   { k: "触", py: ["chu"], ja: ["fure", "shoku", "sawa"] },
   { k: "無", py: ["wu"], ja: ["mu", "bu", "na"] },
@@ -9584,7 +9650,7 @@ var KANJI_PINYIN_CONTEXT = [
   { k: "夜", py: ["ye"], ja: ["yoru", "ya", "yo"] },
   { k: "針", py: ["zhen"], ja: ["hari", "shin"] },
   { k: "君", py: ["jun"], ja: ["kimi", "kun"] },
-  { k: "響", py: ["xiang"], ja: ["hibiki", "kyou"] },
+  { k: "響", py: ["xiang"], ja: ["hibiki", "hibi", "kyou"] },
   { k: "煌", py: ["huang"], ja: ["kira", "kou"] },
   { k: "止", py: ["zhi"], ja: ["to", "shi", "ya"] },
   { k: "刻", py: ["ke"], ja: ["kiza", "koku"] },
@@ -9596,7 +9662,7 @@ var KANJI_PINYIN_CONTEXT = [
   { k: "聞", py: ["wen"], ja: ["ki", "bun", "mon"] },
   { k: "闻", py: ["wen"], ja: ["ki", "bun"] },
   { k: "飽", py: ["bao"], ja: ["a", "hou"] },
-  { k: "入", py: ["ru"], ja: ["iri", "nyuu", "hai"] },
+  { k: "入", py: ["ru"], ja: ["iri", "ire", "nyuu", "hai"] },
   { k: "浸", py: ["jin"], ja: ["hita", "bita", "shin"] },
   { k: "散", py: ["san"], ja: ["chi", "sanpo"] },
   { k: "部屋", py: ["buyawu"], ja: ["heya"] },
@@ -9604,7 +9670,7 @@ var KANJI_PINYIN_CONTEXT = [
   { k: "变", py: ["bian"], ja: ["ka", "hen"] },
   { k: "出", py: ["chu"], ja: ["da", "de", "shutsu"] },
   { k: "二", py: ["er"], ja: ["fu", "ni"] },
-  { k: "人", py: ["ren"], ja: ["hito", "jin", "nin", "ri"] },
+  { k: "人", py: ["ren"], ja: ["hito", "bito", "otona", "jin", "nin", "ri"] },
   { k: "揃", py: ["jian"], ja: ["soro", "sen"] },
   { k: "始", py: ["shi"], ja: ["haji", "kai"] },
   { k: "息", py: ["xi"], ja: ["iki", "soku"] },
@@ -9633,8 +9699,8 @@ var KANJI_PINYIN_CONTEXT = [
   { k: "爱", py: ["ai"], ja: ["ai"] },
   { k: "踊", py: ["yong"], ja: ["odo", "you"] },
   { k: "明", py: ["ming"], ja: ["a", "mei", "myou"] },
-  { k: "日", py: ["ri"], ja: ["hi", "nichi", "jitsu", "ka"] },
-  { k: "今", py: ["jin"], ja: ["ima", "kon", "kin"] },
+  { k: "日", py: ["ri"], ja: ["hi", "bi", "pi", "nichi", "jitsu", "ka", "kyou", "kinou", "asu", "ashita"] },
+  { k: "今", py: ["jin"], ja: ["ima", "kon", "kin", "kyou", "koto", "ke"] },
   { k: "色", py: ["se"], ja: ["iro", "shoku", "shiki"] },
   { k: "独", py: ["du"], ja: ["hito", "doku"] },
   { k: "孤", py: ["gu"], ja: ["ko"] },
@@ -9678,8 +9744,9 @@ var KANJI_PINYIN_CONTEXT = [
   { k: "欢", py: ["huan"], ja: ["kan"] },
   { k: "香", py: ["xiang"], ja: ["ka", "kou", "kao"] },
   { k: "港", py: ["gang"], ja: ["kou", "minato"] },
+  { k: "楽", py: ["yue", "le"], ja: ["gaku", "raku", "tano"] },
   { k: "樂", py: ["yue", "le"], ja: ["gaku", "raku", "tano"] },
-  { k: "乐", py: ["yue", "le"], ja: ["gaku", "raku"] },
+  { k: "乐", py: ["yue", "le"], ja: ["gaku", "raku", "tano"] },
   { k: "快", py: ["kuai"], ja: ["kai", "kokoro"] },
   { k: "晚", py: ["wan"], ja: ["ban", "oso"] },
   { k: "大", py: ["da"], ja: ["dai", "tai", "oo", "oto"] }
@@ -9721,23 +9788,27 @@ function isHepburnToken(tok) {
 function romanHasPinyinLeak(text, sourceText) {
   var s = String(text || "");
   if (!s) return false;
-  var i, ch;
+  var i;
   for (i = 0; i < s.length; i++) {
     if (PINYIN_TONE_CHARS.indexOf(s.charAt(i)) >= 0) return true;
   }
   var toks = s.split(/[\s|]+/);
-  var srcLow = String(sourceText || "").toLowerCase();
+  var srcLow = String(sourceText || "").replace(/[’‘]/g, "'").toLowerCase();
+  var foldedTokSet = {};
   for (i = 0; i < toks.length; i++) {
-    var t = toks[i].replace(/^[^A-Za-zÀ-ɏ]+|[^A-Za-zÀ-ɏ]+$/g, "").toLowerCase();
+    var t = toks[i].replace(/[’‘]/g, "'").replace(/^[^A-Za-zÀ-ɏ']+|[^A-Za-zÀ-ɏ']+$/g, "").toLowerCase();
     if (!t) continue;
+    /* 原文自带的英文 / 拉丁词优先放行（Come / Can / Cry / Crazy / Queen / X 不再误判） */
+    if (srcLow && srcLow.indexOf(t) >= 0) continue;
+    var ft = foldRomanNorm(t);
+    if (ft) foldedTokSet[ft] = true;
     if (/^zh/.test(t)) return true;
     if (/^[qx]/.test(t)) return true;
     if (/^c[^h]/.test(t) || t === "c") return true;
-    if (PINYIN_ONLY_TOKENS[foldRomanNorm(t)]) return true;
+    if (PINYIN_ONLY_TOKENS[ft]) return true;
     /* a token that cannot be Hepburn at all is pinyin (or another
-       language's reading) — unless it is a Latin word carried over
-       from the source line itself */
-    if (!isHepburnToken(t) && srcLow.indexOf(t) < 0) return true;
+       language's reading) */
+    if (!isHepburnToken(t)) return true;
   }
   /* kanji context: only when the Japanese source is known — the
      pinyin reading counts as a leak only while none of that
@@ -9751,7 +9822,12 @@ function romanHasPinyinLeak(text, sourceText) {
         if (src.indexOf(ent.k) < 0) continue;
         var jaHit = ent.ja.some(function (r) { return joined.indexOf(r) >= 0; });
         if (jaHit) continue;
-        if (ent.py.some(function (r) { return joined.indexOf(r) >= 0; })) return true;
+        /* 本身能拼成 Hepburn 音节的短拼音（ru / ri / zu / ta / da 等）只按整词匹配，
+           避免把 iretekuru / kyou yori / tarizu ni 等合法日语罗马音误判为拼音 */
+        var pyHit = ent.py.some(function (r) {
+          return isHepburnToken(r) ? (!!foldedTokSet[r] || joined === r) : (joined.indexOf(r) >= 0);
+        });
+        if (pyHit) return true;
       }
     }
   }
@@ -9806,7 +9882,13 @@ function koRomanMatches(src, roman) {
   function fold(s) {
     return String(s || "").toLowerCase().replace(/[\s\-'’.,!?;:()[\]]+/g, "");
   }
-  return fold(local) === fold(roman);
+  var a = fold(local), b = fold(roman);
+  if (a === b) return true;
+  /* 允许常见合规转写变体（shi/si、eui/ui、joha/joa），仍严格拦截截断或多音节错误 */
+  function relax(x) {
+    return x.replace(/shi/g, "si").replace(/eui/g, "ui").replace(/([aeiou])h([aeiou])/g, "$1$2");
+  }
+  return relax(a) === relax(b);
 }
 function lineRomanNeedsFix(line) {
   if (!line || !line.roman || !String(line.roman).trim()) return false;
@@ -9868,6 +9950,11 @@ function romanFromRuby(line) {
     else if (/\S/.test(s.text)) parts.push(s.text);
   });
   var out = parts.join(" ").replace(/\s+/g, " ").trim();
+  /* 日语振假名 <ruby><rb>夜空</rb><rt>よぞら</rt></ruby> 直接转罗马音 */
+  if (/[\u3040-\u30ff]/.test(out) && !/[\u3400-\u9fff\uf900-\ufaff]/.test(out) &&
+      typeof kanaToRomaji === "function") {
+    out = kanaToRomaji(out).replace(/\s+/g, " ").trim();
+  }
   return /[A-Za-z\u00c0-\u024f]/.test(out) ? out : "";
 }
 
@@ -9902,7 +9989,11 @@ var KANA_ROMAJI = {
   "ぴゃ": "pya", "ぴゅ": "pyu", "ぴょ": "pyo",
   "ふぁ": "fa", "ふぃ": "fi", "ふぇ": "fe", "ふぉ": "fo",
   "てぃ": "ti", "でぃ": "di", "とぅ": "tu", "どぅ": "du",
-  "うぃ": "wi", "うぇ": "we", "ゔぁ": "va", "ゔぃ": "vi", "ゔぇ": "ve", "ゔぉ": "vo"
+  "うぃ": "wi", "うぇ": "we", "うぉ": "wo", "いぇ": "ye",
+  "ゔぁ": "va", "ゔぃ": "vi", "ゔぇ": "ve", "ゔぉ": "vo", "ゔゅ": "vyu",
+  "つぁ": "tsa", "つぃ": "tsi", "つぇ": "tse", "つぉ": "tso",
+  "くぁ": "kwa", "くぃ": "kwi", "くぇ": "kwe", "くぉ": "kwo", "ぐぁ": "gwa",
+  "てゅ": "tyu", "でゅ": "dyu", "ふゅ": "fyu", "ゕ": "ka", "ゖ": "ke"
 };
 function kanaToRomaji(input) {
   var s = String(input || "");
@@ -9916,10 +10007,10 @@ function kanaToRomaji(input) {
     if (i + 1 < s.length) {
       var nx = s.charAt(i + 1), ncode = s.charCodeAt(i + 1);
       if (ncode >= 0x30a1 && ncode <= 0x30f6) nx = String.fromCharCode(ncode - 0x60);
-      if ("ゃゅょぇ".indexOf(nx) >= 0 && KANA_ROMAJI[ch + nx]) { r = KANA_ROMAJI[ch + nx]; i++; }
+      if ("ゃゅょぁぃぅぇぉ".indexOf(nx) >= 0 && KANA_ROMAJI[ch + nx]) { r = KANA_ROMAJI[ch + nx]; i++; }
     }
     if (r === null) r = KANA_ROMAJI[ch];
-    if (r === undefined) { out += s.charAt(i); continue; }
+    if (r === undefined) { sokuon = false; lastVowel = ""; out += s.charAt(i); continue; }
     if (sokuon) {
       if (r.indexOf("ch") === 0) r = "t" + r;
       else if (/^[bcdfghjklmnpqrstvwxz]/.test(r)) r = r.charAt(0) + r;
@@ -9953,47 +10044,67 @@ function hangulToRR(input) {
     code = s.charCodeAt(i);
     if (code >= 0xac00 && code <= 0xd7a3) {
       n = code - 0xac00;
-      syl.push({ cho: Math.floor(n / 588), jung: Math.floor((n % 588) / 28), jong: n % 28 });
+      syl.push({ cho: Math.floor(n / 588), jung: Math.floor((n % 588) / 28), jong: n % 28, liaised: "" });
     } else syl.push(null);
   }
+  var COMPLEX_LIAISE = {
+    3: ["k", "s"], 5: ["n", "j"], 6: ["", "n"], 9: ["l", "g"],
+    10: ["l", "m"], 11: ["l", "b"], 12: ["l", "s"], 13: ["l", "t"],
+    14: ["l", "p"], 15: ["", "r"], 18: ["p", "s"]
+  };
+  var SINGLE_LIAISE = {
+    1: "g", 2: "kk", 4: "n", 7: "d", 8: "r", 16: "m", 17: "b",
+    19: "s", 20: "ss", 22: "j", 23: "ch", 24: "k", 25: "t", 26: "p"
+  };
+  var ASP_MAP = { 0: "k", 3: "t", 7: "p", 12: "ch" };
+  var K_JONG = { 1: 1, 2: 1, 3: 1, 9: 1, 24: 1 };
+  var T_JONG = { 7: 1, 19: 1, 20: 1, 22: 1, 23: 1, 25: 1, 27: 1 };
+  var P_JONG = { 14: 1, 17: 1, 18: 1, 26: 1 };
   for (i = 0; i < s.length; i++) {
     var cur = syl[i];
     if (!cur) { out += s.charAt(i); continue; }
     var next = syl[i + 1] || null;
-    var initial = RR_INITIAL[cur.cho], final = RR_FINAL[cur.jong];
-    /* ㄹ + ㄹ assimilates to ll （올라 olla, 몰라 molla — not olra) */
-    if (cur.cho === 5 && i > 0 && syl[i - 1] && syl[i - 1].jong === 8) initial = "l";
-    /* final ㅎ weakens away before a vowel （좋아 joa, not joha)
-       and aspirates a following ㄱ/ㄷ/ㅂ/ㅈ （놓고 noko); ㄶ/ㅀ
-       keep only ㄴ/ㄹ before a vowel （많이 mani, 싫어 sireo) */
-    if (next && cur.jong === 27 && next.cho !== 11) {
-      var asp = { 0: "k", 3: "t", 7: "p", 12: "ch" }[next.cho];
-      if (asp) {
-        out += initial + RR_MEDIAL[cur.jung];
-        syl[i + 1] = { cho: next.cho, jung: next.jung, jong: next.jong, liaised: asp };
-        continue;
-      }
-    }
-    /* a final consonant before a vowel-initial syllable liaises
-       onto it （사람이 sarami, 먹어 meogeo) */
-    if (next && next.cho === 11 && cur.jong > 0) {
+    /* 先应用前一个音节连音/同化传过来的声母，防止连续连音（먹었어/있었어/사랑했어）吞声母 */
+    var initial = cur.liaised || RR_INITIAL[cur.cho];
+    var final = RR_FINAL[cur.jong];
+    var medial = RR_MEDIAL[cur.jung];
+    /* 流音化：ㄹ+ㄹ -> l+l（올라 olla）、ㄴ+ㄹ -> l+l（신라 silla）、ㄹ+ㄴ -> l+l（설날 seollal） */
+    if (next && cur.jong === 8 && next.cho === 5) {
+      next.liaised = "l";
+    } else if (next && cur.jong === 4 && next.cho === 5) {
+      final = "l"; next.liaised = "l";
+    } else if (next && cur.jong === 8 && next.cho === 2) {
+      next.liaised = "l";
+    } else if (next && (cur.jong === 27 || cur.jong === 6 || cur.jong === 15) && ASP_MAP[next.cho]) {
+      /* 激音化：ㅎ/ㄶ/ㅀ + ㄱ/ㄷ/ㅂ/ㅈ（놓고 noko、많고 manko） */
+      final = cur.jong === 6 ? "n" : cur.jong === 15 ? "l" : "";
+      next.liaised = ASP_MAP[next.cho];
+    } else if (next && next.cho === 18 && (K_JONG[cur.jong] || T_JONG[cur.jong] || P_JONG[cur.jong])) {
+      /* 激音化：ㄱ/ㄷ/ㅂ/ㅈ + ㅎ（축하 chuka、못해 motae、입학 ipak） */
+      var asp2 = K_JONG[cur.jong] ? "k" : P_JONG[cur.jong] ? "p" : (cur.jong === 22 ? "ch" : "t");
+      final = "";
+      next.liaised = asp2;
+    } else if (next && (next.cho === 2 || next.cho === 6)) {
+      /* 鼻音化：ㄱ/ㄷ/ㅂ系韵尾 + ㄴ/ㅁ -> ng/n/m（합니다 hamnida、있는 inneun、없는 eomneun） */
+      if (K_JONG[cur.jong]) final = "ng";
+      else if (T_JONG[cur.jong]) final = "n";
+      else if (P_JONG[cur.jong]) final = "m";
+    } else if (next && next.cho === 11 && cur.jong > 0) {
+      /* 接元音连音（사람이 sarami、먹었어 meogeosseo、없어 eopseo、앉아 anja）与腭音化（같이 gachi、굳이 guji） */
       if (cur.jong === 27) {
-        out += initial + RR_MEDIAL[cur.jung];
-        continue;
-      }
-      var liaise = { 1: "g", 2: "kk", 4: "n", 6: "n", 7: "d", 8: "r",
-        15: "r", 16: "m", 17: "b", 19: "s", 20: "ss", 21: "ng",
-        22: "j", 23: "ch", 24: "k", 25: "t", 26: "p" }[cur.jong];
-      if (liaise && cur.jong !== 21) {
-        /* write this syllable without its final; the consonant is
-           prepended when the next syllable is written */
-        out += initial + RR_MEDIAL[cur.jung];
-        syl[i + 1] = { cho: next.cho, jung: next.jung, jong: next.jong, liaised: liaise };
-        continue;
+        final = "";
+      } else if ((cur.jong === 7 || cur.jong === 25) && (next.jung === 20 || next.jung === 6)) {
+        final = "";
+        next.liaised = cur.jong === 7 ? "j" : "ch";
+      } else if (COMPLEX_LIAISE[cur.jong]) {
+        final = COMPLEX_LIAISE[cur.jong][0];
+        next.liaised = COMPLEX_LIAISE[cur.jong][1];
+      } else if (SINGLE_LIAISE[cur.jong]) {
+        final = "";
+        next.liaised = SINGLE_LIAISE[cur.jong];
       }
     }
-    if (cur.liaised) initial = cur.liaised;
-    out += initial + RR_MEDIAL[cur.jung] + final;
+    out += initial + medial + final;
   }
   return out;
 }
@@ -10307,11 +10418,13 @@ function jaFallbackRomanize(text) {
    online paths rather than being read as Chinese. */
 function greekToLatin(s) {
   var out = String(s || "");
-  /* common digraphs first （ου ou, ει/οι i, αι e, μπ b, ντ d, γκ g) */
+  /* 支持带重音双元音（ού/εί/οί/αί/υί/αύ/εύ）以及清/浊辅音前的 αυ/ευ 区分 */
   var digraphs = [
-    [/ου/gi, "ou"], [/ει/gi, "i"], [/οι/gi, "i"], [/αι/gi, "e"],
-    [/αυ/gi, "av"], [/ευ/gi, "ev"], [/μπ/gi, "b"], [/ντ/gi, "d"],
-    [/γκ/gi, "g"], [/τσ/gi, "ts"], [/τζ/gi, "tz"], [/γγ/gi, "ng"]
+    [/ο[υύ]/gi, "ou"], [/ε[ιί]/gi, "i"], [/ο[ιί]/gi, "i"], [/α[ιί]/gi, "e"], [/υ[ιί]/gi, "i"],
+    [/α[υύ](?=[κπτχφθσξψ])/gi, "af"], [/ε[υύ](?=[κπτχφθσξψ])/gi, "ef"],
+    [/α[υύ]/gi, "av"], [/ε[υύ]/gi, "ev"],
+    [/μπ/gi, "b"], [/ντ/gi, "d"], [/γκ/gi, "g"], [/γξ/gi, "nx"], [/γχ/gi, "nch"],
+    [/τσ/gi, "ts"], [/τζ/gi, "tz"], [/γγ/gi, "ng"]
   ];
   digraphs.forEach(function (d) {
     out = out.replace(d[0], function (m) {
@@ -10320,6 +10433,52 @@ function greekToLatin(s) {
     });
   });
   return mapScript(out, GREEK_LATIN);
+}
+/* 天城文（印地语 / 马拉地语）离线基础转写 */
+var DEVA_VOWELS = {
+  "अ": "a", "आ": "aa", "इ": "i", "ई": "ee", "उ": "u", "ऊ": "oo", "ऋ": "ri",
+  "ए": "e", "ऐ": "ai", "ओ": "o", "औ": "au", "ऑ": "o", "ॲ": "ae"
+};
+var DEVA_MATRAS = {
+  "ा": "aa", "ि": "i", "ी": "ee", "ु": "u", "ू": "oo", "ृ": "ri",
+  "े": "e", "ै": "ai", "ो": "o", "ौ": "au", "ॉ": "o", "ॅ": "ae"
+};
+var DEVA_CONS = {
+  "क": "k", "ख": "kh", "ग": "g", "घ": "gh", "ङ": "ng",
+  "च": "ch", "छ": "chh", "ज": "j", "झ": "jh", "ञ": "ny",
+  "ट": "t", "ठ": "th", "ड": "d", "ढ": "dh", "ण": "n",
+  "त": "t", "थ": "th", "द": "d", "ध": "dh", "न": "n",
+  "प": "p", "फ": "ph", "ब": "b", "भ": "bh", "म": "m",
+  "य": "y", "र": "r", "ल": "l", "ळ": "l", "व": "v",
+  "श": "sh", "ष": "sh", "स": "s", "ह": "h",
+  "क़": "q", "ख़": "kh", "ग़": "gh", "ज़": "z", "ड़": "r", "ढ़": "rh", "फ़": "f"
+};
+function devanagariToLatin(input) {
+  var s = String(input || "");
+  if (!/[\u0900-\u097f]/.test(s)) return s;
+  var out = "", i = 0;
+  while (i < s.length) {
+    var ch = s.charAt(i);
+    var pair = s.slice(i, i + 2);
+    var cons = DEVA_CONS[pair] ? (i++, DEVA_CONS[pair]) : DEVA_CONS[ch];
+    if (cons) {
+      var nx = s.charAt(i + 1);
+      if (nx === "्") { out += cons; i += 2; continue; }
+      if (DEVA_MATRAS[nx]) { out += cons + DEVA_MATRAS[nx]; i += 2; continue; }
+      /* 词尾不发音 schwa 省略，词中补 a */
+      var atWordEnd = !nx || !/[\u0900-\u097f]/.test(nx) || nx === "।" || nx === "॥";
+      out += cons + (atWordEnd ? "" : "a");
+      i++;
+      continue;
+    }
+    if (DEVA_VOWELS[ch]) { out += DEVA_VOWELS[ch]; i++; continue; }
+    if (ch === "ं" || ch === "ँ") { out += "n"; i++; continue; }
+    if (ch === "ः") { out += "h"; i++; continue; }
+    if (ch === "़") { i++; continue; }
+    if (ch === "।" || ch === "॥") { out += "."; i++; continue; }
+    out += ch; i++;
+  }
+  return out;
 }
 function localRomanize(text, jaHint, lang) {
   var s = normalizeJaVariants(text);
@@ -10331,18 +10490,19 @@ function localRomanize(text, jaHint, lang) {
       if (ja && !/[\u3040-\u30ff\u3400-\u9fff\u2e80-\u2fdf\uf900-\ufaff]/.test(ja) &&
           /[A-Za-z\u00c0-\u024f]/.test(ja)) return ja;
     }
-    if (jaHint && !hasKana && !/[\uac00-\ud7af\u0400-\u04ff\u0370-\u03ff]/.test(s)) return "";
+    if (jaHint && !hasKana && !/[\uac00-\ud7af\u0400-\u04ff\u0370-\u03ff\u0900-\u097f]/.test(s)) return "";
   }
   if (lang && isDialectLang(lang) && typeof dialectRomanize === "function") {
     return dialectRomanize(s, lang) || "";
   }
-  if (!/[\u3040-\u30ff\uac00-\ud7af\u1100-\u11ff\u3130-\u318f\u0400-\u04ff\u0370-\u03ff]/.test(s)) return "";
+  if (!/[\u3040-\u30ff\uac00-\ud7af\u1100-\u11ff\u3130-\u318f\u0400-\u04ff\u0370-\u03ff\u0900-\u097f]/.test(s)) return "";
   var out = kanaToRomaji(s);
   out = hangulToRR(out);
   out = mapScript(out, lang === "uk" ? UKRAINIAN_LATIN : CYRILLIC_LATIN);
   out = greekToLatin(out);
+  out = devanagariToLatin(out);
   out = out.replace(/\s+/g, " ").trim();
-  if (/[\u3040-\u30ff\uac00-\ud7af\u1100-\u11ff\u3130-\u318f\u0400-\u04ff\u0370-\u03ff\u3400-\u9fff\u2e80-\u2fdf\uf900-\ufaff]/.test(out)) return "";
+  if (/[\u3040-\u30ff\uac00-\ud7af\u1100-\u11ff\u3130-\u318f\u0400-\u04ff\u0370-\u03ff\u0900-\u097f\u3400-\u9fff\u2e80-\u2fdf\uf900-\ufaff]/.test(out)) return "";
   return /[A-Za-z\u00c0-\u024f]/.test(out) ? out : "";
 }
 /* ---------- Cantonese Jyutping （粤拼） ----------
@@ -10548,7 +10708,7 @@ function jyutpingForText(text) {
    pinyin is never substituted for a dialect reading. */
 var DIALECT_WORDS = {
   nan: {
-    "啥物": "siánn-mih", "歡喜": "huann-hí", "歡喜2": "huann-hí", "心肝": "sim-kuann",
+    "啥物": "siánn-mih", "歡喜": "huann-hí", "心肝": "sim-kuann",
     "目屎": "ba̍k-sái", "月娘": "gue̍h-niû", "按呢": "án-ne", "按怎": "án-tsuánn",
     "袂使": "bē-sái", "轉去": "tńg-khì", "來去": "lâi-khì", "啥人": "siánn-lâng",
     "食飯": "tsia̍h-pn̄g", "講話": "kóng-uē", "愛你": "ài lí", "我愛你": "guá ài lí",
@@ -10566,7 +10726,7 @@ var DIALECT_WORDS = {
     "情": "tsîng", "緣": "iân", "命": "miā", "生": "senn", "死": "sí", "活": "ua̍h",
     "真": "tsin", "假": "ké", "好": "hó", "歹": "pháinn", "大": "tuā", "細": "sè",
     "長": "tn̂g", "短": "té", "遠": "hn̄g", "近": "kīn", "早": "tsá", "慢": "bān",
-    "快": "kuài", "慢2": "bān", "新": "sin", "舊": "kū", "紅": "âng", "白": "pe̍h",
+    "快": "kuài", "新": "sin", "舊": "kū", "紅": "âng", "白": "pe̍h",
     "黑": "oo", "青": "tshenn", "金": "kim", "銀": "gîn", "錢": "tsînn", "買": "bé",
     "賣": "bē", "開": "khui", "關": "kuainn", "出": "tshut", "入": "ji̍p", "起": "khí",
     "落": "lo̍h", "飛": "pue", "走": "tsáu", "行": "kiânn", "坐": "tsē", "睏": "khùn",
@@ -10591,7 +10751,7 @@ var DIALECT_WORDS = {
     "金": "gim", "銀": "ngiun", "錢": "cien", "買": "mai", "賣": "mai", "開": "koi",
     "關": "guan", "出": "cud", "入": "ngib", "起": "hi", "落": "log", "飛": "bi",
     "走": "zeu", "行": "hang", "坐": "co", "睡": "soi", "醒": "siang", "醉": "zui",
-    "都": "du", "唔": "m", "曾": "cen", "麼": "ma", "個": "ge", "麼2": "ma"
+    "都": "du", "唔": "m", "曾": "cen", "麼": "ma", "個": "ge"
   },
   wuu: {
     "阿拉": "a'la", "辰光": "zen guaon", "迭个": "diq geq", "伊拉": "yi la",
@@ -10755,39 +10915,43 @@ function dialectRomanize(text, lang) {
 /* A Jyutping result: every syllable carries a tone digit 1-6 and
    no syllable is a Mandarin-only shape; a result equal to the
    Mandarin reading of the source is rejected outright. */
+/* 粤拼合法音节表：补齐声母 g 及韵母 oet/et */
+var JYUT_SYLLABLE_RE = /^(?:gw|kw|ng|[bpmfdtnlgkhwzcsj])?(?:aa(?:i|u|m|n|ng|p|t|k)?|a(?:i|u|m|n|ng|p|t|k)?|e(?:i|u|m|n|ng|p|t|k)?|i(?:u|m|n|ng|p|t|k)?|o(?:i|u|n|ng|t|k)?|oe(?:i|ng|k|t)?|eo(?:i|n|t)?|u(?:i|n|ng|t|k)?|yu(?:n|t)?|m|ng)$/;
 function isJyutpingResult(text, sourceText) {
   var s = String(text || "").trim();
   if (!s) return false;
   if (romanIsMandarinFor(sourceText, s)) return false;
-  var toks = s.split(/\s+/);
+  var srcLow = String(sourceText || "").toLowerCase();
+  var toks = s.split(/\s+/), hasJyut = false;
   for (var i = 0; i < toks.length; i++) {
     var t = toks[i].replace(/^[^A-Za-z]+|[^A-Za-z0-9]+$/g, "");
     if (!t) continue;
+    /* 粤英混排行里的英文词原样放行 */
+    if (srcLow && srcLow.indexOf(t.toLowerCase()) >= 0) continue;
     if (!/^[A-Za-z]+[1-6]$/.test(t)) return false;
-    if (/^(xi|xiang|yin|yue|huan|gang|zhi|wu|yu|yi)[1-6]$/.test(t.toLowerCase())) return false;
+    var base = t.slice(0, -1).toLowerCase();
+    if (!JYUT_SYLLABLE_RE.test(base)) return false;
+    hasJyut = true;
   }
-  return true;
+  return hasJyut;
 }
-/* Jyutping without tone digits: the free endpoint often answers
-   Cantonese in tone-less Jyutping, and rejecting it outright
-   failed lines whose reading was right. Accept it only when every
-   syllable is a legal Jyutping shape — initials b p m f d t n l
-   g k ng h gw kw w z c s j (never Mandarin x / q / zh / ch / sh /
-   r / y) and a Jyutping final — and it is not the Mandarin reading
-   of the source. "xi huan" / "xiang gang" / "yin yue" still fail. */
-var JYUT_SYLLABLE_RE = /^(?:gw|kw|ng|[bpmfdtnlkhwzcsj])?(?:aa(?:i|u|m|n|ng|p|t|k)?|a(?:i|u|m|n|ng|p|t|k)?|e(?:i|u|m|ng|p|k)?|i(?:u|m|n|ng|p|t|k)?|o(?:i|u|n|ng|t|k)?|oe(?:i|ng|k)?|eo(?:i|n|t)?|u(?:i|n|ng|t|k)?|yu(?:n|t)?|m|ng)$/;
+/* Jyutping without tone digits: accept only when every syllable is
+   a legal Jyutping shape (including initial g) and not Mandarin. */
 function isJyutpingLoose(text, sourceText) {
   var s = String(text || "").trim();
   if (!s || /[1-6]/.test(s)) return false;
   if (romanIsMandarinFor(sourceText, s)) return false;
-  var toks = s.toLowerCase().split(/\s+/), i, t;
+  var srcLow = String(sourceText || "").toLowerCase();
+  var toks = s.toLowerCase().split(/\s+/), i, t, hasJyut = false;
   for (i = 0; i < toks.length; i++) {
     t = toks[i].replace(/^[^a-z]+|[^a-z]+$/g, "");
     if (!t) continue;
+    if (srcLow && srcLow.indexOf(t) >= 0) continue;
     if (t === "le" || t === "de" || t === "ne") return false;
     if (!JYUT_SYLLABLE_RE.test(t)) return false;
+    hasJyut = true;
   }
-  return true;
+  return hasJyut;
 }
 function stripJyutTones(text) {
   return String(text || "").replace(/([A-Za-z])[1-6](?=\s|$|[^A-Za-z0-9])/g, "$1");
@@ -10831,7 +10995,7 @@ async function gtxRomanize(text, slHint) {
   j[0].forEach(function (seg) {
     if (!Array.isArray(seg)) return;
     var pick = "";
-    [3, 2, 0].forEach(function (k) {
+    [3, 2].forEach(function (k) {
       if (pick) return;
       var v = seg[k];
       if (typeof v !== "string" || !v.trim()) return;
@@ -10945,7 +11109,7 @@ function gtxRomanizeCached(text, slHint, force) {
    never cached. force bypasses the read, not the write. */
 var romanGroupCache = {};
 function romanGroupCacheKey(lang, text) {
-  return lang + "|" + (llmActive() ? "llm" : "free") + "\n" + text;
+  return lang + "|" + (llmActive() ? "llm:" + (llmConfig().model || "") : "free") + "\n" + text;
 }
 function romanGroupCached(lang, text, force) {
   if (force) return null;
@@ -11162,17 +11326,17 @@ async function romanizeSegmentsForLine(line, force, lang) {
   wordGroupsForLine(line).forEach(function (g) {
     var words = String(g.text || "").trim().split(/\s+/)
       .filter(function (w) { return w !== ""; });
-    if (words.length > 1) {
+    if (words.length > 1 && g.spanCount === 1) {
       words.forEach(function (w) {
         units.push({ text: w, begin: g.begin, end: g.end,
-          spanStart: g.spanStart, spanCount: g.spanCount, subWord: true });
+          spanStart: g.spanStart, spanCount: 1, subWord: true });
       });
     } else units.push(g);
   });
   if (!units.length) return null;
   var segTexts = units.map(function (u) { return u.text; });
   if (!segTexts.some(function (t) { return segNeedsRoman(t); })) return null;
-  var cacheKey = "v5|" + lang + "|" + (llmActive() ? "llm" : "free") + "\n" + segTexts.join("\u0001") +
+  var cacheKey = "v6|" + lang + "|" + (llmActive() ? "llm:" + (llmConfig().model || "") : "free") + "\n" + segTexts.join("\u0001") +
     "\n" + (line.hasRuby ? romanFromRuby(line) : "");
   if (!force && romanLineCache[cacheKey]) {
     var cachedParts = await romanLineCache[cacheKey];
@@ -11474,31 +11638,62 @@ async function romanizeForLine(line, text, force) {
    own original), so the export writes the head entry segment by
    segment in the Apple shape instead of flattening it; a plain
    whole-line result clears any stale timed segments. */
+function syncLineRomanTones(line) {
+  if (!line) return;
+  var lang = detectRomanLang(line).lang || (isCantoneseLine(line) ? "yue" : "");
+  if (!romanToneStripApplies(lang)) return;
+  var edited = line.romanOrig !== null && line.romanOrig !== undefined &&
+    String(line.roman || "") !== String(line.romanOrig);
+  if (edited) return;
+  var keepTone = jyutToneOn();
+  if (line.romanTimedRaw && line.romanTimedRaw.length) {
+    var timed = keepTone
+      ? line.romanTimedRaw.map(function (t) { return { text: t.text, begin: t.begin, end: t.end }; })
+      : line.romanTimedRaw.map(function (t) { return { text: stripJyutTones(t.text), begin: t.begin, end: t.end }; });
+    line.romanTimed = timed;
+    line.roman = timed.map(function (t) { return t.text; }).filter(function (x) { return !!x; }).join(" ");
+    line.romanOrig = line.roman;
+    line._romanSplitCache = null;
+  } else if (line.romanRaw) {
+    line.roman = keepTone ? line.romanRaw : stripJyutTones(line.romanRaw);
+    line.romanOrig = line.roman;
+    line._romanSplitCache = null;
+  }
+}
 function applyRomanResult(line, segRes, rom, lang) {
   line.romanMissing = segRes && segRes.missing ? segRes.missing.slice() : [];
   var stripTones = romanToneStripApplies(lang) && !jyutToneOn();
   if (segRes) {
-    var timed = stripTones ? segRes.timed.map(function (t) {
+    line.romanTimedRaw = segRes.timed.map(function (t) {
+      return { text: t.text, begin: t.begin, end: t.end };
+    });
+    line.romanRaw = line.romanTimedRaw.map(function (t) { return t.text; }).filter(function (x) { return !!x; }).join(" ");
+    var timed = stripTones ? line.romanTimedRaw.map(function (t) {
       return { text: stripJyutTones(t.text), begin: t.begin, end: t.end };
-    }) : segRes.timed;
+    }) : line.romanTimedRaw.map(function (t) {
+      return { text: t.text, begin: t.begin, end: t.end };
+    });
     line.roman = timed.map(function (t) { return t.text; }).filter(function (x) { return !!x; }).join(" ");
     line.romanOrig = line.roman;
     line.romanTimed = timed;
     line.romanGaps = segRes.gaps;
     line.romanTimedCover = true;
+    line._romanSplitCache = null;
     if (line.romanSource !== "head") line.romanSource = "generated";
   } else {
-    line.roman = stripTones ? stripJyutTones(rom) : rom;
-    /* a flat whole-line reading is stored word-spaced, never
-       glued (re-cut across the original words when reliable) */
-    line.roman = spacedRomanText({
-      roman: line.roman, mainText: line.mainText,
+    var spacedRaw = spacedRomanText({
+      roman: rom, mainText: line.mainText,
       editedMain: line.editedMain, _docLang: line._docLang,
       _hintLines: line._hintLines
-    }) || line.roman;
+    }) || rom;
+    line.romanRaw = spacedRaw;
+    line.romanTimedRaw = null;
+    line.roman = stripTones ? stripJyutTones(spacedRaw) : spacedRaw;
+    line.romanOrig = line.roman;
     line.romanTimed = [];
     line.romanGaps = [];
     line.romanTimedCover = false;
+    line._romanSplitCache = null;
   }
 }
 /* Japanese lines go through the segmented generator first; other
@@ -12010,7 +12205,11 @@ $("romanBtn").addEventListener("click", function () { overwriteComponents("roman
 ["romanLangMode", "optJyutTone"].forEach(function (id) {
   var el = $(id);
   if (el) el.addEventListener("change", function () {
-    if (state.files[state.active]) { renderLines(options()); renderPreview(options()); refreshExportOnly(); }
+    var f = state.files[state.active];
+    if (f && f.model) {
+      if (id === "optJyutTone") f.model.lines.forEach(syncLineRomanTones);
+      renderLines(options()); renderPreview(options()); refreshExportOnly();
+    }
     updateActionStates();
   });
 });
