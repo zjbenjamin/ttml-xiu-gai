@@ -1,6 +1,6 @@
 ![TTML 修改](assets/banner.svg)
 
-[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-在线-brightgreen)](https://zjbenjamin.github.io/ttml-xiu-gai/) [![EdgeOne](https://img.shields.io/badge/EdgeOne-在线-blue)](https://developed-fuchsia-a8puvuns.edgeone.dev/) [![Last Commit](https://img.shields.io/github/last-commit/zjbenjamin/ttml-xiu-gai)](https://github.com/zjbenjamin/ttml-xiu-gai/commits/main) [![Repo Size](https://img.shields.io/github/repo-size/zjbenjamin/ttml-xiu-gai)](https://github.com/zjbenjamin/ttml-xiu-gai)
+[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-在线-brightgreen)](https://zjbenjamin.github.io/ttml-xiu-gai/) [![EdgeOne](https://img.shields.io/badge/EdgeOne-在线-blue)](https://developed-fuchsia-a8puvuns.edgeone.dev/) [![Last Commit](https://img.shields.io/github/last-commit/zjbenjamin/ttml-xiu-gai)](https://github.com/zjbenjamin/ttml-xiu-gai/commits/main) [![Release](https://img.shields.io/github/v/release/zjbenjamin/ttml-xiu-gai)](https://github.com/zjbenjamin/ttml-xiu-gai/releases/latest) [![Repo Size](https://img.shields.io/github/repo-size/zjbenjamin/ttml-xiu-gai)](https://github.com/zjbenjamin/ttml-xiu-gai)
 
 # TTML 修改
 

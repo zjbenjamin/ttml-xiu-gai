@@ -1,41 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="260" viewBox="0 0 1200 260">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="280" viewBox="0 0 1200 280" role="img" aria-label="TTML 修改工作流程">
   <defs>
-    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#58a6ff"/>
-    </marker>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#101827"/><stop offset="1" stop-color="#241b45"/></linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#e879f9"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".14"/><stop offset="1" stop-color="#fff" stop-opacity=".045"/></linearGradient>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#818cf8"/></marker>
   </defs>
-  <rect width="1200" height="260" rx="16" fill="#0d1117"/>
-  <g font-family="sans-serif">
-    <rect x="40" y="70" width="250" height="120" rx="12" fill="#161b22" stroke="#30363d"/>
-    <circle cx="68" cy="102" r="14" fill="#238636"/>
-    <text x="68" y="108" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
-    <text x="92" y="108" font-size="23" font-weight="700" fill="#f0f6fc">载入歌词</text>
-    <text x="56" y="150" font-size="17" fill="#8b949e">拖入 TTML 或粘贴代码</text>
-    <text x="56" y="176" font-size="17" fill="#8b949e">可再加歌曲文件</text>
-
-    <rect x="330" y="70" width="250" height="120" rx="12" fill="#161b22" stroke="#30363d"/>
-    <circle cx="358" cy="102" r="14" fill="#238636"/>
-    <text x="358" y="108" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
-    <text x="382" y="108" font-size="23" font-weight="700" fill="#f0f6fc">成分管理</text>
-    <text x="346" y="150" font-size="17" fill="#8b949e">拼音 / 音译 / 翻译</text>
-    <text x="346" y="176" font-size="17" fill="#8b949e">背景人声 · 一键预设</text>
-
-    <rect x="620" y="70" width="250" height="120" rx="12" fill="#161b22" stroke="#30363d"/>
-    <circle cx="648" cy="102" r="14" fill="#238636"/>
-    <text x="648" y="108" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
-    <text x="672" y="108" font-size="23" font-weight="700" fill="#f0f6fc">三行对照编辑</text>
-    <text x="636" y="150" font-size="17" fill="#8b949e">音译 · 原文 · 翻译</text>
-    <text x="636" y="176" font-size="17" fill="#8b949e">逐行改 · 实时预览</text>
-
-    <rect x="910" y="70" width="250" height="120" rx="12" fill="#161b22" stroke="#30363d"/>
-    <circle cx="938" cy="102" r="14" fill="#238636"/>
-    <text x="938" y="108" font-size="17" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
-    <text x="962" y="108" font-size="23" font-weight="700" fill="#f0f6fc">导出 / 直嵌</text>
-    <text x="926" y="150" font-size="17" fill="#8b949e">下载 TTML</text>
-    <text x="926" y="176" font-size="17" fill="#8b949e">写进 MP3 · FLAC</text>
-
-    <line x1="292" y1="130" x2="326" y2="130" stroke="#58a6ff" stroke-width="2" marker-end="url(#arr)"/>
-    <line x1="582" y1="130" x2="616" y2="130" stroke="#58a6ff" stroke-width="2" marker-end="url(#arr)"/>
-    <line x1="872" y1="130" x2="906" y2="130" stroke="#58a6ff" stroke-width="2" marker-end="url(#arr)"/>
+  <rect width="1200" height="280" rx="24" fill="url(#bg)"/>
+  <rect x="1" y="1" width="1198" height="278" rx="23" fill="none" stroke="#fff" stroke-opacity=".16"/>
+  <g stroke="#818cf8" stroke-width="3" stroke-linecap="round">
+    <path d="M282 140h34" marker-end="url(#arr)"/><path d="M572 140h34" marker-end="url(#arr)"/><path d="M862 140h34" marker-end="url(#arr)"/>
   </g>
+  <g font-family="'MiSans','PingFang SC','Microsoft YaHei',sans-serif">
+    <g>
+      <rect x="36" y="52" width="246" height="176" rx="22" fill="url(#glass)" stroke="#7dd3fc" stroke-opacity=".35"/>
+      <circle cx="76" cy="92" r="19" fill="#0ea5e9"/><text x="76" y="99" text-anchor="middle" font-size="19" font-weight="800" fill="#fff">1</text>
+      <text x="108" y="100" font-size="25" font-weight="750" fill="#f8fafc">载入</text>
+      <text x="60" y="148" font-size="18" fill="#cbd5e1">TTML / 粘贴代码</text><text x="60" y="180" font-size="18" fill="#94a3b8">歌曲自动识别载入</text>
+    </g>
+    <g>
+      <rect x="326" y="52" width="246" height="176" rx="22" fill="url(#glass)" stroke="#a5b4fc" stroke-opacity=".35"/>
+      <circle cx="366" cy="92" r="19" fill="#6366f1"/><text x="366" y="99" text-anchor="middle" font-size="19" font-weight="800" fill="#fff">2</text>
+      <text x="398" y="100" font-size="25" font-weight="750" fill="#f8fafc">处理</text>
+      <text x="350" y="148" font-size="18" fill="#cbd5e1">注音分词 · 翻译</text><text x="350" y="180" font-size="18" fill="#94a3b8">点击覆盖 · 可撤销</text>
+    </g>
+    <g>
+      <rect x="616" y="52" width="246" height="176" rx="22" fill="url(#glass)" stroke="#f0abfc" stroke-opacity=".35"/>
+      <circle cx="656" cy="92" r="19" fill="#c026d3"/><text x="656" y="99" text-anchor="middle" font-size="19" font-weight="800" fill="#fff">3</text>
+      <text x="688" y="100" font-size="25" font-weight="750" fill="#f8fafc">预览</text>
+      <text x="640" y="148" font-size="18" fill="#cbd5e1">歌词板实时渲染</text><text x="640" y="180" font-size="18" fill="#94a3b8">V1 / V2 左右对唱</text>
+    </g>
+    <g>
+      <rect x="906" y="52" width="258" height="176" rx="22" fill="url(#glass)" stroke="#6ee7b7" stroke-opacity=".35"/>
+      <circle cx="946" cy="92" r="19" fill="#059669"/><text x="946" y="99" text-anchor="middle" font-size="19" font-weight="800" fill="#fff">4</text>
+      <text x="978" y="100" font-size="25" font-weight="750" fill="#f8fafc">导出</text>
+      <text x="930" y="148" font-size="18" fill="#cbd5e1">下载处理后的 TTML</text><text x="930" y="180" font-size="18" fill="#94a3b8">或直嵌 MP3 / FLAC</text>
+    </g>
+  </g>
+  <rect x="36" y="246" width="1128" height="5" rx="2.5" fill="#fff" opacity=".1"/>
+  <rect x="36" y="246" width="1128" height="5" rx="2.5" fill="url(#accent)"/>
 </svg>

@@ -1,14 +1,52 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="TTML 修改">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0d1117"/>
-      <stop offset="1" stop-color="#161b22"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#101827"/><stop offset=".52" stop-color="#1b2440"/><stop offset="1" stop-color="#2b1b4d"/>
     </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#38bdf8"/><stop offset=".55" stop-color="#818cf8"/><stop offset="1" stop-color="#e879f9"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".16"/><stop offset="1" stop-color="#ffffff" stop-opacity=".05"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="34"/></filter>
   </defs>
-  <rect width="1200" height="300" rx="16" fill="url(#g)"/>
-  <circle cx="1060" cy="50" r="130" fill="#1f6feb" opacity="0.15"/>
-  <circle cx="140" cy="270" r="90" fill="#238636" opacity="0.15"/>
-  <text x="60" y="140" font-family="sans-serif" font-size="72" font-weight="700" fill="#f0f6fc">TTML 修改</text>
-  <text x="60" y="200" font-family="sans-serif" font-size="28" fill="#8b949e">在线 TTML 同步歌词处理工具 · 去拼音 / 三行对照 / 翻译 / 对轴 / 直嵌歌曲</text>
-  <text x="60" y="252" font-family="sans-serif" font-size="24" fill="#58a6ff">♪ 音译 · 原文 · 翻译</text>
+  <rect width="1200" height="320" rx="24" fill="url(#bg)"/>
+  <circle cx="1030" cy="38" r="150" fill="#38bdf8" opacity=".28" filter="url(#soft)"/>
+  <circle cx="1120" cy="300" r="140" fill="#e879f9" opacity=".24" filter="url(#soft)"/>
+  <circle cx="90" cy="310" r="120" fill="#34d399" opacity=".16" filter="url(#soft)"/>
+  <rect x="1" y="1" width="1198" height="318" rx="23" fill="none" stroke="#ffffff" stroke-opacity=".18"/>
+  <g font-family="'MiSans','PingFang SC','Microsoft YaHei',sans-serif">
+    <rect x="56" y="48" width="150" height="38" rx="19" fill="url(#glass)" stroke="#ffffff" stroke-opacity=".22"/>
+    <circle cx="82" cy="67" r="6" fill="#34d399"/>
+    <text x="98" y="74" font-size="19" font-weight="600" fill="#dbeafe">在线工具</text>
+    <text x="54" y="158" font-size="76" font-weight="800" fill="#f8fafc">TTML 修改</text>
+    <text x="58" y="208" font-size="27" fill="#cbd5e1">同步歌词处理 · 注音分词 · 翻译 · 对轴 · 直嵌歌曲</text>
+    <g font-size="20" font-weight="600">
+      <rect x="56" y="238" width="132" height="42" rx="21" fill="url(#glass)" stroke="#7dd3fc" stroke-opacity=".45"/>
+      <text x="122" y="266" text-anchor="middle" fill="#bae6fd">音译</text>
+      <rect x="202" y="238" width="132" height="42" rx="21" fill="url(#glass)" stroke="#a5b4fc" stroke-opacity=".45"/>
+      <text x="268" y="266" text-anchor="middle" fill="#e0e7ff">原文</text>
+      <rect x="348" y="238" width="132" height="42" rx="21" fill="url(#glass)" stroke="#f0abfc" stroke-opacity=".45"/>
+      <text x="414" y="266" text-anchor="middle" fill="#fae8ff">翻译</text>
+    </g>
+  </g>
+  <g>
+    <rect x="760" y="58" width="368" height="204" rx="26" fill="url(#glass)" stroke="#ffffff" stroke-opacity=".24"/>
+    <path d="M760 84a26 26 0 0 1 26-26h316a26 26 0 0 1 26 26" fill="none" stroke="#ffffff" stroke-opacity=".35"/>
+    <circle cx="800" cy="94" r="17" fill="url(#accent)"/>
+    <path d="M794 103v-18l14-4v17" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="792" cy="104" r="4" fill="#fff"/><circle cx="806" cy="99" r="4" fill="#fff"/>
+    <g font-family="'MiSans','PingFang SC','Microsoft YaHei',sans-serif" text-anchor="middle">
+      <text x="875" y="88" font-size="17" fill="#7dd3fc">kkumman</text><text x="875" y="122" font-size="30" font-weight="700" fill="#f8fafc">꿈만</text>
+      <text x="965" y="88" font-size="17" fill="#a5b4fc">gataseo</text><text x="965" y="122" font-size="30" font-weight="700" fill="#f8fafc">같아서</text>
+      <text x="1055" y="88" font-size="17" fill="#f0abfc">jasin-eul</text><text x="1055" y="122" font-size="30" font-weight="700" fill="#f8fafc">자신을</text>
+      <text x="944" y="162" font-size="20" fill="#cbd5e1">因为好似一场梦境</text>
+    </g>
+    <rect x="800" y="190" width="288" height="8" rx="4" fill="#ffffff" opacity=".14"/>
+    <rect x="800" y="190" width="176" height="8" rx="4" fill="url(#accent)"/>
+    <circle cx="976" cy="194" r="10" fill="#fff"/>
+    <text x="800" y="232" font-family="'MiSans',sans-serif" font-size="17" fill="#94a3b8">V1</text>
+    <text x="1088" y="232" font-family="'MiSans',sans-serif" font-size="17" fill="#94a3b8" text-anchor="end">V2</text>
+  </g>
 </svg>
