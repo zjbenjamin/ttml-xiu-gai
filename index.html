@@ -77,31 +77,12 @@
       html { -webkit-text-size-adjust: 100%; overflow-x: clip; scroll-padding-bottom: calc(160px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
       body {
         margin: 0;
-        /* liquid-glass backdrop: vivid colour washes fixed behind
-           glossy translucent panels with specular rims */
-        background:
-          radial-gradient(58% 46% at 10% -4%, rgba(110, 140, 255, .34), transparent 62%),
-          radial-gradient(48% 40% at 92% 6%, rgba(255, 168, 199, .30), transparent 62%),
-          radial-gradient(52% 44% at 84% 96%, rgba(110, 225, 200, .26), transparent 62%),
-          radial-gradient(44% 40% at 4% 92%, rgba(255, 203, 138, .28), transparent 62%),
-          linear-gradient(180deg, #eef1f8, var(--bg));
-        background-attachment: fixed;
+        background: var(--bg);
         color: var(--ink);
         font-family: var(--sans);
         font-size: 14px;
         line-height: 1.55;
         overflow-x: clip;
-      }
-      @media (prefers-color-scheme: dark) {
-        body {
-          background:
-            radial-gradient(58% 46% at 10% -4%, rgba(80, 105, 220, .32), transparent 62%),
-            radial-gradient(48% 40% at 92% 6%, rgba(190, 90, 140, .22), transparent 62%),
-            radial-gradient(52% 44% at 84% 96%, rgba(40, 160, 140, .20), transparent 62%),
-            radial-gradient(44% 40% at 4% 92%, rgba(200, 140, 60, .16), transparent 62%),
-            linear-gradient(180deg, #11151f, var(--bg));
-          background-attachment: fixed;
-        }
       }
       .wrap { max-width: 1320px; margin: 0 auto; padding: 16px 18px calc(var(--actionbar-h, 76px) + 34px); }
 
@@ -1706,6 +1687,17 @@
         .comp input:checked:active::after { transform: translateX(14px); }
         .opt input:checked:active::after { transform: translateX(18px); }
       }
+      /* 性能优化：关闭与毛玻璃叠加的常驻背景位移动画，减少滚动重绘 */
+      .steps, .import-deck, .filebar, .actionbar {
+        animation: none;
+      }
+      /* 移动端关闭高开销 SVG 位移滤镜，保留常规毛玻璃质感 */
+      @media (max-width: 760px) {
+        .actionbar, .filebar, .gh-repo-bar, .toast, .pv-deck {
+          backdrop-filter: blur(16px) saturate(1.7);
+          -webkit-backdrop-filter: blur(16px) saturate(1.7);
+        }
+      }
     </style>
   </head>
   <body>
@@ -2241,18 +2233,36 @@ var state = {
   exportCache: ""   // last serialized export for active file
 };
 
+var ESC_MAP = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+var _utf8Encoder = typeof TextEncoder !== "undefined" ? new TextEncoder() : null;
+var _domParser = new DOMParser();
+var _xmlSerializer = new XMLSerializer();
+var _romanHintCache = typeof WeakMap !== "undefined" ? new WeakMap() : null;
+
 function $(id) { return document.getElementById(id); }
 function esc(s) {
-  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-  });
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ESC_MAP[c]; });
 }
 function fmtSize(bytes) {
   if (bytes < 1024) return bytes + " B";
   if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
   return (bytes / 1048576).toFixed(1) + " MB";
 }
-function byteLen(s) { return new Blob([s]).size; }
+function byteLen(s) {
+  return _utf8Encoder ? _utf8Encoder.encode(s).length : new Blob([s]).size;
+}
+function debounce(fn, ms) {
+  var timer = 0;
+  function wrapped() {
+    var args = arguments, ctx = this;
+    clearTimeout(timer);
+    timer = setTimeout(function () { timer = 0; fn.apply(ctx, args); }, ms);
+  }
+  wrapped.flush = function () {
+    if (timer) { clearTimeout(timer); timer = 0; fn(); }
+  };
+  return wrapped;
+}
 
 /* ================= XML helpers ================= */
 function allByLocalName(root, name) {
@@ -2377,7 +2387,7 @@ function formatTime(sec) {
 }
 
 function parseXML(text) {
-  var doc = new DOMParser().parseFromString(text, "text/xml");
+  var doc = _domParser.parseFromString(text, "text/xml");
   var err = doc.getElementsByTagName("parsererror")[0];
   if (err) return { doc: null, error: err.textContent.slice(0, 300) };
   if (!allByLocalName(doc, "tt").length && !allByLocalName(doc, "body").length) {
@@ -2686,7 +2696,10 @@ function fileRomanLangHint(line) {
   if (!lines || !lines.length) return "";
   var joined = lines.map(function (l) { return l.mainText || ""; }).join("\n");
   var hash = joined.length + ":" + joined.slice(0, 64) + ":" + joined.slice(-64);
-  if (lines._romanHintHash === hash) return lines._romanHint || "";
+  if (_romanHintCache) {
+    var cachedHint = _romanHintCache.get(lines);
+    if (cachedHint && cachedHint.hash === hash) return cachedHint.hint;
+  }
   var hint = "";
   var script = scriptLangOf(joined, "");
   var dial = bestDialect(joined);
@@ -2695,7 +2708,7 @@ function fileRomanLangHint(line) {
   else if (dial.score >= 3 && dial.score > dial.second) hint = dial.lang;
   else if (script) hint = script.lang;
   else if (han > 0 && dial.score >= 2) hint = dial.lang;
-  try { lines._romanHintHash = hash; lines._romanHint = hint; } catch (e) { /* frozen array: recompute next time */ }
+  if (_romanHintCache) _romanHintCache.set(lines, { hash: hash, hint: hint });
   return hint;
 }
 /* Which language's pronunciation a line's 注音 must be. Manual
@@ -4325,9 +4338,15 @@ function normalizeHeadRomanEntries(doc, model, ps) {
 }
 
 function buildExport(file, opts) {
-  var parsed = parseXML(file.text);
-  if (!parsed.doc) return { text: "", removed: 0, error: parsed.error };
-  var doc = parsed.doc;
+  var doc;
+  if (file.baseDoc) {
+    doc = file.baseDoc.cloneNode(true);
+  } else {
+    var parsed = parseXML(file.text);
+    if (!parsed.doc) return { text: "", removed: 0, error: parsed.error };
+    file.baseDoc = parsed.doc;
+    doc = parsed.doc.cloneNode(true);
+  }
   var model = file.model;
   var removed = 0;
   var ps = allByLocalName(doc, "p");
@@ -4576,7 +4595,13 @@ function buildExport(file, opts) {
         var kn = idx + 1;
         while (romanHead["L" + kn]) kn++;
         jaKey = "L" + kn;
-        try { p.setAttribute("itunes:key", jaKey); } catch (e) { /* namespace-less doc: attribute name still readable via getAttribute */ }
+        var rootEl = doc.documentElement;
+        if (rootEl && !rootEl.getAttribute("xmlns:itunes")) {
+          try { rootEl.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns:itunes", ITUNES_NS); } catch (e) {}
+        }
+        try { p.setAttributeNS(ITUNES_NS, "itunes:key", jaKey); } catch (e) {
+          try { p.setAttribute("itunes:key", jaKey); } catch (e2) {}
+        }
       }
       /* look the entry up in the head map directly: a line whose
          romanization was ALSO stored inline still owns the head
@@ -4769,7 +4794,7 @@ function buildExport(file, opts) {
     });
   })();
 
-  var out = new XMLSerializer().serializeToString(doc);
+  var out = _xmlSerializer.serializeToString(doc);
   if (out.indexOf("<?xml") !== 0) out = '<?xml version="1.0" encoding="UTF-8"?>\n' + out;
   return { text: out, removed: removed, error: null };
 }
@@ -5271,7 +5296,7 @@ function parseSylt(data) {
     var stamp = ((data[i] << 24) | (data[i + 1] << 16) | (data[i + 2] << 8) | data[i + 3]) >>> 0; i += 4;
     var txt = enc === 3 ? metaDecode(rawTxt, "utf-8") : enc === 1 ? metaDecode(rawTxt, "utf-16") : enc === 2 ? metaDecode(rawTxt, "utf-16be") : metaDecode(rawTxt, "iso-8859-1");
     txt = metaClean(txt);
-    if (txt) out.push({ t: fmt === 2 ? stamp / 1000 : stamp / 1000, text: txt });
+    if (txt && fmt === 2) out.push({ t: stamp / 1000, text: txt });
   }
   return out;
 }
@@ -6028,7 +6053,7 @@ function setPlayIcon(playing) {
    begin / end passes, filling background-vocal lines the same way on
    their own timings, and scrolling line by line. When a song file is
    loaded, the same renderer is driven by the audio clock instead. */
-var pvState = { demoT: 0, demoPlaying: false, rate: 1, raf: 0, lastTs: 0, duration: 0, lastActive: -2, scrubbing: false, lastInter: null, lastTransportSec: -1, lastPlaying: null };
+var pvState = { demoT: 0, demoPlaying: false, rate: 1, raf: 0, lastTs: 0, duration: 0, lastActive: -2, scrubbing: false, lastInter: null, lastTransportSec: -1, lastPlaying: null, lastFill: "" };
 /* DOM caches rebuilt by renderPreview(): applyPvTime runs at 60fps,
    so it must never querySelectorAll the whole board per frame. */
 var pvCache = { lines: [], kwByLine: {}, inters: [], editorLines: [] };
@@ -6188,7 +6213,11 @@ function updatePvTransport(t) {
     durEl.textContent = "-" + fmtClock(Math.max(0, dur - (t || 0)));
     seek.max = String(Math.max(0.01, dur));
   }
-  seek.style.setProperty("--fill", (dur > 0 ? Math.min(100, Math.max(0, (t || 0) / dur * 100)) : 0).toFixed(1) + "%");
+  var fillStr = (dur > 0 ? Math.min(100, Math.max(0, (t || 0) / dur * 100)) : 0).toFixed(1) + "%";
+  if (fillStr !== pvState.lastFill) {
+    pvState.lastFill = fillStr;
+    seek.style.setProperty("--fill", fillStr);
+  }
   if (!pvState.scrubbing && document.activeElement !== seek) seek.value = String(t || 0);
 }
 function pvTick(ts) {
@@ -6424,13 +6453,15 @@ function renderAll() {
   /* export + stats */
   var exp = buildExport(file, opts);
   state.exportCache = exp.text;
-  $("statBefore").innerHTML = fmtSize(byteLen(file.text));
-  $("statAfter").innerHTML = fmtSize(byteLen(exp.text)) +
-    (byteLen(file.text) > 0 ? ' <small>−' + Math.max(0, Math.round((1 - byteLen(exp.text) / byteLen(file.text)) * 100)) + "%</small>" : "");
+  var beforeBytes = file._byteLen || (file._byteLen = byteLen(file.text));
+  var afterBytes = byteLen(exp.text);
+  $("statBefore").innerHTML = fmtSize(beforeBytes);
+  $("statAfter").innerHTML = fmtSize(afterBytes) +
+    (beforeBytes > 0 ? ' <small>−' + Math.max(0, Math.round((1 - afterBytes / beforeBytes) * 100)) + "%</small>" : "");
   $("statRemoved").textContent = exp.removed;
   $("statLines").textContent = model.lines.length;
-  $("codeView").textContent = exp.text;
-  $("actionSummary").innerHTML = "将移除 <b>" + exp.removed + "</b> 处成分 · 处理后 <b>" + fmtSize(byteLen(exp.text)) + "</b> · 共 " + model.lines.length + " 行";
+  if ($("codeView").classList.contains("show")) $("codeView").textContent = exp.text;
+  $("actionSummary").innerHTML = "将移除 <b>" + exp.removed + "</b> 处成分 · 处理后 <b>" + fmtSize(afterBytes) + "</b> · 共 " + model.lines.length + " 行";
 
   renderLines(opts);
   renderPreview(opts);
@@ -11608,7 +11639,7 @@ function loadTextInto(name, text, silent) {
   if (!model.lines.length) { showError("没有找到歌词行。"); return false; }
   var existing = -1, i;
   for (i = 0; i < state.files.length; i++) if (state.files[i].name === name) existing = i;
-  var entry = { name: name, text: text, model: model, replaceBackup: null };
+  var entry = { name: name, text: text, baseDoc: parsed.doc, _byteLen: byteLen(text), model: model, replaceBackup: null };
   if (existing >= 0) { state.files[existing] = entry; state.active = existing; }
   else { state.files.push(entry); state.active = state.files.length - 1; }
   showError(null);
@@ -11965,10 +11996,11 @@ $("llmKey").addEventListener("input", function () { syncEngineBadge(); });
 $("llmModel").addEventListener("input", function () { syncEngineBadge(); syncLlmTierActive(); });
 $("llmProvider").addEventListener("change", function () { syncEngineBadge(); });
 $("transLang").addEventListener("change", renderAll);
-$("searchInput").addEventListener("input", function () {
+var scheduleSearchRender = debounce(function () {
   var file = state.files[state.active];
   if (file) renderLines(options());
-});
+}, 120);
+$("searchInput").addEventListener("input", scheduleSearchRender);
 $("fileSwitch").addEventListener("change", function () {
   state.active = parseInt(this.value, 10) || 0;
   renderAll();
@@ -12015,6 +12047,14 @@ $("lineList").addEventListener("click", function (e) {
 /* line list delegation: translation + main edits, preview highlight.
    Typing a 注音 / 翻译 by hand turns that component on, so what
    was just typed shows on the lyric board right away. */
+var scheduleLineEditRefresh = debounce(function () {
+  var file = state.files[state.active];
+  if (!file || !file.model) return;
+  recountModel(file);
+  refreshExportOnly();
+  renderPreview(options());
+  syncComponentUI();
+}, 150);
 $("lineList").addEventListener("input", function (e) {
   var file = state.files[state.active];
   if (!file || !file.model) return;
@@ -12023,34 +12063,23 @@ $("lineList").addEventListener("input", function (e) {
     var ri = parseInt(t.getAttribute("data-roman"), 10);
     file.model.lines[ri].roman = t.value;
     if (String(t.value).trim()) { ensureRomanKept(); t.classList.remove("off"); }
-    recountModel(file);
-    refreshExportOnly();
-    renderPreview(options());
-    syncComponentUI();
+    scheduleLineEditRefresh();
   } else if (t.hasAttribute("data-tr")) {
     var i = parseInt(t.getAttribute("data-tr"), 10);
     file.model.lines[i].translation = t.value;
     if (String(t.value).trim()) { ensureTranslationsKept(); t.classList.remove("off"); }
-    recountModel(file);
-    refreshExportOnly();
-    renderPreview(options());
-    syncComponentUI();
+    scheduleLineEditRefresh();
   } else if (t.hasAttribute("data-bgtr")) {
     var k2 = parseInt(t.getAttribute("data-bgtr"), 10);
     file.model.lines[k2].bgTranslation = t.value;
     if (String(t.value).trim()) { ensureTranslationsKept(); t.classList.remove("off"); }
-    recountModel(file);
-    refreshExportOnly();
-    renderPreview(options());
-    syncComponentUI();
+    scheduleLineEditRefresh();
   } else if (t.hasAttribute("data-main")) {
     var j = parseInt(t.getAttribute("data-main"), 10);
     var line = file.model.lines[j];
     line.editedMain = (t.value === line.mainText) ? null : t.value;
     if (line.syllUnits) { line.syllUnits = null; line.syllCount = 0; $("syllUndoBtn").hidden = !anySyllables(file.model); }
-    refreshExportOnly();
-    renderPreview(options());
-    syncComponentUI();
+    scheduleLineEditRefresh();
   }
 });
 /* hand-edited 注音: on blur, a glued reading is re-spaced
@@ -12070,6 +12099,9 @@ $("lineList").addEventListener("change", function (e) {
     recountModel(file);
     refreshExportOnly();
     renderPreview(options());
+    syncComponentUI();
+  } else {
+    scheduleLineEditRefresh.flush();
   }
 });
 function refreshExportOnly() {
@@ -12077,11 +12109,13 @@ function refreshExportOnly() {
   if (!file) return;
   var exp = buildExport(file, options());
   state.exportCache = exp.text;
-  $("statAfter").innerHTML = fmtSize(byteLen(exp.text)) +
-    ' <small>−' + Math.max(0, Math.round((1 - byteLen(exp.text) / Math.max(1, byteLen(file.text))) * 100)) + "%</small>";
+  var afterBytes = byteLen(exp.text);
+  var beforeBytes = Math.max(1, file._byteLen || (file._byteLen = byteLen(file.text)));
+  $("statAfter").innerHTML = fmtSize(afterBytes) +
+    ' <small>−' + Math.max(0, Math.round((1 - afterBytes / beforeBytes) * 100)) + "%</small>";
   $("statRemoved").textContent = exp.removed;
-  $("codeView").textContent = exp.text;
-  $("actionSummary").innerHTML = "将移除 <b>" + exp.removed + "</b> 处成分 · 处理后 <b>" + fmtSize(byteLen(exp.text)) + "</b> · 共 " + file.model.lines.length + " 行";
+  if ($("codeView").classList.contains("show")) $("codeView").textContent = exp.text;
+  $("actionSummary").innerHTML = "将移除 <b>" + exp.removed + "</b> 处成分 · 处理后 <b>" + fmtSize(afterBytes) + "</b> · 共 " + file.model.lines.length + " 行";
 }
 $("pvBody").addEventListener("wheel", cancelPvScroll, { passive: true });
 $("pvBody").addEventListener("touchstart", cancelPvScroll, { passive: true });
@@ -12234,6 +12268,7 @@ $("viewList").addEventListener("click", function () {
   $("codeView").classList.remove("show");
 });
 $("viewCode").addEventListener("click", function () {
+  scheduleLineEditRefresh.flush();
   $("viewCode").classList.add("on"); $("viewList").classList.remove("on");
   $("lineList").classList.add("hide");
   $("codeView").classList.add("show");
@@ -12275,12 +12310,14 @@ function guardExport(file) {
   return false;
 }
 $("downloadBtn").addEventListener("click", function () {
+  scheduleLineEditRefresh.flush();
   var file = state.files[state.active];
   if (!file || !guardExport(file)) return;
   downloadText(outputName(file.name), state.exportCache);
   toast("已下载 " + outputName(file.name));
 });
 $("downloadAllBtn").addEventListener("click", function () {
+  scheduleLineEditRefresh.flush();
   var opts = options();
   for (var gi = 0; gi < state.files.length; gi++) {
     if (!guardExport(state.files[gi])) return;
@@ -12292,6 +12329,7 @@ $("downloadAllBtn").addEventListener("click", function () {
   toast("正在逐个下载 " + state.files.length + " 个文件");
 });
 $("copyBtn").addEventListener("click", function () {
+  scheduleLineEditRefresh.flush();
   var text = state.exportCache;
   if (!text || !guardExport(state.files[state.active])) return;
   function done() { toast("结果代码已复制"); }
@@ -12537,6 +12575,7 @@ async function embedIntoAudio() {
     toast("这个格式暂不支持直嵌");
     return;
   }
+  scheduleLineEditRefresh.flush();
   refreshExportOnly();
   if (!guardExport(file)) {
     setEmbedStatus("注音有问题，已拦下嵌入：先修复注音分段 / 重新生成，或关掉注音开关。", "err");
