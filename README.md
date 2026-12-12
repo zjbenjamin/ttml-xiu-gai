@@ -1,8 +1,12 @@
 ![TTML 修改](assets/banner.svg)
 
 <p align="center">
-  <a href="https://github.com/zjbenjamin/ttml-xiu-gai/commits/main"><img alt="Last Commit" src="https://img.shields.io/github/last-commit/zjbenjamin/ttml-xiu-gai?style=for-the-badge"></a>
-  <a href="https://github.com/zjbenjamin/ttml-xiu-gai"><img alt="Repo Size" src="https://img.shields.io/github/repo-size/zjbenjamin/ttml-xiu-gai?style=for-the-badge"></a>
+<a href="mailto:rockdev2003@gmail.com"><img alt="邮箱" width="360" src="assets/buttons/email.svg"></a>
+<a href="https://weibo.com/u/3649199135"><img alt="微博" width="360" src="assets/buttons/weibo.svg"></a>
+<a href="https://163cn.tv/bmP5ABNm"><img alt="网易云" width="360" src="assets/buttons/netease.svg"></a>
+<a href="https://v.douyin.com/sky3pD3m8B4/"><img alt="抖音" width="360" src="assets/buttons/douyin.svg"></a>
+<a href="https://x.com/TheRock_Dev"><img alt="X" width="360" src="assets/buttons/x.svg"></a>
+<a href="https://t.me/ttmlxiugai"><img alt="Telegram" width="360" src="assets/buttons/telegram.svg"></a>
 </p>
 
 # TTML 修改
