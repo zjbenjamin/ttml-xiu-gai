@@ -1716,7 +1716,8 @@
         background-size: 200% 100%;
         transition: width .24s cubic-bezier(.22,1,.36,1), background .25s ease;
       }
-      .trans-progress.running .bar i { animation: progShimmer 1.8s linear infinite; }
+      .trans-progress.running .bar i { animation: progShimmer 1.8s linear infinite; min-width: 4%; }
+      .pv-task:not(.done):not(.err) .pv-task-track i { min-width: 4%; }
       .trans-progress.done .bar i { background: linear-gradient(90deg, #2b8a3e, #40c057); animation: none; }
       .trans-progress.done .prog-pct { color: #2b8a3e; }
       .trans-progress.err .bar i { background: linear-gradient(90deg, #e03131, #f08c00); animation: none; }
@@ -7453,8 +7454,8 @@ function renderAll() {
   if ($("codeView").classList.contains("show")) $("codeView").textContent = exp.text;
   $("actionSummary").innerHTML = "将移除 <b>" + exp.removed + "</b> 处成分 · 处理后 <b>" + fmtSize(afterBytes) + "</b> · 共 " + model.lines.length + " 行";
 
-  renderLines(opts);
-  renderPreview(opts);
+  try { renderLines(opts); } catch (e) { console.error("renderLines:", e); }
+  try { renderPreview(opts); } catch (e) { console.error("renderPreview:", e); }
   syncActionbarHeight();
   if (audioState.loaded) syncAudioHighlight(false);
   updateActionStates();
@@ -7723,7 +7724,7 @@ function syncComponentUI() {
     if (pp) pp.hidden = true;
   }
   if (lastFailedRetry && lastFailedRetry.file !== file) lastFailedRetry = null;
-  var retryInfo = (!busy && !pendingPartial && lastFailedRetry) ? lastFailedRetry : null;
+  var retryInfo = (!busyAny && !pendingPartial && lastFailedRetry) ? lastFailedRetry : null;
   if (retryBtn) {
     retryBtn.hidden = !retryInfo;
     if (retryInfo) retryBtn.textContent = "只重试失败行（" + retryInfo.failures.length + "）";
@@ -7780,7 +7781,7 @@ function syncComponentUI() {
           " 行）：注音合并跨了多段正文，光锥音乐只显示与正文单段完全对齐的注音，所以只剩零星几段。导出时会自动拆分，也可以先一键修复，歌词板立刻按正文逐段显示。";
       }
       var alignBtn = $("romanAlignFixBtn");
-      if (alignBtn) alignBtn.disabled = busy;
+      if (alignBtn) alignBtn.disabled = busyAny;
     }
   }
 }
@@ -8549,6 +8550,7 @@ async function overwriteComponents(scope, opts) {
     lastFailedRetry = null;
   }
   lastOverwriteFailedScope = null;
+  gtxFailStreak = 0; gtxCircuitUntil = 0;
   /* lines whose language / dialect cannot be identified fail on
      their own with the reason listed; they no longer block the
      rest of the song, and retrying after a manual selection
@@ -8617,6 +8619,8 @@ async function overwriteComponents(scope, opts) {
     });
     syncComponentUI();
   }
+  var _owErr = null;
+  try {
   progress();
   /* stage roman: identical lines share one generation */
   if (runnableRoman.length) {
@@ -8684,7 +8688,23 @@ async function overwriteComponents(scope, opts) {
     for (var tw = 0; tw < Math.min(llmActive() ? 2 : 3, gQueue.length); tw++) tPool.push(transWorker());
     await Promise.all(tPool);
   }
-  overwriteJob = null;
+  } catch (e) {
+    _owErr = e;
+    console.error("overwriteComponents:", e);
+  } finally {
+    overwriteJob = null;
+  }
+  if (_owErr && !stagedRoman.length && !stagedTrans.length && !failures.length) {
+    setOverwriteStatus("生成过程发生异常：" + friendlyNetReason(_owErr) + "，旧版已保留。", "err");
+    syncLinkedProgress({
+      active: true, state: "err", autoHideMs: 2600,
+      done: job.done, total: Math.max(1, total),
+      overallText: "生成异常，旧版保留", pvText: "生成异常，旧版保留"
+    });
+    syncComponentUI();
+    toast("生成失败，旧版保留");
+    return;
+  }
   /* repair + validate per line: a line that still fails joins the
      failure list with its reason; its neighbours still apply */
   var romanCheck = repairValidateStagedRoman(stagedRoman, file.model);
@@ -9101,6 +9121,8 @@ function voiceInfoForModel(model) {
 }
 function renderPreview(opts) {
   var file = state.files[state.active];
+  if (!file || !file.model) return;
+  opts = opts || options();
   var model = file.model;
   var maxEnd = 0;
   model.lines.forEach(function (l) { var e = parseTime(l.end); if (e !== null && e > maxEnd) maxEnd = e; });
@@ -9360,12 +9382,16 @@ var llmLimit = makeLimiter(2);   /* LLM: 2 in flight at most */
 async function withNetRetry(attemptFn, maxAttempts) {
   var lastErr = null, attempt;
   for (attempt = 1; attempt <= maxAttempts; attempt++) {
+    if (typeof overwriteJob !== "undefined" && overwriteJob && overwriteJob.cancelled) {
+      var ce = new Error("已手动停止"); ce.code = "cancelled"; throw ce;
+    }
     try { return await attemptFn(attempt); }
     catch (e) {
       lastErr = e;
       if (attempt >= maxAttempts || !isRetryableNet(e)) break;
+      if (typeof overwriteJob !== "undefined" && overwriteJob && overwriteJob.cancelled) break;
       var wait = (e && e.retryAfterMs) ||
-        Math.min(4000, 600 * Math.pow(2, attempt - 1)) + Math.floor(Math.random() * 300);
+        Math.min(3000, 500 * Math.pow(2, attempt - 1)) + Math.floor(Math.random() * 250);
       await sleep(wait);
     }
   }
@@ -10346,6 +10372,11 @@ async function translateLineAt(idx, btn) {
     var zh = await translateMixed(src, lineContext(file, idx, false), true);
     if (zh === null || !String(zh).trim() || String(zh).trim() === src) {
       setTransStatus("第 " + (idx + 1) + " 行新翻译没生成，旧翻译保留。", "err");
+      syncLinkedProgress({
+        active: true, state: "err", autoHideMs: 1800, done: 1, total: 1,
+        overallText: "L" + (idx + 1) + " 翻译未生成", pvText: "L" + (idx + 1) + " 翻译未生成",
+        trans: { done: 1, total: 1, state: "err", text: "L" + (idx + 1) + " 翻译未生成" }
+      });
       toast("新翻译没生成，旧版保留");
       return;
     }
@@ -10388,6 +10419,7 @@ async function translateBgAt(idx, btn) {
     openLlmConfigForOverwrite();
     return;
   }
+  if (isAnyTaskRunning()) { toast("批量任务运行中，请稍候"); return; }
   var oldLabel = btn ? btn.textContent : "";
   if (btn) { btn.disabled = true; btn.textContent = "生成中…"; }
   setTransStatus("正在生成第 " + (idx + 1) + " 行背景新翻译，旧翻译保留中…");
@@ -11292,6 +11324,7 @@ async function alignLyricsAI() {
     alignStopRequested = false;
     if (!hadSuccess) setAlignProgress(0, 0, false);
     if (stopBtn) stopBtn.hidden = true;
+    syncComponentUI();
     updateActionStates();
   }
 }
@@ -12817,18 +12850,38 @@ function recentGtxErrorNote() {
   if (!lastGtxError || Date.now() - lastGtxError.at > 120000) return "";
   return "（联网转写：" + friendlyNetReason(lastGtxError.err) + "）";
 }
+var gtxFailStreak = 0, gtxCircuitUntil = 0;
 async function gtxRomanize(text, slHint) {
+  if (Date.now() < gtxCircuitUntil) {
+    var cbErr = new Error("免费联网转写服务当前无法连接，已快速跳过（请检查网络或配置大模型 Key）");
+    cbErr.code = "circuit";
+    throw cbErr;
+  }
   var url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" + encodeURIComponent(slHint || "auto") + "&tl=en&dt=rm&q=" + encodeURIComponent(normalizeJaVariants(text));
-  /* 3 attempts with backoff behind a 3-wide limiter: a 429 / 5xx /
-     timeout on one group no longer fails the group (and the line,
-     and the song) on the first blip */
-  var r = await gtxLimit(function () {
-    return withNetRetry(async function () {
-      var resp = await fetchT(url, null, 9000);
-      if (!resp.ok) throw httpNetError("联网转写服务", resp.status, "", retryAfterMsOf(resp));
-      return resp;
-    }, 3);
-  });
+  /* 2 attempts behind a 3-wide limiter + circuit breaker: transient blips
+     still recover, while a blocked/offline endpoint fails fast instead of
+     stalling the whole batch at 0% */
+  var r;
+  try {
+    r = await gtxLimit(function () {
+      return withNetRetry(async function () {
+        if (Date.now() < gtxCircuitUntil) {
+          var e0 = new Error("免费联网转写服务当前无法连接"); e0.code = "circuit"; throw e0;
+        }
+        var resp = await fetchT(url, null, 6000);
+        if (!resp.ok) throw httpNetError("联网转写服务", resp.status, "", retryAfterMsOf(resp));
+        return resp;
+      }, 2);
+    });
+    gtxFailStreak = 0;
+    gtxCircuitUntil = 0;
+  } catch (e) {
+    if (e && (e.code === "timeout" || e.code === "network")) {
+      gtxFailStreak++;
+      if (gtxFailStreak >= 3) gtxCircuitUntil = Date.now() + 25000;
+    }
+    throw e;
+  }
   var j = await r.json();
   if (!j || !Array.isArray(j[0])) return "";
   var out = "";
@@ -13700,6 +13753,11 @@ async function romanizeLineAt(idx, btn) {
     if (bad.length) {
       var missing = gen.seg && gen.seg.missing && gen.seg.missing.length ? "（缺：" + gen.seg.missing.join("、") + "）" : "";
       setRomanStatus("第 " + (idx + 1) + " 行新注音没生成完整" + missing + "，旧注音保留，可重试。", "err");
+      syncLinkedProgress({
+        active: true, state: "err", autoHideMs: 1800, done: 1, total: 1,
+        overallText: "L" + (idx + 1) + " 注音未补全", pvText: "L" + (idx + 1) + " 注音未补全",
+        roman: { done: 1, total: 1, state: "err", text: "L" + (idx + 1) + " 注音未补全" }
+      });
       toast("新注音未补全，旧版保留");
       return;
     }
