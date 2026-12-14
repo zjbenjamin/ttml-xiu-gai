@@ -2048,7 +2048,7 @@
 
             <div class="ctrl-sec">3 · 音译 / 注音</div>
             <div class="translate-box">
-              <p class="t-hint">点一下生成新注音，成功后覆盖旧注音；按行自动识别语言 / 方言并自动分词、逐词注音对齐，特征不足时请手动选择，不会默认按普通话拼音生成；作词 / 作曲 / 编曲等创作者信息行和标题行不参与注音。</p>
+              <p class="t-hint">点一下生成新注音，成功后覆盖旧注音；按行自动识别语言 / 方言并自动分词、逐词注音对齐，特征不足时请手动选择，不会默认按普通话拼音生成；开头歌名 / 艺人行、作词 / 作曲 / 编曲等创作者信息行和翻译说明行不参与注音。</p>
               <div class="field" style="margin-top:0;">
                 <label for="romanLangMode">注音语言 / 方言</label>
                 <select id="romanLangMode">
@@ -2902,7 +2902,7 @@ function romanToneStripApplies(lang) {
 var CREDIT_LABELS_CJK =
   "作词|作詞|作曲|编曲|編曲|词曲作者|词曲|作词作曲|作詞作曲|制作人|製作人|制作|製作|监制|監製|" +
   "演唱|歌手|原唱|翻唱|主唱|和声|和聲|伴唱|混音|母带|母帶|录音|錄音|缩混|吉他|贝斯|貝斯|鼓|键盘|鍵盤|钢琴|鋼琴|弦乐|弦樂|" +
-  "统筹|統籌|出品|发行|發行|企划|企劃|文案|封面|词作者|曲作者|" +
+  "统筹|統籌|出品|发行|發行|企划|企劃|文案|封面|词作者|曲作者|翻译|譯者|译者|字幕|" +
   "작사|작곡|편곡|프로듀서|노래|가수|보컬|믹싱|마스터링|코러스|ボーカル|歌唱|ミキシング|マスタリング";
 function isCreditLineText(text) {
   var s = String(text || "").trim()
@@ -2912,6 +2912,13 @@ function isCreditLineText(text) {
   if (/^(lyrics?|music|words?|composed|written|arranged|produced|performed|sung|vocals?|artist|singer|composer|lyricist|arranger|producer|songwriter)\s+(by)\b/i.test(s)) return true;
   if (/^(lyrics?|music|words?|composer|lyricist|arranger|producer|songwriter|vocals?|artist|singer|performed|arrangement|composition)\s*[:：]/i.test(s)) return true;
   if (/^(?:op|sp|mix|mixed|mixing|master|mastered|mastering|record|recorded|recording|guitar|bass|drums|piano|keyboard|strings|chorus|backing\s+vocals?|executive\s+producer|a&r)(?:\s+by|\s*[:：\-—])/i.test(s)) return true;
+  /* 翻译 / 歌词提供方说明行（以下歌词翻译由文曲大模型提供、
+     本歌词由…提供、Lyrics provided by…）：是说明不是歌词，
+     不注音。只认短行 + 明确的「…由/来自…提供」句式，
+     正文里唱到「提供」二字不会命中。 */
+  if (s.length <= 60 && /^(以下|本|此)(歌词翻译|中文翻译|中文译文|歌词|字幕|翻译|译文|歌詞)?\s*(由|来自|來源|来源)\s*\S.{0,30}提供[。.!！]?$/.test(s)) return true;
+  if (s.length <= 60 && /^(歌词|字幕|翻译|译文|歌詞|歌词翻译).{0,20}(由|来自)\s*\S.{0,30}提供[。.!！]?$/.test(s)) return true;
+  if (/^(lyrics?|translation|subtitles?)\s+(provided|supplied)\s+by\b/i.test(s)) return true;
   /* 中 / 日 / 韩署名标签，允许多个标签连写（作词/作曲：、作詞・作曲：） */
   var labelRe = new RegExp("^(?:" + CREDIT_LABELS_CJK + ")(?:\\s*[/／・·、|]\\s*(?:" +
     CREDIT_LABELS_CJK + "))*\\s*[:：]", "");
@@ -4340,15 +4347,53 @@ function buildModel(doc) {
     if (l.romanSource === "head") romanCount++;
     if (l.transSource === "head") transCount++;
   });
-  /* 标题行识别：首行紧跟至少两行署名（词 / 曲 / 编曲…）时，
-     首行是歌名 / 艺人标题，同样不参与注音 */
-  if (lines.length > 2 && !isCreditLineText(lines[0].mainText || "") &&
-      String(lines[0].mainText || "").trim().length <= 160) {
-    var creditNext = lines.slice(1, 4).filter(function (l) {
-      return isCreditLineText(l.mainText || "");
-    }).length;
-    if (creditNext >= 2) lines[0]._romanSkip = "title";
-  }
+  /* 开头元数据区识别：正文开始前的歌名行、艺人 / 演唱行同样
+     不参与注音。两种版式都认：
+     (a) Tell Me 式：L1 标题 + L2-L4 词 / 曲 / 编曲署名；
+     (b) 歌名在前、艺人在后、再跟说明行，如
+         L1「ソシャルイル-Manika、」L2「初音ミク、v.flower」
+         L3「以下歌词翻译由文曲大模型提供」L4 起正文——
+         前两行没有署名标签，旧规则（首行后至少两行署名）
+         漏判，歌名 / 艺人上面又出了注音。
+     判法：开头 6 行内出现署名 / 说明行时，它前面至多 3 行
+     短行（歌名 / 艺人）一并算元数据；署名区里夹着的无标签
+     短行（艺人名等）也算，直到第一行明显正文为止。没有
+     署名 / 说明行锚点时，只认「歌名-艺人、」+「艺人、艺人」
+     这种强版式，避免误杀以短句开头的正文。普通歌词行即使
+     含人名，只要不在这个开头元数据区，照常注音。 */
+  (function markLeadingMeta() {
+    if (lines.length < 2) return;
+    var textOf = function (l) { return String(l.mainText || "").trim(); };
+    var isShort = function (l) { var t = textOf(l); return t.length > 0 && t.length <= 100; };
+    var firstCredit = -1;
+    for (var i = 0; i < Math.min(lines.length, 6); i++) {
+      if (isCreditLineText(textOf(lines[i]))) { firstCredit = i; break; }
+    }
+    if (firstCredit > 0 && firstCredit <= 3 &&
+        lines.slice(0, firstCredit).every(isShort)) {
+      for (var j = 0; j < firstCredit; j++) lines[j]._romanSkip = "title";
+      /* 署名区延续：紧跟署名 / 说明行的无标签短行若像艺人名
+         列表（顿号 / 逗号 / & 分隔、无句读），仍是元数据；
+         一旦遇到普通长句行就停，正文从那里开始 */
+      for (var k = firstCredit + 1; k < Math.min(lines.length, firstCredit + 4); k++) {
+        var tk = textOf(lines[k]);
+        if (isCreditLineText(tk)) continue;
+        if (tk.length <= 60 && /[、,&＆・/／]/.test(tk) &&
+            !/[。！？；!?;]/.test(tk)) { lines[k]._romanSkip = "title"; continue; }
+        break;
+      }
+      return;
+    }
+    if (firstCredit === 0) return; /* 署名打头：其余行按正文处理 */
+    /* 无署名锚点：歌名-艺人、 / 艺人、艺人 强版式 */
+    var t0 = textOf(lines[0]), t1 = textOf(lines[1]);
+    if (t0.length <= 60 && t1.length <= 60 &&
+        /[-—–]\s*\S+[、,，]?$/.test(t0) &&
+        /[、,&＆]/.test(t1) && !/[。！？；!?;]/.test(t0 + t1)) {
+      lines[0]._romanSkip = "title";
+      lines[1]._romanSkip = "title";
+    }
+  })();
   /* 署名 / 标题行自带的注音不计入含拼音：它们不参与注音，
      覆盖生成与导出时会被移除 */
   var rubyCount = countInDoc(doc, function (el) { return el.localName === "rt" || rubyAttrOf(el) === "text"; });
