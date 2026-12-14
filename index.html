@@ -1698,6 +1698,129 @@
           -webkit-backdrop-filter: blur(16px) saturate(1.7);
         }
       }
+
+      /* ============================================================
+         v7: 联动进度条 · 歌词板快捷栏 · 歌名不注音标记
+         ============================================================ */
+      .trans-progress { margin-top: 10px; }
+      .trans-progress .prog-head {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        font-size: 11.5px; font-weight: 700; color: var(--ink-2); margin-bottom: 5px;
+      }
+      .trans-progress .prog-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+      .trans-progress .prog-pct { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--accent); flex: none; }
+      .trans-progress .bar { height: 7px; border-radius: 999px; background: var(--bg-sink); overflow: hidden; position: relative; }
+      .trans-progress .bar i {
+        display: block; height: 100%; width: 0%; border-radius: 999px;
+        background: linear-gradient(90deg, #4c6ef5, #9775fa, #e64980);
+        background-size: 200% 100%;
+        transition: width .24s cubic-bezier(.22,1,.36,1), background .25s ease;
+      }
+      .trans-progress.running .bar i { animation: progShimmer 1.8s linear infinite; }
+      .trans-progress.done .bar i { background: linear-gradient(90deg, #2b8a3e, #40c057); animation: none; }
+      .trans-progress.done .prog-pct { color: #2b8a3e; }
+      .trans-progress.err .bar i { background: linear-gradient(90deg, #e03131, #f08c00); animation: none; }
+      .trans-progress.err .prog-pct { color: var(--danger); }
+      @media (prefers-color-scheme: dark) {
+        .trans-progress.done .prog-pct { color: #69db7c; }
+      }
+      @keyframes progShimmer {
+        from { background-position: 200% 0; }
+        to { background-position: 0% 0; }
+      }
+
+      /* 歌词板快捷开关条 + 联动任务进度条 + 回到当前行胶囊 */
+      .pv-quickbar {
+        position: relative; z-index: 2; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+        padding: 2px 18px 8px; border-bottom: 1px solid rgba(255,255,255,.09);
+      }
+      .pv-qbtn {
+        appearance: none; font: inherit; font-size: 11.5px; font-weight: 700; min-height: 27px;
+        padding: 3px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+        color: rgba(255,255,255,.58); background: rgba(255,255,255,.07);
+        border: 1px solid rgba(255,255,255,.12);
+        transition: background .15s, color .15s, border-color .15s, transform .12s;
+      }
+      .pv-qbtn:hover { color: #fff; background: rgba(255,255,255,.14); }
+      .pv-qbtn:active { transform: scale(.94); }
+      .pv-qbtn.on {
+        color: #fff; background: rgba(126,162,255,.26);
+        border-color: rgba(147,165,255,.5);
+      }
+      .pv-task {
+        position: relative; z-index: 2; padding: 7px 18px 8px;
+        background: rgba(16, 20, 38, .66); border-bottom: 1px solid rgba(255,255,255,.12);
+        backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      }
+      .pv-task-row {
+        display: flex; align-items: center; gap: 8px; margin-bottom: 5px;
+        font-size: 11.5px; color: rgba(255,255,255,.88);
+      }
+      .pv-task-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+      .pv-task-pct { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 700; color: #93a5ff; flex: none; }
+      .pv-task-stop {
+        appearance: none; font: inherit; font-size: 11px; font-weight: 700; min-height: 24px;
+        padding: 2px 9px; border-radius: 999px; cursor: pointer; flex: none;
+        color: #ffd8d8; background: rgba(224,49,49,.26); border: 1px solid rgba(255,135,135,.4);
+      }
+      .pv-task-stop:hover { background: rgba(224,49,49,.44); color: #fff; }
+      .pv-task-track { height: 4px; border-radius: 999px; background: rgba(255,255,255,.15); overflow: hidden; }
+      .pv-task-track i {
+        display: block; height: 100%; width: 0%; border-radius: 999px;
+        background: linear-gradient(90deg, #7ea2ff, #b197fc, #f783ac);
+        transition: width .24s cubic-bezier(.22,1,.36,1);
+      }
+      .pv-task.done .pv-task-track i { background: linear-gradient(90deg, #40c057, #69db7c); }
+      .pv-task.done .pv-task-pct { color: #8ce99a; }
+      .pv-task.err .pv-task-track i { background: linear-gradient(90deg, #ff6b6b, #ffa94d); }
+      .pv-task.err .pv-task-pct { color: #ffa8a8; }
+
+      /* 歌词板隐藏状态芯片（纯净预览 / 沉浸模式） */
+      #previewPanel.pv-clean .pv-status,
+      #previewPanel.immersive .pv-status { display: none; }
+      #previewPanel.immersive .pv-quickbar,
+      #previewPanel.immersive .pv-task { width: var(--stage-w); margin-inline: auto; box-sizing: border-box; }
+
+      /* 歌名 / 创作者信息行在歌词板中柔和弱化 */
+      .pv-line.is-meta .pv-main { font-size: 16px; font-weight: 600; opacity: .72; letter-spacing: .01em; }
+      .pv-line.is-meta.active .pv-main { opacity: .95; }
+
+      /* 回到当前行悬浮胶囊 */
+      .pv-recenter {
+        position: absolute; left: 50%; transform: translateX(-50%);
+        bottom: 132px; z-index: 5;
+        appearance: none; font: inherit; font-size: 12px; font-weight: 700; min-height: 32px;
+        padding: 5px 14px; border-radius: 999px; cursor: pointer;
+        color: #fff; background: rgba(59, 91, 219, .88);
+        border: 1px solid rgba(255,255,255,.35);
+        box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.35);
+        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+        transition: transform .15s ease, opacity .18s ease;
+      }
+      .pv-recenter:hover { background: rgba(76, 110, 245, .96); }
+      .pv-recenter:active { transform: translateX(-50%) scale(.94); }
+
+      /* 底部悬浮操作栏顶部细进度轨 */
+      .actionbar { overflow: hidden; }
+      .action-task-track {
+        position: absolute; left: 0; right: 0; top: 0; height: 3px;
+        background: transparent; pointer-events: none; overflow: hidden;
+      }
+      .action-task-track i {
+        display: block; height: 100%; width: 0%;
+        background: linear-gradient(90deg, #4c6ef5, #9775fa, #e64980);
+        transition: width .24s cubic-bezier(.22,1,.36,1), opacity .25s ease;
+      }
+      .action-task-track.done i { background: linear-gradient(90deg, #2b8a3e, #40c057); }
+      .action-task-track.err i { background: linear-gradient(90deg, #e03131, #f08c00); }
+
+      /* 可点击的歌名标记徽章与详情内切换行 */
+      .badge.clickable { cursor: pointer; transition: filter .15s, transform .12s; }
+      .badge.clickable:hover { filter: brightness(1.08); }
+      .line .title-toggle-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+      @media (prefers-reduced-motion: reduce) {
+        .trans-progress.running .bar i { animation: none; }
+      }
     </style>
   </head>
   <body>
@@ -1798,6 +1921,7 @@
           <span class="fname" id="fileName">—</span>
           <select id="fileSwitch" hidden aria-label="切换文件"></select>
           <span class="chip" id="chipLines">0 行</span>
+          <span class="chip" id="chipTiming" hidden>逐字时间轴</span>
           <span class="chip hot" id="chipPinyin" hidden>含拼音</span>
           <span class="chip" id="chipTrans" hidden>含翻译</span>
           <span class="spacer"></span>
@@ -1920,6 +2044,10 @@
               <div id="romanAlignWarnText" role="status"></div>
               <button type="button" class="btn small primary" id="romanAlignFixBtn">一键按正文分段修复注音</button>
             </div>
+            <div class="trans-progress" id="overwriteProgress" aria-hidden="true">
+              <div class="prog-head"><span class="prog-label" id="overwriteStage">准备中…</span><span class="prog-pct" id="overwritePct">0%</span></div>
+              <div class="bar"><i id="overwriteBar"></i></div>
+            </div>
             <p class="overwrite-status" id="overwriteStatus" role="status"></p>
             <div class="overwrite-partial" id="overwritePartial" hidden>
               <div id="overwritePartialText" role="status"></div>
@@ -1942,7 +2070,9 @@
             <div class="translate-box">
               <p class="t-hint">点一下生成新翻译，成功后覆盖旧翻译；背景行一并翻。</p>
               <button class="btn primary" id="autoTransBtn" type="button">生成新翻译</button>
+              <button class="btn ghost" id="transStopBtn" type="button" hidden style="width:100%;justify-content:center;margin-top:8px;">停止生成（已完成的可保留）</button>
               <div class="trans-progress" id="transProgress" aria-hidden="true">
+                <div class="prog-head"><span class="prog-label" id="transStage">翻译进度</span><span class="prog-pct" id="transPct">0%</span></div>
                 <div class="bar"><i id="transBar"></i></div>
               </div>
               <div class="trans-status" id="transStatus" role="status"></div>
@@ -2048,7 +2178,7 @@
 
             <div class="ctrl-sec">3 · 音译 / 注音</div>
             <div class="translate-box">
-              <p class="t-hint">点一下生成新注音，成功后覆盖旧注音；按行自动识别语言 / 方言并自动分词、逐词注音对齐，特征不足时请手动选择，不会默认按普通话拼音生成；开头歌名 / 艺人行、作词 / 作曲 / 编曲等创作者信息行和翻译说明行不参与注音。</p>
+              <p class="t-hint">点一下生成新注音，成功后覆盖旧注音；按行自动识别语言 / 方言并自动分词、逐词注音对齐，特征不足时请手动选择，不会默认按普通话拼音生成；歌名行与作词 / 作曲 / 编曲等创作者信息行不参与注音。</p>
               <div class="field" style="margin-top:0;">
                 <label for="romanLangMode">注音语言 / 方言</label>
                 <select id="romanLangMode">
@@ -2081,7 +2211,9 @@
               </div>
               <label class="overwrite" style="margin:8px 0 10px;"><input type="checkbox" id="optJyutTone" /> 粤拼等声调数字（默认不带）</label>
               <button class="btn primary" id="romanBtn" type="button">生成新注音</button>
+              <button class="btn ghost" id="romanStopBtn" type="button" hidden style="width:100%;justify-content:center;margin-top:8px;">停止生成（已完成的可保留）</button>
               <div class="trans-progress" id="romanProgress" aria-hidden="true">
+                <div class="prog-head"><span class="prog-label" id="romanStage">注音进度</span><span class="prog-pct" id="romanPct">0%</span></div>
                 <div class="bar"><i id="romanBar"></i></div>
               </div>
               <div class="trans-status" id="romanStatus" role="status"></div>
@@ -2114,6 +2246,7 @@
               <button class="btn ghost" id="alignStopBtn" type="button" hidden style="width:100%;justify-content:center;margin-top:8px;">停止生成</button>
               <button class="btn ghost" id="alignUndoBtn" type="button" hidden style="width:100%;justify-content:center;margin-top:8px;">撤销 AI 逐字</button>
               <div class="trans-progress" id="alignProgress" aria-hidden="true">
+                <div class="prog-head"><span class="prog-label" id="alignStage">逐字生成进度</span><span class="prog-pct" id="alignPct">0%</span></div>
                 <div class="bar"><i id="alignBar"></i></div>
               </div>
               <div class="trans-status" id="alignStatus" role="status"></div>
@@ -2135,7 +2268,22 @@
               <span class="pv-cover" id="pvCover" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg><img id="pvCoverImg" alt="" hidden /></span>
               <span class="pv-meta"><b id="pvTitle">歌词预览</b><span id="pvArtist">逐字歌词 · TTML</span></span>
             </div>
+            <div class="pv-quickbar" id="pvQuickbar" role="group" aria-label="歌词板快捷切换">
+              <button type="button" class="pv-qbtn on" id="pvQRoman" title="切换显示/导出注音">注音</button>
+              <button type="button" class="pv-qbtn on" id="pvQTrans" title="切换显示/导出译文">译文</button>
+              <button type="button" class="pv-qbtn on" id="pvQBg" title="切换显示/导出背景人声">背景</button>
+              <button type="button" class="pv-qbtn on" id="pvQChips" title="切换每行顶部的状态小标签（纯净预览可关闭）">状态标</button>
+            </div>
+            <div class="pv-task" id="pvTaskBar" hidden>
+              <div class="pv-task-row">
+                <span class="pv-task-label" id="pvTaskLabel">准备中…</span>
+                <span class="pv-task-pct" id="pvTaskPct">0%</span>
+                <button type="button" class="pv-task-stop" id="pvTaskStopBtn">停止</button>
+              </div>
+              <div class="pv-task-track"><i id="pvTaskFill"></i></div>
+            </div>
             <div class="pv-body" id="pvBody"></div>
+            <button type="button" class="pv-recenter" id="pvRecenterBtn" hidden>回到当前行</button>
             <div class="pv-deck">
               <div class="pv-scrub">
                 <span class="pv-t" id="pvCur">0:00</span>
@@ -2179,6 +2327,8 @@
             <div class="filterrow" role="group" aria-label="歌词行筛选">
               <button type="button" class="fchip on" data-filter="all">全部</button>
               <button type="button" class="fchip" data-filter="pending">待翻译</button>
+              <button type="button" class="fchip" data-filter="pendingRoman">待注音</button>
+              <button type="button" class="fchip" data-filter="romanIssue" hidden>注音异常</button>
               <button type="button" class="fchip" data-filter="foreign">外文行</button>
               <button type="button" class="fchip" data-filter="pinyin">含拼音</button>
               <button type="button" class="fchip" data-filter="bg">背景人声</button>
@@ -2231,6 +2381,7 @@
     </div>
 
     <div class="actionbar" id="actionbar" hidden>
+      <div class="action-task-track" id="actionTaskTrack" hidden><i id="actionTaskBar"></i></div>
       <div class="inner">
         <span class="summary" id="actionSummary">尚未载入文件</span>
         <button class="btn" id="copyBtn" type="button">复制结果代码</button>
@@ -2902,7 +3053,7 @@ function romanToneStripApplies(lang) {
 var CREDIT_LABELS_CJK =
   "作词|作詞|作曲|编曲|編曲|词曲作者|词曲|作词作曲|作詞作曲|制作人|製作人|制作|製作|监制|監製|" +
   "演唱|歌手|原唱|翻唱|主唱|和声|和聲|伴唱|混音|母带|母帶|录音|錄音|缩混|吉他|贝斯|貝斯|鼓|键盘|鍵盤|钢琴|鋼琴|弦乐|弦樂|" +
-  "统筹|統籌|出品|发行|發行|企划|企劃|文案|封面|词作者|曲作者|翻译|譯者|译者|字幕|" +
+  "统筹|統籌|出品|发行|發行|企划|企劃|文案|封面|词作者|曲作者|" +
   "작사|작곡|편곡|프로듀서|노래|가수|보컬|믹싱|마스터링|코러스|ボーカル|歌唱|ミキシング|マスタリング";
 function isCreditLineText(text) {
   var s = String(text || "").trim()
@@ -2912,13 +3063,6 @@ function isCreditLineText(text) {
   if (/^(lyrics?|music|words?|composed|written|arranged|produced|performed|sung|vocals?|artist|singer|composer|lyricist|arranger|producer|songwriter)\s+(by)\b/i.test(s)) return true;
   if (/^(lyrics?|music|words?|composer|lyricist|arranger|producer|songwriter|vocals?|artist|singer|performed|arrangement|composition)\s*[:：]/i.test(s)) return true;
   if (/^(?:op|sp|mix|mixed|mixing|master|mastered|mastering|record|recorded|recording|guitar|bass|drums|piano|keyboard|strings|chorus|backing\s+vocals?|executive\s+producer|a&r)(?:\s+by|\s*[:：\-—])/i.test(s)) return true;
-  /* 翻译 / 歌词提供方说明行（以下歌词翻译由文曲大模型提供、
-     本歌词由…提供、Lyrics provided by…）：是说明不是歌词，
-     不注音。只认短行 + 明确的「…由/来自…提供」句式，
-     正文里唱到「提供」二字不会命中。 */
-  if (s.length <= 60 && /^(以下|本|此)(歌词翻译|中文翻译|中文译文|歌词|字幕|翻译|译文|歌詞)?\s*(由|来自|來源|来源)\s*\S.{0,30}提供[。.!！]?$/.test(s)) return true;
-  if (s.length <= 60 && /^(歌词|字幕|翻译|译文|歌詞|歌词翻译).{0,20}(由|来自)\s*\S.{0,30}提供[。.!！]?$/.test(s)) return true;
-  if (/^(lyrics?|translation|subtitles?)\s+(provided|supplied)\s+by\b/i.test(s)) return true;
   /* 中 / 日 / 韩署名标签，允许多个标签连写（作词/作曲：、作詞・作曲：） */
   var labelRe = new RegExp("^(?:" + CREDIT_LABELS_CJK + ")(?:\\s*[/／・·、|]\\s*(?:" +
     CREDIT_LABELS_CJK + "))*\\s*[:：]", "");
@@ -2934,20 +3078,140 @@ function isCreditLineText(text) {
   if (sp && !/[，。！？；,.!?;]/.test(sp[2]) && sp[2].trim().length <= 8) return true;
   return false;
 }
+function normalizeTitleKey(text) {
+  return String(text || "")
+    .toLowerCase()
+    .replace(/\.(ttml|xml|lrc|txt|mp3|flac|m4a|wav|ogg|aac)$/i, "")
+    .replace(/[-_—\s]*已处理$/i, "")
+    .replace(/[（(][^）)]*(?:内嵌|ttml|歌词|live|remix|ver\.?|version|feat\.?|ft\.?|伴奏|纯音乐|inst\.?)[^）)]*[）)]/gi, "")
+    .replace(/[\s《》「」『』【】\[\]()（）"'’‘\-—–·•:：/／|\,.，。!?！？~～]+/g, "")
+    .trim();
+}
+function isExplicitTitleLabel(text) {
+  var s = String(text || "").trim()
+    .replace(/^[\s【\[(（「『《〈\-—·•*＊#]+/, "").trim();
+  if (!s) return false;
+  if (/^(?:歌名|歌曲名?|曲名|标题|標題|专辑|專輯|唱片|曲目|title|song(?:\s+title)?|track|album)\s*[:：\-—]/i.test(s)) return true;
+  return false;
+}
+function looksLikeSongTitleLine(text, idx, lines, titleHints) {
+  var s = String(text || "").trim();
+  if (!s || s.length > 90) return false;
+  if (isExplicitTitleLabel(s)) return true;
+  if (idx > 2) return false;
+  /* 命中 <ttm:title>、文件名或歌曲标签歌名 */
+  var normLine = normalizeTitleKey(s);
+  if (normLine.length >= 2 && titleHints && titleHints.length) {
+    for (var hi = 0; hi < titleHints.length; hi++) {
+      var h = titleHints[hi];
+      if (!h || h.length < 2) continue;
+      if (normLine === h) return true;
+      /* 「歌名 - 歌手」或「歌手 - 歌名」结构包含已知歌名 */
+      if (/\s[-—–/|]\s|[—–]/.test(s) && normLine.indexOf(h) >= 0 && normLine.length <= h.length + 32) {
+        return true;
+      }
+    }
+  }
+  /* 整行用书名号 / 方括号包裹的歌名（如《夜曲》 / 【稻香】） */
+  if (idx <= 1 && /^[《「『【\[][^，。！？,.!?]{1,50}[》」』】\]]$/.test(s)) return true;
+  /* 首行紧跟至少 1 行创作者署名（词 / 曲 / 编曲…） */
+  if (idx === 0 && lines && lines.length > 1) {
+    var creditNext = lines.slice(1, 4).filter(function (l) {
+      var lt = (l.editedMain !== null && l.editedMain !== undefined) ? l.editedMain : l.mainText;
+      return isCreditLineText(lt || "");
+    }).length;
+    if (creditNext >= 1 && !/[，。！？,.!?]/.test(s)) return true;
+  }
+  /* 首行或次行「歌名 - 歌手」格式（带空格短横线或破折号，无句中标点） */
+  if (idx <= 1 && !/[，。！？；,.!?;]/.test(s)) {
+    var dashParts = s.split(/\s+[-—–/|]\s+|\s*[—–]\s*/);
+    if (dashParts.length === 2 && dashParts[0].trim().length >= 1 && dashParts[1].trim().length >= 1 &&
+        dashParts[0].trim().length <= 45 && dashParts[1].trim().length <= 45) {
+      /* 若与后面歌词重复出现则是真歌词（如副歌），不是歌名行 */
+      var repeatedLater = false;
+      if (lines && lines.length > 3) {
+        for (var li = idx + 1; li < lines.length; li++) {
+          if (String(lines[li].mainText || "").trim() === s) { repeatedLater = true; break; }
+        }
+      }
+      if (!repeatedLater) return true;
+    }
+  }
+  return false;
+}
+function collectTitleHints(doc, fileName) {
+  var hints = [], seen = {};
+  function add(raw) {
+    var k = normalizeTitleKey(raw);
+    if (k && k.length >= 2 && !seen[k]) { seen[k] = true; hints.push(k); }
+    /* 常见 "歌手 - 歌名" 文件名也拆分出每一段作为候选 */
+    var parts = String(raw || "").replace(/\.[^.]+$/, "").split(/\s+[-—–]\s+/);
+    if (parts.length === 2) {
+      parts.forEach(function (p) {
+        var kp = normalizeTitleKey(p);
+        if (kp && kp.length >= 2 && !seen[kp]) { seen[kp] = true; hints.push(kp); }
+      });
+    }
+  }
+  if (doc) {
+    allByLocalName(doc, "title").forEach(function (el) { add(el.textContent || ""); });
+  }
+  if (fileName && !/^(剪贴板歌词|粘贴的歌词|嵌入的歌词|内嵌歌词)/i.test(fileName)) add(fileName);
+  if (typeof audioState !== "undefined" && audioState.meta && audioState.meta.title) {
+    add(audioState.meta.title);
+  }
+  return hints;
+}
+function applyTitleSkipDetection(model, doc, fileName) {
+  if (!model || !model.lines || !model.lines.length) return false;
+  var hints = collectTitleHints(doc, fileName);
+  var changed = false;
+  model.lines.forEach(function (line, i) {
+    if (line._romanSkipUser) return;
+    var src = (line.editedMain !== null && line.editedMain !== undefined)
+      ? line.editedMain : line.mainText;
+    if (isCreditLineText(src || "")) {
+      if (line._romanSkip === "title") { line._romanSkip = null; changed = true; }
+      return;
+    }
+    var isTitle = looksLikeSongTitleLine(src || "", i, model.lines, hints);
+    var nextSkip = isTitle ? "title" : null;
+    if (line._romanSkip !== nextSkip) {
+      line._romanSkip = nextSkip;
+      changed = true;
+    }
+  });
+  return changed;
+}
+function refreshTitleSkipLines(file) {
+  if (!file || !file.model) return false;
+  var changed = applyTitleSkipDetection(file.model, file.baseDoc || null, file.name || "");
+  if (changed) {
+    recountModel(file);
+    renderAll();
+  }
+  return changed;
+}
 function isCreditLine(line) {
   if (!line) return false;
+  if (line._romanSkipUser === "none") return false;
+  if (line._romanSkipUser) return true;
   if (line._romanSkip) return true;
   var src = (line.editedMain !== null && line.editedMain !== undefined)
     ? line.editedMain : line.mainText;
   return isCreditLineText(src || "");
 }
-/* 注音跳过原因：署名行，或紧跟署名行的首行标题（歌名 / 艺人，
-   如 Tell Me 样本 L1 标题 + L2-L4 词 / 曲 / 编曲）：标题行也
-   不生成拼音式注音。buildModel 载入时给标题行打 _romanSkip。 */
+/* 注音跳过原因：署名行，或歌名 / 标题行（匹配 <ttm:title>、文件名、
+   歌曲标签、显式歌名标签、歌名-歌手首行、紧跟署名行的首行）：
+   都不参与注音，也不计入待注音，导出时自动忽略其注音。 */
 function romanSkipReason(line) {
   if (!line) return null;
+  if (line._romanSkipUser === "none") return null;
+  if (line._romanSkipUser) return line._romanSkipUser;
   if (line._romanSkip) return line._romanSkip;
-  return isCreditLineText(line.mainText || "") ? "credit" : null;
+  var src = (line.editedMain !== null && line.editedMain !== undefined)
+    ? line.editedMain : line.mainText;
+  return isCreditLineText(src || "") ? "credit" : null;
 }
 /* ---------- 注音分段对齐 (transliteration span alignment) ----------
    光锥音乐 (and Apple Music) render a head transliteration span
@@ -4142,7 +4406,7 @@ function spacedRomanText(line) {
   return out;
 }
 
-function buildModel(doc) {
+function buildModel(doc, fileName) {
   var ps = allByLocalName(doc, "p");
   var head = headTextMaps(doc);
   var lines = ps.map(function (p) {
@@ -4347,53 +4611,9 @@ function buildModel(doc) {
     if (l.romanSource === "head") romanCount++;
     if (l.transSource === "head") transCount++;
   });
-  /* 开头元数据区识别：正文开始前的歌名行、艺人 / 演唱行同样
-     不参与注音。两种版式都认：
-     (a) Tell Me 式：L1 标题 + L2-L4 词 / 曲 / 编曲署名；
-     (b) 歌名在前、艺人在后、再跟说明行，如
-         L1「ソシャルイル-Manika、」L2「初音ミク、v.flower」
-         L3「以下歌词翻译由文曲大模型提供」L4 起正文——
-         前两行没有署名标签，旧规则（首行后至少两行署名）
-         漏判，歌名 / 艺人上面又出了注音。
-     判法：开头 6 行内出现署名 / 说明行时，它前面至多 3 行
-     短行（歌名 / 艺人）一并算元数据；署名区里夹着的无标签
-     短行（艺人名等）也算，直到第一行明显正文为止。没有
-     署名 / 说明行锚点时，只认「歌名-艺人、」+「艺人、艺人」
-     这种强版式，避免误杀以短句开头的正文。普通歌词行即使
-     含人名，只要不在这个开头元数据区，照常注音。 */
-  (function markLeadingMeta() {
-    if (lines.length < 2) return;
-    var textOf = function (l) { return String(l.mainText || "").trim(); };
-    var isShort = function (l) { var t = textOf(l); return t.length > 0 && t.length <= 100; };
-    var firstCredit = -1;
-    for (var i = 0; i < Math.min(lines.length, 6); i++) {
-      if (isCreditLineText(textOf(lines[i]))) { firstCredit = i; break; }
-    }
-    if (firstCredit > 0 && firstCredit <= 3 &&
-        lines.slice(0, firstCredit).every(isShort)) {
-      for (var j = 0; j < firstCredit; j++) lines[j]._romanSkip = "title";
-      /* 署名区延续：紧跟署名 / 说明行的无标签短行若像艺人名
-         列表（顿号 / 逗号 / & 分隔、无句读），仍是元数据；
-         一旦遇到普通长句行就停，正文从那里开始 */
-      for (var k = firstCredit + 1; k < Math.min(lines.length, firstCredit + 4); k++) {
-        var tk = textOf(lines[k]);
-        if (isCreditLineText(tk)) continue;
-        if (tk.length <= 60 && /[、,&＆・/／]/.test(tk) &&
-            !/[。！？；!?;]/.test(tk)) { lines[k]._romanSkip = "title"; continue; }
-        break;
-      }
-      return;
-    }
-    if (firstCredit === 0) return; /* 署名打头：其余行按正文处理 */
-    /* 无署名锚点：歌名-艺人、 / 艺人、艺人 强版式 */
-    var t0 = textOf(lines[0]), t1 = textOf(lines[1]);
-    if (t0.length <= 60 && t1.length <= 60 &&
-        /[-—–]\s*\S+[、,，]?$/.test(t0) &&
-        /[、,&＆]/.test(t1) && !/[。！？；!?;]/.test(t0 + t1)) {
-      lines[0]._romanSkip = "title";
-      lines[1]._romanSkip = "title";
-    }
-  })();
+  /* 歌名 / 标题行识别：结合 <ttm:title>、文件名、歌曲标签、首行格式与署名行，
+     自动识别歌名行并跳过注音 */
+  applyTitleSkipDetection({ lines: lines }, doc, fileName || "");
   /* 署名 / 标题行自带的注音不计入含拼音：它们不参与注音，
      覆盖生成与导出时会被移除 */
   var rubyCount = countInDoc(doc, function (el) { return el.localName === "rt" || rubyAttrOf(el) === "text"; });
@@ -5522,6 +5742,7 @@ function anySyllables(model) {
   return model.lines.some(function (l) { return !!l.syllUnits; });
 }
 function computeSyllables() {
+  if (isAnyTaskRunning()) { toast("批量任务运行中，请稍候"); return; }
   var file = state.files[state.active];
   if (!file || !file.model) { setSyllStatus("先载入一份 TTML 文件。", "err"); return; }
   var words = 0, spans = 0, linesHit = 0;
@@ -6347,6 +6568,9 @@ async function recognizeSongMeta(file) {
      wins over synced / plain (offerLyrics already ranked them);
      the previous editor state is kept for one-tap undo. */
   if (meta.lyricsText && autoLoadEmbeddedLyrics(meta)) return;
+  if (meta.title && state.files[state.active] && state.files[state.active].model) {
+    refreshTitleSkipLines(state.files[state.active]);
+  }
   if (meta.title || meta.artist || meta.lyricsText) {
     toast("已识别歌曲信息" + (meta.title ? "：《" + meta.title + "》" : "") + (meta.lyricsKind ? "，含内嵌歌词" : ""));
   }
@@ -6631,15 +6855,29 @@ function clearNowHighlight() {
    Cancelled with a 3.5s cooldown as soon as the user grabs the list. */
 var pvScrollAnim = null;
 var pvUserScrollUntil = 0;
+var pvRecenterTimer = 0;
+function updatePvRecenterBtn(show) {
+  var btn = $("pvRecenterBtn");
+  if (!btn) return;
+  var active = pvState.lastActive >= 0 && (pvState.demoPlaying || (pvUseAudio() && !audioEl().paused));
+  btn.hidden = !(show && active);
+}
 function cancelPvScroll() {
   if (pvScrollAnim) { cancelAnimationFrame(pvScrollAnim.raf); pvScrollAnim = null; }
 }
 function markPvUserScroll() {
   cancelPvScroll();
   pvUserScrollUntil = performance.now() + 3500;
+  updatePvRecenterBtn(true);
+  if (pvRecenterTimer) clearTimeout(pvRecenterTimer);
+  pvRecenterTimer = setTimeout(function () {
+    pvRecenterTimer = 0;
+    if (performance.now() >= pvUserScrollUntil) updatePvRecenterBtn(false);
+  }, 3600);
 }
 function scrollPreviewToLine(el, force) {
   if (!force && performance.now() < pvUserScrollUntil) return;
+  updatePvRecenterBtn(false);
   var body = $("pvBody");
   if (!body || !el) return;
   /* offsetTop (cached layout, no forced reflow) instead of two
@@ -7138,6 +7376,42 @@ function syncActionbarHeight() {
     document.documentElement.style.setProperty("--actionbar-h", bar.offsetHeight + "px");
   }
 }
+function modelTimingLabel(model) {
+  if (!model || !model.lines || !model.lines.length) return "";
+  var wordLines = 0, timedLines = 0;
+  model.lines.forEach(function (l) {
+    if (l.timedSpans && l.timedSpans.length > 1) wordLines++;
+    if (parseTime(l.begin) !== null) timedLines++;
+  });
+  if (wordLines >= Math.max(1, Math.floor(model.lines.length * 0.25))) return "逐字时间轴";
+  if (timedLines > 0) return "逐行时间轴";
+  return "无时间轴";
+}
+function updateFilebarChips(file) {
+  if (!file || !file.model) return;
+  var model = file.model;
+  var counts = liveCompCounts(model);
+  $("chipLines").textContent = model.lines.length + " 行歌词";
+  var tChip = $("chipTiming");
+  if (tChip) {
+    var tl = modelTimingLabel(model);
+    tChip.hidden = !tl;
+    tChip.textContent = tl;
+    tChip.className = "chip" + (tl === "逐字时间轴" ? " good" : "");
+  }
+  var hasPy = counts.ruby > 0 || counts.roman > 0;
+  $("chipPinyin").hidden = !hasPy;
+  $("chipPinyin").textContent = "含注音 " + (counts.ruby + counts.roman) + " 处";
+  $("chipTrans").hidden = counts.trans === 0;
+  $("chipTrans").textContent = "含翻译 " + counts.trans + " 处";
+  $("chipSize").textContent = fmtSize(file._byteLen || (file._byteLen = byteLen(file.text)));
+}
+function formatSizeDeltaHTML(beforeBytes, afterBytes) {
+  if (!beforeBytes || beforeBytes <= 0) return "";
+  var diff = Math.round(((afterBytes - beforeBytes) / beforeBytes) * 100);
+  if (diff === 0) return " <small>0%</small>";
+  return diff > 0 ? " <small>+" + diff + "%</small>" : " <small>−" + Math.abs(diff) + "%</small>";
+}
 function renderAll() {
   var file = state.files[state.active];
   if (!file || !file.model) return;
@@ -7157,13 +7431,7 @@ function renderAll() {
     sw.hidden = true;
     $("downloadAllBtn").hidden = true;
   }
-  $("chipLines").textContent = model.lines.length + " 行歌词";
-  var hasPy = model.counts.ruby > 0 || model.counts.roman > 0;
-  $("chipPinyin").hidden = !hasPy;
-  $("chipPinyin").textContent = "含拼音 " + (model.counts.ruby + model.counts.roman) + " 处";
-  $("chipTrans").hidden = model.counts.trans === 0;
-  $("chipTrans").textContent = "含翻译 " + model.counts.trans + " 行";
-  $("chipSize").textContent = fmtSize(byteLen(file.text));
+  updateFilebarChips(file);
 
   $("cntRuby").textContent = model.counts.ruby;
   $("cntRoman").textContent = model.counts.roman;
@@ -7179,8 +7447,7 @@ function renderAll() {
   var beforeBytes = file._byteLen || (file._byteLen = byteLen(file.text));
   var afterBytes = byteLen(exp.text);
   $("statBefore").innerHTML = fmtSize(beforeBytes);
-  $("statAfter").innerHTML = fmtSize(afterBytes) +
-    (beforeBytes > 0 ? ' <small>−' + Math.max(0, Math.round((1 - afterBytes / beforeBytes) * 100)) + "%</small>" : "");
+  $("statAfter").innerHTML = fmtSize(afterBytes) + formatSizeDeltaHTML(beforeBytes, afterBytes);
   $("statRemoved").textContent = exp.removed;
   $("statLines").textContent = model.lines.length;
   if ($("codeView").classList.contains("show")) $("codeView").textContent = exp.text;
@@ -7217,16 +7484,17 @@ function countSyllableCandidates(model) {
 function updateActionStates() {
   var file = state.files[state.active];
   if (!file || !file.model) return;
+  var busyOther = !!overwriteJob || autoTranslating || autoRomanizing;
   var alb = $("alignBtn");
   if (alb && !alignRunning) {
     var hasLineTimes = file.model.lines.some(function (l) {
       return parseTime(l.begin) !== null;
     });
-    var canRunWord = audioState.loaded || hasLineTimes;
-    alb.disabled = !canRunWord;
+    var canRunWord = audioState.loaded || !!audioState.file || hasLineTimes;
+    alb.disabled = !canRunWord || busyOther;
     if (!canRunWord) {
       alb.textContent = "AI 逐字 TTML · 先添加歌曲文件";
-    } else if (audioState.loaded) {
+    } else if (audioState.loaded || audioState.file) {
       alb.textContent = "AI 生成逐字 TTML（共 " + file.model.lines.length + " 行 · 含声学校准）";
     } else {
       alb.textContent = "AI 生成逐字 TTML（共 " + file.model.lines.length + " 行 · 按现有行时间）";
@@ -7234,12 +7502,16 @@ function updateActionStates() {
   }
   var alStop = $("alignStopBtn");
   if (alStop) alStop.hidden = !alignRunning;
+  var alUndo = $("alignUndoBtn");
+  if (alUndo) alUndo.disabled = isAnyTaskRunning();
   var sb = $("syllBtn");
   if (sb) {
     var cand = countSyllableCandidates(file.model);
-    sb.disabled = cand === 0;
+    sb.disabled = cand === 0 || isAnyTaskRunning();
     sb.textContent = cand === 0 ? "自动分音节 · 没有可拆的单词" : "自动分音节（可拆 " + cand + " 个单词）";
   }
+  var sUndo = $("syllUndoBtn");
+  if (sUndo) sUndo.disabled = isAnyTaskRunning();
   syncComponentUI();
   syncEngineBadge();
 }
@@ -7407,32 +7679,43 @@ function syncComponentUI() {
     }
     if (cntEls[key]) cntEls[key].textContent = counts[key];
   });
-  var busy = !!overwriteJob;
+  var busyOw = !!overwriteJob;
+  var busyAny = isAnyTaskRunning();
   var romanBtn = $("overwriteRomanBtn"), transBtn = $("overwriteTransBtn"), bothBtn = $("overwriteBothBtn");
   if (romanBtn) {
-    romanBtn.disabled = busy || !file || romanTargets === 0;
-    romanBtn.textContent = busy && overwriteJob.scope !== "trans" ? "正在生成新注音…" : overwriteButtonLabel("roman", counts, romanTargets, transTargets);
+    romanBtn.disabled = busyAny || !file || romanTargets === 0;
+    romanBtn.textContent = busyOw && overwriteJob.scope !== "trans" ? "正在生成新注音…" : overwriteButtonLabel("roman", counts, romanTargets, transTargets);
   }
   if (transBtn) {
-    transBtn.disabled = busy || !file || transTargets === 0;
-    transBtn.textContent = busy && overwriteJob.scope !== "roman" ? "正在生成新翻译…" : overwriteButtonLabel("trans", counts, romanTargets, transTargets);
+    transBtn.disabled = busyAny || !file || transTargets === 0;
+    transBtn.textContent = busyOw && overwriteJob.scope !== "roman" ? "正在生成新翻译…" : overwriteButtonLabel("trans", counts, romanTargets, transTargets);
   }
   if (bothBtn) {
-    bothBtn.disabled = busy || !file || (romanTargets === 0 && transTargets === 0);
-    bothBtn.textContent = busy ? "正在生成，旧版保留中…" : overwriteButtonLabel("both", counts, romanTargets, transTargets);
+    bothBtn.disabled = busyAny || !file || (romanTargets === 0 && transTargets === 0);
+    bothBtn.textContent = busyOw ? "正在生成，旧版保留中…" : (alignRunning ? "AI 逐字生成中…" : overwriteButtonLabel("both", counts, romanTargets, transTargets));
   }
   var sectionTrans = $("autoTransBtn"), sectionRoman = $("romanBtn");
   if (sectionTrans && !autoTranslating) {
-    sectionTrans.disabled = busy || !file || transTargets === 0;
-    sectionTrans.textContent = overwriteButtonLabel("trans", counts, romanTargets, transTargets);
+    sectionTrans.disabled = busyAny || !file || transTargets === 0;
+    sectionTrans.textContent = busyOw && overwriteJob.scope !== "roman" ? "正在生成新翻译…" : overwriteButtonLabel("trans", counts, romanTargets, transTargets);
   }
   if (sectionRoman && !autoRomanizing) {
-    sectionRoman.disabled = busy || !file || romanTargets === 0;
-    sectionRoman.textContent = overwriteButtonLabel("roman", counts, romanTargets, transTargets);
+    sectionRoman.disabled = busyAny || !file || romanTargets === 0;
+    sectionRoman.textContent = busyOw && overwriteJob.scope !== "trans" ? "正在生成新注音…" : overwriteButtonLabel("roman", counts, romanTargets, transTargets);
   }
   var stopBtn = $("overwriteStopBtn"), undoBtn = $("overwriteUndoBtn"), retryBtn = $("overwriteRetryBtn");
-  if (stopBtn) stopBtn.hidden = !busy;
-  if (undoBtn) undoBtn.hidden = busy || !(file && file.replaceBackup);
+  var tStop = $("transStopBtn"), rStop = $("romanStopBtn");
+  if (stopBtn) stopBtn.hidden = !busyOw;
+  if (tStop) tStop.hidden = !(busyOw && overwriteJob.scope !== "roman");
+  if (rStop) rStop.hidden = !(busyOw && overwriteJob.scope !== "trans");
+  if (undoBtn) undoBtn.hidden = busyAny || !(file && file.replaceBackup);
+  var fsw = $("fileSwitch");
+  if (fsw) fsw.disabled = busyAny;
+  /* 同步歌词板快捷开关态 */
+  var qRom = $("pvQRoman"), qTr = $("pvQTrans"), qBg = $("pvQBg");
+  if (qRom) qRom.classList.toggle("on", !!sw.roman);
+  if (qTr) qTr.classList.toggle("on", !!sw.trans);
+  if (qBg) qBg.classList.toggle("on", !!sw.bg);
   /* a pending partial for another file is stale: drop it quietly */
   if (pendingPartial && pendingPartial.file !== file) {
     pendingPartial = null;
@@ -7955,12 +8238,145 @@ function showPartialPanel(pending) {
   if (retryBtn) retryBtn.textContent = "只重试失败行（" + failCount + "）";
   panel.hidden = false;
 }
-function setGenProgressBar(id, barId, done, total, show) {
-  var box = $(id), bar = $(barId);
+function isAnyTaskRunning() {
+  return !!(overwriteJob || alignRunning || autoTranslating || autoRomanizing);
+}
+function stopActiveTask() {
+  if (overwriteJob) {
+    overwriteJob.cancelled = true;
+    setOverwriteStatus("正在停止，已完成的行会暂存供选择，旧版保留中…", "err");
+    toast("正在停止当前任务…");
+    return true;
+  }
+  if (alignRunning) {
+    alignStopRequested = true;
+    setAlignStatus("正在停止生成逐字 TTML，原时间轴未改…", "err");
+    toast("正在停止逐字生成…");
+    return true;
+  }
+  return false;
+}
+var _linkedHideTimer = 0;
+function setProgressWidget(cfg) {
+  var box = $(cfg.box), bar = $(cfg.bar);
   if (!box || !bar) return;
-  if (!show || !total) { box.classList.remove("show"); bar.style.width = "0%"; return; }
+  var labelEl = cfg.label ? $(cfg.label) : null;
+  var pctEl = cfg.pct ? $(cfg.pct) : null;
+  if (!cfg.show) {
+    box.classList.remove("show", "running", "done", "err");
+    box.setAttribute("aria-hidden", "true");
+    bar.style.width = "0%";
+    if (pctEl) pctEl.textContent = "0%";
+    return;
+  }
+  var pct = cfg.total > 0 ? Math.max(0, Math.min(100, Math.round((cfg.done / cfg.total) * 100))) : 0;
   box.classList.add("show");
-  bar.style.width = Math.round((done / total) * 100) + "%";
+  box.classList.toggle("running", cfg.state === "running");
+  box.classList.toggle("done", cfg.state === "done");
+  box.classList.toggle("err", cfg.state === "err");
+  box.setAttribute("aria-hidden", "false");
+  bar.style.width = pct + "%";
+  if (labelEl && cfg.text !== undefined) labelEl.textContent = cfg.text;
+  if (pctEl) pctEl.textContent = pct + "%";
+}
+function setGenProgressBar(id, barId, done, total, show, opts) {
+  opts = opts || {};
+  var map = {
+    overwriteProgress: { label: "overwriteStage", pct: "overwritePct" },
+    transProgress: { label: "transStage", pct: "transPct" },
+    romanProgress: { label: "romanStage", pct: "romanPct" },
+    alignProgress: { label: "alignStage", pct: "alignPct" }
+  };
+  var meta = map[id] || {};
+  setProgressWidget({
+    box: id, bar: barId, label: meta.label, pct: meta.pct,
+    done: done, total: total, show: !!show,
+    text: opts.text, state: opts.state || (show ? "running" : "")
+  });
+}
+/* 跨板块关联进度总线：统一同步 1·成分管理 / 2·翻译 / 3·注音 /
+   5·AI 逐字 / 歌词板顶部条 / 底部悬浮操作栏的实时进度与完成态 */
+function syncLinkedProgress(p) {
+  if (_linkedHideTimer) { clearTimeout(_linkedHideTimer); _linkedHideTimer = 0; }
+  var pvBar = $("pvTaskBar"), pvLabel = $("pvTaskLabel"), pvPct = $("pvTaskPct"),
+      pvFill = $("pvTaskFill"), pvStop = $("pvTaskStopBtn");
+  var actTrack = $("actionTaskTrack"), actBar = $("actionTaskBar");
+  if (!p || !p.active) {
+    setGenProgressBar("overwriteProgress", "overwriteBar", 0, 0, false);
+    setGenProgressBar("romanProgress", "romanBar", 0, 0, false);
+    setGenProgressBar("transProgress", "transBar", 0, 0, false);
+    setGenProgressBar("alignProgress", "alignBar", 0, 0, false);
+    if (pvBar) { pvBar.hidden = true; pvBar.classList.remove("done", "err"); }
+    if (actTrack) { actTrack.hidden = true; actTrack.classList.remove("done", "err"); }
+    if (actBar) actBar.style.width = "0%";
+    return;
+  }
+  var st = p.state || "running";
+  var mainPct = p.total > 0 ? Math.max(0, Math.min(100, Math.round((p.done / p.total) * 100))) : 0;
+  /* 1 · 成分管理总进度条 */
+  if (p.showOverwrite !== false) {
+    setGenProgressBar("overwriteProgress", "overwriteBar", p.done, Math.max(1, p.total), true, {
+      text: p.overallText || p.label || "处理中…", state: st
+    });
+  } else {
+    setGenProgressBar("overwriteProgress", "overwriteBar", 0, 0, false);
+  }
+  /* 3 · 音译 / 注音自身进度条 */
+  if (p.roman) {
+    setGenProgressBar("romanProgress", "romanBar", p.roman.done, Math.max(1, p.roman.total), true, {
+      text: p.roman.text, state: p.roman.state || st
+    });
+  } else {
+    setGenProgressBar("romanProgress", "romanBar", 0, 0, false);
+  }
+  /* 2 · 翻译自身进度条 */
+  if (p.trans) {
+    setGenProgressBar("transProgress", "transBar", p.trans.done, Math.max(1, p.trans.total), true, {
+      text: p.trans.text, state: p.trans.state || st
+    });
+  } else {
+    setGenProgressBar("transProgress", "transBar", 0, 0, false);
+  }
+  /* 5 · AI 逐字进度条 */
+  if (p.align) {
+    setGenProgressBar("alignProgress", "alignBar", p.align.done, Math.max(1, p.align.total), true, {
+      text: p.align.text, state: p.align.state || st
+    });
+  } else {
+    setGenProgressBar("alignProgress", "alignBar", 0, 0, false);
+  }
+  /* 歌词板关联进度条 */
+  if (pvBar) {
+    pvBar.hidden = false;
+    pvBar.classList.toggle("done", st === "done");
+    pvBar.classList.toggle("err", st === "err");
+    if (pvLabel) pvLabel.textContent = p.pvText || p.overallText || p.label || "处理中…";
+    if (pvPct) pvPct.textContent = mainPct + "%";
+    if (pvFill) pvFill.style.width = mainPct + "%";
+    if (pvStop) pvStop.hidden = st !== "running";
+  }
+  /* 底部操作栏顶部进度轨 + 实时摘要 */
+  if (actTrack && actBar) {
+    actTrack.hidden = false;
+    actTrack.classList.toggle("done", st === "done");
+    actTrack.classList.toggle("err", st === "err");
+    actBar.style.width = mainPct + "%";
+  }
+  if (st === "running") {
+    var sumEl = $("actionSummary");
+    if (sumEl) {
+      sumEl.innerHTML = "<b>" + esc(p.pvText || p.overallText || "处理中…") + "</b> · " + mainPct + "%";
+    }
+  }
+  if (p.autoHideMs) {
+    _linkedHideTimer = setTimeout(function () {
+      _linkedHideTimer = 0;
+      if (!isAnyTaskRunning()) {
+        syncLinkedProgress(null);
+        refreshExportOnly();
+      }
+    }, p.autoHideMs);
+  }
 }
 /* Commit staged successes (all of them, or the partial subset the
    user chose to apply). One snapshot first, so 撤销覆盖 restores
@@ -8084,7 +8500,7 @@ async function overwriteComponents(scope, opts) {
   var file = state.files[state.active];
   if (!file || !file.model) { toast("先载入一份 TTML 文件"); return; }
   if (overwriteJob) return;
-  if (autoTranslating || autoRomanizing) { toast("正在生成中，先等它完成"); return; }
+  if (alignRunning || autoTranslating || autoRomanizing) { toast("正在生成中，先等当前任务完成"); return; }
   var doRoman = scope === "roman" || scope === "both";
   var doTrans = scope === "trans" || scope === "both";
   var romanIdx, transJobs, carryRoman = [], carryTrans = [], countsBefore;
@@ -8143,8 +8559,13 @@ async function overwriteComponents(scope, opts) {
     else ambFailures.push({ i: i, part: "roman",
       msg: "识别不了具体语言 / 方言（特征不足），请在「注音语言 / 方言」里手动选择后只重试失败行，不会默认按普通话拼音生成" });
   });
-  var total = runnableRoman.length + transJobs.length;
+  var romanTotal = runnableRoman.length;
+  var transTotal = transJobs.length;
+  var total = romanTotal + transTotal;
   var job = { scope: scope, cancelled: false, done: 0, total: total,
+    phase: romanTotal ? "roman" : "trans",
+    romanDone: 0, romanTotal: romanTotal,
+    transDone: 0, transTotal: transTotal,
     okRoman: 0, failRoman: ambFailures.length, okTrans: 0, failTrans: 0 };
   overwriteJob = job;
   var stagedRoman = [], stagedTrans = [], failures = ambFailures.slice();
@@ -8152,6 +8573,9 @@ async function overwriteComponents(scope, opts) {
     var ok = job.okRoman + job.okTrans;
     var fail = job.failRoman + job.failTrans;
     var pending = Math.max(0, total - job.done);
+    var phaseText = scope === "both"
+      ? (job.phase === "roman" ? "阶段 1/2 注音中" : "阶段 2/2 翻译中")
+      : (doRoman ? "生成注音中" : "生成翻译中");
     setOverwriteStatus("正在生成新" + overwriteScopeName(scope) +
       "：成功 " + ok + " · 失败 " + fail + " · 待生成 " + pending +
       " / 共 " + total + (opts.retryFailed ? "（只重试失败行）" : "") +
@@ -8159,17 +8583,38 @@ async function overwriteComponents(scope, opts) {
     if (doRoman) {
       setRomanStatus("正在生成新注音：成功 " + job.okRoman + " · 失败 " +
         job.failRoman + " · 待生成 " +
-        Math.max(0, runnableRoman.length - job.okRoman -
-          (job.failRoman - ambFailures.length)) + "，旧注音保留中…");
+        Math.max(0, romanTotal - job.romanDone) + "，旧注音保留中…");
     }
     if (doTrans) {
-      setTransStatus("正在生成新翻译：成功 " + job.okTrans + " · 失败 " +
-        job.failTrans + " · 待生成 " +
-        Math.max(0, transJobs.length - job.okTrans - job.failTrans) +
-        "，旧翻译保留中…");
+      setTransStatus(job.phase === "roman" && romanTotal > 0
+        ? "翻译排队中（共 " + transTotal + " 处，待注音完成后自动开始）…"
+        : ("正在生成新翻译：成功 " + job.okTrans + " · 失败 " +
+            job.failTrans + " · 待生成 " +
+            Math.max(0, transTotal - job.transDone) + "，旧翻译保留中…"));
     }
-    setGenProgressBar("romanProgress", "romanBar", job.done, total, doRoman);
-    setGenProgressBar("transProgress", "transBar", job.done, total, doTrans);
+    var romanPart = doRoman && romanTotal > 0 ? {
+      done: job.romanDone, total: romanTotal,
+      state: job.romanDone >= romanTotal ? (job.failRoman > 0 ? "err" : "done") : "running",
+      text: job.romanDone >= romanTotal
+        ? ("注音完成（" + job.okRoman + "/" + romanTotal + " 行）")
+        : ("注音 " + job.romanDone + "/" + romanTotal + " 行")
+    } : null;
+    var transPart = doTrans && transTotal > 0 ? {
+      done: job.transDone, total: transTotal,
+      state: job.transDone >= transTotal ? (job.failTrans > 0 ? "err" : "done") : "running",
+      text: (job.phase === "roman" && romanTotal > 0)
+        ? ("等待注音完成（0/" + transTotal + " 处）")
+        : (job.transDone >= transTotal
+            ? ("翻译完成（" + job.okTrans + "/" + transTotal + " 处）")
+            : ("翻译 " + job.transDone + "/" + transTotal + " 处"))
+    } : null;
+    syncLinkedProgress({
+      active: true, state: "running",
+      done: job.done, total: Math.max(1, total),
+      overallText: phaseText + "（" + job.done + "/" + total + "）",
+      pvText: phaseText + " · " + job.done + "/" + total,
+      roman: romanPart, trans: transPart
+    });
     syncComponentUI();
   }
   progress();
@@ -8194,6 +8639,7 @@ async function overwriteComponents(scope, opts) {
             msg: friendlyNetReason(e) });
           job.failRoman++;
         }
+        job.romanDone++;
         job.done++;
         progress();
       }
@@ -8205,6 +8651,8 @@ async function overwriteComponents(scope, opts) {
   /* stage translation regardless of roman failures: identical
      sources translated once, a failed group fails its lines only */
   if (!job.cancelled && transJobs.length) {
+    job.phase = "trans";
+    progress();
     var groups = [], bySrc = {};
     transJobs.forEach(function (t) {
       if (!bySrc[t.src]) { bySrc[t.src] = { src: t.src, targets: [] }; groups.push(bySrc[t.src]); }
@@ -8227,6 +8675,7 @@ async function overwriteComponents(scope, opts) {
           });
           job.failTrans += g.targets.length;
         }
+        job.transDone += g.targets.length;
         job.done += g.targets.length;
         progress();
       }
@@ -8236,8 +8685,6 @@ async function overwriteComponents(scope, opts) {
     await Promise.all(tPool);
   }
   overwriteJob = null;
-  setGenProgressBar("romanProgress", "romanBar", 0, 0, false);
-  setGenProgressBar("transProgress", "transBar", 0, 0, false);
   /* repair + validate per line: a line that still fails joins the
      failure list with its reason; its neighbours still apply */
   var romanCheck = repairValidateStagedRoman(stagedRoman, file.model);
@@ -8272,6 +8719,14 @@ async function overwriteComponents(scope, opts) {
     lastFailedRetry = null;
     lastOverwriteFailedScope = null;
     commitOverwrite(file, scope, mergedRoman, mergedTrans, [], countsBefore);
+    syncLinkedProgress({
+      active: true, state: "done", autoHideMs: 2200,
+      done: Math.max(1, total), total: Math.max(1, total),
+      overallText: "全部完成（" + stagedCount + " 处已应用）",
+      pvText: overwriteScopeName(scope) + "已完成",
+      roman: doRoman && romanTotal > 0 ? { done: romanTotal, total: romanTotal, state: "done", text: "注音完成（" + mergedRoman.length + " 行）" } : null,
+      trans: doTrans && transTotal > 0 ? { done: transTotal, total: transTotal, state: "done", text: "翻译完成（" + mergedTrans.length + " 处）" } : null
+    });
     syncComponentUI();
     return;
   }
@@ -8304,6 +8759,14 @@ async function overwriteComponents(scope, opts) {
       " 处保留旧翻译" + (tFail ? "，失败行号和原因见成分管理下方列表" : "") + "。",
       tFail ? "err" : "ok");
   }
+  syncLinkedProgress({
+    active: true, state: "err", autoHideMs: 3200,
+    done: job.done, total: Math.max(1, total),
+    overallText: (job.cancelled ? "已停止" : "部分完成") + "（成功 " + stagedCount + " · 失败 " + failures.length + "）",
+    pvText: (job.cancelled ? "已停止 · " : "部分失败 · ") + "成功 " + stagedCount + " / 失败 " + failures.length,
+    roman: doRoman && romanTotal > 0 ? { done: job.romanDone, total: romanTotal, state: failures.some(function (f) { return f.part === "roman"; }) ? "err" : "done", text: "注音成功 " + mergedRoman.length + " 行" } : null,
+    trans: doTrans && transTotal > 0 ? { done: job.transDone, total: transTotal, state: failures.some(function (f) { return f.part !== "roman"; }) ? "err" : "done", text: "翻译成功 " + mergedTrans.length + " 处" } : null
+  });
   toast(stagedCount ? "部分成功，请选择应用或重试失败行" : "生成失败，旧版保留");
   syncComponentUI();
   var panel = $("overwritePartial");
@@ -8312,32 +8775,47 @@ async function overwriteComponents(scope, opts) {
   }
 }
 
-function lineMatchesFilter(line) {
-  if (lineFilter === "all") return true;
+function lineMatchesFilterKey(line, key) {
+  if (key === "all") return true;
   var main = line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText;
-  if (lineFilter === "foreign") return hasForeignSeg(main) || hasForeignSeg(line.bg || "");
-  if (lineFilter === "pending") {
+  if (key === "foreign") return hasForeignSeg(main) || hasForeignSeg(line.bg || "");
+  if (key === "pending") {
     var mp = needsTranslation(main, line.translation, false);
     var bp = needsTranslation(line.bg, line.bgTranslation, false);
     return !!(mp || bp);
   }
-  if (lineFilter === "pinyin") return !isCreditLine(line) && !!(line.hasRuby || line.roman);
-  if (lineFilter === "bg") return line.bg !== null;
+  if (key === "pendingRoman") {
+    return !isCreditLine(line) && romanCandidate(main || "") &&
+      !(line.roman && String(line.roman).trim());
+  }
+  if (key === "romanIssue") {
+    return !isCreditLine(line) && (!!lineRomanAlignIssue(line, true) || !!lineRomanNeedsFix(line));
+  }
+  if (key === "pinyin") return !isCreditLine(line) && !!(line.hasRuby || line.roman);
+  if (key === "bg") return line.bg !== null;
   return true;
 }
+function lineMatchesFilter(line) {
+  return lineMatchesFilterKey(line, lineFilter);
+}
 function updateFilterChips(model) {
-  var counts = { all: model.lines.length, pending: 0, foreign: 0, pinyin: 0, bg: 0 };
+  var counts = { all: model.lines.length, pending: 0, pendingRoman: 0, romanIssue: 0, foreign: 0, pinyin: 0, bg: 0 };
   model.lines.forEach(function (line) {
-    var keep = lineFilter;
-    lineFilter = "pending"; if (lineMatchesFilter(line)) counts.pending++;
-    lineFilter = "foreign"; if (lineMatchesFilter(line)) counts.foreign++;
-    lineFilter = "pinyin"; if (lineMatchesFilter(line)) counts.pinyin++;
-    lineFilter = "bg"; if (lineMatchesFilter(line)) counts.bg++;
-    lineFilter = keep;
+    if (lineMatchesFilterKey(line, "pending")) counts.pending++;
+    if (lineMatchesFilterKey(line, "pendingRoman")) counts.pendingRoman++;
+    if (lineMatchesFilterKey(line, "romanIssue")) counts.romanIssue++;
+    if (lineMatchesFilterKey(line, "foreign")) counts.foreign++;
+    if (lineMatchesFilterKey(line, "pinyin")) counts.pinyin++;
+    if (lineMatchesFilterKey(line, "bg")) counts.bg++;
   });
-  var labels = { all: "全部", pending: "待翻译", foreign: "外文行", pinyin: "含拼音", bg: "背景人声" };
+  if (lineFilter === "romanIssue" && !counts.romanIssue) lineFilter = "all";
+  var labels = {
+    all: "全部", pending: "待翻译", pendingRoman: "待注音",
+    romanIssue: "注音异常", foreign: "外文行", pinyin: "含拼音", bg: "背景人声"
+  };
   Array.prototype.forEach.call(document.querySelectorAll(".fchip"), function (chip) {
     var k = chip.getAttribute("data-filter");
+    if (k === "romanIssue") chip.hidden = counts.romanIssue === 0;
     chip.classList.toggle("on", k === lineFilter);
     chip.innerHTML = esc(labels[k] || k) + '<span class="n">' + (counts[k] || 0) + "</span>";
   });
@@ -8365,13 +8843,15 @@ function renderLines(opts) {
       badges += '<span class="badge voice-center" title="声部（仅显示，导出声部数据不变）">声部 ' +
         esc(line.agentName || line.agent) + "</span>";
     }
+    var mainForLang = line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText;
     var skipReason = romanSkipReason(line);
-    if (skipReason) badges += '<span class="badge bg" title="创作者信息 / 标题行不参与注音，原文和时间轴保留">' +
-      (skipReason === "title" ? "标题行 · 不注音" : "创作者信息 · 不注音") + "</span>";
-    else if (line.hasRuby) badges += '<span class="badge py' + (opts.ruby ? " off" : "") + '">字上拼音</span>';
+    if (skipReason) {
+      badges += '<span class="badge bg' + (skipReason === "title" ? ' clickable" data-toggle-title="' + i + '" title="歌名行不参与注音（点一下可恢复参与注音）"' : '" title="创作者信息行不参与注音，原文和时间轴保留"') + '>' +
+        (skipReason === "title" ? "歌名 · 不注音" : "创作者信息 · 不注音") + "</span>";
+    } else if (line.hasRuby) badges += '<span class="badge py' + (opts.ruby ? " off" : "") + '">字上拼音</span>';
     var detBadge = detectRomanLang(line);
-    if (skipReason) { /* 署名 / 标题行不显示注音语言徽章 */ }
-    else if (romanCandidate(line.mainText || "")) {
+    if (skipReason) { /* 歌名 / 署名行不显示注音语言徽章 */ }
+    else if (romanCandidate(mainForLang || "")) {
       badges += '<span class="badge py" title="注音语言自动识别结果">' +
         (detBadge.lang ? esc(romanLangName(detBadge.lang)) + "注音" : "方言未识别") + "</span>";
     } else if (line.roman) badges += '<span class="badge py' + (opts.roman ? " off" : "") + '">音译</span>';
@@ -8387,17 +8867,16 @@ function renderLines(opts) {
     h += '<div class="line-head"><span class="idx">L' + (i + 1) + '</span>' +
          '<span class="time seekable" data-seek="' + i + '" title="点这里跳到歌曲中这一行开始的位置（需先添加歌曲文件）">' + esc(line.begin) + " → " + esc(line.end) + "</span>" + badges + "</div>";
     h += '<div class="line-main' + (opts.ruby && line.hasRuby ? "" : "") + '">' + mainDisplay + "</div>";
-    var showRomGen = romanCandidate(line.mainText || "") && !skipReason;
+    var showRomGen = romanCandidate(mainForLang || "") && !skipReason;
     h += '<div class="trans-row"><label for="rm-' + i + '">音译</label>' +
          '<input id="rm-' + i + '" data-roman="' + i + '" type="text" autocomplete="off" spellcheck="false" ' +
          (skipReason
-           ? 'placeholder="（创作者信息 / 标题行，不参与注音）" value="" disabled'
+           ? 'placeholder="（' + (skipReason === "title" ? "歌名行" : "创作者信息") + '，不参与注音）" value="" disabled'
            : 'placeholder="（无音译，可在此添加）" value="' + esc(line.roman || "") + '"') +
          (opts.roman ? ' class="off"' : "") + " />" +
          (showRomGen ? '<button type="button" class="btn small trans-auto-btn" data-autorm="' + i + '" title="生成新注音，成功后覆盖这行旧注音">' + (line.roman ? "覆盖新注音" : "生成新注音") + '</button>' : "") +
          "</div>";
     if (line.bg !== null) h += '<div class="line-bg' + (opts.bg ? " off" : "") + '">背景：' + esc(line.bg) + "</div>";
-    var mainForLang = line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText;
     h += '<div class="trans-row"><label for="tr-' + i + '">翻译</label>' +
          '<input id="tr-' + i + '" data-tr="' + i + '" type="text" autocomplete="off" spellcheck="false" ' +
          'placeholder="（无翻译，可在此添加）" value="' + esc(line.translation || "") + '"' +
@@ -8412,9 +8891,13 @@ function renderLines(opts) {
            (hasForeignSeg(line.bg) ? '<button type="button" class="btn small trans-auto-btn" data-autobg="' + i + '" title="生成新翻译，成功后覆盖背景行旧翻译">' + (line.bgTranslation ? "覆盖新翻译" : "生成新翻译") + '</button>' : "") +
            "</div>";
     }
+    var titleBtnHTML = (i < 4 && skipReason !== "credit")
+      ? '<div class="title-toggle-row"><button type="button" class="btn small ghost" data-toggle-title="' + i + '">' +
+        (skipReason === "title" ? "取消歌名标记（恢复注音）" : "标为歌名行（不参与注音）") + "</button></div>"
+      : "";
     h += '<details><summary>编辑原文行</summary>' +
          '<input class="editmain" data-main="' + i + '" type="text" autocomplete="off" spellcheck="false" value="' + esc(line.editedMain !== null ? line.editedMain : line.mainText) + '" />' +
-         '<div class="editnote">改原文会合并逐字时间。</div></details>';
+         '<div class="editnote">改原文会合并逐字时间。</div>' + titleBtnHTML + "</details>";
     h += "</div>";
     return h;
   }).join("");
@@ -8627,7 +9110,16 @@ function renderPreview(opts) {
     var sm = (typeof audioState !== "undefined" && audioState.meta) ? audioState.meta : null;
     titleEl.textContent = (sm && sm.title) ? sm.title : (file.name || "歌词").replace(/\.(ttml|xml)$/i, "");
     var artistEl = $("pvArtist");
-    if (artistEl && sm && sm.artist) artistEl.textContent = sm.artist + (sm.album ? " · " + sm.album : "");
+    if (artistEl) {
+      if (sm && sm.artist) {
+        artistEl.textContent = sm.artist + (sm.album ? " · " + sm.album : "");
+      } else {
+        var metaParts = [modelTimingLabel(model) || "TTML", model.lines.length + " 行"];
+        var vi0 = voiceInfoForModel(model);
+        if (vi0.duet) metaParts.push("对唱");
+        artistEl.textContent = metaParts.join(" · ");
+      }
+    }
   }
   var html = "", prevEnd = 0;
   /* empty-state shortcut on the lyric board itself: no 注音 /
@@ -8682,8 +9174,10 @@ function renderPreview(opts) {
     else if (opts.ruby) mainHTML = mainSegs.map(function (s) { return esc(s.text); }).join("");
     else mainHTML = segmentsHTML(mainSegs, false);
     var voiceSide = voiceInfo.sideOf(line);
+    var pvSkip0 = romanSkipReason(line);
     var h = '<div class="pv-line' + (voiceSide ? " voice-" + voiceSide : "") +
-      (voiceSide === "right" ? " agent-alt" : "") + '" data-pv="' + i + '"' +
+      (voiceSide === "right" ? " agent-alt" : "") +
+      (pvSkip0 ? " is-meta" : "") + '" data-pv="' + i + '"' +
       (line.agent ? ' data-agent="' + esc(line.agent) + '"' : "") +
       (voiceSide ? ' data-voice="' + voiceSide + '"' : "") + '>';
     /* per-line status row: translation / romanization presence is
@@ -8702,7 +9196,7 @@ function renderPreview(opts) {
     var pvSkip = romanSkipReason(line);
     if (pvSkip) {
       st += '<span class="pv-chip">' +
-        (pvSkip === "title" ? "标题行 · 不注音" : "创作者信息 · 不注音") + "</span>";
+        (pvSkip === "title" ? "歌名 · 不注音" : "创作者信息 · 不注音") + "</span>";
     } else {
       st += '<span class="pv-chip ' + (hasRom ? "ok" : "no") + '">' +
         (hasRom ? "有" + (pvDet.lang ? romanLangName(pvDet.lang) : "") + "注音"
@@ -9839,9 +10333,15 @@ async function translateLineAt(idx, btn) {
     openLlmConfigForOverwrite();
     return;
   }
+  if (isAnyTaskRunning()) { toast("批量任务运行中，请稍候"); return; }
   var oldLabel = btn ? btn.textContent : "";
   if (btn) { btn.disabled = true; btn.textContent = "生成中…"; }
   setTransStatus("正在生成第 " + (idx + 1) + " 行新翻译，旧翻译保留中…");
+  syncLinkedProgress({
+    active: true, state: "running", done: 1, total: 2,
+    overallText: "单行翻译 L" + (idx + 1), pvText: "正在生成 L" + (idx + 1) + " 翻译…",
+    trans: { done: 1, total: 2, text: "生成 L" + (idx + 1) + " 翻译中…" }
+  });
   try {
     var zh = await translateMixed(src, lineContext(file, idx, false), true);
     if (zh === null || !String(zh).trim() || String(zh).trim() === src) {
@@ -9857,9 +10357,19 @@ async function translateLineAt(idx, btn) {
     renderAll();
     setTransStatus("第 " + (idx + 1) + " 行已覆盖新翻译：" + zh + "，可撤销覆盖。", "ok");
     setOverwriteStatus("第 " + (idx + 1) + " 行已覆盖新翻译，可撤销覆盖。", "ok");
+    syncLinkedProgress({
+      active: true, state: "done", autoHideMs: 1400, done: 1, total: 1,
+      overallText: "L" + (idx + 1) + " 翻译已完成", pvText: "L" + (idx + 1) + " 翻译已更新",
+      trans: { done: 1, total: 1, state: "done", text: "L" + (idx + 1) + " 翻译已完成" }
+    });
     toast("第 " + (idx + 1) + " 行已覆盖新翻译");
   } catch (err) {
     setTransStatus("第 " + (idx + 1) + " 行覆盖新翻译失败：" + friendlyNetReason(err) + "。旧翻译保留，可重试。", "err");
+    syncLinkedProgress({
+      active: true, state: "err", autoHideMs: 1800, done: 1, total: 1,
+      overallText: "L" + (idx + 1) + " 翻译失败", pvText: "L" + (idx + 1) + " 翻译失败",
+      trans: { done: 1, total: 1, state: "err", text: "L" + (idx + 1) + " 翻译失败" }
+    });
     toast("生成失败，旧翻译保留");
   } finally {
     if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = oldLabel || "覆盖新翻译"; }
@@ -9942,8 +10452,19 @@ function setAlignStatus(msg, kind) {
   el.textContent = msg || "";
   el.className = "trans-status" + (kind ? " " + kind : "");
 }
-function setAlignProgress(done, total, show) {
-  setGenProgressBar("alignProgress", "alignBar", done, total, show);
+function setAlignProgress(done, total, show, label, st, autoHideMs) {
+  if (!show) {
+    syncLinkedProgress(null);
+    return;
+  }
+  var txt = label || ("AI 逐字生成中（" + Math.round((done / Math.max(1, total)) * 100) + "%）");
+  syncLinkedProgress({
+    active: true, state: st || "running", autoHideMs: autoHideMs || 0,
+    done: done, total: Math.max(1, total),
+    showOverwrite: false,
+    overallText: txt, pvText: txt,
+    align: { done: done, total: Math.max(1, total), text: txt, state: st || "running" }
+  });
 }
 async function analyzeAudioSegments() {
   /* 用导入时缓存的字节副本（getCachedAudioBytes 返回副本，
@@ -10585,7 +11106,8 @@ async function alignLyricsAI() {
   btn.textContent = "生成逐字 TTML 中…";
   var stopBtn = $("alignStopBtn");
   if (stopBtn) stopBtn.hidden = false;
-  setAlignProgress(0, 100, true);
+  syncComponentUI();
+  setAlignProgress(4, 100, true, audioState.file ? "分析音频起音中…" : "准备逐字切分…");
   try {
     var ana = null;
     if (audioState.file) {
@@ -10593,7 +11115,7 @@ async function alignLyricsAI() {
       ana = await analyzeAudioSegments();
       if (alignStopRequested) throw new Error("已停止生成");
     }
-    setAlignProgress(15, 100, true);
+    setAlignProgress(15, 100, true, needLineAlign ? "AI 校准行时间轴中…" : "切分逐字片段中…");
 
     /* 1. 行级时间窗口 */
     var win = null;
@@ -10633,7 +11155,7 @@ async function alignLyricsAI() {
       win = existingLineWindows(lines, ana ? ana.duration : null);
       if (!win) throw new Error("当前歌词缺少可用行时间，请添加歌曲文件并勾选「按歌曲重新校准行时间轴」。");
     }
-    setAlignProgress(35, 100, true);
+    setAlignProgress(35, 100, true, useLlm ? "AI 生成逐字节拍权重中…" : "生成声学逐字时间轴中…");
 
     /* 2. 逐行切分 token，并分批调用大模型估算每字/词演唱时长权重与气口 */
     var items = lines.map(function (line, i) {
@@ -10680,7 +11202,7 @@ async function alignLyricsAI() {
         } catch (batchErr) {
           /* 单批失败不中断整首，该批自动回落本地声学/音节权重 */
         }
-        setAlignProgress(35 + Math.round(((bi + 1) / totalBatches) * 58), 100, true);
+        setAlignProgress(35 + Math.round(((bi + 1) / totalBatches) * 58), 100, true, "AI 逐字节拍 第 " + (bi + 1) + "/" + totalBatches + " 批");
       }
     }
     if (alignStopRequested) throw new Error("已停止生成");
@@ -10748,8 +11270,8 @@ async function alignLyricsAI() {
       }
     });
 
-    setAlignProgress(100, 100, true);
     renderAll();
+    setAlignProgress(100, 100, true, "逐字 TTML 生成完成（" + totalSpans + " 段）", "done", 2200);
     var modeNote = useLlm
       ? ("大模型 " + c.model + " 节拍权重覆盖 " + aiHitLines + "/" + lines.length + " 行" + (ana ? " + 本地声学起音贴合" : ""))
       : (ana ? "本地声学起音贴合 + 音节节奏权重（未填大模型 Key）" : "按现有行时间 + 本地音节节奏权重（未填大模型 Key）");
@@ -10765,14 +11287,16 @@ async function alignLyricsAI() {
       toast("AI 逐字 TTML 失败");
     }
   } finally {
+    var hadSuccess = $("alignProgress") && $("alignProgress").classList.contains("done");
     alignRunning = false;
     alignStopRequested = false;
-    setAlignProgress(0, 0, false);
+    if (!hadSuccess) setAlignProgress(0, 0, false);
     if (stopBtn) stopBtn.hidden = true;
     updateActionStates();
   }
 }
 function undoAlign() {
+  if (isAnyTaskRunning()) { toast("批量任务运行中，请稍候"); return; }
   var file = state.files[state.active];
   if (!file || !file.model || !file.alignBackup) return;
   var backup = file.alignBackup;
@@ -13068,7 +13592,7 @@ function applyRomanResult(line, segRes, rom, lang) {
 async function generateRomanForLine(line, src, force) {
   if (isCreditLine(line)) {
     throw new Error(romanSkipReason(line) === "title"
-      ? "标题行不参与注音" : "创作者信息不参与注音");
+      ? "歌名行不参与注音" : "创作者信息不参与注音");
   }
   var det = detectRomanLang(line);
   var lang = det.lang;
@@ -13161,9 +13685,15 @@ async function romanizeLineAt(idx, btn) {
     openLlmConfigForOverwrite();
     return;
   }
+  if (isAnyTaskRunning()) { toast("批量任务运行中，请稍候"); return; }
   var oldLabel = btn ? btn.textContent : "";
   if (btn) { btn.disabled = true; btn.textContent = "生成中…"; }
   setRomanStatus("正在生成第 " + (idx + 1) + " 行新注音，旧注音保留中…");
+  syncLinkedProgress({
+    active: true, state: "running", done: 1, total: 2,
+    overallText: "单行注音 L" + (idx + 1), pvText: "正在生成 L" + (idx + 1) + " 注音…",
+    roman: { done: 1, total: 2, text: "生成 L" + (idx + 1) + " 注音中…" }
+  });
   try {
     var gen = await generateRomanForLine(line, src, true);
     var bad = validateStagedRoman([{ i: idx, src: src, gen: gen }], file.model);
@@ -13182,9 +13712,19 @@ async function romanizeLineAt(idx, btn) {
     renderAll();
     setRomanStatus("第 " + (idx + 1) + " 行已覆盖新" + romanLangName(gen.lang) + "注音：" + line.roman + "，可撤销覆盖。", "ok");
     setOverwriteStatus("第 " + (idx + 1) + " 行已覆盖新注音，可撤销覆盖。", "ok");
+    syncLinkedProgress({
+      active: true, state: "done", autoHideMs: 1400, done: 1, total: 1,
+      overallText: "L" + (idx + 1) + " 注音已完成", pvText: "L" + (idx + 1) + " 注音已更新",
+      roman: { done: 1, total: 1, state: "done", text: "L" + (idx + 1) + " 注音已完成" }
+    });
     toast("第 " + (idx + 1) + " 行已覆盖新注音");
   } catch (err) {
     setRomanStatus("第 " + (idx + 1) + " 行覆盖新注音失败：" + friendlyNetReason(err) + "。旧注音保留，可重试。", "err");
+    syncLinkedProgress({
+      active: true, state: "err", autoHideMs: 1800, done: 1, total: 1,
+      overallText: "L" + (idx + 1) + " 注音失败", pvText: "L" + (idx + 1) + " 注音失败",
+      roman: { done: 1, total: 1, state: "err", text: "L" + (idx + 1) + " 注音失败" }
+    });
     toast("生成失败，旧注音保留");
   } finally {
     if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = oldLabel || "覆盖新注音"; }
@@ -13218,7 +13758,7 @@ function loadTextInto(name, text, silent) {
   var parsed = parseXML(raw);
   if (parsed.error) { showError("解析失败：" + parsed.error); return false; }
   text = raw;
-  var model = buildModel(parsed.doc);
+  var model = buildModel(parsed.doc, name);
   if (!model.lines.length) { showError("没有找到歌词行。"); return false; }
   var existing = -1, i;
   for (i = 0; i < state.files.length; i++) if (state.files[i].name === name) existing = i;
@@ -13529,11 +14069,9 @@ Array.prototype.forEach.call(document.querySelectorAll(".preset[data-preset]"), 
 Array.prototype.forEach.call(document.querySelectorAll("[data-overwrite]"), function (b) {
   b.addEventListener("click", function () { overwriteComponents(b.getAttribute("data-overwrite")); });
 });
-$("overwriteStopBtn").addEventListener("click", function () {
-  if (overwriteJob) {
-    overwriteJob.cancelled = true;
-    setOverwriteStatus("正在停止，已完成的行会暂存供选择，旧版保留中…", "err");
-  }
+["overwriteStopBtn", "transStopBtn", "romanStopBtn", "pvTaskStopBtn"].forEach(function (sid) {
+  var el = $(sid);
+  if (el) el.addEventListener("click", function () { stopActiveTask(); });
 });
 $("overwriteApplyPartialBtn").addEventListener("click", function () { applyPendingPartial(); });
 $("overwriteRetryFailedBtn").addEventListener("click", function () { retryFailedOnly(); });
@@ -13595,6 +14133,7 @@ $("romanBtn").addEventListener("click", function () { overwriteComponents("roman
   if (el) el.addEventListener("change", function () {
     var f = state.files[state.active];
     if (f && f.model) {
+      f.model.lines.forEach(function (l) { l._romanSplitCache = null; });
       if (id === "optJyutTone") f.model.lines.forEach(syncLineRomanTones);
       renderLines(options()); renderPreview(options()); refreshExportOnly();
     }
@@ -13607,6 +14146,26 @@ $("alignBtn").addEventListener("click", function () { alignLyricsAI(); });
 $("alignStopBtn").addEventListener("click", function () { alignStopRequested = true; });
 $("alignUndoBtn").addEventListener("click", function () { undoAlign(); });
 $("lineList").addEventListener("click", function (e) {
+  var titBtn = e.target.closest ? e.target.closest("[data-toggle-title]") : null;
+  if (titBtn) {
+    var tidx = parseInt(titBtn.getAttribute("data-toggle-title"), 10);
+    var f0 = state.files[state.active];
+    if (!isNaN(tidx) && f0 && f0.model && f0.model.lines[tidx]) {
+      var ln = f0.model.lines[tidx];
+      if (romanSkipReason(ln) === "title") {
+        ln._romanSkipUser = "none";
+        ln._romanSkip = null;
+        toast("L" + (tidx + 1) + " 已恢复参与注音");
+      } else {
+        ln._romanSkipUser = "title";
+        ln._romanSkip = "title";
+        toast("L" + (tidx + 1) + " 已标为歌名行（不参与注音）");
+      }
+      recountModel(f0);
+      renderAll();
+    }
+    return;
+  }
   var timeEl = e.target.closest ? e.target.closest("[data-seek]") : null;
   if (timeEl) {
     var sidx = parseInt(timeEl.getAttribute("data-seek"), 10);
@@ -13639,6 +14198,8 @@ var scheduleLineEditRefresh = debounce(function () {
   var file = state.files[state.active];
   if (!file || !file.model) return;
   recountModel(file);
+  updateFilebarChips(file);
+  updateFilterChips(file.model);
   refreshExportOnly();
   renderPreview(options());
   syncComponentUI();
@@ -13650,6 +14211,7 @@ $("lineList").addEventListener("input", function (e) {
   if (t.hasAttribute("data-roman")) {
     var ri = parseInt(t.getAttribute("data-roman"), 10);
     file.model.lines[ri].roman = t.value;
+    file.model.lines[ri]._romanSplitCache = null;
     if (String(t.value).trim()) { ensureRomanKept(); t.classList.remove("off"); }
     scheduleLineEditRefresh();
   } else if (t.hasAttribute("data-tr")) {
@@ -13666,6 +14228,7 @@ $("lineList").addEventListener("input", function (e) {
     var j = parseInt(t.getAttribute("data-main"), 10);
     var line = file.model.lines[j];
     line.editedMain = (t.value === line.mainText) ? null : t.value;
+    line._romanSplitCache = null;
     if (line.syllUnits) { line.syllUnits = null; line.syllCount = 0; $("syllUndoBtn").hidden = !anySyllables(file.model); }
     scheduleLineEditRefresh();
   }
@@ -13699,8 +14262,7 @@ function refreshExportOnly() {
   state.exportCache = exp.text;
   var afterBytes = byteLen(exp.text);
   var beforeBytes = Math.max(1, file._byteLen || (file._byteLen = byteLen(file.text)));
-  $("statAfter").innerHTML = fmtSize(afterBytes) +
-    ' <small>−' + Math.max(0, Math.round((1 - afterBytes / beforeBytes) * 100)) + "%</small>";
+  $("statAfter").innerHTML = fmtSize(afterBytes) + formatSizeDeltaHTML(beforeBytes, afterBytes);
   $("statRemoved").textContent = exp.removed;
   if ($("codeView").classList.contains("show")) $("codeView").textContent = exp.text;
   $("actionSummary").innerHTML = "将移除 <b>" + exp.removed + "</b> 处成分 · 处理后 <b>" + fmtSize(afterBytes) + "</b> · 共 " + file.model.lines.length + " 行";
@@ -13742,9 +14304,14 @@ function pvStepLine(dir) {
     var b0 = parseTime(lines[cur].begin);
     target = (b0 !== null && pvNow() - b0 > 3) ? cur : cur - 1;
   } else target = cur + 1;
+  /* 自动跳过没有时间轴的空行或纯文本行，不卡住切行 */
+  while (target >= 0 && target < lines.length && parseTime(lines[target].begin) === null) {
+    target += dir > 0 ? 1 : -1;
+  }
   if (target < 0 || target >= lines.length) return;
   var b = parseTime(lines[target].begin);
   if (b === null) return;
+  pvUserScrollUntil = 0;
   if (pvUseAudio()) { seekAudioTo(b, true); setActiveLine(target, true); return; }
   pvState.demoT = b;
   applyPvTime(b, true, true);
@@ -13754,7 +14321,41 @@ $("pvPlayBtn").addEventListener("click", function () { pvTogglePlay(); });
 $("pvPrevBtn").addEventListener("click", function () { pvStepLine(-1); });
 $("pvNextBtn").addEventListener("click", function () { pvStepLine(1); });
 $("pvSeek").addEventListener("pointerdown", function () { pvState.scrubbing = true; });
-$("pvSeek").addEventListener("pointerup", function () { pvState.scrubbing = false; });
+["pointerup", "pointercancel", "change"].forEach(function (ev) {
+  $("pvSeek").addEventListener(ev, function () { pvState.scrubbing = false; });
+});
+window.addEventListener("pointerup", function () { if (pvState.scrubbing) pvState.scrubbing = false; });
+/* 歌词板快捷开关与回到当前行 */
+(function bindPvQuickbar() {
+  var pairs = [["pvQRoman", "optRoman"], ["pvQTrans", "optTrans"], ["pvQBg", "optBg"]];
+  pairs.forEach(function (pr) {
+    var qbtn = $(pr[0]), opt = $(pr[1]);
+    if (!qbtn || !opt) return;
+    qbtn.addEventListener("click", function () {
+      opt.checked = !opt.checked;
+      renderAll();
+    });
+  });
+  var qChips = $("pvQChips");
+  if (qChips) {
+    qChips.addEventListener("click", function () {
+      var panel = $("previewPanel");
+      if (!panel) return;
+      var clean = panel.classList.toggle("pv-clean");
+      qChips.classList.toggle("on", !clean);
+      toast(clean ? "歌词板已隐藏状态标签（纯净预览）" : "歌词板已显示状态标签");
+    });
+  }
+  var recenter = $("pvRecenterBtn");
+  if (recenter) {
+    recenter.addEventListener("click", function () {
+      pvUserScrollUntil = 0;
+      updatePvRecenterBtn(false);
+      var idx = pvState.lastActive;
+      if (idx >= 0) scrollPreviewToLine(pvLineEl(idx), true);
+    });
+  }
+})();
 $("pvSeek").addEventListener("input", function () {
   var v = parseFloat(this.value);
   if (!isFinite(v)) return;
@@ -13848,6 +14449,15 @@ document.addEventListener("keydown", function (e) {
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
   if (e.key === "Escape") setImmersive(false);
   else if (e.key === " ") { e.preventDefault(); pvTogglePlay(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); pvStepLine(-1); }
+  else if (e.key === "ArrowDown") { e.preventDefault(); pvStepLine(1); }
+  else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    e.preventDefault();
+    var dur = pvDuration();
+    var nextT = Math.max(0, Math.min(dur || 1e9, pvNow() + (e.key === "ArrowRight" ? 3 : -3)));
+    if (pvUseAudio()) { seekAudioTo(nextT, false); }
+    else { pvState.demoT = nextT; applyPvTime(nextT, true, true); }
+  }
 });
 syncTransModeUI();
 
