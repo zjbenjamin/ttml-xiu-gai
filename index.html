@@ -2001,8 +2001,8 @@
               <button type="button" class="preset" data-preset="keepall">全部开启</button>
             </div>
 
-            <div class="ctrl-sec">1 · 成分管理</div>
-            <p class="comp-note">开关只控制显示与导出，数据保留。点「覆盖」先生成新版，成功才换掉旧版。</p>
+            <div class="ctrl-sec">1 · 成分与生成</div>
+            <p class="comp-note">开关控制显示与导出；覆盖成功才换旧版。</p>
             <div class="compgrid" role="group" aria-label="歌词成分管理">
               <div class="comp primary" data-comp="roman">
                 <span class="comp-top"><label class="comp-switch"><input type="checkbox" id="optRoman" checked /><b>注音</b></label><span class="comp-state">启用</span></span>
@@ -2067,16 +2067,8 @@
             <p class="comp-summary" id="compSummary"></p>
 
 
-            <div class="ctrl-sec">2 · 翻译<span class="engine-badge" id="engineBadge">免费翻译</span></div>
+            <div class="ctrl-sec">2 · 翻译设置<span class="engine-badge" id="engineBadge">免费翻译</span></div>
             <div class="translate-box">
-              <p class="t-hint">点一下生成新翻译，成功后覆盖旧翻译；背景行一并翻。</p>
-              <button class="btn primary" id="autoTransBtn" type="button">生成新翻译</button>
-              <button class="btn ghost" id="transStopBtn" type="button" hidden style="width:100%;justify-content:center;margin-top:8px;">停止生成（已完成的可保留）</button>
-              <div class="trans-progress" id="transProgress" aria-hidden="true">
-                <div class="prog-head"><span class="prog-label" id="transStage">翻译进度</span><span class="prog-pct" id="transPct">0%</span></div>
-                <div class="bar"><i id="transBar"></i></div>
-              </div>
-              <div class="trans-status" id="transStatus" role="status"></div>
               <div class="field">
                 <label for="transMode">翻译方式</label>
                 <select id="transMode">
@@ -2174,12 +2166,12 @@
                 <label for="transLang">新增翻译语言（xml:lang）</label>
                 <input id="transLang" value="zh-Hans" spellcheck="false" />
               </div>
-              <p class="t-hint" style="margin-top:10px;">免费翻译需联网，可中途停止。</p>
+              
             </div>
 
-            <div class="ctrl-sec">3 · 音译 / 注音</div>
+            <div class="ctrl-sec">3 · 注音设置</div>
             <div class="translate-box">
-              <p class="t-hint">点一下生成新注音，成功后覆盖旧注音；按行自动识别语言 / 方言并自动分词、逐词注音对齐，特征不足时请手动选择，不会默认按普通话拼音生成；歌名行与作词 / 作曲 / 编曲等创作者信息行不参与注音。</p>
+              <p class="t-hint">自动识别语言 / 方言并逐词对齐；歌名与创作者信息不注音。</p>
               <div class="field" style="margin-top:0;">
                 <label for="romanLangMode">注音语言 / 方言</label>
                 <select id="romanLangMode">
@@ -2211,13 +2203,6 @@
                 <div class="t-hint" id="romanLangDetected" role="status" style="margin-top:6px;">载入文件后显示自动识别结果。</div>
               </div>
               <label class="overwrite" style="margin:8px 0 10px;"><input type="checkbox" id="optJyutTone" /> 粤拼等声调数字（默认不带）</label>
-              <button class="btn primary" id="romanBtn" type="button">生成新注音</button>
-              <button class="btn ghost" id="romanStopBtn" type="button" hidden style="width:100%;justify-content:center;margin-top:8px;">停止生成（已完成的可保留）</button>
-              <div class="trans-progress" id="romanProgress" aria-hidden="true">
-                <div class="prog-head"><span class="prog-label" id="romanStage">注音进度</span><span class="prog-pct" id="romanPct">0%</span></div>
-                <div class="bar"><i id="romanBar"></i></div>
-              </div>
-              <div class="trans-status" id="romanStatus" role="status"></div>
             </div>
 
             <div class="ctrl-sec">4 · 分音节</div>
@@ -2225,12 +2210,11 @@
               <p class="t-hint">英文按音节拆分，「·」不写进文件。</p>
               <button class="btn primary" id="syllBtn" type="button">自动分音节</button>
               <button class="btn ghost" id="syllUndoBtn" type="button" hidden style="width:100%;justify-content:center;margin-top:8px;">撤销分音节</button>
-              <div class="trans-status" id="syllStatus" role="status"></div>
             </div>
 
             <div class="ctrl-sec">5 · AI 逐字 TTML</div>
             <div class="translate-box">
-              <p class="t-hint">把逐行 / 纯文本歌词生成标准逐字 TTML（支持大模型节拍拖音 + 本地声学起音校准，音频不上传）。</p>
+              <p class="t-hint">逐行歌词生成逐字 TTML，音频不上传。</p>
               <div class="field" style="margin-top:0;">
                 <label for="wordTtmlGran">逐字切分方式</label>
                 <select id="wordTtmlGran">
@@ -2246,11 +2230,6 @@
               <button class="btn primary" id="alignBtn" type="button">AI 生成逐字 TTML</button>
               <button class="btn ghost" id="alignStopBtn" type="button" hidden style="width:100%;justify-content:center;margin-top:8px;">停止生成</button>
               <button class="btn ghost" id="alignUndoBtn" type="button" hidden style="width:100%;justify-content:center;margin-top:8px;">撤销 AI 逐字</button>
-              <div class="trans-progress" id="alignProgress" aria-hidden="true">
-                <div class="prog-head"><span class="prog-label" id="alignStage">逐字生成进度</span><span class="prog-pct" id="alignPct">0%</span></div>
-                <div class="bar"><i id="alignBar"></i></div>
-              </div>
-              <div class="trans-status" id="alignStatus" role="status"></div>
             </div>
 
             <div class="ctrl-sec">导出概览</div>
@@ -2270,18 +2249,7 @@
               <span class="pv-meta"><b id="pvTitle">歌词预览</b><span id="pvArtist">逐字歌词 · TTML</span></span>
             </div>
             <div class="pv-quickbar" id="pvQuickbar" role="group" aria-label="歌词板快捷切换">
-              <button type="button" class="pv-qbtn on" id="pvQRoman" title="切换显示/导出注音">注音</button>
-              <button type="button" class="pv-qbtn on" id="pvQTrans" title="切换显示/导出译文">译文</button>
-              <button type="button" class="pv-qbtn on" id="pvQBg" title="切换显示/导出背景人声">背景</button>
               <button type="button" class="pv-qbtn on" id="pvQChips" title="切换每行顶部的状态小标签（纯净预览可关闭）">状态标</button>
-            </div>
-            <div class="pv-task" id="pvTaskBar" hidden>
-              <div class="pv-task-row">
-                <span class="pv-task-label" id="pvTaskLabel">准备中…</span>
-                <span class="pv-task-pct" id="pvTaskPct">0%</span>
-                <button type="button" class="pv-task-stop" id="pvTaskStopBtn">停止</button>
-              </div>
-              <div class="pv-task-track"><i id="pvTaskFill"></i></div>
             </div>
             <div class="pv-body" id="pvBody"></div>
             <button type="button" class="pv-recenter" id="pvRecenterBtn" hidden>回到当前行</button>
@@ -2382,7 +2350,6 @@
     </div>
 
     <div class="actionbar" id="actionbar" hidden>
-      <div class="action-task-track" id="actionTaskTrack" hidden><i id="actionTaskBar"></i></div>
       <div class="inner">
         <span class="summary" id="actionSummary">尚未载入文件</span>
         <button class="btn" id="copyBtn" type="button">复制结果代码</button>
@@ -5733,12 +5700,7 @@ function splitUnitBySyllables(unit) {
   };
 }
 
-function setSyllStatus(msg, kind) {
-  var el = $("syllStatus");
-  if (!el) return;
-  el.textContent = msg || "";
-  el.className = "trans-status" + (kind ? " " + kind : "");
-}
+function setSyllStatus(msg, kind) { setOverwriteStatus(msg, kind); }
 function anySyllables(model) {
   return model.lines.some(function (l) { return !!l.syllUnits; });
 }
@@ -7695,28 +7657,12 @@ function syncComponentUI() {
     bothBtn.disabled = busyAny || !file || (romanTargets === 0 && transTargets === 0);
     bothBtn.textContent = busyOw ? "正在生成，旧版保留中…" : (alignRunning ? "AI 逐字生成中…" : overwriteButtonLabel("both", counts, romanTargets, transTargets));
   }
-  var sectionTrans = $("autoTransBtn"), sectionRoman = $("romanBtn");
-  if (sectionTrans && !autoTranslating) {
-    sectionTrans.disabled = busyAny || !file || transTargets === 0;
-    sectionTrans.textContent = busyOw && overwriteJob.scope !== "roman" ? "正在生成新翻译…" : overwriteButtonLabel("trans", counts, romanTargets, transTargets);
-  }
-  if (sectionRoman && !autoRomanizing) {
-    sectionRoman.disabled = busyAny || !file || romanTargets === 0;
-    sectionRoman.textContent = busyOw && overwriteJob.scope !== "trans" ? "正在生成新注音…" : overwriteButtonLabel("roman", counts, romanTargets, transTargets);
-  }
   var stopBtn = $("overwriteStopBtn"), undoBtn = $("overwriteUndoBtn"), retryBtn = $("overwriteRetryBtn");
-  var tStop = $("transStopBtn"), rStop = $("romanStopBtn");
   if (stopBtn) stopBtn.hidden = !busyOw;
-  if (tStop) tStop.hidden = !(busyOw && overwriteJob.scope !== "roman");
-  if (rStop) rStop.hidden = !(busyOw && overwriteJob.scope !== "trans");
   if (undoBtn) undoBtn.hidden = busyAny || !(file && file.replaceBackup);
   var fsw = $("fileSwitch");
   if (fsw) fsw.disabled = busyAny;
   /* 同步歌词板快捷开关态 */
-  var qRom = $("pvQRoman"), qTr = $("pvQTrans"), qBg = $("pvQBg");
-  if (qRom) qRom.classList.toggle("on", !!sw.roman);
-  if (qTr) qTr.classList.toggle("on", !!sw.trans);
-  if (qBg) qBg.classList.toggle("on", !!sw.bg);
   /* a pending partial for another file is stale: drop it quietly */
   if (pendingPartial && pendingPartial.file !== file) {
     pendingPartial = null;
@@ -8283,10 +8229,7 @@ function setProgressWidget(cfg) {
 function setGenProgressBar(id, barId, done, total, show, opts) {
   opts = opts || {};
   var map = {
-    overwriteProgress: { label: "overwriteStage", pct: "overwritePct" },
-    transProgress: { label: "transStage", pct: "transPct" },
-    romanProgress: { label: "romanStage", pct: "romanPct" },
-    alignProgress: { label: "alignStage", pct: "alignPct" }
+    overwriteProgress: { label: "overwriteStage", pct: "overwritePct" }
   };
   var meta = map[id] || {};
   setProgressWidget({
@@ -8299,83 +8242,23 @@ function setGenProgressBar(id, barId, done, total, show, opts) {
    5·AI 逐字 / 歌词板顶部条 / 底部悬浮操作栏的实时进度与完成态 */
 function syncLinkedProgress(p) {
   if (_linkedHideTimer) { clearTimeout(_linkedHideTimer); _linkedHideTimer = 0; }
-  var pvBar = $("pvTaskBar"), pvLabel = $("pvTaskLabel"), pvPct = $("pvTaskPct"),
-      pvFill = $("pvTaskFill"), pvStop = $("pvTaskStopBtn");
-  var actTrack = $("actionTaskTrack"), actBar = $("actionTaskBar");
   if (!p || !p.active) {
     setGenProgressBar("overwriteProgress", "overwriteBar", 0, 0, false);
-    setGenProgressBar("romanProgress", "romanBar", 0, 0, false);
-    setGenProgressBar("transProgress", "transBar", 0, 0, false);
-    setGenProgressBar("alignProgress", "alignBar", 0, 0, false);
-    if (pvBar) { pvBar.hidden = true; pvBar.classList.remove("done", "err"); }
-    if (actTrack) { actTrack.hidden = true; actTrack.classList.remove("done", "err"); }
-    if (actBar) actBar.style.width = "0%";
     return;
   }
   var st = p.state || "running";
-  var mainPct = p.total > 0 ? Math.max(0, Math.min(100, Math.round((p.done / p.total) * 100))) : 0;
-  /* 1 · 成分管理总进度条 */
-  if (p.showOverwrite !== false) {
-    setGenProgressBar("overwriteProgress", "overwriteBar", p.done, Math.max(1, p.total), true, {
-      text: p.overallText || p.label || "处理中…", state: st
-    });
-  } else {
-    setGenProgressBar("overwriteProgress", "overwriteBar", 0, 0, false);
-  }
-  /* 3 · 音译 / 注音自身进度条 */
-  if (p.roman) {
-    setGenProgressBar("romanProgress", "romanBar", p.roman.done, Math.max(1, p.roman.total), true, {
-      text: p.roman.text, state: p.roman.state || st
-    });
-  } else {
-    setGenProgressBar("romanProgress", "romanBar", 0, 0, false);
-  }
-  /* 2 · 翻译自身进度条 */
-  if (p.trans) {
-    setGenProgressBar("transProgress", "transBar", p.trans.done, Math.max(1, p.trans.total), true, {
-      text: p.trans.text, state: p.trans.state || st
-    });
-  } else {
-    setGenProgressBar("transProgress", "transBar", 0, 0, false);
-  }
-  /* 5 · AI 逐字进度条 */
-  if (p.align) {
-    setGenProgressBar("alignProgress", "alignBar", p.align.done, Math.max(1, p.align.total), true, {
-      text: p.align.text, state: p.align.state || st
-    });
-  } else {
-    setGenProgressBar("alignProgress", "alignBar", 0, 0, false);
-  }
-  /* 歌词板关联进度条 */
-  if (pvBar) {
-    pvBar.hidden = false;
-    pvBar.classList.toggle("done", st === "done");
-    pvBar.classList.toggle("err", st === "err");
-    if (pvLabel) pvLabel.textContent = p.pvText || p.overallText || p.label || "处理中…";
-    if (pvPct) pvPct.textContent = mainPct + "%";
-    if (pvFill) pvFill.style.width = mainPct + "%";
-    if (pvStop) pvStop.hidden = st !== "running";
-  }
-  /* 底部操作栏顶部进度轨 + 实时摘要 */
-  if (actTrack && actBar) {
-    actTrack.hidden = false;
-    actTrack.classList.toggle("done", st === "done");
-    actTrack.classList.toggle("err", st === "err");
-    actBar.style.width = mainPct + "%";
-  }
+  var pct = p.total > 0 ? Math.max(0, Math.min(100, Math.round((p.done / p.total) * 100))) : 0;
+  setGenProgressBar("overwriteProgress", "overwriteBar", p.done, Math.max(1, p.total), true, {
+    text: p.overallText || p.pvText || p.label || "处理中…", state: st
+  });
   if (st === "running") {
     var sumEl = $("actionSummary");
-    if (sumEl) {
-      sumEl.innerHTML = "<b>" + esc(p.pvText || p.overallText || "处理中…") + "</b> · " + mainPct + "%";
-    }
+    if (sumEl) sumEl.innerHTML = "<b>" + esc(p.overallText || p.pvText || "处理中…") + "</b> · " + pct + "%";
   }
   if (p.autoHideMs) {
     _linkedHideTimer = setTimeout(function () {
       _linkedHideTimer = 0;
-      if (!isAnyTaskRunning()) {
-        syncLinkedProgress(null);
-        refreshExportOnly();
-      }
+      if (!isAnyTaskRunning()) { syncLinkedProgress(null); refreshExportOnly(); }
     }, p.autoHideMs);
   }
 }
@@ -8430,16 +8313,6 @@ function commitOverwrite(file, scope, stagedRoman, stagedTrans, failures, counts
     : "";
   setOverwriteStatus(verb + "：" + parts.join("、") + "。歌词板已更新，可撤销覆盖。" + failNote,
     failures.length ? "err" : "ok");
-  if (doTrans && stagedTrans.length) {
-    setTransStatus(verb + "新翻译 " + stagedTrans.length + " 处，可逐行修改。" +
-      (failures.some(function (f) { return f.part !== "roman"; }) ? "失败行保留旧翻译。" : ""),
-      failures.some(function (f) { return f.part !== "roman"; }) ? "err" : "ok");
-  }
-  if (doRoman && stagedRoman.length) {
-    setRomanStatus(verb + "新注音 " + stagedRoman.length + " 行，可逐行修改。" +
-      (failures.some(function (f) { return f.part === "roman"; }) ? "失败行保留旧注音。" : ""),
-      failures.some(function (f) { return f.part === "roman"; }) ? "err" : "ok");
-  }
   toast(verb + " " + parts.join("、") + (failures.length ? "，失败行保留旧版" : ""));
 }
 function applyPendingPartial() {
@@ -8582,18 +8455,6 @@ async function overwriteComponents(scope, opts) {
       "：成功 " + ok + " · 失败 " + fail + " · 待生成 " + pending +
       " / 共 " + total + (opts.retryFailed ? "（只重试失败行）" : "") +
       "，旧版保留中…");
-    if (doRoman) {
-      setRomanStatus("正在生成新注音：成功 " + job.okRoman + " · 失败 " +
-        job.failRoman + " · 待生成 " +
-        Math.max(0, romanTotal - job.romanDone) + "，旧注音保留中…");
-    }
-    if (doTrans) {
-      setTransStatus(job.phase === "roman" && romanTotal > 0
-        ? "翻译排队中（共 " + transTotal + " 处，待注音完成后自动开始）…"
-        : ("正在生成新翻译：成功 " + job.okTrans + " · 失败 " +
-            job.failTrans + " · 待生成 " +
-            Math.max(0, transTotal - job.transDone) + "，旧翻译保留中…"));
-    }
     var romanPart = doRoman && romanTotal > 0 ? {
       done: job.romanDone, total: romanTotal,
       state: job.romanDone >= romanTotal ? (job.failRoman > 0 ? "err" : "done") : "running",
@@ -8624,7 +8485,7 @@ async function overwriteComponents(scope, opts) {
   progress();
   /* stage roman: identical lines share one generation */
   if (runnableRoman.length) {
-    var romanBySrc = {};
+    var romanBySrc = {}, romanFailedIdx = [];
     var queue = runnableRoman.slice();
     async function romanWorker() {
       while (queue.length && !job.cancelled) {
@@ -8641,6 +8502,7 @@ async function overwriteComponents(scope, opts) {
         } catch (e) {
           failures.push({ i: idx, part: "roman",
             msg: friendlyNetReason(e) });
+          romanFailedIdx.push(idx);
           job.failRoman++;
         }
         job.romanDone++;
@@ -8651,6 +8513,24 @@ async function overwriteComponents(scope, opts) {
     var rPool = [];
     for (var rw = 0; rw < Math.min(llmActive() ? 3 : 4, queue.length); rw++) rPool.push(romanWorker());
     await Promise.all(rPool);
+    /* one calm sequential second pass for transient failures:
+       fresh generation (not the rejected shared promise), so a
+       429 / timeout blip does not leave the line failed */
+    if (romanFailedIdx.length && !job.cancelled) {
+      await sleep(800);
+      var retryIdx = romanFailedIdx.slice();
+      for (var ri = 0; ri < retryIdx.length && !job.cancelled; ri++) {
+        var rIdx = retryIdx[ri], rLine = file.model.lines[rIdx];
+        var rSrc = (rLine.editedMain !== null && rLine.editedMain !== undefined ? rLine.editedMain : rLine.mainText || "").trim();
+        try {
+          var rGen = await generateRomanForLine(rLine, rSrc, true);
+          stagedRoman.push({ i: rIdx, src: rSrc, gen: cloneGenForLine(rGen, rLine) });
+          failures = failures.filter(function (f) { return !(f.i === rIdx && f.part === "roman"); });
+          job.okRoman++; job.failRoman--;
+          progress();
+        } catch (e2) { /* keep original failure entry */ }
+      }
+    }
   }
   /* stage translation regardless of roman failures: identical
      sources translated once, a failed group fails its lines only */
@@ -8662,20 +8542,18 @@ async function overwriteComponents(scope, opts) {
       if (!bySrc[t.src]) { bySrc[t.src] = { src: t.src, targets: [] }; groups.push(bySrc[t.src]); }
       bySrc[t.src].targets.push(t);
     });
-    var gQueue = groups.slice();
-    async function transWorker() {
-      while (gQueue.length && !job.cancelled) {
-        var g = gQueue.shift();
-        try {
-          var zh = await translateMixed(g.src, lineContext(file, g.targets[0].i, g.targets[0].part === "bg"), true);
-          if (zh === null || !String(zh).trim()) throw new Error("没有返回译文");
+    await translateGroupsResilient(groups, {
+      isCancelled: function () { return job.cancelled; },
+      contextFor: function (g) { return lineContext(file, g.targets[0].i, g.targets[0].part === "bg"); },
+      onGroup: function (g, zh, err) {
+        if (zh) {
           g.targets.forEach(function (t) {
             stagedTrans.push({ i: t.i, part: t.part, src: t.src, zh: t.part === "bg" ? stripWrapParens(zh) : zh });
           });
           job.okTrans += g.targets.length;
-        } catch (e) {
+        } else {
           g.targets.forEach(function (t) {
-            failures.push({ i: t.i, part: t.part, msg: friendlyNetReason(e) });
+            failures.push({ i: t.i, part: t.part, msg: friendlyNetReason(err) });
           });
           job.failTrans += g.targets.length;
         }
@@ -8683,10 +8561,7 @@ async function overwriteComponents(scope, opts) {
         job.done += g.targets.length;
         progress();
       }
-    }
-    var tPool = [];
-    for (var tw = 0; tw < Math.min(llmActive() ? 2 : 3, gQueue.length); tw++) tPool.push(transWorker());
-    await Promise.all(tPool);
+    });
   }
   } catch (e) {
     _owErr = e;
@@ -8767,18 +8642,6 @@ async function overwriteComponents(scope, opts) {
   setOverwriteStatus(summary + (stagedCount
     ? "请选择应用成功行、只重试失败行，或取消保留旧版。"
     : "可只重试失败行。"), "err");
-  if (doRoman) {
-    var rFail = failures.filter(function (f) { return f.part === "roman"; }).length;
-    setRomanStatus("新注音成功 " + mergedRoman.length + " 行，失败 " + rFail +
-      " 行保留旧注音" + (rFail ? "，失败行号和原因见成分管理下方列表" : "") + "。",
-      rFail ? "err" : "ok");
-  }
-  if (doTrans) {
-    var tFail = failures.filter(function (f) { return f.part !== "roman"; }).length;
-    setTransStatus("新翻译成功 " + mergedTrans.length + " 处，失败 " + tFail +
-      " 处保留旧翻译" + (tFail ? "，失败行号和原因见成分管理下方列表" : "") + "。",
-      tFail ? "err" : "ok");
-  }
   syncLinkedProgress({
     active: true, state: "err", autoHideMs: 3200,
     done: job.done, total: Math.max(1, total),
@@ -8894,21 +8757,21 @@ function renderLines(opts) {
            ? 'placeholder="（' + (skipReason === "title" ? "歌名行" : "创作者信息") + '，不参与注音）" value="" disabled'
            : 'placeholder="（无音译，可在此添加）" value="' + esc(line.roman || "") + '"') +
          (opts.roman ? ' class="off"' : "") + " />" +
-         (showRomGen ? '<button type="button" class="btn small trans-auto-btn" data-autorm="' + i + '" title="生成新注音，成功后覆盖这行旧注音">' + (line.roman ? "覆盖新注音" : "生成新注音") + '</button>' : "") +
+         (showRomGen ? '<button type="button" class="btn small trans-auto-btn" data-autorm="' + i + '" title="生成新注音，成功后覆盖这行旧注音">' + (line.roman ? "本行重注音" : "本行注音") + '</button>' : "") +
          "</div>";
     if (line.bg !== null) h += '<div class="line-bg' + (opts.bg ? " off" : "") + '">背景：' + esc(line.bg) + "</div>";
     h += '<div class="trans-row"><label for="tr-' + i + '">翻译</label>' +
          '<input id="tr-' + i + '" data-tr="' + i + '" type="text" autocomplete="off" spellcheck="false" ' +
          'placeholder="（无翻译，可在此添加）" value="' + esc(line.translation || "") + '"' +
          (opts.trans ? ' class="off"' : "") + " />" +
-         (hasForeignSeg(mainForLang) ? '<button type="button" class="btn small trans-auto-btn" data-autotr="' + i + '" title="生成新翻译，成功后覆盖这行旧翻译">' + (line.translation ? "覆盖新翻译" : "生成新翻译") + '</button>' : "") +
+         (hasForeignSeg(mainForLang) ? '<button type="button" class="btn small trans-auto-btn" data-autotr="' + i + '" title="生成新翻译，成功后覆盖这行旧翻译">' + (line.translation ? "本行重译" : "本行翻译") + '</button>' : "") +
          "</div>";
     if (line.bg !== null) {
       h += '<div class="trans-row"><label for="bgtr-' + i + '">背景译</label>' +
            '<input id="bgtr-' + i + '" data-bgtr="' + i + '" type="text" autocomplete="off" spellcheck="false" ' +
            'placeholder="（背景行无翻译，可在此添加）" value="' + esc(line.bgTranslation || "") + '"' +
            (opts.trans || opts.bg ? ' class="off"' : "") + " />" +
-           (hasForeignSeg(line.bg) ? '<button type="button" class="btn small trans-auto-btn" data-autobg="' + i + '" title="生成新翻译，成功后覆盖背景行旧翻译">' + (line.bgTranslation ? "覆盖新翻译" : "生成新翻译") + '</button>' : "") +
+           (hasForeignSeg(line.bg) ? '<button type="button" class="btn small trans-auto-btn" data-autobg="' + i + '" title="生成新翻译，成功后覆盖背景行旧翻译">' + (line.bgTranslation ? "背景重译" : "背景翻译") + '</button>' : "") +
            "</div>";
     }
     var titleBtnHTML = (i < 4 && skipReason !== "credit")
@@ -9156,13 +9019,7 @@ function renderPreview(opts) {
     if (!needRoman && !needTrans) return;
     var busy = typeof overwriteJob !== "undefined" && !!overwriteJob;
     var label = needRoman && needTrans ? "暂无注音和翻译" : needRoman ? "暂无注音" : "暂无翻译";
-    html += '<div class="pv-empty"><div>' + label + '，点下面直接生成新的。</div><div class="pv-empty-actions">';
-    if (needRoman && needTrans) {
-      html += '<button type="button" class="primary" data-pv-overwrite="both"' + (busy ? " disabled" : "") + '>一键生成新的注音和翻译</button>';
-    }
-    if (needRoman) html += '<button type="button" data-pv-overwrite="roman"' + (busy ? " disabled" : "") + '>生成新注音（' + rT + ' 行）</button>';
-    if (needTrans) html += '<button type="button" data-pv-overwrite="trans"' + (busy ? " disabled" : "") + '>生成新翻译（' + tT + ' 处）</button>';
-    html += "</div></div>";
+    html += '<div class="pv-empty"><div>' + label + '，在「成分与生成」里生成。</div></div>';
   })();
   /* merged 注音 spans render sparse here exactly as in 光锥音乐；
      say so on the board and offer the per-body-span repair */
@@ -9172,8 +9029,7 @@ function renderPreview(opts) {
     var busy = typeof overwriteJob !== "undefined" && !!overwriteJob;
     html += '<div class="pv-empty"><div>注音分段与正文不一致（' + alignBad.length +
       ' 行），光锥可能不显示合并的注音，下面只显示与正文单段对齐的几段。</div>' +
-      '<div class="pv-empty-actions"><button type="button" class="primary" data-pv-align-fix="1"' +
-      (busy ? " disabled" : "") + '>一键按正文分段修复</button></div></div>';
+      '</div>';
   })();
   /* duet view: V1 left, V2 right, chorus / unmarked centre;
      注音 / 原文 / 背景 / 翻译 move as one block with the voice */
@@ -9508,18 +9364,10 @@ async function translateMixedInner(text, context, parts, force) {
   return pieces.join("");
 }
 
-function setTransStatus(msg, kind) {
-  var el = $("transStatus");
-  if (!el) return;
-  el.textContent = msg || "";
-  el.className = "trans-status" + (kind ? " " + kind : "");
-}
+function setTransStatus(msg, kind) { setOverwriteStatus(msg, kind); }
 function setTransProgress(done, total) {
-  var box = $("transProgress"), bar = $("transBar");
-  if (!box || !bar) return;
-  if (!total) { box.classList.remove("show"); bar.style.width = "0%"; return; }
-  box.classList.add("show");
-  bar.style.width = Math.round((done / total) * 100) + "%";
+  if (!total) { syncLinkedProgress(null); return; }
+  syncLinkedProgress({ active: true, state: done >= total ? "done" : "running", done: done, total: total, overallText: "翻译 " + done + "/" + total + " 处" });
 }
 
 /* Translate one line into Chinese, source language auto-detected.
@@ -9537,9 +9385,12 @@ async function translateOne(text, force) {
    and blip often enough that a single retry rescues most failures */
 async function translateOneRetry(src) {
   var lastErr = null;
-  for (var attempt = 0; attempt < 2; attempt++) {
-    try { return await translateOneOnce(src); }
-    catch (e) { lastErr = e; if (attempt === 0) await sleep(700); }
+  for (var attempt = 0; attempt < 3; attempt++) {
+    try { return await gtxLimit(function () { return translateOneOnce(src); }); }
+    catch (e) {
+      lastErr = e;
+      if (attempt < 2) await sleep(600 * Math.pow(2, attempt) + Math.floor(Math.random() * 200));
+    }
   }
   throw lastErr || new Error("翻译服务暂时不可用");
 }
@@ -9547,9 +9398,9 @@ async function translateOneOnce(src) {
   var det = detectSrcLang(src);
   try {
     var url1 = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(src) + "&langpair=" + encodeURIComponent(det.mm + "|zh-CN");
-    var r1 = await fetchT(url1, null, 15000);
+    var r1 = await fetchT(url1, null, 12000);
     if (r1.ok) {
-      var j1 = await r1.json();
+      var j1 = await r1.json().catch(function () { return null; });
       var t1 = j1 && j1.responseData && j1.responseData.translatedText ? String(j1.responseData.translatedText).trim() : "";
       if (t1 && !/MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID SOURCE|INVALID TARGET|NO QUERY SPECIFIED/i.test(t1) &&
           t1.toLowerCase() !== src.toLowerCase()) {
@@ -9558,9 +9409,9 @@ async function translateOneOnce(src) {
     }
   } catch (e1) { /* fall through to fallback */ }
   var url2 = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=" + det.gtx + "&tl=zh-CN&dt=t&q=" + encodeURIComponent(src);
-  var r2 = await fetchT(url2, null, 15000);
-  if (!r2.ok) throw new Error("翻译服务返回 " + r2.status);
-  var j2 = await r2.json();
+  var r2 = await fetchT(url2, null, 12000);
+  if (!r2.ok) throw httpNetError("翻译服务", r2.status, "", retryAfterMsOf(r2));
+  var j2 = await r2.json().catch(function () { return null; });
   var out = "";
   if (j2 && Array.isArray(j2[0])) {
     j2[0].forEach(function (seg) { if (seg && seg[0]) out += seg[0]; });
@@ -9758,7 +9609,8 @@ function resetLlmConn() {
   llmConn.ok = false; llmConn.provider = ""; llmConn.model = "";
   syncLlmConnState();
 }
-async function llmChat(messages) {
+async function llmChat(messages, opts) {
+  opts = opts || {};
   var c = llmConfig();
   if (!c.key) throw new Error("还没有填 API Key");
   if (!c.base) throw new Error("还没有填接口地址（Base URL）");
@@ -9778,7 +9630,8 @@ async function llmChat(messages) {
         r = await fetchT(c.base + "/chat/completions", {
           method: "POST",
           headers: headers,
-          body: JSON.stringify({ model: c.model, messages: messages, temperature: 0.4 })
+          body: JSON.stringify(Object.assign({ model: c.model, messages: messages, temperature: 0.4 },
+            opts.maxTokens ? { max_tokens: opts.maxTokens } : {}))
         }, 45000);
       } catch (netErr) {
         if (netErr && (netErr.code === "timeout" || netErr.code === "network")) throw netErr;
@@ -9793,8 +9646,17 @@ async function llmChat(messages) {
         var em = (j && j.error && (j.error.message || j.error.code)) || raw.slice(0, 120) || ("HTTP " + r.status);
         throw httpNetError("大模型", r.status, em, retryAfterMsOf(r));
       }
-      var content = j && j.choices && j.choices[0] && j.choices[0].message ? j.choices[0].message.content : "";
+      var choice = j && j.choices && j.choices[0] ? j.choices[0] : null;
+      var content = choice && choice.message ? choice.message.content : "";
+      if (Array.isArray(content)) {
+        content = content.map(function (part) {
+          return typeof part === "string" ? part : (part && (part.text || part.content) || "");
+        }).join("");
+      }
       content = String(content || "").trim();
+      if (content && choice && choice.finish_reason === "length" && opts.requireComplete) {
+        var le = new Error("大模型返回被截断"); le.status = 502; throw le;
+      }
       if (!content) {
         /* an empty completion is a transient provider blip: retry it */
         var ee = new Error("大模型没有返回内容");
@@ -9842,6 +9704,161 @@ async function translateLineLLM(text, context) {
   var zh = cleanLLMText(out);
   if (!zh) throw new Error("大模型返回的译文为空");
   return zh;
+}
+
+/* ---- resilient whole-song translation ----
+   LLM path: small numbered batches (8 unique lines), tolerant
+   parsing (code fences / JSON / numbered / plain lines), only the
+   missing lines are re-asked, a failed batch splits in half down
+   to single lines, and in auto mode a line the LLM still cannot
+   do falls back to free translation. One bad answer therefore
+   costs one line at most, never the batch. */
+function validZhResult(zh, src) {
+  zh = cleanLLMText(zh || "");
+  if (!zh) return "";
+  if (zh === String(src || "").trim()) return "";
+  return zh;
+}
+function parseTranslationBatch(out, sources) {
+  var n = sources.length, result = new Array(n).fill("");
+  var text = String(out || "").trim().replace(/^```[a-zA-Z]*\s*/, "").replace(/\s*```$/, "").trim();
+  if (!text) return result;
+  var jsonText = text;
+  var arrMatch = jsonText.match(/\[[\s\S]*\]/);
+  if (arrMatch) {
+    try {
+      var arr = JSON.parse(arrMatch[0]);
+      if (Array.isArray(arr)) {
+        arr.forEach(function (item, i) {
+          var idx = i, val = item;
+          if (item && typeof item === "object") {
+            idx = (typeof item.i === "number" ? item.i : (typeof item.index === "number" ? item.index : i + 1)) - 1;
+            val = item.zh || item.translation || item.text || item.value || "";
+          }
+          if (idx >= 0 && idx < n) result[idx] = validZhResult(val, sources[idx]);
+        });
+        if (result.some(Boolean)) return result;
+      }
+    } catch (e) { /* fall through to line parsing */ }
+  }
+  var lines = text.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+  var numbered = 0;
+  lines.forEach(function (line) {
+    var m = line.match(/^\s*(?:\[(\d+)\]|(\d+)\s*[.、．:：)])\s*(.+)$/);
+    if (!m) return;
+    var idx = parseInt(m[1] || m[2], 10) - 1;
+    if (idx >= 0 && idx < n) { result[idx] = validZhResult(m[3], sources[idx]); numbered++; }
+  });
+  if (numbered) return result;
+  if (lines.length === n) {
+    lines.forEach(function (line, i) { result[i] = validZhResult(line, sources[i]); });
+  } else if (n === 1 && lines.length) {
+    result[0] = validZhResult(lines.join(" "), sources[0]);
+  }
+  return result;
+}
+async function translateFreeMixed(text) {
+  var parts = splitMixed(text), segs = parts.segs;
+  var hasZh = segs.some(function (sg) { return !sg.foreign && sg.letter; });
+  if (!hasZh) return await translateOne(String(text || "").trim(), true);
+  var pieces = await Promise.all(segs.map(async function (sg) {
+    if (!sg.foreign || !sg.letter) return sg.text;
+    var ft = sg.text, a = 0, b = ft.length;
+    while (a < b && charClassOf(ft[a], parts.hasKana, parts.hasHangul) === "n") a++;
+    while (b > a && charClassOf(ft[b - 1], parts.hasKana, parts.hasHangul) === "n") b--;
+    if (a >= b) return sg.text;
+    return ft.slice(0, a) + await translateOne(ft.slice(a, b), true) + ft.slice(b);
+  }));
+  return pieces.join("");
+}
+async function translateBatchLLM(groups) {
+  var numbered = groups.map(function (g, i) { return (i + 1) + ". " + g.src; }).join("\n");
+  var sys = "你是一位专业歌词译者，把歌曲歌词逐行译成简体中文。要求：\n" +
+    "1. 输入是带序号的歌词行，输出必须逐行对应，每行格式严格为「序号. 译文」，序号与输入完全一致，不要漏行、不要合并、不要解释、不要代码块；\n" +
+    "2. 按歌词语感意译，不要逐字直译和机翻腔，保留情绪画面，长度贴近原行，译文末尾不要加句号；\n" +
+    "3. 原行已有中文部分原样保留，只译外文部分；人名地名品牌可保留原文，语气词可自然处理。";
+  var out = await llmChat([
+    { role: "system", content: sys },
+    { role: "user", content: "请逐行翻译以下 " + groups.length + " 行：\n" + numbered }
+  ], { maxTokens: Math.max(1024, groups.length * 220), requireComplete: true });
+  return parseTranslationBatch(out, groups.map(function (g) { return g.src; }));
+}
+async function translateGroupSingle(g, context) {
+  var lastErr = null;
+  if (llmActive()) {
+    try {
+      var zh = validZhResult(await translateLineLLM(g.src, context || ""), g.src);
+      if (zh) return zh;
+      lastErr = new Error("大模型返回的译文为空或与原文相同");
+    } catch (e) { lastErr = e; }
+    if (llmConfig().mode === "llm") throw lastErr;
+    /* auto mode: free endpoint is the safety net for this line */
+  }
+  try {
+    var free = validZhResult(await translateFreeMixed(g.src), g.src);
+    if (free) return free;
+    throw new Error("翻译服务没有返回译文");
+  } catch (e) { throw lastErr || e; }
+}
+async function translateGroupsResilient(groups, opts) {
+  opts = opts || {};
+  var cancelled = opts.isCancelled || function () { return false; };
+  var done = {};
+  function finish(g, zh, err) {
+    if (done[g.src]) return;
+    done[g.src] = true;
+    if (zh) transCache[transEngineSig() + "\n" + g.src] = Promise.resolve(zh);
+    if (opts.onGroup) opts.onGroup(g, zh || null, err || null);
+  }
+  async function solveBatch(batch) {
+    if (!batch.length || cancelled()) return;
+    if (!llmActive() || batch.length === 1) {
+      for (var i = 0; i < batch.length; i++) {
+        if (cancelled()) return;
+        try { finish(batch[i], await translateGroupSingle(batch[i], opts.contextFor ? opts.contextFor(batch[i]) : "")); }
+        catch (e) { finish(batch[i], null, e); }
+      }
+      return;
+    }
+    var parsed = null, batchErr = null;
+    try { parsed = await translateBatchLLM(batch); }
+    catch (e) { batchErr = e; }
+    if (cancelled()) return;
+    if (batchErr && [401, 403, 404].indexOf(batchErr.status) >= 0) {
+      batch.forEach(function (g) { finish(g, null, batchErr); });
+      return;
+    }
+    var missing = [];
+    batch.forEach(function (g, i) {
+      if (parsed && parsed[i]) finish(g, parsed[i]);
+      else missing.push(g);
+    });
+    if (!missing.length) return;
+    if (missing.length === batch.length && batch.length > 1) {
+      /* whole batch failed / unparseable: split and retry halves */
+      var mid = Math.ceil(batch.length / 2);
+      await solveBatch(batch.slice(0, mid));
+      await solveBatch(batch.slice(mid));
+      return;
+    }
+    /* only the missing lines are re-asked, in smaller batches */
+    if (missing.length > 2) {
+      var m2 = Math.ceil(missing.length / 2);
+      await solveBatch(missing.slice(0, m2));
+      await solveBatch(missing.slice(m2));
+    } else {
+      await solveBatch(missing);
+    }
+  }
+  var batches = [];
+  for (var i = 0; i < groups.length; i += 8) batches.push(groups.slice(i, i + 8));
+  var queue = batches.slice();
+  async function worker() {
+    while (queue.length && !cancelled()) await solveBatch(queue.shift());
+  }
+  var pool = [];
+  for (var w = 0; w < Math.min(llmActive() ? 2 : 3, queue.length); w++) pool.push(worker());
+  await Promise.all(pool);
 }
 /* Neighbouring original lines around idx, for LLM context only. */
 function lineContext(file, idx, isBg) {
@@ -10403,7 +10420,7 @@ async function translateLineAt(idx, btn) {
     });
     toast("生成失败，旧翻译保留");
   } finally {
-    if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = oldLabel || "覆盖新翻译"; }
+    if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = oldLabel || "本行重译"; }
   }
 }
 
@@ -10444,7 +10461,7 @@ async function translateBgAt(idx, btn) {
     setTransStatus("第 " + (idx + 1) + " 行背景覆盖新翻译失败：" + friendlyNetReason(err) + "。旧翻译保留，可重试。", "err");
     toast("生成失败，旧翻译保留");
   } finally {
-    if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = oldLabel || "覆盖新翻译"; }
+    if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = oldLabel || "本行重译"; }
   }
 }
 
@@ -10478,12 +10495,7 @@ function countExistingTranslations(model) {
       per-word / per-character <span begin end> timestamps, writes
       itunes:timing="Word" on export, re-aligns existing romanization,
       and snapshots full state for one-click 撤销 AI 逐字. */
-function setAlignStatus(msg, kind) {
-  var el = $("alignStatus");
-  if (!el) return;
-  el.textContent = msg || "";
-  el.className = "trans-status" + (kind ? " " + kind : "");
-}
+function setAlignStatus(msg, kind) { setOverwriteStatus(msg, kind); }
 function setAlignProgress(done, total, show, label, st, autoHideMs) {
   if (!show) {
     syncLinkedProgress(null);
@@ -10493,9 +10505,7 @@ function setAlignProgress(done, total, show, label, st, autoHideMs) {
   syncLinkedProgress({
     active: true, state: st || "running", autoHideMs: autoHideMs || 0,
     done: done, total: Math.max(1, total),
-    showOverwrite: false,
-    overallText: txt, pvText: txt,
-    align: { done: done, total: Math.max(1, total), text: txt, state: st || "running" }
+    overallText: txt, pvText: txt
   });
 }
 async function analyzeAudioSegments() {
@@ -11319,7 +11329,7 @@ async function alignLyricsAI() {
       toast("AI 逐字 TTML 失败");
     }
   } finally {
-    var hadSuccess = $("alignProgress") && $("alignProgress").classList.contains("done");
+    var hadSuccess = $("overwriteProgress") && $("overwriteProgress").classList.contains("done");
     alignRunning = false;
     alignStopRequested = false;
     if (!hadSuccess) setAlignProgress(0, 0, false);
@@ -11370,12 +11380,7 @@ var transStopRequested = false;
    Japanese line's romanization is flagged （疑似拼音） on the lyric
    board and counted as pending, so 生成全部 re-generates and
    corrects those lines too. */
-function setRomanStatus(msg, kind) {
-  var el = $("romanStatus");
-  if (!el) return;
-  el.textContent = msg || "";
-  el.className = "trans-status" + (kind ? " " + kind : "");
-}
+function setRomanStatus(msg, kind) { setOverwriteStatus(msg, kind); }
 function defaultRomanLang(text) {
   var s = String(text || "");
   var script = scriptLangOf(s, "");
@@ -13075,6 +13080,14 @@ function parseRomanParts(out, expected) {
   }
   got = accept(cleaned.split("|"));
   if (got) return got;
+  var sparse = new Array(expected).fill(null), numberedCount = 0;
+  lines.forEach(function (line) {
+    var m = line.match(/^\s*(?:\[(\d+)\]|(\d+)\s*[.、．:：)])\s*(.+)$/);
+    if (!m) return;
+    var idx = parseInt(m[1] || m[2], 10) - 1;
+    if (idx >= 0 && idx < expected) { sparse[idx] = cleanRomanText(m[3]); numberedCount++; }
+  });
+  if (numberedCount) return sparse;
   if (lines.length > 1) {
     got = accept(lines);
     if (got) return got;
@@ -13785,7 +13798,7 @@ async function romanizeLineAt(idx, btn) {
     });
     toast("生成失败，旧注音保留");
   } finally {
-    if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = oldLabel || "覆盖新注音"; }
+    if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = oldLabel || "本行重注音"; }
   }
 }
 var autoRomanizing = false;
@@ -14127,7 +14140,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".preset[data-preset]"), 
 Array.prototype.forEach.call(document.querySelectorAll("[data-overwrite]"), function (b) {
   b.addEventListener("click", function () { overwriteComponents(b.getAttribute("data-overwrite")); });
 });
-["overwriteStopBtn", "transStopBtn", "romanStopBtn", "pvTaskStopBtn"].forEach(function (sid) {
+["overwriteStopBtn"].forEach(function (sid) {
   var el = $(sid);
   if (el) el.addEventListener("click", function () { stopActiveTask(); });
 });
@@ -14184,8 +14197,6 @@ $("fileSwitch").addEventListener("change", function () {
   state.active = parseInt(this.value, 10) || 0;
   renderAll();
 });
-$("autoTransBtn").addEventListener("click", function () { overwriteComponents("trans"); });
-$("romanBtn").addEventListener("click", function () { overwriteComponents("roman"); });
 ["romanLangMode", "optJyutTone"].forEach(function (id) {
   var el = $(id);
   if (el) el.addEventListener("change", function () {
@@ -14385,15 +14396,6 @@ $("pvSeek").addEventListener("pointerdown", function () { pvState.scrubbing = tr
 window.addEventListener("pointerup", function () { if (pvState.scrubbing) pvState.scrubbing = false; });
 /* 歌词板快捷开关与回到当前行 */
 (function bindPvQuickbar() {
-  var pairs = [["pvQRoman", "optRoman"], ["pvQTrans", "optTrans"], ["pvQBg", "optBg"]];
-  pairs.forEach(function (pr) {
-    var qbtn = $(pr[0]), opt = $(pr[1]);
-    if (!qbtn || !opt) return;
-    qbtn.addEventListener("click", function () {
-      opt.checked = !opt.checked;
-      renderAll();
-    });
-  });
   var qChips = $("pvQChips");
   if (qChips) {
     qChips.addEventListener("click", function () {
