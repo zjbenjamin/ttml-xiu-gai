@@ -2346,7 +2346,7 @@
           </a>
           </div>
         </div>
-        <div style="margin-top:12px;">TTML 修改 v10 · 网页运营者：Rock</div>
+        <div style="margin-top:12px;">TTML 修改 v11 · 网页运营者：Rock</div>
         <div>© 2026 Rock 版权所有 · 歌词及歌曲版权归原权利方所有，本工具仅供个人使用。</div>
         <div>字体：MiSans（小米），依其许可协议免费商用，CDN 原样加载。</div>
       </footer>
@@ -9605,6 +9605,7 @@ function syncLlmTierActive() {
    plaintext, and is dropped on lock / disconnect / delete. */
 var llmVaultState = "none"; /* "none" | "locked" | "unlocked" */
 var llmMemoryKey = "";
+var llmMemoryKeyProvider = ""; /* which provider the restored key belongs to */
 var llmVaultKey = null;      /* derived CryptoKey, memory only */
 var llmVaultSalt = null;     /* Uint8Array, not secret */
 var llmVaultIterations = 0;
@@ -10109,6 +10110,7 @@ function syncVaultUI() {
 }
 function clearVaultMemory() {
   llmMemoryKey = "";
+  llmMemoryKeyProvider = "";
   llmVaultKey = null;
   llmVaultSalt = null;
   llmVaultIterations = 0;
@@ -10167,6 +10169,7 @@ function disconnectLlm() {
     return;
   }
   llmMemoryKey = "";
+  llmMemoryKeyProvider = "";
   resetLlmConn();
   syncEngineBadge();
   syncVaultUI();
@@ -10205,6 +10208,7 @@ async function saveVaultConfig() {
     llmVaultSalt = salt;
     llmVaultIterations = VAULT_ITERATIONS;
     llmMemoryKey = cfg.key;
+    llmMemoryKeyProvider = cfg.provider;
     llmSavedSnapshot = JSON.stringify(cfg);
     llmVaultState = "unlocked";
     llmSavePanelOpen = false;
@@ -10266,6 +10270,7 @@ async function unlockVaultConfig() {
     keyEl.type = "password";
     $("llmKeyToggle").textContent = "显示";
     llmMemoryKey = cfg.key;
+    llmMemoryKeyProvider = cfg.provider;
     llmVaultKey = cryptoKey;
     llmVaultSalt = salt;
     llmVaultIterations = env.iterations;
@@ -10302,6 +10307,7 @@ async function updateSavedVaultConfig() {
     var envelope = await encryptVaultEnvelope(cfg, llmVaultKey, llmVaultSalt, llmVaultIterations || VAULT_ITERATIONS);
     window.localStorage.setItem(VAULT_STORAGE_KEY, envelope);
     llmMemoryKey = cfg.key;
+    llmMemoryKeyProvider = cfg.provider;
     llmSavedSnapshot = JSON.stringify(cfg);
     var keyEl = $("llmKey");
     keyEl.value = "";
@@ -10343,7 +10349,17 @@ function initVault() {
     if (p.model) $("llmModel").value = p.model;
     if (prov.value === "custom") { $("llmBase").focus(); }
     renderLlmTiers();
-    setLlmStatus("");
+    var keyEl2 = $("llmKey");
+    if (llmMemoryKey && llmMemoryKeyProvider && llmMemoryKeyProvider !== prov.value &&
+        !(keyEl2 && keyEl2.value.trim())) {
+      setLlmStatus("注意：已解锁恢复的 Key 是" +
+        (LLM_PROVIDER_NAMES[llmMemoryKeyProvider] || llmMemoryKeyProvider) +
+        "的，当前选的是" + (LLM_PROVIDER_NAMES[prov.value] || prov.value) +
+        "，直接连接会报 Key 无效；切回原服务商，或在上面填" +
+        (LLM_PROVIDER_NAMES[prov.value] || prov.value) + "的 Key。", "err");
+    } else {
+      setLlmStatus("");
+    }
     resetLlmConn();
     syncEngineBadge();
     syncVaultUI();
@@ -10389,7 +10405,14 @@ function initVault() {
       maybeResumeOverwriteGate();
     } catch (err) {
       resetLlmConn();
-      setLlmStatus("连接失败：" + (err && err.message ? err.message : "未知错误"), "err");
+      var failMsg = "连接失败：" + (err && err.message ? err.message : "未知错误");
+      if (err && (err.status === 401 || err.status === 403)) {
+        failMsg += "。这是 Key 被" + (LLM_PROVIDER_NAMES[c.provider] || c.provider) +
+          "拒绝：确认 Key 就是这家的、没被删除或过期、账户有余额；" +
+          "解锁恢复只说明本机保存的配置解开了，不保证 Key 还有效。" +
+          "换新 Key 后点「更新已保存配置」即可。";
+      }
+      setLlmStatus(failMsg, "err");
     } finally {
       test.disabled = false;
     }
