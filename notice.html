@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>使用须知 · TTML 修改</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/misans@4.1.0/lib/Normal/MiSans-Regular.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/misans@4.1.0/lib/Normal/MiSans-Medium.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/misans@4.1.0/lib/Normal/MiSans-Semibold.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/misans@4.1.0/lib/Normal/MiSans-Bold.min.css" />
+    <style>
+      :root {
+        --bg: #e6eaf3;
+        --bg-raise: rgba(255, 255, 255, .58);
+        --bg-sink: rgba(255, 255, 255, .38);
+        --ink: #161a22;
+        --ink-2: #4c5563;
+        --ink-3: #85909e;
+        --line: rgba(23, 32, 54, .13);
+        --accent: #4b5fe3;
+        --accent-ink: #ffffff;
+        --accent-soft: rgba(75, 95, 227, .13);
+        --sans: "MiSans", -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+        --shadow: 0 1px 2px rgba(16,24,30,.05), 0 10px 28px -14px rgba(16,24,30,.22);
+        --glass-1: rgba(255, 255, 255, .50);
+        --glass-2: rgba(255, 255, 255, .14);
+        --glass-hi: rgba(255, 255, 255, .85);
+        --glass-rim: rgba(255, 255, 255, .60);
+        --glass-shadow: inset 0 1px 0 var(--glass-hi), inset 0 -1px 0 rgba(255,255,255,.14), inset 1px 0 0 rgba(255,255,255,.16), inset -1px 0 0 rgba(255,255,255,.10);
+        --glass-filter: blur(22px) saturate(1.9) brightness(1.05);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d1119;
+          --bg-raise: rgba(23, 28, 40, .55);
+          --bg-sink: rgba(255, 255, 255, .06);
+          --ink: #eef1f8;
+          --ink-2: #aeb7c6;
+          --ink-3: #77828f;
+          --line: rgba(255, 255, 255, .13);
+          --accent: #93a5ff;
+          --accent-ink: #0a0f26;
+          --accent-soft: rgba(147, 165, 255, .16);
+          --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
+          --glass-1: rgba(255, 255, 255, .13);
+          --glass-2: rgba(255, 255, 255, .04);
+          --glass-hi: rgba(255, 255, 255, .34);
+          --glass-rim: rgba(255, 255, 255, .26);
+          --glass-shadow: inset 0 1px 0 var(--glass-hi), inset 0 -1px 0 rgba(255,255,255,.06), inset 1px 0 0 rgba(255,255,255,.08), inset -1px 0 0 rgba(255,255,255,.05);
+          --glass-filter: blur(22px) saturate(1.8) brightness(1.12);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.75;
+        overflow-x: clip;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), 0px);
+      }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; }
+      .back {
+        display: inline-flex; align-items: center; gap: 6px; min-height: 38px;
+        padding: 6px 14px; border-radius: 999px; border: 1px solid var(--glass-rim);
+        background: linear-gradient(155deg, var(--glass-1), var(--glass-2) 60%, rgba(255,255,255,0) 92%), var(--bg-raise);
+        box-shadow: var(--shadow), var(--glass-shadow);
+        backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter);
+        color: var(--ink); font-weight: 700; font-size: 13.5px; text-decoration: none;
+      }
+      .back:hover { color: var(--accent); }
+      h1 { font-size: clamp(24px, 5vw, 32px); font-weight: 800; margin: 18px 0 4px; letter-spacing: .01em; }
+      h1 .thin {
+        background: linear-gradient(92deg, var(--accent), #38bdf8);
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+      .lead { margin: 0 0 16px; color: var(--ink-2); font-size: 14px; }
+      .card {
+        background: linear-gradient(155deg, var(--glass-1), var(--glass-2) 52%, rgba(255,255,255,0) 88%), var(--bg-raise);
+        border: 1px solid var(--glass-rim); border-radius: 24px;
+        box-shadow: var(--shadow), var(--glass-shadow);
+        backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter);
+        padding: 8px 20px 14px;
+      }
+      section { padding: 14px 0 4px; border-top: 1px solid var(--line); }
+      section:first-child { border-top: none; }
+      h2 { font-size: 16px; font-weight: 800; margin: 0 0 6px; display: flex; align-items: center; gap: 9px; }
+      h2 .n {
+        flex: none; width: 23px; height: 23px; border-radius: 50%;
+        background: var(--accent); color: var(--accent-ink);
+        font-size: 12.5px; font-weight: 800;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      p { margin: 0 0 10px; color: var(--ink-2); overflow-wrap: anywhere; }
+      p b, li b { color: var(--ink); }
+      ul { margin: 0 0 10px; padding-left: 1.25em; color: var(--ink-2); }
+      li { margin: 3px 0; overflow-wrap: anywhere; }
+      a { color: var(--accent); text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      footer { margin-top: 22px; color: var(--ink-3); font-size: 12px; text-align: center; line-height: 1.7; }
+      footer a { color: var(--ink-2); }
+      @media (max-width: 760px) {
+        .wrap { padding: 14px 12px 34px; }
+        .card { padding: 6px 16px 12px; border-radius: 20px; }
+        body { font-size: 14.5px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <a class="back" href="./index.html">← 返回 TTML 修改</a>
+      <h1>使用<span class="thin">须知</span></h1>
+      <p class="lead">用之前花一分钟看完，能少踩不少坑。写得直白一点，不绕弯子。</p>
+
+      <div class="card">
+        <section>
+          <h2><span class="n">1</span>这个工具是做什么的</h2>
+          <p>TTML 修改用来处理 TTML 歌词：加注音（罗马音）、加翻译、逐行编辑、AI 辅助对轴，还能把处理好的歌词嵌入 MP3 / FLAC 歌曲文件。它就是个<b>个人自用的小工具</b>，免费、不用注册，打开网页就能用。</p>
+        </section>
+
+        <section>
+          <h2><span class="n">2</span>你的文件去哪了</h2>
+          <p>你导入的歌曲和歌词文件，<b>只在你自己的浏览器里处理，不会上传到本站的服务器</b>——本站也没有服务器存你的文件，关掉页面就没了。</p>
+          <p>有个例外要说清楚：如果你填了大模型 API Key，用大模型翻译、注音或 AI 对轴时，<b>歌词文本会发到你自己选的那家服务商的接口</b>（比如 DeepSeek、MiMo、Kimi 等），这是调用大模型必须的。用哪家、发不发，完全由你决定。介意的话就别填 Key，走免费翻译和本地注音，一样能用。</p>
+        </section>
+
+        <section>
+          <h2><span class="n">3</span>关于 API Key</h2>
+          <ul>
+            <li>填好的 Key 会<b>自动加密保存在本机浏览器</b>，刷新、重开页面自动恢复，不用每次重填。Key 不会明文存，也<b>不会写进导出的 TTML 文件</b>。</li>
+            <li>保存是按站点和浏览器分开的：GitHub Pages、EdgeOne、空间版、手机浏览器和电脑浏览器<b>互不共用</b>，换个地方打开要重新填一次，这不是丢了，是本来就不通。</li>
+            <li>在共用电脑或别人的手机上用过，记得点大模型区的「<b>清除已保存</b>」再走，别把 Key 留下。</li>
+            <li>Key 的费用由服务商按用量收，<b>和本站无关</b>，本站不经手你的钱。连接报 401，多半是 Key 填错了、被删了、过期了，或者账户没余额，去服务商后台看一眼基本就能确认。</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2><span class="n">4</span>版权这块</h2>
+          <p>歌词和歌曲的版权归原权利方所有，这个工具只是帮你加工你手里的文件。请<b>只处理你有权使用的文件</b>，导出的歌词、嵌入好的歌曲请自己听、自己用，不要拿去侵权分发。本站不提供任何歌曲下载，也没有歌词库。</p>
+        </section>
+
+        <section>
+          <h2><span class="n">5</span>结果请自己核对一遍</h2>
+          <p>注音、翻译、AI 对轴都是自动生成的，<b>可能出错</b>——多音字读错、译文不通顺、时间轴对偏一点，都发生过。导出前请在预览里扫一遍，不对的地方逐行改。把歌词嵌入歌曲之前，<b>建议先备份原文件</b>，免得嵌完不满意又找不回原来的。</p>
+        </section>
+
+        <section>
+          <h2><span class="n">6</span>播放器显示可能不一样</h2>
+          <p>逐词注音是按光锥音乐这类播放器的<b>逐段对齐格式</b>导出的，在光锥里显示最完整。换别的播放器，有的只显示整行、有的干脆不显示注音，那是播放器支不支持的问题，不是文件坏了。</p>
+        </section>
+
+        <section>
+          <h2><span class="n">7</span>免责与联系</h2>
+          <p>工具免费提供，尽力做好，但<b>不保证一点故障都没有</b>。因使用造成的损失，比如文件损坏、大模型 API 费用，需要由使用者自行承担——所以前面才让你备份原文件、看好自己的 Key 用量。</p>
+          <p>遇到问题或者有建议，联系方式在<a href="./index.html">主页</a>页脚的运营者卡里，邮箱、微博、Telegram 都能找到我。</p>
+        </section>
+      </div>
+
+      <footer>
+        <div><a href="./index.html">返回 TTML 修改主页</a></div>
+        <div style="margin-top:10px;">TTML 修改 v15 · 网页运营者：Rock</div>
+        <div>© 2026 Rock 版权所有 · 歌词及歌曲版权归原权利方所有，本工具仅供个人使用。</div>
+        <div>字体：MiSans（小米），依其许可协议免费商用，CDN 原样加载。</div>
+      </footer>
+    </div>
+  </body>
+</html>
