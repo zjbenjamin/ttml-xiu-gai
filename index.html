@@ -889,37 +889,7 @@
       #previewPanel.is-playing .pv-line[data-dist="3"] { opacity: .44; transform: scale(.99); }
       #previewPanel.is-playing .pv-line[data-dist="far"] { opacity: .36; transform: scale(.988); }
       #previewPanel.is-playing .pv-line.done[data-dist] { opacity: .30; }
-      /* 单行聚焦：同一时间只完整展开一行（播放当前行 / 未播放时
-         选中行），上下各一行小字预览，其余行不显示。对唱重叠时
-         另一声部也只作预览小字，点预览行切换聚焦并跳播。 */
-      .pv-body.pv-single { min-height: 210px; }
-      .pv-body.pv-single .pv-line:not(.pv-focus):not(.pv-near) { display: none; }
-      .pv-body.pv-single .pv-inter:not(.show) { display: none; }
-      #previewPanel .pv-line.pv-near {
-        padding: 6px 14px; margin: 2px -8px; opacity: .52;
-        transform: none; background: none; box-shadow: none; animation: none;
-      }
-      #previewPanel .pv-line.pv-near::before { display: none; }
-      #previewPanel .pv-line.pv-near .pv-status,
-      #previewPanel .pv-line.pv-near .pv-roman,
-      #previewPanel .pv-line.pv-near .pv-bg,
-      #previewPanel .pv-line.pv-near .pv-tr { display: none; }
-      #previewPanel .pv-line.pv-near .pv-main {
-        font-size: 14px; line-height: 1.4; font-weight: 600;
-        color: rgba(255,255,255,.55);
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      }
-      #previewPanel .pv-line.pv-near .pv-main .rw {
-        padding-top: 0; min-width: 0; margin-right: 2px;
-      }
-      #previewPanel .pv-line.pv-near .pv-main .rw-rt { display: none; }
-      #previewPanel .pv-line.pv-near .kw { transform: none; animation: none; filter: none; }
-      /* 手动选中的聚焦行（未播放）同样提亮展开 */
-      #previewPanel .pv-line.pv-focus .pv-main { color: #ffffff; }
-      #previewPanel .pv-line.pv-focus .pv-main .rw-rt { color: rgba(255,255,255,.82); }
-      #previewPanel .pv-line.pv-focus .pv-roman { color: rgba(255,255,255,.74); }
-      #previewPanel .pv-line.pv-focus .pv-tr { color: rgba(255,255,255,.95); }
-      #previewPanel .pv-line.pv-focus .pv-bg { color: rgba(246,195,217,.88); }
+      /* 歌词板多行同时展示：全部行展开注音/译文滚动显示，当前行高亮。 */
       @media (prefers-reduced-motion: reduce) { .pv-line.active { animation: none; } .pv-line, .pv-line::before { transition-duration: .01s; } }
       .pv-line .pv-main { color: rgba(255,255,255,.48); font-size: 21px; font-weight: 700; line-height: 1.5; letter-spacing: -.015em; text-shadow: 0 1px 12px rgba(0,0,0,.28); transition: color .22s ease-out; }
       .pv-line.active .pv-main { color: #ffffff; text-shadow: 0 2px 18px rgba(0,0,0,.35), 0 0 26px rgba(255,255,255,.14); }
@@ -2491,7 +2461,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v30";
+var APP_VERSION = "v31";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -8128,7 +8098,7 @@ function scrollPreviewToLine(el, force) {
   anim.raf = requestAnimationFrame(step);
 }
 function setActiveLine(idx, scroll) {
-  /* 点行 = 切换歌词板聚焦行（未播放时以选中行为准） */
+  /* 点行 = 选中该行并跳播（歌词板仍多行同时展示） */
   pvState.manualFocus = idx;
   if (scroll) pvUserScrollUntil = 0;
   applyPvTime(pvNow(), !!scroll, true);
@@ -8292,9 +8262,9 @@ function applyPvTime(t, scroll, forceAll) {
   var panel = $("previewPanel");
   if (panel && playingChanged) panel.classList.toggle("is-playing", !!pvPlaying);
   pvState.lastPlaying = pvPlaying;
-  /* 单行聚焦：播放时聚焦当前行（对唱重叠取最新入场行，另一行
-     只作上下预览）；未播放时聚焦选中行，没选中取当前/首行。
-     播放中清掉手动选中，暂停后不会跳回旧行。 */
+  /* 多行展示：focus 只决定滚动定位与编辑区当前行，不隐藏其他行；
+     播放时跟当前行，未播放时跟手动选中行。播放中清掉手动选中，
+     暂停后不会跳回旧行。 */
   if (pvPlaying) pvState.manualFocus = -1;
   var focus = -1;
   if (pvPlaying) focus = idx;
@@ -8308,8 +8278,6 @@ function applyPvTime(t, scroll, forceAll) {
     for (i = 0; i < nodes.length; i++) {
       li = parseInt(nodes[i].getAttribute("data-pv"), 10);
       nodes[i].classList.toggle("active", li === idx);
-      nodes[i].classList.toggle("pv-focus", li === focus);
-      nodes[i].classList.toggle("pv-near", focus >= 0 && Math.abs(li - focus) === 1);
       nodes[i].classList.toggle("done", info ? (idx === -1 || li < idx) : false);
       /* depth via data-dist (opacity/scale in CSS) — set only on
          focus-line change, never per frame, and no filter writes */
@@ -10476,7 +10444,7 @@ function renderPreview(opts) {
     h += "</div>";
     html += h;
   });
-  $("pvBody").classList.add("pv-single");
+  $("pvBody").classList.remove("pv-single");
   $("pvBody").innerHTML = html;
   pvState.lastActive = -2;
   pvState.lastFocus = -2;
