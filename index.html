@@ -701,6 +701,18 @@
       .pv-meta { min-width: 0; display: flex; flex-direction: column; line-height: 1.3; gap: 2px; }
       .pv-meta b { color: #ffffff; font-size: 16px; font-weight: 700; letter-spacing: -.01em; text-shadow: 0 1px 10px rgba(0,0,0,.32); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .pv-meta span { color: rgba(255,255,255,.66); font-size: 12.5px; font-weight: 500; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      /* Dolby Atmos format badge: inline SVG capsule (double-D mark +
+         Dolby Atmos wordmark), shown only when an Atmos track is
+         recognised. Black capsule, light lettering, no external image. */
+      .atmos-badge { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+      .atmos-badge svg { height: 27px; width: auto; display: block; }
+      .atmos-layout { font-size: 11.5px; font-weight: 700; letter-spacing: .02em; white-space: nowrap; }
+      .pv-atmos { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 6px; }
+      .pv-atmos svg { height: 25px; }
+      .pv-atmos .atmos-layout { color: rgba(255,255,255,.78); }
+      #previewPanel.immersive .pv-atmos svg { height: 21px; }
+      .song-meta .sm-grid .atmos-badge svg { height: 25px; }
+      .song-meta .sm-grid .atmos-layout { color: var(--ink-2); }
       .pv-deck { position: relative; z-index: 1; padding: 12px 20px 17px; background: linear-gradient(180deg, rgba(255,255,255,.05) 0%, rgba(0,0,0,.26) 100%); border-top: 1px solid rgba(255,255,255,.10); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); }
       .pv-scrub { display: flex; align-items: center; gap: 10px; }
       .pv-t { font-size: 11px; font-weight: 600; letter-spacing: .02em; color: rgba(255,255,255,.62); font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 30px; }
@@ -2248,6 +2260,7 @@
             <div class="pv-head">
               <span class="pv-cover" id="pvCover" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg><img id="pvCoverImg" alt="" hidden /></span>
               <span class="pv-meta"><b id="pvTitle">歌词预览</b><span id="pvArtist">TTML 歌词</span></span>
+              <span class="pv-atmos" id="pvAtmos" hidden></span>
             </div>
             <div class="pv-quickbar" id="pvQuickbar" role="group" aria-label="歌词板快捷切换">
               <button type="button" class="pv-qbtn on" id="pvQChips" title="切换每行顶部的状态小标签（纯净预览可关闭）">标签</button>
@@ -2369,7 +2382,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v24";
+var APP_VERSION = "v25";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -6522,6 +6535,36 @@ function readSlice(file, start, end) {
 function qU16(b, o) { return (b[o] << 8) | b[o + 1]; }
 function qU32(b, o) { return rdBe32(b, o); }
 function qStr(b, o, n) { return metaDecode(b.slice(o, o + n), "iso-8859-1"); }
+/* Dolby Atmos 标志胶囊：内嵌 inline SVG 复刻横式标志——双 D 符号
+   （两个相对的半圆 D 形矢量 path）+ Dolby Atmos 字样（Dolby 粗、
+   Atmos 常规），黑底圆角胶囊、白/浅灰字。仅在识别到全景声文件
+   时作格式标识显示；不外链图片，离线可用。layout 有值时在胶囊
+   后小字标注（如 7.1.2）。 */
+function dolbyAtmosBadge(layout) {
+  return '<span class="atmos-badge" role="img" aria-label="杜比全景声 Dolby Atmos">' +
+    '<svg viewBox="0 0 150 34" aria-hidden="true" focusable="false">' +
+    '<rect x="0.5" y="0.5" width="149" height="33" rx="16.5" fill="#0a0a0c" stroke="rgba(255,255,255,.22)"/>' +
+    '<path d="M25 8.5v17h-4.2a8.5 8.5 0 0 1 0-17Z" fill="#e9e9ee"/>' +
+    '<path d="M29.5 8.5v17h4.2a8.5 8.5 0 0 0 0-17Z" fill="#e9e9ee"/>' +
+    '<text x="43" y="22.6" font-family="MiSans, \'PingFang SC\', \'Microsoft YaHei\', sans-serif" font-size="16.5" letter-spacing="-.2" fill="#f5f5f7">' +
+    '<tspan font-weight="800">Dolby</tspan><tspan dx="4.5" font-weight="400">Atmos</tspan></text></svg>' +
+    (layout ? '<span class="atmos-layout">' + esc(layout) + "</span>" : "") +
+    "</span>";
+}
+/* 歌词板顶部（歌曲信息行右侧）全景声标志：识别到才显示，
+   非全景声 / 无歌曲时隐藏；沉浸模式同处小尺寸显示。 */
+function updatePvAtmos(meta) {
+  var el = $("pvAtmos");
+  if (!el) return;
+  var q = meta && meta.quality;
+  if (q && q.atmos) {
+    el.innerHTML = dolbyAtmosBadge(q.atmos.layout || q.layout || "");
+    el.hidden = false;
+  } else {
+    el.innerHTML = "";
+    el.hidden = true;
+  }
+}
 function qualityTier(q) {
   if (!q || q.atmos) return ""; /* 全景声单独标，不再叠码率档位 */
   if (q.dsd) return "Hi-Res 母带";
@@ -7005,6 +7048,7 @@ function resetSongMetaUI() {
   if (card) { card.hidden = true; card.textContent = ""; }
   var img = $("pvCoverImg");
   if (img) { img.hidden = true; img.removeAttribute("src"); }
+  updatePvAtmos(null);
   var t = $("pvTitle"); if (t && !state.files.length) t.textContent = "歌词预览";
   var ar = $("pvArtist"); if (ar && !state.files.length) ar.textContent = "TTML 歌词";
 }
@@ -7025,8 +7069,7 @@ function renderSongMeta(meta) {
   var grid = $("smGrid"), chips = [];
   if (meta.quality) {
     var qq = meta.quality, qtier = qualityTier(qq);
-    if (qq.atmos) chips.push('<span class="chip hot">杜比全景声' +
-      (qq.atmos.layout ? " " + esc(qq.atmos.layout) : "") + "</span>");
+    if (qq.atmos) chips.push(dolbyAtmosBadge(qq.atmos.layout || qq.layout || ""));
     if (qtier) chips.push('<span class="chip' + (qtier.indexOf("Hi-Res") === 0 ? " hot" : "") + '">' + esc(qtier) + "</span>");
     var qparams = [];
     if (qq.codec) qparams.push(qq.codec);
@@ -7067,6 +7110,7 @@ function renderSongMeta(meta) {
   /* preview board identity follows the song when tags exist */
   if (meta.title) $("pvTitle").textContent = meta.title;
   if (meta.artist) $("pvArtist").textContent = meta.artist + (meta.album ? " · " + meta.album : "");
+  updatePvAtmos(meta);
   /* import-deck one-liner */
   var card = $("audioCardMeta");
   if (card) {
@@ -7124,6 +7168,7 @@ async function recognizeSongMeta(file) {
     $("smGrid").hidden = true;
     $("smLyrics").hidden = true;
   }
+  updatePvAtmos(null);
   var meta = await parseSongMeta(file);
   if (token !== audioState.metaToken || audioState.file !== file) return; /* a newer song replaced it */
   audioState.meta = meta;
