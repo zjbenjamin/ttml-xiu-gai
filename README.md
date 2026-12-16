@@ -17,7 +17,9 @@
   <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/latest"><img alt="下载最新版" src="assets/buttons/release.svg"></a>
 </p>
 
-不用安装、不用注册，两个入口是同一份工具；离线用下 Release 单文件版。
+不用安装、不用注册。GitHub Pages 是最新版；EdgeOne 入口暂时还是旧版，同步好之前建议用 Pages。离线用下 Release 单文件版。
+
+使用前请先看[使用须知](https://zjbenjamin.github.io/ttml-xiu-gai/notice.html)（文件隐私、API Key、版权说明都在里面）。
 
 ## 功能
 
