@@ -2157,16 +2157,36 @@
                 <div class="field">
                   <label for="llmProvider">服务商</label>
                   <select id="llmProvider">
-                    <option value="qwen">通义千问</option>
-                    <option value="deepseek" selected>DeepSeek（推荐）</option>
-                    <option value="mimo">小米 MiMo</option>
-                    <option value="hunyuan">腾讯混元</option>
-                    <option value="kimi">Kimi</option>
-                    <option value="glm">智谱 GLM</option>
-                    <option value="openai">OpenAI</option>
-                    <option value="gemini">Google Gemini</option>
+                    <optgroup label="中国">
+                      <option value="deepseek" selected>DeepSeek（推荐）</option>
+                      <option value="qwen">通义千问</option>
+                      <option value="mimo">小米 MiMo</option>
+                      <option value="kimi">Kimi</option>
+                      <option value="glm">智谱 GLM</option>
+                      <option value="hunyuan">腾讯混元</option>
+                      <option value="doubao">字节豆包</option>
+                      <option value="ernie">百度文心</option>
+                      <option value="spark">讯飞星火</option>
+                      <option value="minimax">MiniMax</option>
+                      <option value="stepfun">阶跃星辰</option>
+                    </optgroup>
+                    <optgroup label="全球">
+                      <option value="openai">OpenAI</option>
+                      <option value="anthropic">Anthropic Claude</option>
+                      <option value="gemini">Google Gemini</option>
+                      <option value="xai">xAI Grok</option>
+                      <option value="meta">Meta</option>
+                      <option value="mistral">Mistral</option>
+                      <option value="cohere">Cohere</option>
+                    </optgroup>
+                    <optgroup label="聚合 / 推理平台">
+                      <option value="openrouter">OpenRouter</option>
+                      <option value="groq">Groq</option>
+                      <option value="together">Together</option>
+                    </optgroup>
                     <option value="custom">自定义接口</option>
                   </select>
+                  <p class="t-hint" id="llmProviderNote" style="margin:6px 0 0;"></p>
                 </div>
                 <div class="keyrow">
                   <div class="field">
@@ -2236,6 +2256,7 @@
                     <option value="gan">赣语</option>
                     <option value="cjy">晋语</option>
                     <option value="dongbei">东北话 / 北方方言</option>
+                    <option value="hmn">苗语（罗马字 RPA）</option>
                     <option value="zh">普通话（汉语拼音）</option>
                   </optgroup>
                   <optgroup label="其他语言">
@@ -2439,7 +2460,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v27";
+var APP_VERSION = "v28";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -2948,6 +2969,7 @@ var ROMAN_LANG_META = {
   gan: { name: "赣语", tag: "gan-Latn", sl: "gan", system: "赣语罗马字", dialect: true },
   cjy: { name: "晋语", tag: "cjy-Latn", sl: "cjy", system: "晋语罗马字", dialect: true },
   dongbei: { name: "东北话 / 北方方言", tag: "zh-Latn-x-dongbei", sl: "zh-CN", system: "东北话罗马字", dialect: true },
+  hmn: { name: "苗语", tag: "hmn-Latn", sl: "hmn", system: "苗语罗马字 RPA（声调字母结尾）" },
   zh:  { name: "普通话", tag: "zh-Latn-pinyin", sl: "zh-CN", system: "汉语拼音" },
   ru:  { name: "俄语", tag: "ru-Latn", sl: "ru", system: "俄语拉丁转写" },
   uk:  { name: "乌克兰语", tag: "uk-Latn", sl: "uk", system: "乌克兰语拉丁转写" },
@@ -3007,6 +3029,52 @@ function countScript(s, re) { return (String(s || "").match(re) || []).length; }
 /* Strong script evidence in one line. Cyrillic and Arabic script
    need their distinctive letters (or the file language) to pick
    between sister languages; Han needs dialect features. */
+/* 苗语罗马字 RPA: syllables end in a tone letter (b s m v j g d)
+   or no mark; onsets use clusters English never writes (ntx, npl,
+   hny, tx, xy, hm, hn, ml, ny, ts, nc, np, nt…) and the common
+   words are unmistakable (kuv 我 / koj 你 / nws 他 / peb 我们 /
+   hmoob 苗 / hlub 爱 / nkauj 姑娘 / ntxhais 女儿). Detection needs
+   real evidence — a lone English word ending in s is not Miao. */
+var MIAO_RPA_WORDS = { kuv:2, koj:2, nws:2, peb:2, nej:2, lawv:2, yog:1,
+  tsis:2, muaj:2, nyob:2, zoo:1, hlub:2, nkauj:3, ntxhais:3, hmoob:3,
+  lus:1, yuav:2, mus:1, los:1, rau:1, thiab:2, ntawm:2, hauv:1,
+  ntawd:2, no:1, tub:1, niam:2, txiv:2, kwv:2, tij:2, muam:2,
+  phooj:2, ywg:3, siab:2, lub:1, lubs:1, hnub:2, hmo:1, ntuj:2,
+  teb:1, chaw:1, tsev:2, neeg:2, poj:2, txivneej:3, nkaujhmoob:3 };
+function miaoRpaScore(text) {
+  var toks = String(text || "").toLowerCase().match(/[a-z]+/g) || [];
+  if (!toks.length) return { score: 0, ratio: 0, toks: 0 };
+  var score = 0;
+  toks.forEach(function (w) {
+    if (MIAO_RPA_WORDS[w]) score += MIAO_RPA_WORDS[w];
+    if (/^(ntx|npl|hny|ntsh|nch|nph|nth|tx|xy|hm|hn|ml|ny|ts|nc|np|nt|pl|ph|th|kh|qh)/.test(w)) score += 1;
+    if (/[aeiouy](aw|ai|au|ia|ua|ee|oo)?[bsmvjgd]$/.test(w) && w.length >= 3) score += 1;
+  });
+  return { score: score, ratio: score / toks.length, toks: toks.length };
+}
+function isMiaoRpaText(text) {
+  var t = String(text || "");
+  if (/[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af\u0400-\u04ff]/.test(t)) return false;
+  var r = miaoRpaScore(t);
+  return r.toks >= 2 && r.score >= 4 && r.ratio >= 1.2;
+}
+function miaoRpaNormalize(text) {
+  return String(text || "").replace(/\s+/g, " ").trim();
+}
+function isMiaoRpaResult(text) {
+  var toks = String(text || "").trim().toLowerCase().match(/[^\s]+/g) || [];
+  if (!toks.length) return false;
+  if (/[\u00c0-\u024f\u3400-\u9fff]/.test(text)) return false; /* no pinyin tone marks / Han */
+  var ok = 0, toneEnd = 0;
+  toks.forEach(function (w) {
+    w = w.replace(/^[.,!?;:'"()\[\]]+|[.,!?;:'"()\[\]]+$/g, "");
+    if (!w) return;
+    if (/^[a-z]+$/.test(w) && /[aeiouy]/.test(w) && w.indexOf("f") < 0) ok++;
+    if (/[bsmvjgd]$/.test(w)) toneEnd++;
+  });
+  return ok >= Math.ceil(toks.length * 0.8) &&
+    (toneEnd >= Math.ceil(toks.length * 0.3) || isMiaoRpaText(text));
+}
 function scriptLangOf(text, docLang) {
   var s = String(text || ""), dl = String(docLang || "").toLowerCase();
   var kana = countScript(s, /[\u3040-\u30ff]/g);
@@ -3018,6 +3086,7 @@ function scriptLangOf(text, docLang) {
   var hebrew = countScript(s, /[\u0590-\u05ff]/g);
   var thai = countScript(s, /[\u0e00-\u0e7f]/g);
   var deva = countScript(s, /[\u0900-\u097f]/g);
+  var miao = countScript(s, /\ud81b[\udf00-\udf9f]/g); /* 苗文 U+16F00–16F9F */
   var cands = [
     ["ja", kana * 3], ["ko", hangul * 3], ["ru", cyr], ["el", greek],
     ["ar", arabic], ["he", hebrew], ["th", thai], ["hi", deva]
@@ -3035,8 +3104,10 @@ function scriptLangOf(text, docLang) {
     if (lang === "hi" && /^mr(\b|-)/.test(dl)) lang = "mr";
     return { lang: lang, confident: true, script: true };
   }
+  if (miao > 0) return { lang: "hmn", confident: true, script: true };
   if (kana > 0) return { lang: "ja", confident: true, script: true };
   if (hangul > 0) return { lang: "ko", confident: true, script: true };
+  if (isMiaoRpaText(s)) return { lang: "hmn", confident: true, script: true };
   return null;
 }
 function docLangToRomanLang(dl) {
@@ -3049,6 +3120,7 @@ function docLangToRomanLang(dl) {
   if (/^(hsn|zh-hsn)(\b|-)/.test(dl)) return "hsn";
   if (/^(gan|zh-gan)(\b|-)/.test(dl)) return "gan";
   if (/^(cjy|zh-cjy)(\b|-)/.test(dl)) return "cjy";
+  if (/^(hmn|mww)(\b|-)/.test(dl)) return "hmn";
   if (/^(ko|ru|uk|el|ar|fa|he|iw|th|hi)(\b|-)/.test(dl)) {
     return dl.indexOf("iw") === 0 ? "he" : dl.slice(0, 2);
   }
@@ -3110,7 +3182,7 @@ function detectRomanLang(line) {
   /* xml:lang settles Han / ambiguous lines, but a line in a
      clearly different script was already returned above, so a
      Korean line in a Japanese file stays Korean */
-  if (fromDoc && (fromDoc === "ja" || ROMAN_DIALECTS[fromDoc] || fromDoc === "zh" ||
+  if (fromDoc && (fromDoc === "ja" || fromDoc === "hmn" || ROMAN_DIALECTS[fromDoc] || fromDoc === "zh" ||
       !/[\u3400-\u9fff\uf900-\ufaff]/.test(text))) {
     if (fromDoc !== "zh" || /^(cmn|zh-cn|zh-hans|zh-sg)(\b|-)/.test(docLang)) {
       return { lang: fromDoc, confident: true };
@@ -3140,7 +3212,7 @@ function romanScriptMismatch(text, lang) {
     han: /[\u3400-\u9fff\uf900-\ufaff]/.test(t), cyr: /[\u0400-\u04ff]/.test(t),
     greek: /[\u0370-\u03ff]/.test(t), arabic: /[\u0600-\u06ff\u0750-\u077f]/.test(t),
     hebrew: /[\u0590-\u05ff]/.test(t), thai: /[\u0e00-\u0e7f]/.test(t),
-    deva: /[\u0900-\u097f]/.test(t)
+    deva: /[\u0900-\u097f]/.test(t), miao: /\ud81b[\udf00-\udf9f]/.test(t)
   };
   /* a strong script pins the language family outright: kana is
      Japanese even next to kanji, hangul is Korean, Cyrillic is a
@@ -3150,11 +3222,11 @@ function romanScriptMismatch(text, lang) {
     ["kana", ["ja"]], ["hangul", ["ko"]],
     ["cyr", ["ru", "uk", "bg", "sr", "mk", "be"]],
     ["greek", ["el"]], ["arabic", ["ar", "fa"]], ["hebrew", ["he"]],
-    ["thai", ["th"]], ["deva", ["hi", "mr"]]
+    ["thai", ["th"]], ["deva", ["hi", "mr"]], ["miao", ["hmn"]]
   ];
   var names0 = { kana: "日文假名", hangul: "韩文", cyr: "西里尔字母",
     greek: "希腊字母", arabic: "阿拉伯字母", hebrew: "希伯来字母",
-    thai: "泰文字母", deva: "天城文" };
+    thai: "泰文字母", deva: "天城文", miao: "苗文" };
   for (var si = 0; si < strong.length; si++) {
     if (has[strong[si][0]] && strong[si][1].indexOf(lang) < 0) {
       return names0[strong[si][0]];
@@ -3164,7 +3236,7 @@ function romanScriptMismatch(text, lang) {
     ja: ["kana", "han"], ko: ["hangul", "han"],
     ru: ["cyr"], uk: ["cyr"], bg: ["cyr"], sr: ["cyr"], mk: ["cyr"], be: ["cyr"],
     el: ["greek"], ar: ["arabic"], fa: ["arabic"], he: ["hebrew"],
-    th: ["thai"], hi: ["deva"], mr: ["deva"]
+    th: ["thai"], hi: ["deva"], mr: ["deva"], hmn: ["miao", "han"]
   }[lang];
   if (!want) want = ["han"]; /* zh + every Chinese dialect */
   if (want.some(function (k) { return has[k]; })) return "";
@@ -3172,7 +3244,7 @@ function romanScriptMismatch(text, lang) {
   if (!found.length) return "";
   var names = { kana: "日文假名", hangul: "韩文", han: "汉字", cyr: "西里尔字母",
     greek: "希腊字母", arabic: "阿拉伯字母", hebrew: "希伯来字母",
-    thai: "泰文字母", deva: "天城文" };
+    thai: "泰文字母", deva: "天城文", miao: "苗文" };
   return names[found[0]] || found[0];
 }
 /* tone digits are opt-in for every dialect system that uses them
@@ -10399,18 +10471,33 @@ function polishLyricZh(t) {
    straight from the browser to the chosen provider's
    /chat/completions. */
 /* Model list verified 2026-12-16 against each provider's current
-   docs/pricing. Old ids retired in 2026 (deepseek-chat/reasoner,
-   moonshot-v1-*, mimo-v2.5*, hunyuan-*-latest, qwen-flash/plus/max
-   aliases, gpt-5, gemini-2.5-*) are migrated on vault unlock — see
+   docs/pricing/model pages: 21 providers (11 China, 7 global,
+   3 aggregators) + custom. Perplexity is not listed (its Chat
+   Completions API was retired 2026-09-27) and neither is Yi
+   (API shut down 2026-09-03). Anthropic has no OpenAI-shaped
+   endpoint, so llmChat adapts to its native Messages API.
+   Browser-direct (CORS) is only documented for Anthropic (with
+   the direct-browser-access header); other providers are marked
+   未实测 in their note instead of pretending direct access works.
+   Old retired ids are migrated on restore/save — see
    LLM_RETIRED_MODELS. `extra` carries per-provider request params
    that keep lyric jobs fast: thinking off / low reasoning effort
-   where the provider supports it. llmChat drops an extra param and
-   retries if a provider rejects it with a 400. */
+   where the provider supports it. No temperature is ever sent.
+   llmChat drops an extra param and retries if a provider rejects
+   it with a 400. */
 var LLM_PRESETS = {
+  /* ---- 中国 ---- */
   deepseek: { base: "https://api.deepseek.com/v1", model: "deepseek-flash",
     extra: { thinking: { type: "disabled" } }, tiers: [
     { label: "V4.1 Flash · 推荐", model: "deepseek-flash" },
     { label: "V4 Pro · 旗舰", model: "deepseek-v4-pro" }
+  ] },
+  qwen: { base: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen3.7-plus",
+    extra: { enable_thinking: false }, tiers: [
+    { label: "4-35B-A3B · 省钱", model: "qwen4-35b-a3b" },
+    { label: "3.8 Flash · 快速", model: "qwen3.8-flash" },
+    { label: "3.7 Plus · 推荐", model: "qwen3.7-plus" },
+    { label: "Qwen4 Max · 旗舰", model: "qwen4-max" }
   ] },
   mimo: { base: "https://api.xiaomimimo.com/v1", model: "mimo-v2.6-pro",
     extra: { thinking: { type: "disabled" } }, tiers: [
@@ -10424,30 +10511,72 @@ var LLM_PRESETS = {
     { label: "K3.1 Pro 高速", model: "kimi-k3.1-pro-highspeed" },
     { label: "K3", model: "kimi-k3" }
   ] },
-  hunyuan: { base: "https://api.hunyuan.cloud.tencent.com/v1", model: "hy4-flash",
-    extra: { reasoning_effort: "no_think" }, tiers: [
-    { label: "Hy4 Flash · 推荐", model: "hy4-flash" },
-    { label: "Hy4 · 旗舰", model: "hy4" },
-    { label: "Hy-MT3 Pro · 翻译专用", model: "hy-mt3-pro" }
-  ] },
-  qwen: { base: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen3.7-plus",
-    extra: { enable_thinking: false }, tiers: [
-    { label: "3.8 Flash · 快速", model: "qwen3.8-flash" },
-    { label: "3.7 Plus · 推荐", model: "qwen3.7-plus" },
-    { label: "Qwen4 Max · 旗舰", model: "qwen4-max" }
-  ] },
   glm: { base: "https://open.bigmodel.cn/api/paas/v4", model: "glm-5.3-flash",
     extra: { thinking: { type: "disabled" } }, tiers: [
     { label: "5.3 Flash · 推荐", model: "glm-5.3-flash" },
     { label: "5.3 FlashX · 快速", model: "glm-5.3-flashx" },
     { label: "GLM-5.4 · 旗舰", model: "glm-5.4" }
   ] },
+  hunyuan: { base: "https://api.hunyuan.cloud.tencent.com/v1", model: "hy4-flash",
+    extra: { reasoning_effort: "no_think" }, tiers: [
+    { label: "Hy4 Flash · 推荐", model: "hy4-flash" },
+    { label: "Hy4 · 旗舰", model: "hy4" },
+    { label: "Hy-MT3 Pro · 翻译专用", model: "hy-mt3-pro" }
+  ] },
+  doubao: { base: "https://ark.cn-beijing.volces.com/api/v3", model: "doubao-seed-2-2-turbo-261215",
+    extra: { thinking: { type: "disabled" } },
+    note: "火山方舟按量计费地址；套餐 Key 的地址不一样，别混。网页直连未实测，连不上可能要中转。",
+    tiers: [
+    { label: "Seed 2.2 Turbo · 推荐", model: "doubao-seed-2-2-turbo-261215" },
+    { label: "Seed 2.1 Lite · 省钱", model: "doubao-seed-2-1-lite-260915" },
+    { label: "Seed 2.1 Turbo", model: "doubao-seed-2-1-turbo-260628" },
+    { label: "Seed 2.1 Pro · 旗舰", model: "doubao-seed-2-1-pro-260915" },
+    { label: "Seed Evolving · 滚动最新", model: "doubao-seed-evolving" }
+  ] },
+  ernie: { base: "https://qianfan.baidubce.com/v2", model: "ernie-5.1",
+    note: "百度千帆 V2 接口。网页直连未实测，连不上可能要中转。",
+    tiers: [
+    { label: "4.5 Turbo 128K · 快速", model: "ernie-4.5-turbo-128k" },
+    { label: "ERNIE 5.1 · 推荐", model: "ernie-5.1" },
+    { label: "5.5 Flash Preview · 最新预览", model: "ernie-5.5-flash-preview" }
+  ] },
+  spark: { base: "https://maas-api.cn-huabei-1.xf-yun.com/v2", model: "spark-x2.6",
+    note: "讯飞 MaaS 的 OpenAI 兼容地址。网页直连未实测，连不上可能要中转。",
+    tiers: [
+    { label: "Spark X2.5", model: "spark-x2.5" },
+    { label: "Spark X2.6 · 推荐", model: "spark-x2.6" }
+  ] },
+  minimax: { base: "https://api.minimax.io/v1", model: "MiniMax-M3.1-Flash",
+    extra: { reasoning_effort: "low" },
+    note: "模型名大小写敏感，照档位填。网页直连未实测，连不上可能要中转。",
+    tiers: [
+    { label: "M3.1 Flash · 推荐", model: "MiniMax-M3.1-Flash" },
+    { label: "MiniMax-M3", model: "MiniMax-M3" },
+    { label: "MiniMax-M4 · 旗舰", model: "MiniMax-M4" }
+  ] },
+  stepfun: { base: "https://api.stepfun.com/v1", model: "step-5",
+    extra: { reasoning_effort: "low" },
+    note: "网页直连未实测，连不上可能要中转。",
+    tiers: [
+    { label: "Step-5 · 推荐", model: "step-5" },
+    { label: "Step-5 Preview", model: "step-5-preview" }
+  ] },
+  /* ---- 全球 ---- */
   openai: { base: "https://api.openai.com/v1", model: "gpt-6.2-sol",
     extra: { reasoning_effort: "low" }, tiers: [
     { label: "GPT-6 Luna · 省钱", model: "gpt-6-luna" },
     { label: "6.1 Terra · 快速", model: "gpt-6.1-terra" },
     { label: "6.2 Sol · 推荐", model: "gpt-6.2-sol" },
     { label: "6.3 Astra · 旗舰", model: "gpt-6.3-astra" }
+  ] },
+  anthropic: { base: "https://api.anthropic.com/v1", model: "claude-sonnet-5-5",
+    api: "anthropic",
+    note: "Claude 走原生 Messages 接口，工具会自动适配。有些组织会禁止网页直连，被拒时改用 OpenRouter 或中转。",
+    tiers: [
+    { label: "Haiku 5.5 · 快速省钱", model: "claude-haiku-5-5" },
+    { label: "Sonnet 5.5 · 推荐", model: "claude-sonnet-5-5" },
+    { label: "Opus 5.5 · 旗舰", model: "claude-opus-5-5" },
+    { label: "Fable 5.2 · 最强推理", model: "claude-fable-5-2" }
   ] },
   gemini: { base: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-3.8-flash",
     extra: { reasoning_effort: "low" }, tiers: [
@@ -10457,7 +10586,74 @@ var LLM_PRESETS = {
     { label: "4 Neon", model: "gemini-4-neon" },
     { label: "4 Carbon · 旗舰", model: "gemini-4-carbon" }
   ] },
-  custom: { base: "", model: "" }
+  xai: { base: "https://api.x.ai/v1", model: "grok-4.3",
+    extra: { reasoning_effort: "low" },
+    note: "Grok 的 Chat Completions 是旧接口但还能用。网页直连未实测，连不上可能要中转。",
+    tiers: [
+    { label: "Grok 4.3 · 推荐省钱", model: "grok-4.3" },
+    { label: "Grok 4.5", model: "grok-4.5" },
+    { label: "Grok 4.6", model: "grok-4.6" },
+    { label: "Grok 4.7 · 旗舰", model: "grok-4.7" }
+  ] },
+  meta: { base: "https://api.meta.ai/v1", model: "muse-ember-1.1",
+    extra: { reasoning_effort: "low" },
+    note: "Meta Model API（不是旧 Llama API）。网页直连未实测，连不上可能要中转。",
+    tiers: [
+    { label: "Muse Ember 1.1 · 推荐", model: "muse-ember-1.1" },
+    { label: "Muse Spark 1.1", model: "muse-spark-1.1" },
+    { label: "Muse Spark 1.2", model: "muse-spark-1.2" },
+    { label: "Muse Spark 1.3", model: "muse-spark-1.3" },
+    { label: "Muse Wonder 1.0 · 旗舰预览", model: "muse-wonder-1.0" }
+  ] },
+  mistral: { base: "https://api.mistral.ai/v1", model: "mistral-small-2603",
+    note: "网页直连未实测，连不上可能要中转。",
+    tiers: [
+    { label: "Ministral 8B · 省钱", model: "ministral-8b-2512" },
+    { label: "Ministral 14B", model: "ministral-14b-2512" },
+    { label: "Small 4 · 推荐", model: "mistral-small-2603" },
+    { label: "Large 4 · 旗舰", model: "mistral-large-4-0" }
+  ] },
+  cohere: { base: "https://api.cohere.ai/compatibility/v1", model: "command-a-plus-05-2026",
+    extra: { reasoning_effort: "none" },
+    note: "走 Cohere 的 OpenAI 兼容端点。网页直连未实测，连不上可能要中转。",
+    tiers: [
+    { label: "R7B · 快速", model: "command-r7b-12-2024" },
+    { label: "A Translate · 翻译专用", model: "command-a-translate-08-2025" },
+    { label: "Command A", model: "command-a-03-2025" },
+    { label: "A+ · 推荐", model: "command-a-plus-05-2026" }
+  ] },
+  /* ---- 聚合 / 推理平台 ---- */
+  openrouter: { base: "https://openrouter.ai/api/v1", model: "deepseek/deepseek-v4.1-flash-1214",
+    extra: { reasoning: { effort: "low" } },
+    note: "一把 Key 用很多家模型，模型名照档位填，也可自己填 OpenRouter 上的任意模型名。",
+    tiers: [
+    { label: "DeepSeek V4.1 Flash 1214 · 推荐", model: "deepseek/deepseek-v4.1-flash-1214" },
+    { label: "GLM-5.3 Flash", model: "z-ai/glm-5.3-flash" },
+    { label: "GPT-6 Luna", model: "openai/gpt-6-luna" },
+    { label: "Gemini 4 Neon", model: "google/gemini-4-neon" },
+    { label: "Claude Opus 5.5", model: "anthropic/claude-opus-5.5" },
+    { label: "Muse Ember 1.1 免费", model: "meta/muse-ember-1.1:free" }
+  ] },
+  groq: { base: "https://api.groq.com/openai/v1", model: "openai/gpt-oss-120b",
+    extra: { reasoning_effort: "low" },
+    note: "网页直连未实测，连不上可能要中转。",
+    tiers: [
+    { label: "GPT-OSS 20B · 快速", model: "openai/gpt-oss-20b" },
+    { label: "GPT-OSS 120B · 推荐", model: "openai/gpt-oss-120b" },
+    { label: "Qwen3.8 27B · 预览", model: "qwen/qwen3.8-27b" }
+  ] },
+  together: { base: "https://api.together.ai/v1", model: "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+    note: "模型名大小写敏感，照档位填。网页直连未实测，连不上可能要中转。",
+    tiers: [
+    { label: "DeepSeek V4.1 Flash 1214 · 推荐", model: "deepseek-ai/DeepSeek-V4.1-Flash-1214" },
+    { label: "Qwen3.8 Flash", model: "Qwen/Qwen3.8-Flash" },
+    { label: "GLM-5.3 Flash", model: "zai-org/GLM-5.3-Flash" },
+    { label: "MiniMax M3.1 Flash", model: "MiniMaxAI/MiniMax-M3.1-Flash" },
+    { label: "Kimi K3.1 Pro", model: "moonshotai/Kimi-K3.1-Pro" },
+    { label: "Step-5", model: "stepfun-ai/Step-5" }
+  ] },
+  custom: { base: "", model: "",
+    note: "填任意 OpenAI 兼容接口的地址和模型名。对方不允许网页直连时，这里填中转地址。" }
 };
 /* Retired model ids -> current replacement, applied when a saved
    config is unlocked (and when saving), so an old vault entry does
@@ -10476,12 +10672,26 @@ var LLM_RETIRED_MODELS = {
   hunyuan: { "hunyuan-lite": "hy4-flash", "hunyuan-turbos-latest": "hy4-flash",
     "hunyuan-turbo": "hy4-flash", "hunyuan-t1-latest": "hy4", "hunyuan-t1": "hy4" },
   qwen: { "qwen-flash": "qwen3.8-flash", "qwen-plus": "qwen3.7-plus",
-    "qwen-max": "qwen4-max", "qwen3-max": "qwen4-max", "qwen-turbo": "qwen3.8-flash" },
+    "qwen-max": "qwen4-max", "qwen3-max": "qwen4-max", "qwen-turbo": "qwen3.8-flash",
+    "qwen4-max-preview": "qwen4-max" },
   openai: { "gpt-4o-mini": "gpt-6-luna", "gpt-4o": "gpt-6.2-sol",
     "gpt-5": "gpt-6.2-sol", "gpt-5-mini": "gpt-6-luna", "gpt-5-nano": "gpt-6-luna" },
   gemini: { "gemini-2.5-flash-lite": "gemini-3.5-flash-lite",
     "gemini-2.5-flash": "gemini-3.8-flash", "gemini-2.5-pro": "gemini-4-neon",
-    "gemini-4-argon": "gemini-4-carbon" }
+    "gemini-4-argon": "gemini-4-carbon" },
+  anthropic: { "claude-sonnet-4-5": "claude-sonnet-5-5",
+    "claude-opus-4-5": "claude-opus-5-5", "claude-haiku-4-5": "claude-haiku-5-5" },
+  xai: { "grok-3": "grok-4.3", "grok-4": "grok-4.3",
+    "grok-4.1-fast": "grok-4.3", "grok-build-0.1": "grok-4.3" },
+  mistral: { "mistral-large-2512": "mistral-large-4-0",
+    "mistral-medium-latest": "mistral-small-2603",
+    "mistral-large-latest": "mistral-large-4-0",
+    "mistral-small-latest": "mistral-small-2603" },
+  groq: { "llama-3.3-70b-versatile": "openai/gpt-oss-120b",
+    "llama-3.1-8b-instant": "openai/gpt-oss-20b" },
+  ernie: { "ernie-4.0-turbo-8k": "ernie-4.5-turbo-128k",
+    "ernie-5.1-preview": "ernie-5.1" },
+  minimax: { "MiniMax-M2.5": "MiniMax-M3.1-Flash" }
 };
 function migrateRetiredModel(provider, model) {
   var map = LLM_RETIRED_MODELS[provider];
@@ -10497,6 +10707,8 @@ function renderLlmTiers() {
   var provEl = $("llmProvider");
   var p = LLM_PRESETS[provEl ? provEl.value : "custom"];
   var tiers = (p && p.tiers) || [];
+  var noteEl = $("llmProviderNote");
+  if (noteEl) noteEl.textContent = (p && p.note) || "";
   field.style.display = tiers.length ? "" : "none";
   row.innerHTML = "";
   tiers.forEach(function (t) {
@@ -10584,8 +10796,13 @@ function setLlmStatus(msg, kind) {
    read this same config. */
 var llmConn = { ok: false, provider: "", model: "" };
 var LLM_PROVIDER_NAMES = {
-  qwen: "通义千问", deepseek: "DeepSeek", mimo: "小米 MiMo", hunyuan: "腾讯混元",
-  kimi: "Kimi", glm: "智谱 GLM", openai: "OpenAI", gemini: "Google Gemini", custom: "自定义接口"
+  deepseek: "DeepSeek", qwen: "通义千问", mimo: "小米 MiMo", kimi: "Kimi",
+  glm: "智谱 GLM", hunyuan: "腾讯混元", doubao: "字节豆包", ernie: "百度文心",
+  spark: "讯飞星火", minimax: "MiniMax", stepfun: "阶跃星辰",
+  openai: "OpenAI", anthropic: "Anthropic Claude", gemini: "Google Gemini",
+  xai: "xAI Grok", meta: "Meta", mistral: "Mistral", cohere: "Cohere",
+  openrouter: "OpenRouter", groq: "Groq", together: "Together",
+  custom: "自定义接口"
 };
 function syncLlmConnState() {
   var el = $("llmConnState");
@@ -10627,8 +10844,15 @@ function repairLlmBody(bodyObj, errMsg) {
     delete bodyObj.max_completion_tokens;
     return true;
   }
+  if (/temperature|top_p|top_k/.test(m)) {
+    var hadSampling = false;
+    ["temperature", "top_p", "top_k"].forEach(function (k) {
+      if (bodyObj[k] != null) { delete bodyObj[k]; hadSampling = true; }
+    });
+    if (hadSampling) return true;
+  }
   var extras = Object.keys(bodyObj).filter(function (k) {
-    return ["model", "messages", "max_tokens", "max_completion_tokens"].indexOf(k) < 0;
+    return ["model", "messages", "system", "max_tokens", "max_completion_tokens"].indexOf(k) < 0;
   });
   for (var i = 0; i < extras.length; i++) {
     if (m.indexOf(extras[i].toLowerCase()) >= 0) {
@@ -10648,27 +10872,54 @@ async function llmChat(messages, opts) {
   if (!c.key) throw new Error("还没有填 API Key");
   if (!c.base) throw new Error("还没有填接口地址");
   if (!c.model) throw new Error("还没有填模型名");
+  var preset0 = LLM_PRESETS[c.provider] || {};
+  var isAnthropic = preset0.api === "anthropic";
   var headers = { "Content-Type": "application/json", "Authorization": "Bearer " + c.key };
   /* MiMo's platform also accepts (and its docs use) an api-key header;
      sending it alongside Bearer is harmless there. */
   if (c.provider === "mimo") headers["api-key"] = c.key;
+  if (isAnthropic) {
+    /* Anthropic native Messages API: x-api-key auth, version header,
+       and the direct-browser-access header its CORS policy requires
+       (bring-your-own-key use; some orgs still block browsers). */
+    delete headers["Authorization"];
+    headers["x-api-key"] = c.key;
+    headers["anthropic-version"] = "2023-06-01";
+    headers["anthropic-dangerous-direct-browser-access"] = "true";
+  }
   /* bounded retry + concurrency cap: 429 / 5xx / timeout / network
      blips retry with backoff (Retry-After honoured); config errors
      (401 / 403 / 404) fail fast. At most 2 LLM calls in flight, so
      a whole-song batch cannot burst itself into a rate limit. */
-  var preset = LLM_PRESETS[c.provider] || {};
-  var bodyObj = { model: c.model, messages: messages };
-  Object.assign(bodyObj, preset.extra || {});
-  if (opts.maxTokens) {
-    bodyObj[(c.provider === "openai" || c.provider === "kimi")
-      ? "max_completion_tokens" : "max_tokens"] = opts.maxTokens;
+  var preset = preset0;
+  var bodyObj;
+  if (isAnthropic) {
+    /* Messages API shape: system is a top-level field, max_tokens is
+       required, roles are user/assistant only. */
+    var sysParts = [], turns = [];
+    messages.forEach(function (m) {
+      if (m.role === "system") sysParts.push(String(m.content || ""));
+      else turns.push({ role: m.role === "assistant" ? "assistant" : "user",
+        content: String(m.content || "") });
+    });
+    if (!turns.length) turns.push({ role: "user", content: sysParts.join("\n") || " " });
+    bodyObj = { model: c.model, messages: turns,
+      max_tokens: opts.maxTokens || 4096 };
+    if (sysParts.length) bodyObj.system = sysParts.join("\n");
+  } else {
+    bodyObj = { model: c.model, messages: messages };
+    Object.assign(bodyObj, preset.extra || {});
+    if (opts.maxTokens) {
+      bodyObj[(c.provider === "openai" || c.provider === "kimi" || c.provider === "xai")
+        ? "max_completion_tokens" : "max_tokens"] = opts.maxTokens;
+    }
   }
   return llmLimit(function () {
     return withNetRetry(async function () {
       var r, raw, j;
       for (var repair = 0; ; repair++) {
         try {
-          r = await fetchT(c.base + "/chat/completions", {
+          r = await fetchT(c.base + (isAnthropic ? "/messages" : "/chat/completions"), {
             method: "POST",
             headers: headers,
             body: JSON.stringify(bodyObj)
@@ -10689,6 +10940,12 @@ async function llmChat(messages, opts) {
       }
       var choice = j && j.choices && j.choices[0] ? j.choices[0] : null;
       var content = choice && choice.message ? choice.message.content : "";
+      if (isAnthropic && j && Array.isArray(j.content)) {
+        content = j.content.map(function (part) {
+          return part && part.type === "text" ? (part.text || "") : "";
+        }).join("");
+        choice = { finish_reason: j.stop_reason === "max_tokens" ? "length" : j.stop_reason };
+      }
       if (Array.isArray(content)) {
         content = content.map(function (part) {
           return typeof part === "string" ? part : (part && (part.text || part.content) || "");
@@ -11682,7 +11939,7 @@ function defaultRomanLang(text) {
      the caller prompts for a manual dialect / 普通话 choice */
   return "";
 }
-var ROMAN_CANDIDATE_RE = /[\u0370-\u03ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0750-\u077f\u0900-\u097f\u0e00-\u0e7f\u2e80-\u2fdf\u3040-\u30ff\uac00-\ud7af\u1100-\u11ff\u3130-\u318f\u3400-\u9fff\uf900-\ufaff]/;
+var ROMAN_CANDIDATE_RE = /[\u0370-\u03ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0750-\u077f\u0900-\u097f\u0e00-\u0e7f\u2e80-\u2fdf\u3040-\u30ff\uac00-\ud7af\u1100-\u11ff\u3130-\u318f\u3400-\u9fff\uf900-\ufaff]|\ud81b[\udf00-\udf9f]/;
 function romanCandidate(text) {
   /* lines already written in Latin script need no romanization;
      candidates are kana / hangul / Han / Cyrillic / Greek /
@@ -12651,6 +12908,14 @@ function devanagariToLatin(input) {
 }
 function localRomanize(text, jaHint, lang) {
   var s = normalizeJaVariants(text);
+  /* 苗语 already written in RPA Latin is its own romanization:
+     keep it verbatim instead of sending it to a converter.
+     Han-written or 苗文 lines have no reliable local table and
+     fall through to the online endpoint (sl=hmn) / LLM. */
+  if (lang === "hmn") {
+    return isMiaoRpaText(s) || /^[A-Za-z][A-Za-z\s.,!?;:'"-]*$/.test(s.trim())
+      ? miaoRpaNormalize(s) : "";
+  }
   var hasKana = /[\u3040-\u30ff]/.test(s);
   /* strict binding: with a settled language, only that language's
      own converter may run — kana never becomes "Korean" 注音 and
@@ -13235,6 +13500,7 @@ function romanLangPrompt(lang) {
   else if (isDialectLang(lang)) extra = "这是" + meta.name + "发音，按该方言实际读音转写，绝对禁止用普通话拼音冒充；声调数字" + (jyutToneOn() ? "可以带" : "不要带") + "。";
   else if (lang === "zh") extra = "带声调符号，音节之间用空格分隔。";
   else if (lang === "ko") extra = "逐词转写并考虑连音（사람처럼＝saramcheoreom、올라＝olla、몰라＝molla）。";
+  else if (lang === "hmn") extra = "这是苗语，必须用苗语罗马字 RPA 转写：每个音节以声调字母 b、s、m、v、j、g、d 结尾或不带标记（如 kuv 我、koj 你、hlub 爱、hmoob 苗、nkauj 姑娘、ntxhais 女儿），不要声调数字、不要拼音声调符号，绝对禁止普通话拼音冒充。原文已是 RPA 拉丁苗文时原样输出。";
   return "源语言是" + (meta.name || lang) + "，用" + (meta.system || "通行拉丁转写") + "逐词转写，词与词之间用空格分隔。" + extra;
 }
 function romanResultValidForLang(text, src, lang) {
@@ -13244,6 +13510,7 @@ function romanResultValidForLang(text, src, lang) {
   if (lang === "ja") return !romanHasPinyinLeak(t, src) && !romanIsMandarinFor(src, t);
   if (lang === "ko") return koRomanMatches(src, t);
   if (lang === "yue") return isJyutpingResult(t, src) || isJyutpingLoose(t, src);
+  if (lang === "hmn") return isMiaoRpaResult(t) && !romanIsMandarinFor(src, t);
   if (isDialectLang(lang) && lang !== "sichuan" && lang !== "dongbei" && lang !== "cjy") {
     if (romanIsMandarinFor(src, t)) return false;
   }
@@ -13542,6 +13809,12 @@ async function romanizeSegmentsForLine(line, force, lang) {
   });
   if (!units.length) return null;
   var segTexts = units.map(function (u) { return u.text; });
+  if (lang === "hmn" && !segTexts.some(function (t) { return segNeedsRoman(t); }) &&
+      isMiaoRpaText(segTexts.join(" "))) {
+    return buildSegResult(units, segTexts.map(function (t) {
+      return miaoRpaNormalize(t);
+    }), line, lang);
+  }
   if (!segTexts.some(function (t) { return segNeedsRoman(t); })) return null;
   var cacheKey = "v6|" + lang + "|" + (llmActive() ? "llm:" + (llmConfig().model || "") : "free") + "\n" + segTexts.join("\u0001") +
     "\n" + (line.hasRuby ? romanFromRuby(line) : "");
