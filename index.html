@@ -2126,41 +2126,22 @@
                 </div>
                 <div class="llm-status" id="llmStatus" role="status"></div>
                 <div class="llm-vault" id="llmVault">
-                  <div class="vault-state" id="llmVaultState" role="status">未保存到本机</div>
-                  <div class="vault-row" id="llmSaveEntryRow">
-                    <button class="btn small" id="llmSaveEntryBtn" type="button">加密保存到本机</button>
-                  </div>
-                  <div id="llmSavePanel" hidden>
-                    <div class="field">
-                      <label for="llmSavePass">设置解锁密码（至少 8 位）</label>
-                      <input id="llmSavePass" type="password" autocomplete="off" spellcheck="false" placeholder="忘记密码无法恢复" />
-                    </div>
-                    <div class="field">
-                      <label for="llmSavePass2">再次输入解锁密码</label>
-                      <input id="llmSavePass2" type="password" autocomplete="off" spellcheck="false" placeholder="忘记密码无法恢复" />
-                    </div>
-                    <div class="vault-row">
-                      <button class="btn small primary" id="llmSaveBtn" type="button">加密保存</button>
-                      <button class="btn small ghost" id="llmSaveCancelBtn" type="button">取消</button>
-                    </div>
-                  </div>
+                  <div class="vault-state" id="llmVaultState" role="status">尚未自动保存</div>
                   <div id="llmUnlockPanel" hidden>
                     <div class="field">
-                      <label for="llmUnlockPass">解锁密码</label>
-                      <input id="llmUnlockPass" type="password" autocomplete="off" spellcheck="false" placeholder="输入密码恢复已保存配置" />
+                      <label for="llmUnlockPass">旧版已保存配置的解锁密码</label>
+                      <input id="llmUnlockPass" type="password" autocomplete="off" spellcheck="false" placeholder="输入密码解锁，之后自动记忆不用再输" />
                     </div>
                     <div class="vault-row">
-                      <button class="btn small primary" id="llmUnlockBtn" type="button">解锁恢复</button>
+                      <button class="btn small primary" id="llmUnlockBtn" type="button">解锁并迁移到自动记忆</button>
                       <button class="btn small ghost llm-delete-saved" type="button">清除已保存</button>
                     </div>
                   </div>
-                  <div class="vault-row" id="llmSavedActions" hidden>
-                    <button class="btn small" id="llmUpdateBtn" type="button">更新已保存配置</button>
-                    <button class="btn small ghost" id="llmLockBtn" type="button">锁定</button>
+                  <div class="vault-row" id="llmSavedActions">
                     <button class="btn small ghost llm-delete-saved" type="button">清除已保存</button>
                   </div>
                   <div class="vault-msg" id="llmVaultMsg" role="status"></div>
-                  <p class="t-hint" style="margin:6px 0 0;">加密保存在本机浏览器；空间版、GitHub Pages、EdgeOne 与不同浏览器 / 设备互不共用。Key 不进导出文件。</p>
+                  <p class="t-hint" style="margin:6px 0 0;">配置自动保存在本机浏览器，刷新自动恢复，不用输密码；空间版、GitHub Pages、EdgeOne 与不同浏览器互不共用。Key 加密保存在本机、不进导出文件；共用设备请点「清除已保存」。</p>
                 </div>
               </div>
               <div class="langrow">
@@ -2346,7 +2327,8 @@
           </a>
           </div>
         </div>
-        <div style="margin-top:12px;">TTML 修改 v11 · 网页运营者：Rock</div>
+        <div id="updateNotice" hidden style="margin-top:12px;"><a id="updateNoticeLink" href="https://zjbenjamin.github.io/ttml-xiu-gai/" style="display:inline-block;padding:6px 14px;border-radius:999px;background:var(--accent);color:var(--accent-ink,#fff);font-weight:700;text-decoration:none;">已有新版 <span id="updateVersion"></span>，点此打开最新版</a></div>
+        <div style="margin-top:12px;">TTML 修改 <span id="appVersion"></span> · 网页运营者：Rock</div>
         <div>© 2026 Rock 版权所有 · 歌词及歌曲版权归原权利方所有，本工具仅供个人使用。</div>
         <div>字体：MiSans（小米），依其许可协议免费商用，CDN 原样加载。</div>
       </footer>
@@ -2364,6 +2346,52 @@
 
 <script>
 "use strict";
+/* Single source of truth for the page version: the footer renders
+   from this constant, and the update check below compares it with
+   the version published on GitHub Pages. Bump only here. */
+var APP_VERSION = "v12";
+var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
+function parseAppVersion(html) {
+  var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
+          String(html || "").match(/TTML 修改\s+(v\d+(?:\.\d+)*)/);
+  return m ? m[1] : null;
+}
+function compareAppVersions(a, b) {
+  var pa = String(a || "").replace(/^v/, "").split(".").map(Number);
+  var pb = String(b || "").replace(/^v/, "").split(".").map(Number);
+  for (var i = 0; i < Math.max(pa.length, pb.length); i++) {
+    var d = (pa[i] || 0) - (pb[i] || 0);
+    if (d) return d;
+  }
+  return 0;
+}
+/* Every copy of this file (Pages / EdgeOne / space / downloaded
+   HTML) is frozen at its own version. Quietly ask Pages what the
+   newest version is; only speak up when it is actually newer.
+   Any failure (offline, CORS, timeout) stays silent. */
+async function checkLatestVersion() {
+  try {
+    var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
+    var r = await fetch(APP_LATEST_URL, {
+      cache: "no-store",
+      signal: ctrl ? ctrl.signal : undefined
+    });
+    if (timer) clearTimeout(timer);
+    if (!r || !r.ok) return;
+    var latest = parseAppVersion(await r.text());
+    if (latest && compareAppVersions(latest, APP_VERSION) > 0) {
+      var box = document.getElementById("updateNotice");
+      var ver = document.getElementById("updateVersion");
+      if (ver) ver.textContent = latest;
+      if (box) box.hidden = false;
+    }
+  } catch (e) { /* silent: update check must never break the tool */ }
+}
+(function renderAppVersion() {
+  var el = document.getElementById("appVersion");
+  if (el) el.textContent = APP_VERSION;
+})();
 /* ================= state ================= */
 var state = {
   files: [],        // {name, text, model|null}
@@ -7505,8 +7533,8 @@ function syncTransModeUI(force) {
     if (mode === "llm" || force === "open") box.classList.remove("collapsed");
     if (tog) tog.textContent = box.classList.contains("collapsed") ? "展开大模型设置" : "收起大模型设置";
     if (note) {
-      if (typeof llmVaultState !== "undefined" && llmVaultState === "locked") note.textContent = "已保存配置 · 已锁定";
-      else if (typeof llmVaultState !== "undefined" && llmVaultState === "unlocked") note.textContent = "已保存配置 · 已解锁";
+      if (typeof llmVaultState !== "undefined" && llmVaultState === "locked") note.textContent = "旧版配置待解锁迁移";
+      else if (typeof llmVaultState !== "undefined" && llmVaultState === "unlocked") note.textContent = "配置已自动记忆";
       else note.textContent = mode === "llm" ? "必须填 Key" : "不填走免费翻译";
     }
   }
@@ -7893,7 +7921,7 @@ function showOverwriteGate(scope, retryFailed) {
     if (cont) { cont.hidden = false; cont.textContent = "继续覆盖" + overwriteScopeName(scope); }
     if (cfgBtn) cfgBtn.hidden = true;
   } else if (kind === "locked") {
-    text.textContent = "已保存的大模型配置还没解锁。解锁后回到这里继续覆盖" + overwriteScopeName(scope) + "，旧版不会动。";
+    text.textContent = "旧版保存的大模型配置还没解锁。解锁迁移后回到这里继续覆盖" + overwriteScopeName(scope) + "，旧版不会动。";
     if (cont) cont.hidden = true;
     if (cfgBtn) { cfgBtn.hidden = false; cfgBtn.textContent = "解锁大模型"; }
   } else {
@@ -9448,15 +9476,12 @@ function polishLyricZh(t) {
 /* ================= LLM translation (OpenAI-compatible) =================
    DeepSeek / MiMo / Kimi / Hunyuan / Qwen / OpenAI / any custom
    OpenAI-compatible endpoint: pick a provider (fills base URL + a
-   common model name, both editable), paste a key, done. By default
-   the key lives only in this page session. Only when the user
-   explicitly chooses 加密保存到本机 is the whole config (provider,
-   model, base URL, key, options) encrypted with a user-set unlock
-   password (WebCrypto PBKDF2-SHA-256, 600k iterations, random salt,
-   AES-GCM-256, random IV per encryption, versioned envelope + AAD)
-   and the ciphertext kept in this browser's localStorage — see the
-   vault code below. Requests go straight from the browser to the
-   chosen provider's /chat/completions. */
+   common model name, both editable), paste a key, done. The whole
+   config auto-saves to this browser (AES-GCM ciphertext under a
+   non-extractable IndexedDB device key) and auto-restores on the
+   next visit — see the auto-memory code below. Requests go
+   straight from the browser to the chosen provider's
+   /chat/completions. */
 /* Model list verified 2026-12-16 against each provider's current
    docs/pricing. Old ids retired in 2026 (deepseek-chat/reasoner,
    moonshot-v1-*, mimo-v2.5*, hunyuan-*-latest, qwen-flash/plus/max
@@ -9572,6 +9597,7 @@ function renderLlmTiers() {
       setLlmStatus("");
       resetLlmConn();
       if (typeof syncVaultUI === "function") syncVaultUI();
+      if (typeof scheduleAutoSave === "function") scheduleAutoSave();
     });
     row.appendChild(b);
   });
@@ -9597,19 +9623,18 @@ function syncLlmTierActive() {
     if (!m) b.classList.toggle("on", !matched);
   });
 }
-/* Encrypted local save state. The effective key is either what the
-   user typed into the password input this session, or — after
-   unlocking a saved config — llmMemoryKey, which lives only in this
-   variable: it is never written back into the input's value (the
-   input stays empty with a masked placeholder), never persisted in
-   plaintext, and is dropped on lock / disconnect / delete. */
-var llmVaultState = "none"; /* "none" | "locked" | "unlocked" */
+/* Auto-memory state. The effective key is either what the user
+   typed into the password input this session, or — after
+   auto-restore — llmMemoryKey, which lives only in this variable:
+   it is never written back into the input's value (the input stays
+   empty with a masked placeholder) and never persisted in
+   plaintext. */
+var llmVaultState = "none"; /* "none" | "locked" (legacy password config) | "unlocked" (key in memory) */
 var llmMemoryKey = "";
 var llmMemoryKeyProvider = ""; /* which provider the restored key belongs to */
-var llmVaultKey = null;      /* derived CryptoKey, memory only */
-var llmVaultSalt = null;     /* Uint8Array, not secret */
-var llmVaultIterations = 0;
-var llmSavedSnapshot = "";   /* JSON of last saved/unlocked config, memory only */
+var llmAutoSaved = false;      /* a config is stored on this device */
+var llmAutoRestored = false;   /* current config came from auto-restore */
+var llmAutoDegraded = false;   /* stored without the key (no crypto/IDB) */
 function llmConfig() {
   var keyEl = $("llmKey"), baseEl = $("llmBase"), modelEl = $("llmModel"), modeEl = $("transMode"), provEl = $("llmProvider");
   var typed = keyEl ? keyEl.value.trim() : "";
@@ -9635,8 +9660,8 @@ function setLlmStatus(msg, kind) {
 }
 /* Connection state for the LLM login flow （选服务商 → 填 Key →
    连接/测试）: verified by a real test call, shown next to the
-   button, and reset whenever the config changes. Unlocking a saved
-   config does NOT claim 已连接 — that needs a fresh test call.
+   button, and reset whenever the config changes. Auto-restoring a
+   saved config does NOT claim 已连接 — that needs a fresh test call.
    The key is never written to storage in plaintext or into an
    exported file; translation, romanization and AI alignment all
    read this same config. */
@@ -9652,10 +9677,10 @@ function syncLlmConnState() {
     el.textContent = "已连接 · " + (LLM_PROVIDER_NAMES[llmConn.provider] || llmConn.provider) + " · " + llmConn.model;
     el.className = "llm-status ok";
   } else if (llmVaultState === "unlocked") {
-    el.textContent = "已解锁恢复";
+    el.textContent = llmAutoRestored ? "已自动恢复上次配置" : "已自动保存";
     el.className = "llm-status ok";
   } else if (llmVaultState === "locked") {
-    el.textContent = "已锁定";
+    el.textContent = "旧版配置待解锁";
     el.className = "llm-status";
   } else {
     el.textContent = "未连接";
@@ -9975,22 +10000,36 @@ function lineContext(file, idx, isBg) {
   }
   return out.join("\n");
 }
-/* ================= encrypted local save (vault) =================
-   Whole-config encryption, only on the user's explicit choice:
-   PBKDF2-SHA-256 (600,000 iterations, random 16-byte salt) derives
-   an AES-GCM-256 key from the unlock password; every encryption
-   uses a fresh random 12-byte IV and AAD "ttml-llm-vault:v1".
-   localStorage holds only the versioned envelope {v, kdf, hash,
-   iterations, salt, iv, ciphertext} — no key, password or config
-   plaintext in any browser storage, URL, log or exported TTML.
-   Refreshing re-locks: the derived key and the restored API key
-   exist only in memory while unlocked. */
-var VAULT_STORAGE_KEY = "ttml-llm-vault-v1";
+/* ================= LLM config auto-memory =================
+   The config (provider / base / model / mode / polish / API key)
+   saves itself to this browser as the user types (800ms debounce)
+   and restores itself on load — no password, no test-first gate.
+   The key is never stored in plaintext: the whole config is
+   AES-GCM encrypted with a non-extractable device CryptoKey kept
+   in IndexedDB, and only the ciphertext envelope
+   {v, iv, ciphertext} lands in localStorage
+   (ttml-llm-device-v1). Where WebCrypto/IndexedDB is unavailable
+   the non-sensitive fields still save, the key does not, and the
+   UI says so.
+   Legacy password vaults (ttml-llm-vault-v1, PBKDF2 600k) still
+   unlock with their password; on success the config migrates to
+   auto-memory and the password vault is deleted. */
+var VAULT_STORAGE_KEY = "ttml-llm-vault-v1";       /* legacy, password */
 var VAULT_AAD = "ttml-llm-vault:v1";
-var VAULT_ITERATIONS = 600000;
-var llmSavePanelOpen = false;
+var DEVICE_STORAGE_KEY = "ttml-llm-device-v1";     /* auto-memory */
+var DEVICE_AAD = "ttml-llm-device:v1";
+var DEVICE_DB_NAME = "ttml-llm-device";
+var DEVICE_DB_STORE = "keys";
+var DEVICE_KEY_ID = "device-key";
+var llmAutoSaveTimer = null;
+var llmAutoSaveGen = 0;       /* bumped by clear: in-flight saves abort */
+var llmAutoSaveInFlight = false;
+var llmAutoSaveQueued = false;
 function vaultCryptoReady() {
   return !!(window.crypto && window.crypto.subtle && window.crypto.getRandomValues);
+}
+function deviceCryptoReady() {
+  return vaultCryptoReady() && typeof window.indexedDB !== "undefined";
 }
 function vaultB64Encode(bytes) {
   var s = "", i;
@@ -10005,7 +10044,7 @@ function vaultB64Decode(b64) {
   return out;
 }
 /* Remove any plaintext config an older build might have left under
-   this tool's own key names (the current envelope key is kept).
+   this tool's own key names (the two current envelopes are kept).
    Other sites/projects sharing the origin are not touched. */
 function cleanupLegacyLlmStorage() {
   var exact = ["ttml-llm-config", "ttml_llm_config", "ttml-llm-key", "ttml-api-key", "llmConfig", "llm-config"];
@@ -10014,7 +10053,7 @@ function cleanupLegacyLlmStorage() {
       var keys = [], i, k;
       for (i = 0; i < store.length; i++) keys.push(store.key(i));
       keys.forEach(function (key) {
-        if (!key || key === VAULT_STORAGE_KEY) return;
+        if (!key || key === VAULT_STORAGE_KEY || key === DEVICE_STORAGE_KEY) return;
         if (exact.indexOf(key) >= 0 || key.indexOf("ttml-llm-") === 0 || key.indexOf("ttml_llm") === 0) {
           store.removeItem(key);
         }
@@ -10022,7 +10061,193 @@ function cleanupLegacyLlmStorage() {
     } catch (e) { /* storage unavailable: nothing to clean */ }
   });
 }
-function readVaultEnvelope() {
+function normalizeLlmConfig(raw, requireKey) {
+  if (!raw || typeof raw !== "object") return null;
+  var provider = LLM_PRESETS[raw.provider] ? raw.provider : "custom";
+  var cfg = {
+    v: 1,
+    provider: provider,
+    base: String(raw.base || "").trim().replace(/\/+$/, ""),
+    model: migrateRetiredModel(provider, String(raw.model || "").trim()),
+    key: String(raw.key || "").trim(),
+    mode: raw.mode === "llm" ? "llm" : (raw.mode === "free" ? "free" : "auto"),
+    polish: raw.polish !== false
+  };
+  if (requireKey && (!cfg.key || !cfg.base || !cfg.model)) return null;
+  return cfg;
+}
+function currentLlmConfig() {
+  var c = llmConfig();
+  return normalizeLlmConfig({
+    provider: c.provider, base: c.base, model: c.model, key: c.key,
+    mode: c.mode, polish: !!($("optPolish") && $("optPolish").checked)
+  }, false);
+}
+function setVaultMsg(msg, kind) {
+  var el = $("llmVaultMsg");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.className = "vault-msg" + (kind ? " " + kind : "");
+}
+function syncVaultUI() {
+  var stateEl = $("llmVaultState");
+  if (!stateEl) return;
+  if (llmVaultState === "locked") {
+    stateEl.textContent = "检测到旧版密码保存的配置，解锁一次即可迁移为自动记忆";
+  } else if (llmAutoDegraded) {
+    stateEl.textContent = "已自动保存（此浏览器不支持加密存储，Key 未保存，刷新需重填）";
+  } else if (llmAutoRestored) {
+    stateEl.textContent = "已自动恢复上次配置 · 修改会自动保存";
+  } else if (llmAutoSaved) {
+    stateEl.textContent = "已自动保存到本机 · 刷新自动恢复";
+  } else {
+    stateEl.textContent = "填好后自动保存到本机，刷新自动恢复";
+  }
+  var unlockPanel = $("llmUnlockPanel");
+  if (unlockPanel) unlockPanel.hidden = llmVaultState !== "locked";
+  var savedActions = $("llmSavedActions");
+  if (savedActions) savedActions.hidden = llmVaultState === "locked";
+  var keyEl = $("llmKey");
+  if (keyEl && !keyEl.value) {
+    keyEl.placeholder = llmMemoryKey
+      ? "•••••••• 已自动恢复（不显示）"
+      : "sk-…（不填就走免费翻译）";
+  }
+  var note = $("llmToggleNote");
+  if (note && llmVaultState === "locked") note.textContent = "旧版配置待解锁迁移";
+  else if (note && llmVaultState === "unlocked") note.textContent = "配置已自动记忆";
+  syncLlmConnState();
+}
+/* ---- device key in IndexedDB (non-extractable) ---- */
+function idbOpenDeviceDb() {
+  return new Promise(function (resolve, reject) {
+    var req = window.indexedDB.open(DEVICE_DB_NAME, 1);
+    req.onupgradeneeded = function () {
+      if (!req.result.objectStoreNames.contains(DEVICE_DB_STORE)) {
+        req.result.createObjectStore(DEVICE_DB_STORE);
+      }
+    };
+    req.onsuccess = function () { resolve(req.result); };
+    req.onerror = function () { reject(req.error || new Error("idb")); };
+  });
+}
+function idbDeviceKeyOp(mode, value) {
+  return idbOpenDeviceDb().then(function (db) {
+    return new Promise(function (resolve, reject) {
+      var tx = db.transaction(DEVICE_DB_STORE, mode === "get" ? "readonly" : "readwrite");
+      var store = tx.objectStore(DEVICE_DB_STORE);
+      var req = mode === "get" ? store.get(DEVICE_KEY_ID)
+        : mode === "put" ? store.put(value, DEVICE_KEY_ID)
+        : store.delete(DEVICE_KEY_ID);
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error || new Error("idb")); };
+      tx.oncomplete = function () { db.close(); };
+      tx.onerror = function () { db.close(); reject(tx.error || new Error("idb")); };
+    });
+  });
+}
+async function getDeviceKey(create) {
+  var existing = await idbDeviceKeyOp("get");
+  if (existing) return existing;
+  if (!create) return null;
+  var key = await window.crypto.subtle.generateKey(
+    { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  await idbDeviceKeyOp("put", key);
+  return key;
+}
+/* ---- auto-save ---- */
+function scheduleAutoSave() {
+  if (llmAutoSaveTimer) clearTimeout(llmAutoSaveTimer);
+  llmAutoSaveTimer = setTimeout(function () {
+    llmAutoSaveTimer = null;
+    saveAutoConfig();
+  }, 800);
+}
+/* Returns true when the config was stored WITH the key encrypted,
+   false when stored without it (degraded / no key / skipped). */
+async function saveAutoConfig() {
+  if (llmAutoSaveInFlight) { llmAutoSaveQueued = true; return false; }
+  var keyEl = $("llmKey");
+  var typed = keyEl ? keyEl.value.trim() : "";
+  var provider = $("llmProvider") ? $("llmProvider").value : "custom";
+  /* Never re-home a restored key: if the user switched provider
+     without typing that provider's key, the memory key still
+     belongs to the old provider — saving now would store A's key
+     as B's config. */
+  if (!typed && llmMemoryKey && llmMemoryKeyProvider && llmMemoryKeyProvider !== provider) {
+    return false;
+  }
+  var cfg = currentLlmConfig();
+  if (!cfg) return false;
+  var gen = llmAutoSaveGen;
+  llmAutoSaveInFlight = true;
+  var storedWithKey = false;
+  try {
+    var envelope = null;
+    if (cfg.key && deviceCryptoReady()) {
+      try {
+        var deviceKey = await getDeviceKey(true);
+        var iv = window.crypto.getRandomValues(new Uint8Array(12));
+        var cipher = await window.crypto.subtle.encrypt(
+          { name: "AES-GCM", iv: iv, additionalData: new TextEncoder().encode(DEVICE_AAD) },
+          deviceKey, new TextEncoder().encode(JSON.stringify(cfg)));
+        envelope = JSON.stringify({
+          v: 1, iv: vaultB64Encode(iv),
+          ciphertext: vaultB64Encode(new Uint8Array(cipher))
+        });
+        storedWithKey = true;
+      } catch (e) { envelope = null; }
+    }
+    if (gen !== llmAutoSaveGen) return false; /* cleared mid-save */
+    if (!envelope) {
+      var plain = {
+        provider: cfg.provider, base: cfg.base, model: cfg.model,
+        mode: cfg.mode, polish: cfg.polish
+      };
+      envelope = JSON.stringify({ v: 1, plain: plain, keyOmitted: !!cfg.key });
+    }
+    window.localStorage.setItem(DEVICE_STORAGE_KEY, envelope);
+    llmAutoSaved = true;
+    llmAutoDegraded = !!cfg.key && !storedWithKey;
+    if (cfg.key) {
+      llmMemoryKey = cfg.key;
+      llmMemoryKeyProvider = cfg.provider;
+      if (llmVaultState !== "locked") llmVaultState = "unlocked";
+    }
+    syncVaultUI();
+    return storedWithKey;
+  } catch (e) {
+    setVaultMsg("自动保存失败：浏览器不允许本机存储，刷新后需要重填。", "err");
+    return false;
+  } finally {
+    llmAutoSaveInFlight = false;
+    if (llmAutoSaveQueued) {
+      llmAutoSaveQueued = false;
+      saveAutoConfig();
+    }
+  }
+}
+/* ---- restore / apply ---- */
+function applyLlmConfig(cfg) {
+  $("llmProvider").value = cfg.provider;
+  $("llmBase").value = cfg.base;
+  $("llmModel").value = cfg.model;
+  $("transMode").value = cfg.mode;
+  if ($("optPolish")) $("optPolish").checked = cfg.polish;
+  var keyEl = $("llmKey");
+  keyEl.value = "";
+  keyEl.type = "password";
+  $("llmKeyToggle").textContent = "显示";
+  llmMemoryKey = cfg.key || "";
+  llmMemoryKeyProvider = cfg.key ? cfg.provider : "";
+  llmVaultState = cfg.key ? "unlocked" : "none";
+  renderLlmTiers();
+  resetLlmConn();
+  syncTransModeUI();
+  syncEngineBadge();
+  syncVaultUI();
+}
+function readLegacyEnvelope() {
   var raw = null;
   try { raw = window.localStorage.getItem(VAULT_STORAGE_KEY); } catch (e) { return null; }
   if (!raw) return null;
@@ -10034,6 +10259,67 @@ function readVaultEnvelope() {
     return { env: env };
   } catch (e) { return { corrupt: true }; }
 }
+async function initLlmMemory() {
+  cleanupLegacyLlmStorage();
+  var gen = llmAutoSaveGen;
+  var raw = null;
+  try { raw = window.localStorage.getItem(DEVICE_STORAGE_KEY); } catch (e) {}
+  if (raw) {
+    try {
+      var env = JSON.parse(raw);
+      var cfg = null;
+      if (env && env.plain) {
+        cfg = normalizeLlmConfig(env.plain, false);
+        if (cfg) {
+          llmAutoSaved = true;
+          llmAutoDegraded = !!env.keyOmitted;
+          llmAutoRestored = true;
+          applyLlmConfig(cfg);
+          if (llmAutoDegraded) {
+            setVaultMsg("上次配置已恢复，但此浏览器不支持加密存储，Key 没有保存，请重新填 Key。", "err");
+          }
+          return;
+        }
+      } else if (env && typeof env.iv === "string" && typeof env.ciphertext === "string" &&
+                 deviceCryptoReady()) {
+        var deviceKey = await getDeviceKey(false);
+        if (deviceKey && gen === llmAutoSaveGen) {
+          var plainBuf = await window.crypto.subtle.decrypt(
+            { name: "AES-GCM", iv: vaultB64Decode(env.iv),
+              additionalData: new TextEncoder().encode(DEVICE_AAD) },
+            deviceKey, vaultB64Decode(env.ciphertext));
+          cfg = normalizeLlmConfig(JSON.parse(new TextDecoder().decode(plainBuf)), false);
+          if (cfg && gen === llmAutoSaveGen) {
+            llmAutoSaved = true;
+            llmAutoRestored = true;
+            /* auto-memory wins; a leftover password vault is dead weight */
+            try { window.localStorage.removeItem(VAULT_STORAGE_KEY); } catch (e) {}
+            applyLlmConfig(cfg);
+            return;
+          }
+        }
+      }
+      /* unreadable auto-memory (device key gone / corrupt): drop it
+         rather than failing every load, and say so once */
+      try { window.localStorage.removeItem(DEVICE_STORAGE_KEY); } catch (e) {}
+      setVaultMsg("上次自动保存的配置无法恢复（设备密钥丢失或数据损坏），请重新填一次，之后会自动记忆。", "err");
+    } catch (e) {
+      try { window.localStorage.removeItem(DEVICE_STORAGE_KEY); } catch (e2) {}
+      setVaultMsg("上次自动保存的配置无法恢复，请重新填一次，之后会自动记忆。", "err");
+    }
+  }
+  var legacy = readLegacyEnvelope();
+  if (legacy) {
+    llmVaultState = "locked";
+    var box = $("llmBox");
+    if (box) box.classList.remove("collapsed");
+    if (legacy.corrupt) {
+      setVaultMsg("旧版已保存配置已损坏，无法解锁；可清除已保存后重新填写。", "err");
+    }
+  }
+  syncVaultUI();
+}
+/* ---- legacy password unlock -> migrate ---- */
 async function deriveVaultKey(password, salt, iterations) {
   var material = await window.crypto.subtle.importKey(
     "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
@@ -10041,81 +10327,59 @@ async function deriveVaultKey(password, salt, iterations) {
     { name: "PBKDF2", salt: salt, iterations: iterations, hash: "SHA-256" },
     material, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
-async function encryptVaultEnvelope(cfg, cryptoKey, salt, iterations) {
-  var iv = window.crypto.getRandomValues(new Uint8Array(12));
-  var cipher = await window.crypto.subtle.encrypt(
-    { name: "AES-GCM", iv: iv, additionalData: new TextEncoder().encode(VAULT_AAD) },
-    cryptoKey, new TextEncoder().encode(JSON.stringify(cfg)));
-  return JSON.stringify({
-    v: 1, kdf: "PBKDF2", hash: "SHA-256", iterations: iterations,
-    salt: vaultB64Encode(salt), iv: vaultB64Encode(iv),
-    ciphertext: vaultB64Encode(new Uint8Array(cipher))
-  });
-}
-function normalizeVaultConfig(raw) {
-  if (!raw || typeof raw !== "object") return null;
-  var cfg = {
-    v: 1,
-    provider: LLM_PRESETS[raw.provider] ? raw.provider : "custom",
-    base: String(raw.base || "").trim().replace(/\/+$/, ""),
-    model: migrateRetiredModel(
-      LLM_PRESETS[raw.provider] ? raw.provider : "custom",
-      String(raw.model || "").trim()),
-    key: String(raw.key || "").trim(),
-    mode: raw.mode === "llm" ? "llm" : "auto",
-    polish: raw.polish !== false
-  };
-  if (!cfg.key || !cfg.base || !cfg.model) return null;
-  return cfg;
-}
-function currentVaultConfig() {
-  var c = llmConfig();
-  return normalizeVaultConfig({
-    provider: c.provider, base: c.base, model: c.model, key: c.key,
-    mode: c.mode, polish: !!($("optPolish") && $("optPolish").checked)
-  });
-}
-function vaultDirty() {
-  if (llmVaultState !== "unlocked" || !llmSavedSnapshot) return false;
-  var cur = currentVaultConfig();
-  return !cur || JSON.stringify(cur) !== llmSavedSnapshot;
-}
-function setVaultMsg(msg, kind) {
-  var el = $("llmVaultMsg");
-  if (!el) return;
-  el.textContent = msg || "";
-  el.className = "vault-msg" + (kind ? " " + kind : "");
-}
-function syncVaultUI() {
-  var stateEl = $("llmVaultState");
-  if (!stateEl) return;
-  if (llmVaultState === "locked") stateEl.textContent = "已保存大模型配置（已锁定）";
-  else if (llmVaultState === "unlocked") {
-    stateEl.textContent = "已保存大模型配置（已解锁）" + (vaultDirty() ? " · 有未保存的修改" : "");
-  } else stateEl.textContent = "未保存到本机（连接成功后可加密保存）";
-  $("llmSaveEntryRow").hidden = llmVaultState !== "none" || llmSavePanelOpen;
-  $("llmSavePanel").hidden = !(llmVaultState === "none" && llmSavePanelOpen);
-  $("llmUnlockPanel").hidden = llmVaultState !== "locked";
-  $("llmSavedActions").hidden = llmVaultState !== "unlocked";
-  var keyEl = $("llmKey");
-  if (keyEl && !keyEl.value) {
-    keyEl.placeholder = (llmVaultState === "unlocked" && llmMemoryKey)
-      ? "•••••••• 已解锁恢复（不显示）"
-      : "sk-…（不填就走免费翻译）";
+async function unlockVaultConfig() {
+  var btn = $("llmUnlockBtn");
+  if (!vaultCryptoReady()) {
+    setVaultMsg("当前浏览器环境不支持 WebCrypto，无法解锁旧版配置。", "err");
+    return;
   }
-  var note = $("llmToggleNote");
-  if (note && llmVaultState === "locked") note.textContent = "已保存配置 · 已锁定";
-  else if (note && llmVaultState === "unlocked") note.textContent = "已保存配置 · 已解锁";
-  syncLlmConnState();
+  var found = readLegacyEnvelope();
+  if (!found) {
+    llmVaultState = "none";
+    syncVaultUI();
+    setVaultMsg("本机没有旧版已保存配置。", "err");
+    return;
+  }
+  if (found.corrupt) {
+    setVaultMsg("旧版已保存配置已损坏，无法解锁；可清除已保存后重新填写。", "err");
+    return;
+  }
+  var pass = $("llmUnlockPass").value;
+  if (!pass) { setVaultMsg("先输入解锁密码。", "err"); $("llmUnlockPass").focus(); return; }
+  btn.disabled = true;
+  btn.textContent = "解锁中…";
+  try {
+    var env = found.env;
+    var cryptoKey = await deriveVaultKey(pass, vaultB64Decode(env.salt), env.iterations);
+    var plainBuf = await window.crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: vaultB64Decode(env.iv),
+        additionalData: new TextEncoder().encode(VAULT_AAD) },
+      cryptoKey, vaultB64Decode(env.ciphertext));
+    var cfg = normalizeLlmConfig(JSON.parse(new TextDecoder().decode(plainBuf)), true);
+    if (!cfg) throw new Error("bad-config");
+    /* only now, after successful decryption, touch any field */
+    llmAutoRestored = false;
+    applyLlmConfig(cfg);
+    $("llmUnlockPass").value = "";
+    var migrated = await saveAutoConfig();
+    if (migrated) {
+      try { window.localStorage.removeItem(VAULT_STORAGE_KEY); } catch (e) {}
+      setVaultMsg("已解锁并迁移为自动记忆，之后刷新不用密码。", "ok");
+    } else {
+      setVaultMsg("已解锁恢复，但此浏览器不支持加密存储，Key 没能自动保存；旧版配置保留，刷新仍需解锁。", "err");
+    }
+    syncVaultUI();
+    maybeResumeOverwriteGate();
+  } catch (e) {
+    $("llmUnlockPass").value = "";
+    setVaultMsg("密码不对，或旧版已保存配置已损坏；未恢复任何字段。", "err");
+    $("llmUnlockPass").focus();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "解锁并迁移到自动记忆";
+  }
 }
-function clearVaultMemory() {
-  llmMemoryKey = "";
-  llmMemoryKeyProvider = "";
-  llmVaultKey = null;
-  llmVaultSalt = null;
-  llmVaultIterations = 0;
-  llmSavedSnapshot = "";
-}
+/* ---- clear / disconnect ---- */
 function revertLlmFieldsToDefaults() {
   $("llmProvider").value = "deepseek";
   $("llmBase").value = LLM_PRESETS.deepseek.base;
@@ -10127,216 +10391,39 @@ function revertLlmFieldsToDefaults() {
   $("transMode").value = "auto";
   if ($("optPolish")) $("optPolish").checked = true;
   renderLlmTiers();
+  syncTransModeUI();
   syncEngineBadge();
 }
-function clearVaultPasswordInputs() {
-  ["llmSavePass", "llmSavePass2", "llmUnlockPass"].forEach(function (id) {
-    if ($(id)) $(id).value = "";
-  });
-}
-function lockVault(msg) {
-  clearVaultMemory();
-  llmVaultState = "locked";
-  llmSavePanelOpen = false;
-  revertLlmFieldsToDefaults();
-  resetLlmConn();
-  clearVaultPasswordInputs();
-  setLlmStatus("");
-  syncVaultUI();
-  setVaultMsg(msg || "已锁定；刷新后同样需要密码解锁。", "ok");
-}
-function deleteSavedVault() {
+async function deleteSavedVault() {
+  llmAutoSaveGen++;
+  if (llmAutoSaveTimer) { clearTimeout(llmAutoSaveTimer); llmAutoSaveTimer = null; }
+  try { window.localStorage.removeItem(DEVICE_STORAGE_KEY); } catch (e) {}
   try { window.localStorage.removeItem(VAULT_STORAGE_KEY); } catch (e) {}
-  clearVaultMemory();
+  if (deviceCryptoReady()) {
+    try { await idbDeviceKeyOp("delete"); } catch (e) {}
+  }
+  llmMemoryKey = "";
+  llmMemoryKeyProvider = "";
+  llmAutoSaved = false;
+  llmAutoRestored = false;
+  llmAutoDegraded = false;
   llmVaultState = "none";
-  llmSavePanelOpen = false;
   revertLlmFieldsToDefaults();
   resetLlmConn();
-  clearVaultPasswordInputs();
+  if ($("llmUnlockPass")) $("llmUnlockPass").value = "";
   setLlmStatus("");
   syncVaultUI();
   setVaultMsg("已清除已保存配置，本机不再保留。", "ok");
 }
-/* 断开连接 only clears the current session's key/connection; the
-   saved ciphertext (if any) is untouched — that is 清除已保存. */
+/* 断开连接 only drops the live connection state; the remembered
+   config stays put (that is what 清除已保存 is for). */
 function disconnectLlm() {
-  var keyEl = $("llmKey");
-  keyEl.value = "";
-  keyEl.type = "password";
-  $("llmKeyToggle").textContent = "显示";
-  if (llmVaultState === "unlocked") {
-    lockVault("已断开连接；已保存配置仍在本机（已锁定）。");
-    return;
-  }
-  llmMemoryKey = "";
-  llmMemoryKeyProvider = "";
   resetLlmConn();
   syncEngineBadge();
   syncVaultUI();
-  setLlmStatus(llmVaultState === "locked"
-    ? "已断开连接；已保存配置未动，仍为锁定状态。"
-    : "已断开连接，Key 已从当前页面清除。");
-}
-async function saveVaultConfig() {
-  var btn = $("llmSaveBtn");
-  if (!vaultCryptoReady()) {
-    setVaultMsg("当前浏览器环境不支持 WebCrypto，无法加密保存；不会明文保存。", "err");
-    return;
-  }
-  if (!llmConn.ok) {
-    setVaultMsg("配置还没验证或已修改：先点「连接 / 测试」成功，再加密保存。", "err");
-    return;
-  }
-  var cfg = currentVaultConfig();
-  if (!cfg) { setVaultMsg("服务商、接口地址、模型名和 Key 都要填好。", "err"); return; }
-  var pass = $("llmSavePass").value, pass2 = $("llmSavePass2").value;
-  if (pass.length < 8) { setVaultMsg("解锁密码至少 8 位。忘记密码无法恢复。", "err"); $("llmSavePass").focus(); return; }
-  if (pass !== pass2) {
-    clearVaultPasswordInputs();
-    setVaultMsg("两次输入的解锁密码不一致，请重新设置。", "err");
-    $("llmSavePass").focus();
-    return;
-  }
-  btn.disabled = true;
-  btn.textContent = "加密保存中…";
-  try {
-    var salt = window.crypto.getRandomValues(new Uint8Array(16));
-    var cryptoKey = await deriveVaultKey(pass, salt, VAULT_ITERATIONS);
-    var envelope = await encryptVaultEnvelope(cfg, cryptoKey, salt, VAULT_ITERATIONS);
-    window.localStorage.setItem(VAULT_STORAGE_KEY, envelope);
-    llmVaultKey = cryptoKey;
-    llmVaultSalt = salt;
-    llmVaultIterations = VAULT_ITERATIONS;
-    llmMemoryKey = cfg.key;
-    llmMemoryKeyProvider = cfg.provider;
-    llmSavedSnapshot = JSON.stringify(cfg);
-    llmVaultState = "unlocked";
-    llmSavePanelOpen = false;
-    var keyEl = $("llmKey");
-    keyEl.value = "";
-    keyEl.type = "password";
-    $("llmKeyToggle").textContent = "显示";
-    clearVaultPasswordInputs();
-    syncEngineBadge();
-    syncVaultUI();
-    setVaultMsg("已加密保存到本机浏览器；刷新后需密码解锁。", "ok");
-    maybeResumeOverwriteGate();
-  } catch (e) {
-    clearVaultPasswordInputs();
-    setVaultMsg("保存失败：浏览器不允许本机存储，未保存任何配置。", "err");
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "加密保存";
-  }
-}
-async function unlockVaultConfig() {
-  var btn = $("llmUnlockBtn");
-  if (!vaultCryptoReady()) {
-    setVaultMsg("当前浏览器环境不支持 WebCrypto，无法解锁。", "err");
-    return;
-  }
-  var found = readVaultEnvelope();
-  if (!found) {
-    llmVaultState = "none";
-    syncVaultUI();
-    setVaultMsg("本机没有已保存配置。", "err");
-    return;
-  }
-  if (found.corrupt) {
-    setVaultMsg("已保存配置已损坏，无法解锁；可清除已保存后重新保存。", "err");
-    return;
-  }
-  var pass = $("llmUnlockPass").value;
-  if (!pass) { setVaultMsg("先输入解锁密码。", "err"); $("llmUnlockPass").focus(); return; }
-  btn.disabled = true;
-  btn.textContent = "解锁中…";
-  try {
-    var env = found.env;
-    var salt = vaultB64Decode(env.salt);
-    var cryptoKey = await deriveVaultKey(pass, salt, env.iterations);
-    var plain = await window.crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: vaultB64Decode(env.iv), additionalData: new TextEncoder().encode(VAULT_AAD) },
-      cryptoKey, vaultB64Decode(env.ciphertext));
-    var cfg = normalizeVaultConfig(JSON.parse(new TextDecoder().decode(plain)));
-    if (!cfg) throw new Error("bad-config");
-    /* only now, after successful decryption, touch any field */
-    $("llmProvider").value = cfg.provider;
-    $("llmBase").value = cfg.base;
-    $("llmModel").value = cfg.model;
-    $("transMode").value = cfg.mode;
-    if ($("optPolish")) $("optPolish").checked = cfg.polish;
-    var keyEl = $("llmKey");
-    keyEl.value = "";
-    keyEl.type = "password";
-    $("llmKeyToggle").textContent = "显示";
-    llmMemoryKey = cfg.key;
-    llmMemoryKeyProvider = cfg.provider;
-    llmVaultKey = cryptoKey;
-    llmVaultSalt = salt;
-    llmVaultIterations = env.iterations;
-    llmSavedSnapshot = JSON.stringify(cfg);
-    llmVaultState = "unlocked";
-    clearVaultPasswordInputs();
-    renderLlmTiers();
-    resetLlmConn();
-    syncEngineBadge();
-    syncVaultUI();
-    setVaultMsg("已解锁恢复，未自动连接；点「连接 / 测试」可验证。", "ok");
-    maybeResumeOverwriteGate();
-  } catch (e) {
-    clearVaultPasswordInputs();
-    setVaultMsg("密码不对，或已保存配置已损坏；未恢复任何字段。", "err");
-    $("llmUnlockPass").focus();
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "解锁恢复";
-  }
-}
-async function updateSavedVaultConfig() {
-  var btn = $("llmUpdateBtn");
-  if (llmVaultState !== "unlocked" || !llmVaultKey || !llmVaultSalt) {
-    setVaultMsg("先解锁已保存配置，才能更新；未解锁不会覆盖已保存配置。", "err");
-    return;
-  }
-  var cfg = currentVaultConfig();
-  if (!cfg) { setVaultMsg("接口地址、模型名和 Key 都要填好，才能更新。", "err"); return; }
-  if (!vaultDirty()) { setVaultMsg("配置未修改，无需更新。"); return; }
-  btn.disabled = true;
-  btn.textContent = "更新中…";
-  try {
-    var envelope = await encryptVaultEnvelope(cfg, llmVaultKey, llmVaultSalt, llmVaultIterations || VAULT_ITERATIONS);
-    window.localStorage.setItem(VAULT_STORAGE_KEY, envelope);
-    llmMemoryKey = cfg.key;
-    llmMemoryKeyProvider = cfg.provider;
-    llmSavedSnapshot = JSON.stringify(cfg);
-    var keyEl = $("llmKey");
-    keyEl.value = "";
-    keyEl.type = "password";
-    $("llmKeyToggle").textContent = "显示";
-    syncEngineBadge();
-    syncVaultUI();
-    setVaultMsg("已更新已保存配置。", "ok");
-  } catch (e) {
-    setVaultMsg("更新失败：浏览器不允许本机存储，已保存配置未改动。", "err");
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "更新已保存配置";
-  }
-}
-function initVault() {
-  cleanupLegacyLlmStorage();
-  var found = readVaultEnvelope();
-  if (found) {
-    llmVaultState = "locked";
-    var box = $("llmBox");
-    if (box) box.classList.remove("collapsed");
-  } else {
-    llmVaultState = "none";
-  }
-  syncVaultUI();
-  if (found && found.corrupt) {
-    setVaultMsg("已保存配置已损坏，可清除已保存后重新保存。", "err");
-  }
+  setLlmStatus((llmAutoSaved || llmAutoRestored)
+    ? "已断开连接；已记忆的配置保留，刷新仍会自动恢复。"
+    : "已断开连接。");
 }
 
 /* provider picker fills the preset base URL + model (both stay editable) */
@@ -10352,7 +10439,7 @@ function initVault() {
     var keyEl2 = $("llmKey");
     if (llmMemoryKey && llmMemoryKeyProvider && llmMemoryKeyProvider !== prov.value &&
         !(keyEl2 && keyEl2.value.trim())) {
-      setLlmStatus("注意：已解锁恢复的 Key 是" +
+      setLlmStatus("注意：已自动恢复的 Key 是" +
         (LLM_PROVIDER_NAMES[llmMemoryKeyProvider] || llmMemoryKeyProvider) +
         "的，当前选的是" + (LLM_PROVIDER_NAMES[prov.value] || prov.value) +
         "，直接连接会报 Key 无效；切回原服务商，或在上面填" +
@@ -10363,6 +10450,7 @@ function initVault() {
     resetLlmConn();
     syncEngineBadge();
     syncVaultUI();
+    scheduleAutoSave();
   });
   renderLlmTiers();
   var tog = $("llmKeyToggle");
@@ -10379,7 +10467,7 @@ function initVault() {
   });
   ["llmKey", "llmBase", "llmModel"].forEach(function (id) {
     var el = $(id);
-    if (el) el.addEventListener("input", function () { resetLlmConn(); syncEngineBadge(); syncVaultUI(); });
+    if (el) el.addEventListener("input", function () { resetLlmConn(); syncEngineBadge(); syncVaultUI(); scheduleAutoSave(); });
   });
   var clearBtn = $("llmClearBtn");
   if (clearBtn) clearBtn.addEventListener("click", disconnectLlm);
@@ -10398,10 +10486,10 @@ function initVault() {
       llmConn.ok = true; llmConn.provider = c.provider; llmConn.model = c.model;
       syncLlmConnState();
       syncEngineBadge();
-      var okMsg = "连接成功，测试译文：" + cleanLLMText(out);
-      if (llmVaultState === "none") okMsg += "。可点「加密保存到本机」保存配置。";
-      else if (llmVaultState === "locked") okMsg += "。已有已保存配置，解锁后才能更新保存。";
-      setLlmStatus(okMsg, "ok");
+      await saveAutoConfig();
+      setLlmStatus("连接成功，测试译文：" + cleanLLMText(out) +
+        (llmAutoDegraded ? "。此浏览器不支持加密存储，Key 未保存。"
+                         : "。配置已自动保存到本机。"), "ok");
       maybeResumeOverwriteGate();
     } catch (err) {
       resetLlmConn();
@@ -10409,39 +10497,16 @@ function initVault() {
       if (err && (err.status === 401 || err.status === 403)) {
         failMsg += "。这是 Key 被" + (LLM_PROVIDER_NAMES[c.provider] || c.provider) +
           "拒绝：确认 Key 就是这家的、没被删除或过期、账户有余额；" +
-          "解锁恢复只说明本机保存的配置解开了，不保证 Key 还有效。" +
-          "换新 Key 后点「更新已保存配置」即可。";
+          "自动恢复只说明本机保存的配置还在，不保证 Key 还有效。" +
+          "换新 Key 后会自动保存。";
       }
       setLlmStatus(failMsg, "err");
     } finally {
       test.disabled = false;
     }
   });
-  /* vault controls */
-  $("llmSaveEntryBtn").addEventListener("click", function () {
-    if (!vaultCryptoReady()) {
-      setVaultMsg("当前浏览器环境不支持 WebCrypto，无法加密保存；不会明文保存。", "err");
-      return;
-    }
-    if (!llmConn.ok) {
-      setVaultMsg("先点「连接 / 测试」成功，再加密保存到本机。", "err");
-      return;
-    }
-    llmSavePanelOpen = true;
-    syncVaultUI();
-    setVaultMsg("设置解锁密码后加密保存；忘记密码无法恢复。");
-    $("llmSavePass").focus();
-  });
-  $("llmSaveCancelBtn").addEventListener("click", function () {
-    llmSavePanelOpen = false;
-    clearVaultPasswordInputs();
-    syncVaultUI();
-    setVaultMsg("");
-  });
-  $("llmSaveBtn").addEventListener("click", saveVaultConfig);
+  /* legacy unlock (only shown when a password vault exists) */
   $("llmUnlockBtn").addEventListener("click", unlockVaultConfig);
-  $("llmUpdateBtn").addEventListener("click", updateSavedVaultConfig);
-  $("llmLockBtn").addEventListener("click", function () { lockVault(); });
   var deleteArmBtn = null, deleteArmTimer = null;
   function disarmDeleteSaved() {
     if (deleteArmBtn) {
@@ -10458,7 +10523,7 @@ function initVault() {
         deleteArmBtn = btn;
         btn.textContent = "再点一次确认清除";
         btn.classList.add("armed");
-        setVaultMsg("清除后本机密文与内存配置都会删掉，无法恢复。", "err");
+        setVaultMsg("清除后本机保存的配置与内存 Key 都会删掉，无法恢复。", "err");
         deleteArmTimer = setTimeout(function () { disarmDeleteSaved(); setVaultMsg(""); }, 4000);
         return;
       }
@@ -10466,13 +10531,13 @@ function initVault() {
       deleteSavedVault();
     });
   });
-  [["llmSavePass2", "llmSaveBtn"], ["llmUnlockPass", "llmUnlockBtn"]].forEach(function (pair) {
-    $(pair[0]).addEventListener("keydown", function (e) {
-      if (e.key === "Enter") { e.preventDefault(); $(pair[1]).click(); }
-    });
+  $("llmUnlockPass").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); $("llmUnlockBtn").click(); }
   });
-  if ($("optPolish")) $("optPolish").addEventListener("change", syncVaultUI);
-  initVault();
+  if ($("optPolish")) $("optPolish").addEventListener("change", function () {
+    syncVaultUI(); scheduleAutoSave();
+  });
+  initLlmMemory();
   syncLlmConnState();
 })();
 
@@ -14301,7 +14366,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".fchip"), function (chip
   });
 });
 /* translation-mode linkage + LLM collapse toggle */
-$("transMode").addEventListener("change", function () { syncTransModeUI(); syncVaultUI(); });
+$("transMode").addEventListener("change", function () { syncTransModeUI(); syncVaultUI(); scheduleAutoSave(); });
 $("llmToggle").addEventListener("click", function () {
   var box = $("llmBox");
   box.classList.toggle("collapsed");
@@ -14643,6 +14708,7 @@ document.addEventListener("keydown", function (e) {
   }
 });
 syncTransModeUI();
+checkLatestVersion();
 
 /* view toggle */
 $("viewList").addEventListener("click", function () {
