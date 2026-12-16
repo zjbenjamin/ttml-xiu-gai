@@ -2439,7 +2439,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v26";
+var APP_VERSION = "v27";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -3233,48 +3233,41 @@ function isExplicitTitleLabel(text) {
   if (/^(?:歌名|歌曲名?|曲名|标题|標題|专辑|專輯|唱片|曲目|title|song(?:\s+title)?|track|album)\s*[:：\-—]/i.test(s)) return true;
   return false;
 }
-function looksLikeSongTitleLine(text, idx, lines, titleHints) {
+function lineSrcText(line) {
+  return String((line && line.editedMain !== null && line.editedMain !== undefined)
+    ? line.editedMain : (line && line.mainText) || "");
+}
+/* 强版式歌名行（自带锚点）：书名号包裹、或首行「歌名 - 歌手」。
+   与后面歌词整行重复的短横线行是真歌词（如副歌），不算歌名。 */
+function strongTitleForm(text, idx, lines) {
   var s = String(text || "").trim();
-  if (!s || s.length > 90) return false;
-  if (isExplicitTitleLabel(s)) return true;
-  if (idx > 2) return false;
-  /* 命中 <ttm:title>、文件名或歌曲标签歌名 */
+  if (!s || s.length > 90 || idx > 1) return false;
+  if (/^[《「『【\[][^，。！？,.!?]{1,50}[》」』】\]]$/.test(s)) return true;
+  if (/[，。！？；,.!?;]/.test(s)) return false;
+  var dashParts = s.split(/\s+[-—–/|]\s+|\s*[—–]\s*/);
+  if (dashParts.length !== 2) return false;
+  if (dashParts[0].trim().length < 1 || dashParts[0].trim().length > 45 ||
+      dashParts[1].trim().length < 1 || dashParts[1].trim().length > 45) return false;
+  if (lines && lines.length > 1) {
+    for (var li = idx + 1; li < lines.length; li++) {
+      if (lineSrcText(lines[li]).trim() === s) return false;
+    }
+  }
+  return true;
+}
+/* 命中已知歌名（<ttm:title> / 文件名 / 歌曲标签）：整行相同，或
+   「歌名 - 歌手」结构包含歌名。单独命中不算标题——歌名本身
+   常是歌词句（首句、副歌），必须另有元数据锚点才成立。 */
+function titleHintMatch(text, titleHints) {
+  var s = String(text || "").trim();
   var normLine = normalizeTitleKey(s);
-  if (normLine.length >= 2 && titleHints && titleHints.length) {
-    for (var hi = 0; hi < titleHints.length; hi++) {
-      var h = titleHints[hi];
-      if (!h || h.length < 2) continue;
-      if (normLine === h) return true;
-      /* 「歌名 - 歌手」或「歌手 - 歌名」结构包含已知歌名 */
-      if (/\s[-—–/|]\s|[—–]/.test(s) && normLine.indexOf(h) >= 0 && normLine.length <= h.length + 32) {
-        return true;
-      }
-    }
-  }
-  /* 整行用书名号 / 方括号包裹的歌名（如《夜曲》 / 【稻香】） */
-  if (idx <= 1 && /^[《「『【\[][^，。！？,.!?]{1,50}[》」』】\]]$/.test(s)) return true;
-  /* 首行紧跟至少 1 行创作者署名（词 / 曲 / 编曲…） */
-  if (idx === 0 && lines && lines.length > 1) {
-    var creditNext = lines.slice(1, 4).filter(function (l) {
-      var lt = (l.editedMain !== null && l.editedMain !== undefined) ? l.editedMain : l.mainText;
-      return isCreditLineText(lt || "");
-    }).length;
-    if (creditNext >= 1 && !/[，。！？,.!?]/.test(s)) return true;
-  }
-  /* 首行或次行「歌名 - 歌手」格式（带空格短横线或破折号，无句中标点） */
-  if (idx <= 1 && !/[，。！？；,.!?;]/.test(s)) {
-    var dashParts = s.split(/\s+[-—–/|]\s+|\s*[—–]\s*/);
-    if (dashParts.length === 2 && dashParts[0].trim().length >= 1 && dashParts[1].trim().length >= 1 &&
-        dashParts[0].trim().length <= 45 && dashParts[1].trim().length <= 45) {
-      /* 若与后面歌词重复出现则是真歌词（如副歌），不是歌名行 */
-      var repeatedLater = false;
-      if (lines && lines.length > 3) {
-        for (var li = idx + 1; li < lines.length; li++) {
-          if (String(lines[li].mainText || "").trim() === s) { repeatedLater = true; break; }
-        }
-      }
-      if (!repeatedLater) return true;
-    }
+  if (normLine.length < 2 || !titleHints || !titleHints.length) return false;
+  for (var hi = 0; hi < titleHints.length; hi++) {
+    var h = titleHints[hi];
+    if (!h || h.length < 2) continue;
+    if (normLine === h) return true;
+    if (/\s[-—–/|]\s|[—–]/.test(s) && normLine.indexOf(h) >= 0 &&
+        normLine.length <= h.length + 32) return true;
   }
   return false;
 }
@@ -3301,22 +3294,56 @@ function collectTitleHints(doc, fileName) {
   }
   return hints;
 }
+/* 标题 / 元数据只认开头元数据区：文件头部的歌名、艺人、署名
+   连续块。正文一旦开始，后面的行一律是歌词——哪怕与歌名
+   完全相同、含歌名文字、或长得像署名行，都正常注音、翻译。
+   歌名只标元数据区里第一次出现的那行；无元数据锚点（署名 /
+   显式歌名标签）时，仅凭与歌名相同不判标题，防把首句歌词
+   误杀（歌名常就是歌词句）。强版式（书名号 / 歌名-歌手首行）
+   自带锚点。生成、计数、预览标记、导出共用这里的判定结果
+   （_romanSkip / _metaBlock），用户手动切换优先。 */
 function applyTitleSkipDetection(model, doc, fileName) {
   if (!model || !model.lines || !model.lines.length) return false;
+  var lines = model.lines;
   var hints = collectTitleHints(doc, fileName);
-  var changed = false;
-  model.lines.forEach(function (line, i) {
-    if (line._romanSkipUser) return;
-    var src = (line.editedMain !== null && line.editedMain !== undefined)
-      ? line.editedMain : line.mainText;
-    if (isCreditLineText(src || "")) {
-      if (line._romanSkip === "title") { line._romanSkip = null; changed = true; }
-      return;
+  var texts = lines.map(lineSrcText);
+  var isAnchor = texts.map(function (t) {
+    return isCreditLineText(t) || isExplicitTitleLabel(t);
+  });
+  function anchorNear(i) {
+    for (var j = Math.max(0, i - 1); j <= Math.min(lines.length - 1, i + 3); j++) {
+      if (j !== i && isAnchor[j]) return true;
     }
-    var isTitle = looksLikeSongTitleLine(src || "", i, model.lines, hints);
-    var nextSkip = isTitle ? "title" : null;
-    if (line._romanSkip !== nextSkip) {
-      line._romanSkip = nextSkip;
+    return false;
+  }
+  var changed = false, bodyStarted = false, titleMarked = false;
+  lines.forEach(function (line, i) {
+    var src = texts[i];
+    var inBlock = false, skip = null;
+    if (!bodyStarted && i < 20 && src.trim()) {
+      if (isAnchor[i]) {
+        inBlock = true;
+        skip = isCreditLineText(src) ? "credit" : "title";
+        if (skip === "title") titleMarked = true;
+      } else if (!titleMarked && i <= 2 &&
+          (strongTitleForm(src, i, lines) ||
+           (titleHintMatch(src, hints) && anchorNear(i)) ||
+           (i === 0 && isAnchor[1] && !/[，。！？,.!?]/.test(src)))) {
+        inBlock = true;
+        skip = "title";
+        titleMarked = true;
+      } else if (i <= 2 && anchorNear(i) && src.trim().length <= 40 &&
+          !/[，。！？；,.!?;]/.test(src)) {
+        /* 夹在歌名与署名之间的无标签艺人行，仍属元数据区 */
+        inBlock = true;
+        skip = "credit";
+      }
+    }
+    if (!inBlock && src.trim()) bodyStarted = true;
+    if (line._metaBlock !== inBlock) { line._metaBlock = inBlock; changed = true; }
+    if (line._romanSkipUser) return;
+    if (line._romanSkip !== skip) {
+      line._romanSkip = skip;
       changed = true;
     }
   });
@@ -3336,6 +3363,7 @@ function isCreditLine(line) {
   if (line._romanSkipUser === "none") return false;
   if (line._romanSkipUser) return true;
   if (line._romanSkip) return true;
+  if (line._metaBlock === false) return false;
   var src = (line.editedMain !== null && line.editedMain !== undefined)
     ? line.editedMain : line.mainText;
   return isCreditLineText(src || "");
@@ -3348,6 +3376,7 @@ function romanSkipReason(line) {
   if (line._romanSkipUser === "none") return null;
   if (line._romanSkipUser) return line._romanSkipUser;
   if (line._romanSkip) return line._romanSkip;
+  if (line._metaBlock === false) return null;
   var src = (line.editedMain !== null && line.editedMain !== undefined)
     ? line.editedMain : line.mainText;
   return isCreditLineText(src || "") ? "credit" : null;
