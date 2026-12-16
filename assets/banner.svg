@@ -1,4 +1,59 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="TTML 修改">
+  <style>
+    /* Lyric card karaoke loop (7s). Base styles = static fallback frame. */
+    .w { transform-box: fill-box; transform-origin: center; }
+    .w1 { animation: w1 7s ease-in-out infinite; }
+    .w2 { animation: w2 7s ease-in-out infinite; }
+    .w3 { animation: w3 7s ease-in-out infinite; }
+    @keyframes w1 {
+      0%, 30% { opacity: 1; transform: scale(1.05); }
+      37%, 93% { opacity: .38; transform: scale(1); }
+      100% { opacity: 1; transform: scale(1.05); }
+    }
+    @keyframes w2 {
+      0%, 27% { opacity: .38; transform: scale(1); }
+      34%, 58% { opacity: 1; transform: scale(1.05); }
+      65%, 100% { opacity: .38; transform: scale(1); }
+    }
+    @keyframes w3 {
+      0%, 55% { opacity: .38; transform: scale(1); }
+      62%, 86% { opacity: 1; transform: scale(1.05); }
+      93%, 100% { opacity: .38; transform: scale(1); }
+    }
+    .trans { animation: trans 7s ease-in-out infinite; }
+    @keyframes trans {
+      0% { opacity: .45; }
+      18%, 88% { opacity: 1; }
+      96%, 100% { opacity: .45; }
+    }
+    .fill {
+      transform-origin: 800px 194px;
+      transform: scaleX(.61);
+      animation: fill 7s linear infinite;
+    }
+    @keyframes fill {
+      0% { transform: scaleX(0); opacity: 1; }
+      88% { transform: scaleX(1); opacity: 1; }
+      94% { transform: scaleX(1); opacity: 0; }
+      95% { transform: scaleX(0); opacity: 0; }
+      100% { transform: scaleX(0); opacity: 1; }
+    }
+    .dot { animation: dot 7s linear infinite; }
+    @keyframes dot {
+      0% { transform: translateX(-176px); opacity: 1; }
+      88% { transform: translateX(112px); opacity: 1; }
+      94% { transform: translateX(112px); opacity: 0; }
+      95% { transform: translateX(-176px); opacity: 0; }
+      100% { transform: translateX(-176px); opacity: 1; }
+    }
+    .v1 { animation: v1 7s ease-in-out infinite; }
+    .v2 { animation: v2 7s ease-in-out infinite; }
+    @keyframes v1 { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+    @keyframes v2 { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      .w1, .w2, .w3, .trans, .fill, .dot, .v1, .v2 { animation: none; }
+    }
+  </style>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#101827"/><stop offset=".52" stop-color="#1b2440"/><stop offset="1" stop-color="#2b1b4d"/>
@@ -38,15 +93,15 @@
     <path d="M794 103v-18l14-4v17" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
     <circle cx="792" cy="104" r="4" fill="#fff"/><circle cx="806" cy="99" r="4" fill="#fff"/>
     <g font-family="'MiSans','PingFang SC','Microsoft YaHei',sans-serif" text-anchor="middle">
-      <text x="875" y="88" font-size="17" fill="#7dd3fc">kkumman</text><text x="875" y="122" font-size="30" font-weight="700" fill="#f8fafc">꿈만</text>
-      <text x="965" y="88" font-size="17" fill="#a5b4fc">gataseo</text><text x="965" y="122" font-size="30" font-weight="700" fill="#f8fafc">같아서</text>
-      <text x="1055" y="88" font-size="17" fill="#f0abfc">jasin-eul</text><text x="1055" y="122" font-size="30" font-weight="700" fill="#f8fafc">자신을</text>
-      <text x="944" y="162" font-size="20" fill="#cbd5e1">因为好似一场梦境</text>
+      <g class="w w1"><text x="875" y="88" font-size="17" fill="#7dd3fc">kkumman</text><text x="875" y="122" font-size="30" font-weight="700" fill="#f8fafc">꿈만</text></g>
+      <g class="w w2"><text x="965" y="88" font-size="17" fill="#a5b4fc">gataseo</text><text x="965" y="122" font-size="30" font-weight="700" fill="#f8fafc">같아서</text></g>
+      <g class="w w3"><text x="1055" y="88" font-size="17" fill="#f0abfc">jasin-eul</text><text x="1055" y="122" font-size="30" font-weight="700" fill="#f8fafc">자신을</text></g>
+      <text class="trans" x="944" y="162" font-size="20" fill="#cbd5e1">因为好似一场梦境</text>
     </g>
     <rect x="800" y="190" width="288" height="8" rx="4" fill="#ffffff" opacity=".14"/>
-    <rect x="800" y="190" width="176" height="8" rx="4" fill="url(#accent)"/>
-    <circle cx="976" cy="194" r="10" fill="#fff"/>
-    <text x="800" y="232" font-family="'MiSans',sans-serif" font-size="17" fill="#94a3b8">V1</text>
-    <text x="1088" y="232" font-family="'MiSans',sans-serif" font-size="17" fill="#94a3b8" text-anchor="end">V2</text>
+    <rect class="fill" x="800" y="190" width="288" height="8" rx="4" fill="url(#accent)"/>
+    <circle class="dot" cx="976" cy="194" r="10" fill="#fff"/>
+    <text class="v1" x="800" y="232" font-family="'MiSans',sans-serif" font-size="17" fill="#94a3b8">V1</text>
+    <text class="v2" x="1088" y="232" font-family="'MiSans',sans-serif" font-size="17" fill="#94a3b8" text-anchor="end">V2</text>
   </g>
 </svg>
