@@ -27,7 +27,7 @@
       96%, 100% { opacity: .45; }
     }
     .fill {
-      transform-origin: 800px 194px;
+      transform-origin: 680px 194px;
       transform: scaleX(.61);
       animation: fill 7s linear infinite;
     }
@@ -40,11 +40,11 @@
     }
     .dot { animation: dot 7s linear infinite; }
     @keyframes dot {
-      0% { transform: translateX(-176px); opacity: 1; }
-      88% { transform: translateX(112px); opacity: 1; }
-      94% { transform: translateX(112px); opacity: 0; }
-      95% { transform: translateX(-176px); opacity: 0; }
-      100% { transform: translateX(-176px); opacity: 1; }
+      0% { transform: translateX(-249px); opacity: 1; }
+      88% { transform: translateX(159px); opacity: 1; }
+      94% { transform: translateX(159px); opacity: 0; }
+      95% { transform: translateX(-249px); opacity: 0; }
+      100% { transform: translateX(-249px); opacity: 1; }
     }
     .v1 { animation: v1 7s ease-in-out infinite; }
     .v2 { animation: v2 7s ease-in-out infinite; }
@@ -87,21 +87,21 @@
     </g>
   </g>
   <g>
-    <rect x="760" y="58" width="368" height="204" rx="26" fill="url(#glass)" stroke="#ffffff" stroke-opacity=".24"/>
-    <path d="M760 84a26 26 0 0 1 26-26h316a26 26 0 0 1 26 26" fill="none" stroke="#ffffff" stroke-opacity=".35"/>
-    <circle cx="800" cy="94" r="17" fill="url(#accent)"/>
-    <path d="M794 103v-18l14-4v17" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="792" cy="104" r="4" fill="#fff"/><circle cx="806" cy="99" r="4" fill="#fff"/>
+    <rect x="656" y="58" width="472" height="204" rx="26" fill="url(#glass)" stroke="#ffffff" stroke-opacity=".24"/>
+    <path d="M656 84a26 26 0 0 1 26-26h420a26 26 0 0 1 26 26" fill="none" stroke="#ffffff" stroke-opacity=".35"/>
+    <circle cx="676" cy="94" r="17" fill="url(#accent)"/>
+    <path d="M670 103v-18l14-4v17" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="668" cy="104" r="4" fill="#fff"/><circle cx="682" cy="99" r="4" fill="#fff"/>
     <g font-family="'MiSans','PingFang SC','Microsoft YaHei',sans-serif" text-anchor="middle">
-      <g class="w w1"><text x="875" y="88" font-size="17" fill="#7dd3fc">kkumman</text><text x="875" y="122" font-size="30" font-weight="700" fill="#f8fafc">꿈만</text></g>
-      <g class="w w2"><text x="965" y="88" font-size="17" fill="#a5b4fc">gataseo</text><text x="965" y="122" font-size="30" font-weight="700" fill="#f8fafc">같아서</text></g>
-      <g class="w w3"><text x="1055" y="88" font-size="17" fill="#f0abfc">jasin-eul</text><text x="1055" y="122" font-size="30" font-weight="700" fill="#f8fafc">자신을</text></g>
-      <text class="trans" x="944" y="162" font-size="20" fill="#cbd5e1">因为好似一场梦境</text>
+      <g class="w w1"><text x="740" y="88" font-size="15" fill="#7dd3fc">yume naraba</text><text x="740" y="122" font-size="22" font-weight="700" fill="#f8fafc">夢ならば</text></g>
+      <g class="w w2"><text x="840" y="88" font-size="15" fill="#a5b4fc">dore hodo</text><text x="840" y="122" font-size="22" font-weight="700" fill="#f8fafc">どれほど</text></g>
+      <g class="w w3"><text x="984" y="88" font-size="15" fill="#f0abfc">yokatta deshou</text><text x="984" y="122" font-size="22" font-weight="700" fill="#f8fafc">よかったでしょう</text></g>
+      <text class="trans" x="884" y="162" font-size="20" fill="#cbd5e1">如果这只是场梦该有多好</text>
     </g>
-    <rect x="800" y="190" width="288" height="8" rx="4" fill="#ffffff" opacity=".14"/>
-    <rect class="fill" x="800" y="190" width="288" height="8" rx="4" fill="url(#accent)"/>
-    <circle class="dot" cx="976" cy="194" r="10" fill="#fff"/>
-    <text class="v1" x="800" y="232" font-family="'MiSans',sans-serif" font-size="17" fill="#94a3b8">V1</text>
+    <rect x="680" y="190" width="408" height="8" rx="4" fill="#ffffff" opacity=".14"/>
+    <rect class="fill" x="680" y="190" width="408" height="8" rx="4" fill="url(#accent)"/>
+    <circle class="dot" cx="929" cy="194" r="10" fill="#fff"/>
+    <text class="v1" x="680" y="232" font-family="'MiSans',sans-serif" font-size="17" fill="#94a3b8">V1</text>
     <text class="v2" x="1088" y="232" font-family="'MiSans',sans-serif" font-size="17" fill="#94a3b8" text-anchor="end">V2</text>
   </g>
 </svg>
