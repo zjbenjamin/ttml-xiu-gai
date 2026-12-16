@@ -307,12 +307,10 @@
       .comp-overwrite {
         appearance: none; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
         border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink);
-        border-radius: 999px; padding: 6px 12px; min-height: 36px; width: 100%;
+        border-radius: 999px; padding: 5px 12px; min-height: 38px; width: 100%;
         display: inline-flex; align-items: center; justify-content: center; text-align: center;
       }
       .comp-overwrite:disabled { opacity: .45; cursor: not-allowed; }
-      .overwrite-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-      .overwrite-row .btn { flex: 1 1 100%; justify-content: center; min-width: 0; }
       .overwrite-status { font-size: 12px; color: var(--ink-2); margin: 8px 0 0; line-height: 1.55; }
       .overwrite-status.ok { color: var(--accent); }
       .overwrite-status.err { color: var(--danger); }
@@ -449,6 +447,9 @@
       .trans-progress.show { display: block; }
       .trans-progress .bar { height: 7px; border-radius: 999px; background: var(--bg-sink); overflow: hidden; }
       .trans-progress .bar i { display: block; height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width .25s; }
+      /* per-button progress: hidden (no height) when idle */
+      .comp-progress { width: 100%; margin-top: 2px; }
+      .comp-progress .bar { height: 5px; }
       .trans-status { font-size: 12px; color: var(--ink-2); margin-top: 7px; min-height: 1.4em; overflow-wrap: anywhere; }
       .trans-status.err { color: var(--danger); }
       .trans-status.ok { color: var(--accent); }
@@ -1064,7 +1065,7 @@
       .import-head { display: flex; align-items: baseline; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 12px; }
       .import-head h2 { font-size: 16px; font-weight: 800; margin: 0; }
       .import-head p { margin: 0; font-size: 12.5px; color: var(--ink-2); }
-      .import-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+      .import-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 14px; align-items: stretch; }
       @media (max-width: 860px) { .import-grid { grid-template-columns: minmax(0, 1fr); } }
       .import-deck .dropzone { margin-top: 0; }
       .import-deck .dz-btns { justify-content: flex-start; }
@@ -1865,9 +1866,19 @@
       <section class="import-deck" aria-label="载入文件">
         <div class="import-head">
           <h2>载入文件</h2>
-          <p>歌词必选；歌曲可选，对轴和直嵌才用得上。</p>
+          <p>歌曲可选，添加后自动识别内嵌歌词；歌词文件也可直接载入。</p>
         </div>
         <div class="import-grid">
+          <aside class="audio-card" aria-label="歌曲文件">
+            <h3>歌曲文件 <span class="opt-tag">可选</span></h3>
+            <p>添加后可边听边对轴，也能把歌词嵌回 MP3 / FLAC。</p>
+            <button class="btn" id="pickAudioBtn" type="button">添加歌曲文件</button>
+            <p class="tip" id="audioCardMeta" hidden></p>
+            <div class="fmtrow" aria-label="支持的音频格式">
+              <span class="chip">MP3</span><span class="chip">FLAC</span><span class="chip">M4A</span><span class="chip">WAV</span><span class="chip">OGG</span>
+            </div>
+            <p class="tip">只在本机读取，不上传；加密缓存（如 .ncm）读不了。</p>
+          </aside>
           <div class="import-main">
             <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="选择或拖入 TTML 文件">
               <div class="dz-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg></div>
@@ -1894,16 +1905,6 @@
               </div>
             </div>
           </div>
-          <aside class="audio-card" aria-label="歌曲文件">
-            <h3>歌曲文件 <span class="opt-tag">可选</span></h3>
-            <p>添加后可边听边对轴，也能把歌词嵌回 MP3 / FLAC。</p>
-            <button class="btn" id="pickAudioBtn" type="button">添加歌曲文件</button>
-            <p class="tip" id="audioCardMeta" hidden></p>
-            <div class="fmtrow" aria-label="支持的音频格式">
-              <span class="chip">MP3</span><span class="chip">FLAC</span><span class="chip">M4A</span><span class="chip">WAV</span><span class="chip">OGG</span>
-            </div>
-            <p class="tip">只在本机读取，不上传；加密缓存（如 .ncm）读不了。</p>
-          </aside>
         </div>
         <div class="trans-status" id="embedStatus" role="status"></div>
         <div class="alert err" id="errBox" role="alert"></div>
@@ -2025,6 +2026,10 @@
                 <span class="comp-meta"><span class="comp-desc">罗马音注音，逐词对齐</span><span class="comp-cnt"><span id="cntRoman">0</span> 行</span></span>
                 <span class="comp-actions">
                   <button type="button" class="comp-overwrite" id="overwriteRomanBtn" data-overwrite="roman">生成注音</button>
+                  <div class="trans-progress comp-progress" id="romanProgress" aria-hidden="true">
+                    <div class="prog-head"><span class="prog-label" id="romanStage">准备中…</span><span class="prog-pct" id="romanPct">0%</span></div>
+                    <div class="bar"><i id="romanBar"></i></div>
+                  </div>
                 </span>
               </div>
               <div class="comp primary" data-comp="trans">
@@ -2032,6 +2037,10 @@
                 <span class="comp-meta"><span class="comp-desc">外文译中文；中文创作者信息不翻译</span><span class="comp-cnt"><span id="cntTrans">0</span> 处</span></span>
                 <span class="comp-actions">
                   <button type="button" class="comp-overwrite" id="overwriteTransBtn" data-overwrite="trans">生成翻译</button>
+                  <div class="trans-progress comp-progress" id="transProgress" aria-hidden="true">
+                    <div class="prog-head"><span class="prog-label" id="transStage">准备中…</span><span class="prog-pct" id="transPct">0%</span></div>
+                    <div class="bar"><i id="transBar"></i></div>
+                  </div>
                 </span>
               </div>
               <div class="comp" data-comp="ruby">
@@ -2045,9 +2054,6 @@
                 <span class="comp-cnt"><span id="cntBg">0</span> 行</span>
               </div>
             </div>
-            <div class="overwrite-row" role="group" aria-label="一键覆盖">
-              <button type="button" class="btn primary" id="overwriteBothBtn" data-overwrite="both">一键生成注音和翻译</button>
-            </div>
             <div class="overwrite-gate" id="overwriteGate" hidden>
               <div id="overwriteGateText" role="status"></div>
               <div class="gate-actions">
@@ -2060,10 +2066,6 @@
             <div class="roman-align-warn" id="romanAlignWarn" hidden>
               <div id="romanAlignWarnText" role="status"></div>
               <button type="button" class="btn small primary" id="romanAlignFixBtn">一键按正文分段修复注音</button>
-            </div>
-            <div class="trans-progress" id="overwriteProgress" aria-hidden="true">
-              <div class="prog-head"><span class="prog-label" id="overwriteStage">准备中…</span><span class="prog-pct" id="overwritePct">0%</span></div>
-              <div class="bar"><i id="overwriteBar"></i></div>
             </div>
             <p class="overwrite-status" id="overwriteStatus" role="status"></p>
             <div class="overwrite-partial" id="overwritePartial" hidden>
@@ -2365,7 +2367,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v19";
+var APP_VERSION = "v20";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -7706,21 +7708,10 @@ function transTargetList(model) {
 function overwriteButtonLabel(scope, counts, romanTargets, transTargets) {
   if (scope === "roman") {
     if (!romanTargets) return "注音 · 无需生成";
-    return counts.roman > 0
-      ? "覆盖新注音（将覆盖 " + romanTargets + " 行）"
-      : "生成新注音（" + romanTargets + " 行）";
+    return (counts.roman > 0 ? "覆盖新注音" : "生成注音") + " · " + romanTargets + " 行";
   }
-  if (scope === "trans") {
-    if (!transTargets) return "翻译 · 无需生成";
-    return counts.trans > 0
-      ? "覆盖新翻译（将覆盖 " + transTargets + " 处）"
-      : "生成新翻译（" + transTargets + " 处）";
-  }
-  if (!romanTargets && !transTargets) return "注音和翻译 · 无需生成";
-  var detail = "（注音 " + romanTargets + " 行 · 翻译 " + transTargets + " 处）";
-  if (counts.roman > 0 && counts.trans > 0) return "一键覆盖新的注音和翻译" + detail;
-  if (counts.roman === 0 && counts.trans === 0) return "一键生成新的注音和翻译" + detail;
-  return "一键覆盖新的注音和翻译" + detail;
+  if (!transTargets) return "翻译 · 无需生成";
+  return (counts.trans > 0 ? "覆盖新翻译" : "生成翻译") + " · " + transTargets + " 处";
 }
 function setOverwriteStatus(msg, kind) {
   var el = $("overwriteStatus");
@@ -7751,18 +7742,14 @@ function syncComponentUI() {
   });
   var busyOw = !!overwriteJob;
   var busyAny = isAnyTaskRunning();
-  var romanBtn = $("overwriteRomanBtn"), transBtn = $("overwriteTransBtn"), bothBtn = $("overwriteBothBtn");
+  var romanBtn = $("overwriteRomanBtn"), transBtn = $("overwriteTransBtn");
   if (romanBtn) {
     romanBtn.disabled = busyAny || !file || romanTargets === 0;
-    romanBtn.textContent = busyOw && overwriteJob.scope !== "trans" ? "正在生成新注音…" : overwriteButtonLabel("roman", counts, romanTargets, transTargets);
+    romanBtn.textContent = busyOw && overwriteJob.scope === "roman" ? "生成注音中…" : overwriteButtonLabel("roman", counts, romanTargets, transTargets);
   }
   if (transBtn) {
     transBtn.disabled = busyAny || !file || transTargets === 0;
-    transBtn.textContent = busyOw && overwriteJob.scope !== "roman" ? "正在生成新翻译…" : overwriteButtonLabel("trans", counts, romanTargets, transTargets);
-  }
-  if (bothBtn) {
-    bothBtn.disabled = busyAny || !file || (romanTargets === 0 && transTargets === 0);
-    bothBtn.textContent = busyOw ? "正在生成，旧版保留中…" : (alignRunning ? "AI 逐字生成中…" : overwriteButtonLabel("both", counts, romanTargets, transTargets));
+    transBtn.textContent = busyOw && overwriteJob.scope === "trans" ? "生成翻译中…" : overwriteButtonLabel("trans", counts, romanTargets, transTargets);
   }
   var stopBtn = $("overwriteStopBtn"), undoBtn = $("overwriteUndoBtn"), retryBtn = $("overwriteRetryBtn");
   if (stopBtn) stopBtn.hidden = !busyOw;
@@ -7871,7 +7858,7 @@ function undoOverwrite() {
   file.model.lines.forEach(function (l, i) {
     var s = b.lines[i];
     if (!s) return;
-    if (b.scope === "roman" || b.scope === "both") {
+    if (b.scope === "roman") {
       l.roman = s.roman; l.romanOrig = s.romanOrig; l.romanLang = s.romanLang;
       l.romanRaw = s.romanRaw; l.romanTimedRaw = s.romanTimedRaw;
       l.romanSource = s.romanSource; l.romanTimed = s.romanTimed;
@@ -7879,15 +7866,15 @@ function undoOverwrite() {
       l.romanMissing = s.romanMissing; l.headRomanAlt = s.headRomanAlt;
       l._romanSplitCache = null;
     }
-    if (b.scope === "trans" || b.scope === "both") {
+    if (b.scope === "trans") {
       l.translation = s.translation; l.transLang = s.transLang; l.transOrig = s.transOrig;
       l.bgTranslation = s.bgTranslation; l.bgTransLang = s.bgTransLang;
       l.extraTransGone = !!s.extraTransGone;
     }
   });
   recountModel(file);
-  if (b.scope === "roman" || b.scope === "both") $("optRoman").checked = true;
-  if (b.scope === "trans" || b.scope === "both") $("optTrans").checked = true;
+  if (b.scope === "roman") $("optRoman").checked = true;
+  if (b.scope === "trans") $("optTrans").checked = true;
   renderAll();
   setOverwriteStatus("已撤销覆盖，恢复上一版。", "ok");
   toast("已恢复上一版");
@@ -8343,7 +8330,8 @@ function setProgressWidget(cfg) {
 function setGenProgressBar(id, barId, done, total, show, opts) {
   opts = opts || {};
   var map = {
-    overwriteProgress: { label: "overwriteStage", pct: "overwritePct" }
+    romanProgress: { label: "romanStage", pct: "romanPct" },
+    transProgress: { label: "transStage", pct: "transPct" }
   };
   var meta = map[id] || {};
   setProgressWidget({
@@ -8352,19 +8340,40 @@ function setGenProgressBar(id, barId, done, total, show, opts) {
     text: opts.text, state: opts.state || (show ? "running" : "")
   });
 }
-/* 跨板块关联进度总线：统一同步 1·成分管理 / 2·翻译 / 3·注音 /
-   5·AI 逐字 / 歌词板顶部条 / 底部悬浮操作栏的实时进度与完成态 */
+/* 进度总线：注音进度只进注音按钮下方的条，翻译进度只进翻译
+   按钮下方的条，全界面就这两条；无分项的任务（如 AI 逐字）
+   按文案归类，认不出时两条同步显示同一进度 */
 function syncLinkedProgress(p) {
   if (_linkedHideTimer) { clearTimeout(_linkedHideTimer); _linkedHideTimer = 0; }
   if (!p || !p.active) {
-    setGenProgressBar("overwriteProgress", "overwriteBar", 0, 0, false);
+    setGenProgressBar("romanProgress", "romanBar", 0, 0, false);
+    setGenProgressBar("transProgress", "transBar", 0, 0, false);
     return;
   }
   var st = p.state || "running";
   var pct = p.total > 0 ? Math.max(0, Math.min(100, Math.round((p.done / p.total) * 100))) : 0;
-  setGenProgressBar("overwriteProgress", "overwriteBar", p.done, Math.max(1, p.total), true, {
-    text: p.overallText || p.pvText || p.label || "处理中…", state: st
-  });
+  var overall = p.overallText || p.pvText || p.label || "处理中…";
+  function partBar(box, bar, part) {
+    if (part) {
+      setGenProgressBar(box, bar, part.done, Math.max(1, part.total), true, {
+        text: part.text || overall, state: part.state || st
+      });
+    } else if (!p.roman && !p.trans) {
+      setGenProgressBar(box, bar, p.done, Math.max(1, p.total), true, { text: overall, state: st });
+    } else {
+      setGenProgressBar(box, bar, 0, 0, false);
+    }
+  }
+  if (!p.roman && !p.trans && /翻译/.test(overall) && !/注音|逐字/.test(overall)) {
+    setGenProgressBar("romanProgress", "romanBar", 0, 0, false);
+    setGenProgressBar("transProgress", "transBar", p.done, Math.max(1, p.total), true, { text: overall, state: st });
+  } else if (!p.roman && !p.trans && /注音/.test(overall) && !/翻译|逐字/.test(overall)) {
+    setGenProgressBar("transProgress", "transBar", 0, 0, false);
+    setGenProgressBar("romanProgress", "romanBar", p.done, Math.max(1, p.total), true, { text: overall, state: st });
+  } else {
+    partBar("romanProgress", "romanBar", p.roman);
+    partBar("transProgress", "transBar", p.trans);
+  }
   if (st === "running") {
     var sumEl = $("actionSummary");
     if (sumEl) sumEl.innerHTML = "<b>" + esc(p.overallText || p.pvText || "处理中…") + "</b> · " + pct + "%";
@@ -8380,8 +8389,8 @@ function syncLinkedProgress(p) {
    user chose to apply). One snapshot first, so 撤销覆盖 restores
    the previous version whole. Failed lines are untouched. */
 function commitOverwrite(file, scope, stagedRoman, stagedTrans, failures, countsBefore) {
-  var doRoman = scope === "roman" || scope === "both";
-  var doTrans = scope === "trans" || scope === "both";
+  var doRoman = scope === "roman";
+  var doTrans = scope === "trans";
   /* last-resort gate at commit time: a patchwork translation is
      never written over the old one, even if it slipped past an
      earlier stage or was carried over from a partial apply */
@@ -8441,8 +8450,7 @@ function commitOverwrite(file, scope, stagedRoman, stagedTrans, failures, counts
   var parts = [];
   if (stagedRoman.length) parts.push("注音 " + stagedRoman.length + " 行");
   if (stagedTrans.length) parts.push("翻译 " + stagedTrans.length + " 处");
-  var verb = (scope === "roman" && countsBefore.roman > 0) || (scope === "trans" && countsBefore.trans > 0) ||
-    (scope === "both" && countsBefore.roman > 0 && countsBefore.trans > 0) ? "已覆盖" : "已生成";
+  var verb = (scope === "roman" && countsBefore.roman > 0) || (scope === "trans" && countsBefore.trans > 0) ? "已覆盖" : "已生成";
   var failNote = failures.length
     ? "失败 " + failures.length + " 处保留旧版，可点「只重试失败行」。"
     : "";
@@ -8510,8 +8518,8 @@ async function overwriteComponents(scope, opts) {
   if (!file || !file.model) { toast("先载入一份 TTML 文件"); return; }
   if (overwriteJob) return;
   if (alignRunning || autoTranslating || autoRomanizing) { toast("正在生成中，先等当前任务完成"); return; }
-  var doRoman = scope === "roman" || scope === "both";
-  var doTrans = scope === "trans" || scope === "both";
+  var doRoman = scope === "roman";
+  var doTrans = scope === "trans";
   var romanIdx, transJobs, carryRoman = [], carryTrans = [], countsBefore;
   if (opts.retryFailed) {
     var srcPending = pendingPartial || lastFailedRetry;
@@ -8583,9 +8591,7 @@ async function overwriteComponents(scope, opts) {
     var ok = job.okRoman + job.okTrans;
     var fail = job.failRoman + job.failTrans;
     var pending = Math.max(0, total - job.done);
-    var phaseText = scope === "both"
-      ? (job.phase === "roman" ? "阶段 1/2 注音中" : "阶段 2/2 翻译中")
-      : (doRoman ? "生成注音中" : "生成翻译中");
+    var phaseText = doRoman ? "生成注音中" : "生成翻译中";
     setOverwriteStatus("正在生成新" + overwriteScopeName(scope) +
       "：成功 " + ok + " · 失败 " + fail + " · 待生成 " + pending +
       " / 共 " + total + (opts.retryFailed ? "（只重试失败行）" : "") +
@@ -9623,7 +9629,7 @@ async function translateMixedInner(text, context, parts, force) {
 function setTransStatus(msg, kind) { setOverwriteStatus(msg, kind); }
 function setTransProgress(done, total) {
   if (!total) { syncLinkedProgress(null); return; }
-  syncLinkedProgress({ active: true, state: done >= total ? "done" : "running", done: done, total: total, overallText: "翻译 " + done + "/" + total + " 处" });
+  syncLinkedProgress({ active: true, state: done >= total ? "done" : "running", done: done, total: total, overallText: "翻译 " + done + "/" + total + " 处", trans: { done: done, total: total, state: done >= total ? "done" : "running", text: "翻译 " + done + "/" + total + " 处" } });
 }
 
 /* Translate one line into Chinese, source language auto-detected.
@@ -11803,7 +11809,7 @@ async function alignLyricsAI() {
       toast("AI 逐字 TTML 失败");
     }
   } finally {
-    var hadSuccess = $("overwriteProgress") && $("overwriteProgress").classList.contains("done");
+    var hadSuccess = ["romanProgress", "transProgress"].some(function (id) { var el = $(id); return el && el.classList.contains("done"); });
     alignRunning = false;
     alignStopRequested = false;
     if (!hadSuccess) setAlignProgress(0, 0, false);
@@ -14631,7 +14637,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".preset[data-preset]"), 
     toast("已应用预设：" + b.textContent.trim());
   });
 });
-/* click-to-overwrite: 成分卡片 + 一键按钮，生成新版校验成功才覆盖 */
+/* click-to-overwrite: 成分卡片按钮，生成新版校验成功才覆盖 */
 Array.prototype.forEach.call(document.querySelectorAll("[data-overwrite]"), function (b) {
   b.addEventListener("click", function () { overwriteComponents(b.getAttribute("data-overwrite")); });
 });
