@@ -501,12 +501,12 @@
         display: inline-flex; align-items: center; justify-content: center; padding: 0;
       }
       .audio-controls .playbtn:disabled { opacity: .45; cursor: not-allowed; }
-      .audio-controls .seek { flex: 1 1 180px; display: flex; align-items: center; gap: 9px; min-width: 0; }
-      .audio-controls input[type="range"] { flex: 1; min-width: 90px; accent-color: var(--accent); min-height: 2.25rem; padding: 0; }
-      .audio-controls .tcode { font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+      .audio-controls .seek { flex: 1 1 120px; display: flex; align-items: center; min-width: 0; }
+      .audio-controls input[type="range"] { flex: 1; min-width: 60px; width: 100%; accent-color: var(--accent); min-height: 2.25rem; padding: 0; }
+      .audio-controls .tcode { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; flex: none; }
       .audio-controls .tcode b { font-weight: 600; }
       .audio-controls select {
-        font: inherit; font-size: 13px; background: var(--bg-sink); color: var(--ink);
+        flex: none; font: inherit; font-size: 13px; background: var(--bg-sink); color: var(--ink);
         border: 1px solid var(--line); border-radius: 9px; padding: 6px 8px; min-height: 2.25rem;
       }
       .audio-sync { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-2); cursor: pointer; }
@@ -525,13 +525,11 @@
       .song-meta .sm-title { font-size: 16px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
       .song-meta .sm-sub { font-size: 13px; color: var(--ink-2); margin-top: 1px; overflow-wrap: anywhere; }
       .song-meta .sm-badge { flex: none; font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
-      /* chips stay on one line and scroll sideways inside the card:
-         a long value (e.g. a full composer credit) must never push
-         the card — and with it the whole page — wider than the screen */
-      .song-meta .sm-grid { display: flex; gap: 6px; flex-wrap: nowrap; margin-top: 10px; overflow-x: auto; overflow-y: hidden; padding-bottom: 5px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
-      .song-meta .sm-grid .chip { flex: none; max-width: 82vw; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
-      .song-meta .sm-grid::-webkit-scrollbar { height: 4px; }
-      .song-meta .sm-grid::-webkit-scrollbar-thumb { background: var(--ink-3); border-radius: 999px; }
+      /* chips wrap inside the card: a long value (quality params, a
+         full composer credit) wraps to the next line instead of being
+         cut off or pushing the card wider than the screen */
+      .song-meta .sm-grid { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+      .song-meta .sm-grid .chip { flex: 0 1 auto; max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.45; }
       .song-meta .sm-lyrics { margin-top: 11px; border-top: 1px solid var(--line); padding-top: 10px; }
       .song-meta .sm-lyrics .sm-lrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
       .song-meta .sm-lyrics .sm-lkind { font-size: 12.5px; font-weight: 700; }
@@ -1973,8 +1971,8 @@
               </button>
               <div class="seek">
                 <input type="range" id="audioSeek" min="0" max="0" step="0.01" value="0" aria-label="播放进度" />
-                <span class="tcode"><b id="audioCur">00:00.000</b> / <span id="audioDur">00:00.000</span></span>
               </div>
+              <span class="tcode"><b id="audioCur">00:00.000</b> / <span id="audioDur">00:00.000</span></span>
               <select id="audioRate" aria-label="播放速度">
                 <option value="0.5">0.5×</option>
                 <option value="0.75">0.75×</option>
@@ -2371,7 +2369,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v23";
+var APP_VERSION = "v24";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -5923,6 +5921,30 @@ function isAudioFile(f) {
   return AUDIO_EXT_RE.test(f.name || "");
 }
 function audioEl() { return $("audioEl"); }
+/* 播放失败先看已解析的编码：AC-4 / E-AC-3 JOC 这类杜比全景声
+   浏览器解不了，文件本身没坏，别误报「文件损坏」 */
+function audioPlayErrorMessage() {
+  var q = audioState.meta && audioState.meta.quality;
+  var ext = (audioState.name.split(".").pop() || "").toLowerCase();
+  if (q && q.atmos) {
+    return "这是杜比全景声（" + (q.atmos.codec || q.codec || "Dolby Atmos") +
+      "）文件，浏览器放不了这个编码，文件本身没坏。" +
+      "歌词编辑、注音、翻译、导出都不受影响；" +
+      "要边听边对轴，换一首 mp3 / m4a 版本添加即可。";
+  }
+  if (q && /^(E-)?AC-3/.test(q.codec || "")) {
+    return "这是杜比环绕声（" + q.codec + "）文件，浏览器放不了这个编码，文件本身没坏。" +
+      "歌词编辑、注音、翻译、导出都不受影响；" +
+      "要边听边对轴，换一首 mp3 / m4a 版本添加即可。";
+  }
+  if (q && q.dsd) {
+    return "这是 DSD 文件，浏览器放不了这个编码，文件本身没坏。" +
+      "歌词编辑、注音、翻译、导出都不受影响；" +
+      "要边听边对轴，换一首 mp3 / m4a 版本添加即可。";
+  }
+  return "这个歌曲文件没能播放出来" + (ext ? "（." + ext + "）" : "") +
+    "：文件损坏或浏览器不支持，换 mp3 / m4a 再试，或重新选择歌曲。";
+}
 function setAudioErr(msg, showReselect) {
   var el = $("audioErr");
   if (!el) return;
@@ -5945,6 +5967,7 @@ function loadAudioFile(f) {
   audioState.name = f.name;
   audioState.size = f.size || 0;
   audioState.loaded = false;
+  audioState.playError = false;
   audioState.file = f;
   audioState.bytes = null;
   audioState.blob = null;
@@ -6527,8 +6550,11 @@ function qualitySummary(q) {
   if (q.codec) parts.push(q.codec);
   if (q.bitDepth && q.sampleRate) parts.push(q.bitDepth + "bit/" + fmtSampleRate(q.sampleRate));
   else if (q.sampleRate) parts.push(fmtSampleRate(q.sampleRate));
-  if (q.layout) parts.push(q.layout);
-  else if (q.channels) parts.push(q.channels + " 声道");
+  /* 全景声只显示解析到的布局；解析不到就不显示声道数，
+     轨道里的 2 声道不是全景声布局，写出来只会误导 */
+  var layout = q.atmos ? (q.atmos.layout || q.layout) : q.layout;
+  if (layout) parts.push(layout);
+  else if (!q.atmos && q.channels) parts.push(q.channels + " 声道");
   if (q.bitrateKbps) parts.push((q.bitrateApprox ? "约 " : "") + Math.round(q.bitrateKbps) + " kbps");
   if (q.vbr) parts.push("VBR");
   return parts.join(" · ");
@@ -7006,19 +7032,25 @@ function renderSongMeta(meta) {
     if (qq.codec) qparams.push(qq.codec);
     if (qq.bitDepth && qq.sampleRate) qparams.push(qq.bitDepth + "bit/" + fmtSampleRate(qq.sampleRate));
     else if (qq.sampleRate) qparams.push(fmtSampleRate(qq.sampleRate));
-    if (qq.layout) qparams.push(qq.layout);
-    else if (qq.channels) qparams.push(qq.channels + " 声道");
+    /* 全景声布局已在徽章上；解析不到布局就不写声道数（轨道
+       的 2 声道不是全景声布局） */
+    if (!qq.atmos) {
+      if (qq.layout) qparams.push(qq.layout);
+      else if (qq.channels) qparams.push(qq.channels + " 声道");
+    }
     if (qq.bitrateKbps) qparams.push((qq.bitrateApprox ? "约 " : "") + Math.round(qq.bitrateKbps) + " kbps");
     if (qq.vbr) qparams.push("VBR");
     if (qparams.length) chips.push(esc(qparams.join(" · ")));
   }
-  if (meta.year) chips.push("年份 " + esc(meta.year));
-  if (meta.track) chips.push("音轨 " + esc(meta.track));
+  if (meta.year) chips.push(esc("年份 " + meta.year));
+  if (meta.track) chips.push(esc("音轨 " + meta.track));
   if (meta.genre) chips.push(esc(meta.genre));
-  if (meta.composer) chips.push("作曲 " + esc(meta.composer));
+  if (meta.composer) chips.push(esc("作曲 " + meta.composer));
   if (meta.coverBlob) chips.push("含封面");
   grid.hidden = !chips.length;
-  grid.innerHTML = chips.map(function (c) { return '<span class="chip">' + c + "</span>"; }).join("");
+  grid.innerHTML = chips.map(function (c) {
+    return c.indexOf("<span") === 0 ? c : '<span class="chip">' + c + "</span>";
+  }).join("");
   /* cover: panel thumb + preview-board cover share one object URL */
   if (audioState.coverUrl) { URL.revokeObjectURL(audioState.coverUrl); audioState.coverUrl = null; }
   var coverBox = $("smCover");
@@ -7096,6 +7128,8 @@ async function recognizeSongMeta(file) {
   if (token !== audioState.metaToken || audioState.file !== file) return; /* a newer song replaced it */
   audioState.meta = meta;
   renderSongMeta(meta);
+  if (audioState.playError && audioState.cacheState !== "failed")
+    setAudioErr(audioPlayErrorMessage(), true);
   /* embedded lyrics load themselves: no extra tap. Complete TTML
      wins over synced / plain (offerLyrics already ranked them);
      the previous editor state is kept for one-tap undo. */
@@ -14236,6 +14270,7 @@ $("audioRemove").addEventListener("click", function () { clearAudio(); toast("�
   var a = audioEl();
   a.addEventListener("loadedmetadata", function () {
     audioState.loaded = true;
+    audioState.playError = false;
     var dur = a.duration || 0;
     var ext = (audioState.name.split(".").pop() || "").toUpperCase();
     $("audioMeta").textContent = (ext ? ext + " · " : "") + fmtSize(audioState.size) + " · 时长 " + (isFinite(dur) ? formatTime(dur) : "—");
@@ -14248,13 +14283,14 @@ $("audioRemove").addEventListener("click", function () { clearAudio(); toast("�
   });
   a.addEventListener("error", function () {
     audioState.loaded = false;
-    var ext = (audioState.name.split(".").pop() || "").toLowerCase();
+    audioState.playError = true;
     if (audioState.cacheState === "failed") {
       setAudioErr("歌曲读不出来了，文件可能被移走或删了。" +
         "点「重新选择歌曲」再加一次。", true);
     } else {
-      setAudioErr("这个歌曲文件没能播放出来" + (ext ? "（." + ext + "）" : "") +
-        "：文件损坏或浏览器不支持，换 mp3 / m4a 再试，或重新选择歌曲。", true);
+      /* 元数据可能还没解析完，先按当前已知编码提示；
+         解析完成后 recognizeSongMeta 会再校正一次文案 */
+      setAudioErr(audioPlayErrorMessage(), true);
     }
   });
   a.addEventListener("play", function () { setPlayIcon(true); pvStartLoop(); });
