@@ -2349,7 +2349,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v12";
+var APP_VERSION = "v13";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -3211,6 +3211,45 @@ function romanSkipReason(line) {
   var src = (line.editedMain !== null && line.editedMain !== undefined)
     ? line.editedMain : line.mainText;
   return isCreditLineText(src || "") ? "credit" : null;
+}
+/* ---------- 中文创作者信息不翻译，其他语言可以 ----------
+   复用上面的元数据行判定（署名 / 歌名 / 标题，含版式变体）：
+   中文的创作者信息不生成翻译、不计入翻译目标与计数，文件
+   自带的这类翻译在覆盖 / 导出时移除，预览也不显示；韩语 /
+   日语 / 英语等其他语言的创作者信息照常可翻译。中文判定：
+   带假名 / 谚文的一定不是中文；英文署名标签（Lyrics by、
+   Artist:…）不是中文；文件 xml:lang 或整首语境是日语 / 韩语
+   等外语时，汉字署名按外语放行翻译；其余以汉字为主（繁体
+   也算中文，作词：John Smith 这类中文标签 + 英文名也算中文
+   创作者信息）判为中文。拿不准（无汉字、纯外文）一律放行。 */
+function isChineseMetaLine(line) {
+  if (!line || !isCreditLine(line)) return false;
+  var src = String((line.editedMain !== null && line.editedMain !== undefined)
+    ? line.editedMain : line.mainText || "").trim();
+  if (!src) return false;
+  if (/[\u3040-\u30ff\uac00-\ud7af\u1100-\u11ff]/.test(src)) return false;
+  var han = (src.match(/[\u3400-\u9fff\uf900-\ufaff]/g) || []).length;
+  if (!han) return false;
+  var dl = String(line._docLang || "").toLowerCase();
+  if (/^(zh|cmn|yue|nan|hak|wuu|hsn|gan|cjy)(\b|-)/.test(dl)) return true;
+  if (/^(ja|ko|en|ru|uk|el|ar|fa|he|iw|th|hi|mr|bg|sr|mk|be|fr|de|es|it|pt)(\b|-)/.test(dl)) return false;
+  var bare = src.replace(/^[\s【\[(（「『《〈\-—·•*＊#]+/, "").trim();
+  /* 英文署名 / 标题标签：其他语言，可以翻译 */
+  if (/^(lyrics?|music|words?|composed|written|arranged|produced|performed|sung|vocals?|artist|singer|composer|lyricist|arranger|producer|songwriter|title|song|track|album|op|sp|mix|mixed|mixing|master|mastered|mastering|record|recorded|recording|guitar|bass|drums|piano|keyboard|strings|chorus|executive\s+producer|a&r)\b/i.test(bare)) return false;
+  /* 整首语境是日语 / 韩语 / 其他外语：汉字署名按外语放行，
+     不把日语作曲：田中太郎误判成中文（带假名已在上面放行） */
+  if (line._hintLines && typeof fileRomanLangHint === "function") {
+    var hint = fileRomanLangHint(line);
+    if (hint && !ROMAN_DIALECTS[hint] && hint !== "zh") return false;
+  }
+  /* 西里尔 / 希腊 / 阿拉伯等其他文字为主、又没有中文署名
+     标签时按外语放行；中文标签 + 外文名仍是中文创作者信息 */
+  var otherScript = (src.match(/[\u0370-\u03ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0900-\u097f\u0e00-\u0e7f]/g) || []).length;
+  if (otherScript > 0 &&
+      !/^(作词|作詞|作曲|编曲|編曲|词曲|制作人|製作人|演唱|歌手|歌名|专辑|專輯|翻译|翻譯|译者|譯者|字幕|出品|发行|發行|企划|企劃|监制|監製|统筹|統籌|录音|錄音|混音|母带|母帶)/.test(bare)) {
+    return false;
+  }
+  return true;
 }
 /* ---------- 注音分段对齐 (transliteration span alignment) ----------
    光锥音乐 (and Apple Music) render a head transliteration span
@@ -4624,6 +4663,16 @@ function buildModel(doc, fileName) {
   });
   var docLang = (doc.documentElement ? (doc.documentElement.getAttribute("xml:lang") || doc.documentElement.getAttribute("lang") || "") : "").toLowerCase();
   lines.forEach(function (l) { l._docLang = docLang; l._hintLines = lines; });
+  /* 中文创作者信息自带的翻译不计入含翻译：不生成、不显示，
+     覆盖 / 导出时移除（其他语言创作者信息的翻译照常计数） */
+  lines.forEach(function (l) {
+    if (!isChineseMetaLine(l)) return;
+    if (l.translation && String(l.translation).trim()) transCount = Math.max(0, transCount - 1);
+    if (l.bgTranslation && String(l.bgTranslation).trim()) transCount = Math.max(0, transCount - 1);
+    (l.extraTrans || []).forEach(function (t) {
+      if (t && String(t).trim()) transCount = Math.max(0, transCount - 1);
+    });
+  });
   /* glued stored 注音 is re-spaced on load (edit box, board and
      export then all show the same word boundaries); romanOrig
      moves with it so the repair is not mistaken for a hand edit */
@@ -5067,6 +5116,10 @@ function buildExport(file, opts) {
        transliterations 或行内 x-roman）导出时一律删除、不写回，
        原文和时间轴保留 */
     var creditLine = isCreditLine(line);
+    /* 中文创作者信息不能有翻译：行内 / 背景 / 额外语言 / 头部
+       自带的翻译导出一律删除、不写回；其他语言创作者信息
+       的翻译照常保留 */
+    var zhMetaLine = isChineseMetaLine(line);
 
     var bgElBeforeRemove = findSpecial(p, isBgEl);
     var siblingBgTrans = null;
@@ -5081,7 +5134,7 @@ function buildExport(file, opts) {
     all.forEach(function (el) {
       if (!el.parentNode) return;
       if ((opts.roman || creditLine) && isRomanEl(el)) { el.parentNode.removeChild(el); removed++; }
-      else if (opts.trans && isTransEl(el)) { el.parentNode.removeChild(el); removed++; }
+      else if ((opts.trans || zhMetaLine) && isTransEl(el)) { el.parentNode.removeChild(el); removed++; }
       else if (opts.bg && (isBgEl(el) || el === siblingBgTrans)) { el.parentNode.removeChild(el); removed++; }
     });
     if ((opts.roman || creditLine) && line.key && romanHead.__all && romanHead.__all[line.key]) {
@@ -5089,7 +5142,11 @@ function buildExport(file, opts) {
         if (e.el.parentNode) { e.el.parentNode.removeChild(e.el); removed++; }
       });
     } else if ((opts.roman || creditLine) && romanEntry && romanEntry.el.parentNode) { romanEntry.el.parentNode.removeChild(romanEntry.el); removed++; }
-    if (opts.trans && transEntry && transEntry.el.parentNode) { transEntry.el.parentNode.removeChild(transEntry.el); removed++; }
+    if ((opts.trans || zhMetaLine) && line.key && transHead.__all && transHead.__all[line.key]) {
+      transHead.__all[line.key].forEach(function (e) {
+        if (e.el.parentNode) { e.el.parentNode.removeChild(e.el); removed++; }
+      });
+    } else if ((opts.trans || zhMetaLine) && transEntry && transEntry.el.parentNode) { transEntry.el.parentNode.removeChild(transEntry.el); removed++; }
 
     /* AI 逐字 TTML 写回：将生成的逐字 / 逐词 <span begin end> 写入 <p>，
        空格放在 span 之间（兼容光锥音乐 / Apple Music / AMLL），并保留译文、背景等特殊节点。 */
@@ -5261,7 +5318,7 @@ function buildExport(file, opts) {
     }
 
     /* translation edits (only when translations are kept) */
-    if (!opts.trans) {
+    if (!opts.trans && !zhMetaLine) {
       /* classify this line's translation elements exactly as the
          parser did, so a background translation parked as a sibling
          of the x-bg span (not nested inside it) is found and edited
@@ -5331,7 +5388,7 @@ function buildExport(file, opts) {
        moves inline as x-translation so the language label stays
        honest (the head entry may be labelled en-US), any other edit
        rewrites the entry in place */
-    if (!opts.trans && transEntry && transEntry.el.parentNode) {
+    if (!opts.trans && !zhMetaLine && transEntry && transEntry.el.parentNode) {
       var twantH = line.translation;
       if (twantH !== null && twantH !== undefined) {
         if (String(twantH).trim() === "") { transEntry.el.parentNode.removeChild(transEntry.el); removed++; }
@@ -7620,6 +7677,9 @@ function transTargetList(model) {
   var out = [];
   if (!model) return out;
   model.lines.forEach(function (line, i) {
+    /* 中文创作者信息不翻译：主行和背景都不进翻译目标，
+       不计入成功 / 失败计数；其他语言创作者信息照常 */
+    if (isChineseMetaLine(line)) return;
     var src = (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText || "").trim();
     if (src && hasForeignSeg(src)) out.push({ i: i, part: "main", src: src });
     var bg = String(line.bg || "").trim();
@@ -8315,8 +8375,18 @@ function commitOverwrite(file, scope, stagedRoman, stagedTrans, failures, counts
     line.romanLang = romanLangTag(item.gen.lang) || line.romanLang || defaultRomanLang(item.src);
     line.headRomanAlt = null;
   });
+  if (doTrans && stagedTrans.length) {
+    /* 中文创作者信息自带的翻译随覆盖一并移除，不写回 */
+    file.model.lines.forEach(function (l) {
+      if (!isChineseMetaLine(l)) return;
+      l.translation = null; l.transOrig = null;
+      l.bgTranslation = null;
+      if (l.extraTrans && l.extraTrans.length) l.extraTransGone = true;
+    });
+  }
   stagedTrans.forEach(function (item) {
     var line = file.model.lines[item.i];
+    if (isChineseMetaLine(line)) return;
     if (item.part === "bg") {
       line.bgTranslation = item.zh;
       line.bgTransLang = "zh-Hans";
@@ -8426,7 +8496,7 @@ async function overwriteComponents(scope, opts) {
         var srcText = f.part === "bg" ? String(line.bg || "").trim()
           : (line.editedMain !== null && line.editedMain !== undefined
               ? line.editedMain : line.mainText || "").trim();
-        if (srcText) transJobs.push({ i: f.i, part: f.part, src: srcText });
+        if (srcText && !isChineseMetaLine(line)) transJobs.push({ i: f.i, part: f.part, src: srcText });
       }
     });
     if (pendingPartial) {
@@ -8694,6 +8764,7 @@ function lineMatchesFilterKey(line, key) {
   var main = line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText;
   if (key === "foreign") return hasForeignSeg(main) || hasForeignSeg(line.bg || "");
   if (key === "pending") {
+    if (isChineseMetaLine(line)) return false;
     var mp = needsTranslation(main, line.translation, false);
     var bp = needsTranslation(line.bg, line.bgTranslation, false);
     return !!(mp || bp);
@@ -8760,8 +8831,10 @@ function renderLines(opts) {
     var mainForLang = line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText;
     var skipReason = romanSkipReason(line);
     if (skipReason) {
+      var zhMetaEd = isChineseMetaLine(line);
       badges += '<span class="badge bg' + (skipReason === "title" ? ' clickable" data-toggle-title="' + i + '" title="歌名行不参与注音（点一下可恢复参与注音）"' : '" title="创作者信息行不参与注音，原文和时间轴保留"') + '>' +
-        (skipReason === "title" ? "歌名 · 不注音" : "创作者信息 · 不注音") + "</span>";
+        (skipReason === "title" ? "歌名 · 不注音" : "创作者信息 · 不注音") +
+        (zhMetaEd ? " · 不翻译" : "") + "</span>";
     } else if (line.hasRuby) badges += '<span class="badge py' + (opts.ruby ? " off" : "") + '">字上拼音</span>';
     var detBadge = detectRomanLang(line);
     if (skipReason) { /* 歌名 / 署名行不显示注音语言徽章 */ }
@@ -8771,10 +8844,10 @@ function renderLines(opts) {
     } else if (line.roman) badges += '<span class="badge py' + (opts.roman ? " off" : "") + '">音译</span>';
     if (lineRomanNeedsFix(line)) badges += '<span class="badge py" title="原注音疑似错语言或读音不准（如日语混入拼音、韩语截断），点「覆盖新注音」纠正">注音待纠正</span>';
     if (lineRomanAlignIssue(line, true)) badges += '<span class="badge py" title="注音合并跨了多段正文，光锥音乐只显示与正文单段完全对齐的注音。点成分管理里的「一键按正文分段修复注音」，或直接导出（导出时自动拆分）">注音分段不一致</span>';
-    if (line.translation) badges += '<span class="badge tr">翻译</span>';
+    if (line.translation && !isChineseMetaLine(line)) badges += '<span class="badge tr">翻译</span>';
     if (line.bg !== null) badges += '<span class="badge bg">背景人声</span>';
     if (line.syllUnits) badges += '<span class="badge tr">已分音节 ' + line.syllCount + ' 段</span>';
-    var hay = (line.mainText + " " + (line.translation || "") + " " + (line.roman || "")).toLowerCase();
+    var hay = (line.mainText + " " + (isChineseMetaLine(line) ? "" : (line.translation || "")) + " " + (line.roman || "")).toLowerCase();
     var hide = (q && hay.indexOf(q) < 0) || !lineMatchesFilter(line);
     if (!hide) visibleCount++;
     var h = '<div class="line' + (hide ? " hidden" : "") + '" data-i="' + i + '">';
@@ -8791,18 +8864,23 @@ function renderLines(opts) {
          (showRomGen ? '<button type="button" class="btn small trans-auto-btn" data-autorm="' + i + '" title="生成新注音，成功后覆盖这行旧注音">' + (line.roman ? "本行重注音" : "本行注音") + '</button>' : "") +
          "</div>";
     if (line.bg !== null) h += '<div class="line-bg' + (opts.bg ? " off" : "") + '">背景：' + esc(line.bg) + "</div>";
+    var zhMetaTr = isChineseMetaLine(line);
     h += '<div class="trans-row"><label for="tr-' + i + '">翻译</label>' +
          '<input id="tr-' + i + '" data-tr="' + i + '" type="text" autocomplete="off" spellcheck="false" ' +
-         'placeholder="（无翻译，可在此添加）" value="' + esc(line.translation || "") + '"' +
+         (zhMetaTr
+           ? 'placeholder="（中文创作者信息，不翻译）" value="" disabled'
+           : 'placeholder="（无翻译，可在此添加）" value="' + esc(line.translation || "") + '"') +
          (opts.trans ? ' class="off"' : "") + " />" +
-         (hasForeignSeg(mainForLang) ? '<button type="button" class="btn small trans-auto-btn" data-autotr="' + i + '" title="生成新翻译，成功后覆盖这行旧翻译">' + (line.translation ? "本行重译" : "本行翻译") + '</button>' : "") +
+         (!zhMetaTr && hasForeignSeg(mainForLang) ? '<button type="button" class="btn small trans-auto-btn" data-autotr="' + i + '" title="生成新翻译，成功后覆盖这行旧翻译">' + (line.translation ? "本行重译" : "本行翻译") + '</button>' : "") +
          "</div>";
     if (line.bg !== null) {
       h += '<div class="trans-row"><label for="bgtr-' + i + '">背景译</label>' +
            '<input id="bgtr-' + i + '" data-bgtr="' + i + '" type="text" autocomplete="off" spellcheck="false" ' +
-           'placeholder="（背景行无翻译，可在此添加）" value="' + esc(line.bgTranslation || "") + '"' +
+           (zhMetaTr
+             ? 'placeholder="（中文创作者信息，不翻译）" value="" disabled'
+             : 'placeholder="（背景行无翻译，可在此添加）" value="' + esc(line.bgTranslation || "") + '"') +
            (opts.trans || opts.bg ? ' class="off"' : "") + " />" +
-           (hasForeignSeg(line.bg) ? '<button type="button" class="btn small trans-auto-btn" data-autobg="' + i + '" title="生成新翻译，成功后覆盖背景行旧翻译">' + (line.bgTranslation ? "背景重译" : "背景翻译") + '</button>' : "") +
+           (!zhMetaTr && hasForeignSeg(line.bg) ? '<button type="button" class="btn small trans-auto-btn" data-autobg="' + i + '" title="生成新翻译，成功后覆盖背景行旧翻译">' + (line.bgTranslation ? "背景重译" : "背景翻译") + '</button>' : "") +
            "</div>";
     }
     var titleBtnHTML = (i < 4 && skipReason !== "credit")
@@ -9093,14 +9171,17 @@ function renderPreview(opts) {
        shown from the DATA (not the temporary switches), so a line's
        state is visible even while a component is switched off;
        duet lines carry their agent label, background lines a tag */
-    var hasTr = !!((line.translation && String(line.translation).trim()) ||
+    var zhMetaPv = isChineseMetaLine(line);
+    var hasTr = !zhMetaPv && !!((line.translation && String(line.translation).trim()) ||
                    (line.bgTranslation && String(line.bgTranslation).trim()));
     var hasRom = !!((line.roman && String(line.roman).trim()) || line.hasRuby);
     var st = '<div class="pv-status">';
     if (multiAgent && voiceSide) {
       st += '<span class="pv-chip agent">声部 ' + esc(voiceInfo.labelOf(line)) + "</span>";
     }
-    st += '<span class="pv-chip ' + (hasTr ? "ok" : "no") + '">' + (hasTr ? "有译文" : "无译文") + "</span>";
+    st += zhMetaPv
+      ? '<span class="pv-chip">中文创作者信息 · 不翻译</span>'
+      : '<span class="pv-chip ' + (hasTr ? "ok" : "no") + '">' + (hasTr ? "有译文" : "无译文") + "</span>";
     var pvDet = detectRomanLang(line);
     var pvSkip = romanSkipReason(line);
     if (pvSkip) {
@@ -9141,8 +9222,8 @@ function renderPreview(opts) {
       } else bgHTML = esc(line.bg);
       h += '<div class="pv-bg"><span class="pv-bg-tag">背景</span>' + bgHTML + "</div>";
     }
-    if (!opts.bg && !opts.trans && line.bgTranslation) h += '<div class="pv-tr">' + esc(line.bgTranslation) + "</div>";
-    if (!opts.trans && line.translation) h += '<div class="pv-tr">' + esc(line.translation) + "</div>";
+    if (!zhMetaPv && !opts.bg && !opts.trans && line.bgTranslation) h += '<div class="pv-tr">' + esc(line.bgTranslation) + "</div>";
+    if (!zhMetaPv && !opts.trans && line.translation) h += '<div class="pv-tr">' + esc(line.translation) + "</div>";
     h += "</div>";
     html += h;
   });
@@ -10559,6 +10640,7 @@ async function translateLineAt(idx, btn) {
   if (!line) return;
   var src = (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText || "").trim();
   if (!src) { toast("这一行没有原文可翻译"); return; }
+  if (isChineseMetaLine(line)) { toast("中文创作者信息不翻译，其他语言的创作者信息可以翻译"); return; }
   if (overwriteLlmGate()) {
     setTransStatus("大模型还没解锁 / 配置好，先处理后再覆盖新翻译，旧翻译保留。", "err");
     openLlmConfigForOverwrite();
@@ -10619,6 +10701,7 @@ async function translateBgAt(idx, btn) {
   if (!line || line.bg === null || line.bg === undefined) return;
   var src = String(line.bg || "").trim();
   if (!src) { toast("这一背景行没有原文可翻译"); return; }
+  if (isChineseMetaLine(line)) { toast("中文创作者信息不翻译，其他语言的创作者信息可以翻译"); return; }
   if (overwriteLlmGate()) {
     setTransStatus("大模型还没解锁 / 配置好，先处理后再覆盖新翻译，旧翻译保留。", "err");
     openLlmConfigForOverwrite();
@@ -10657,6 +10740,7 @@ async function translateBgAt(idx, btn) {
 function countExistingTranslations(model) {
   var n = 0;
   model.lines.forEach(function (line) {
+    if (isChineseMetaLine(line)) return;
     if (line.translation && String(line.translation).trim()) n++;
     if (line.bgTranslation && String(line.bgTranslation).trim()) n++;
     if (line.extraTrans && !line.extraTransGone) line.extraTrans.forEach(function (t) { if (t && String(t).trim()) n++; });
@@ -14473,11 +14557,13 @@ $("lineList").addEventListener("input", function (e) {
     scheduleLineEditRefresh();
   } else if (t.hasAttribute("data-tr")) {
     var i = parseInt(t.getAttribute("data-tr"), 10);
+    if (isChineseMetaLine(file.model.lines[i])) return;
     file.model.lines[i].translation = t.value;
     if (String(t.value).trim()) { ensureTranslationsKept(); t.classList.remove("off"); }
     scheduleLineEditRefresh();
   } else if (t.hasAttribute("data-bgtr")) {
     var k2 = parseInt(t.getAttribute("data-bgtr"), 10);
+    if (isChineseMetaLine(file.model.lines[k2])) return;
     file.model.lines[k2].bgTranslation = t.value;
     if (String(t.value).trim()) { ensureTranslationsKept(); t.classList.remove("off"); }
     scheduleLineEditRefresh();
