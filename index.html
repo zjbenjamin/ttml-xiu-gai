@@ -889,6 +889,37 @@
       #previewPanel.is-playing .pv-line[data-dist="3"] { opacity: .44; transform: scale(.99); }
       #previewPanel.is-playing .pv-line[data-dist="far"] { opacity: .36; transform: scale(.988); }
       #previewPanel.is-playing .pv-line.done[data-dist] { opacity: .30; }
+      /* 单行聚焦：同一时间只完整展开一行（播放当前行 / 未播放时
+         选中行），上下各一行小字预览，其余行不显示。对唱重叠时
+         另一声部也只作预览小字，点预览行切换聚焦并跳播。 */
+      .pv-body.pv-single { min-height: 210px; }
+      .pv-body.pv-single .pv-line:not(.pv-focus):not(.pv-near) { display: none; }
+      .pv-body.pv-single .pv-inter:not(.show) { display: none; }
+      #previewPanel .pv-line.pv-near {
+        padding: 6px 14px; margin: 2px -8px; opacity: .52;
+        transform: none; background: none; box-shadow: none; animation: none;
+      }
+      #previewPanel .pv-line.pv-near::before { display: none; }
+      #previewPanel .pv-line.pv-near .pv-status,
+      #previewPanel .pv-line.pv-near .pv-roman,
+      #previewPanel .pv-line.pv-near .pv-bg,
+      #previewPanel .pv-line.pv-near .pv-tr { display: none; }
+      #previewPanel .pv-line.pv-near .pv-main {
+        font-size: 14px; line-height: 1.4; font-weight: 600;
+        color: rgba(255,255,255,.55);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      #previewPanel .pv-line.pv-near .pv-main .rw {
+        padding-top: 0; min-width: 0; margin-right: 2px;
+      }
+      #previewPanel .pv-line.pv-near .pv-main .rw-rt { display: none; }
+      #previewPanel .pv-line.pv-near .kw { transform: none; animation: none; filter: none; }
+      /* 手动选中的聚焦行（未播放）同样提亮展开 */
+      #previewPanel .pv-line.pv-focus .pv-main { color: #ffffff; }
+      #previewPanel .pv-line.pv-focus .pv-main .rw-rt { color: rgba(255,255,255,.82); }
+      #previewPanel .pv-line.pv-focus .pv-roman { color: rgba(255,255,255,.74); }
+      #previewPanel .pv-line.pv-focus .pv-tr { color: rgba(255,255,255,.95); }
+      #previewPanel .pv-line.pv-focus .pv-bg { color: rgba(246,195,217,.88); }
       @media (prefers-reduced-motion: reduce) { .pv-line.active { animation: none; } .pv-line, .pv-line::before { transition-duration: .01s; } }
       .pv-line .pv-main { color: rgba(255,255,255,.48); font-size: 21px; font-weight: 700; line-height: 1.5; letter-spacing: -.015em; text-shadow: 0 1px 12px rgba(0,0,0,.28); transition: color .22s ease-out; }
       .pv-line.active .pv-main { color: #ffffff; text-shadow: 0 2px 18px rgba(0,0,0,.35), 0 0 26px rgba(255,255,255,.14); }
@@ -2460,7 +2491,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v29";
+var APP_VERSION = "v30";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -3114,12 +3145,18 @@ var MIAO_SYLL_RE = /^(?:ntxh|ntsh|txh|tsh|hny|ntx|nts|npl|np|nt|nc|nk|nq|ny|ph|t
 function miaoSyllableLike(w) {
   return MIAO_SYLL_RE.test(String(w || "").toLowerCase());
 }
+/* Relaxed shape for re-cutting an ALREADY-authored 苗语 reading
+   (language settled): authored syllables like jio （离） carry a
+   j onset / io final the strict generation-side shape rejects.
+   Never used to validate a fresh generation, so pinyin still
+   cannot sneak in through the strict path. */
+var MIAO_SYLL_RE_RELAXED = /^(?:ntxh|ntsh|txh|tsh|hny|ntx|nts|npl|np|nt|nc|nk|nq|ny|ph|th|tx|ts|ch|kh|qh|xy|hm|hn|hl|ml|dr|nr|ng|zh|sh|[ptdnlmhsrzcykqxjwbg])?(?:iang|iong|uang|ang|eng|ing|ong|iao|ian|uai|uan|ia|ie|iu|io|in|ua|uo|ui|un|ai|ei|ao|ou|an|en|er|aw|ee|oo|a|o|e|i|u|v|y)[bsmvjgd]?$/;
 /* Re-cut a 苗语 reading into exactly `count` syllables (one per
    Han character), repairing glued / mis-spaced authored forms:
    xiutalaoy ope iyi nuo and xiu ta lao yo pei yi nuo are the
    same letter stream; only the second aligns per character.
    Returns the syllables, or null when no exact cut exists. */
-function resegmentMiaoRoman(roman, count) {
+function resegmentMiaoRoman(roman, count, relaxed) {
   var stream = String(roman || "").toLowerCase().replace(/[^a-z]/g, "");
   if (!stream || !count) return null;
   var n = stream.length, memo = {};
@@ -3131,12 +3168,19 @@ function resegmentMiaoRoman(roman, count) {
     var best = null, len;
     for (len = 1; len <= 7 && pos + len <= n; len++) {
       var syl = stream.slice(pos, pos + len);
-      if (!miaoSyllableLike(syl)) continue;
+      if (!(relaxed ? MIAO_SYLL_RE_RELAXED.test(syl) : miaoSyllableLike(syl))) continue;
       var rest = cut(pos + len, left - 1);
       if (!rest) continue;
       /* prefer fuller syllables (xiu over xi+u) and real onsets
-         across the whole cut (yi+nuo over yin+uo) */
-      var score = len * len + (/^[bcdfghklmnpqrstvxy]/.test(syl) ? 2 : 0) + rest.score;
+         across the whole cut (yi+nuo over yin+uo); a lone vowel
+         or onset-less syllable is heavily penalised so a mis-cut
+         authored stream (nu nuog u koj i o ei) re-cuts to the
+         authored syllables (nu nuo gu ko jio ei), never back
+         into the mis-cut */
+      var score = len * len +
+        (/^[bcdfghjklmnpqrstvwxy]/.test(syl) ? 2 : -6) +
+        (/[yeio]$/.test(syl) ? 1 : 0) +
+        (len === 1 ? -4 : 0) + rest.score;
       if (!best || score > best.score) {
         best = { syll: [syl].concat(rest.syll), score: score };
       }
@@ -3224,6 +3268,28 @@ function miaoEffectiveSyllables(text) {
   var de = (String(text || "").match(/的/g) || []).length;
   return Math.max(0, han - de);
 }
+/* Re-cut an authored 苗语 reading to its effective syllable
+   count. One stored shape needs a letter dropped first: an
+   earlier export gave the lone 的 its own vowel token duplicating
+   the next syllable's vowel （任风蚀尽/我/的/骨 stored as
+   xia gong lo tuo mu o ho) — that token goes, leaving
+   xia gong lo tuo mu ho. The stream-preserving mis-cut
+   (nu nuog u koj i o ei, 的 token o but next syllable ei)
+   does not match the duplication shape and re-cuts as-is. */
+function miaoRecutEffective(roman, effective, han) {
+  var text = String(roman || "").trim();
+  var toks = text.split(/\s+/).filter(function (t) { return t !== ""; });
+  if (han && effective === han - 1 && toks.length === han) {
+    var p = effective - 1;
+    if (/^[aeiouy]$/i.test(toks[p] || "") && toks[p + 1] &&
+        toks[p + 1].slice(-1).toLowerCase() === toks[p].toLowerCase()) {
+      var dropped = toks.slice(0, p).concat(toks.slice(p + 1)).join(" ");
+      var got = resegmentMiaoRoman(dropped, effective, true);
+      if (got) return got;
+    }
+  }
+  return resegmentMiaoRoman(text, effective, true);
+}
 /* Split a 苗语 reading onto body units. An authored reading
    whose token count already matches the effective syllable
    count is distributed token by token （种 / 生死不离 / 的蛊 =
@@ -3248,6 +3314,25 @@ function miaoPartsForUnits(roman, units) {
       at += w;
     });
     return out;
+  }
+  /* Mis-spaced authored form whose token count no longer matches
+     the effective syllables （种/生死不离/的/蛊 stored as
+     nu nuog u koj i o ei — seven tokens, 的 wrongly given a
+     syllable): re-cut the letter stream into the EFFECTIVE
+     syllable count and distribute by unit weight, so 的 stays
+     empty and the authored syllables come back
+     (nu / nuo gu ko jio / / ei). */
+  if (weightSum > 0 && !latinUnit && weights.some(function (w) { return w === 0; })) {
+    var effSyll = miaoRecutEffective(text, weightSum,
+      units.reduce(function (a, u) { return a + miaoHanCount(u.text); }, 0));
+    if (effSyll) {
+      var outE = [], atE = 0;
+      weights.forEach(function (w) {
+        outE.push(effSyll.slice(atE, atE + w).join(" "));
+        atE += w;
+      });
+      return outE;
+    }
   }
   var counts = units.map(function (u) { return miaoHanCount(u.text); });
   var total = counts.reduce(function (a, b) { return a + b; }, 0);
@@ -4927,7 +5012,7 @@ function jaRubyGroups(line) {
   }
   /* group body spans into words; a group whose spans are only
      partly annotated stays per-span so nothing is smeared */
-  var joiner = (lang === "yue" || lang === "zh" || isDialectLang(lang)) ? " " : "";
+  var joiner = (lang === "yue" || lang === "zh" || lang === "hmn" || isDialectLang(lang)) ? " " : "";
   var groups = wordGroupsForLine(line);
   if (!groups.length) {
     groups = line.timedSpans.map(function (u, i) {
@@ -5002,7 +5087,8 @@ function spacedRomanText(line) {
         miaoToksDisp.every(function (t) { return /^[A-Za-z][A-Za-z'-]*$/.test(t); })) {
       return out;
     }
-    var miaoSyllDisp = resegmentMiaoRoman(out, miaoHanCount(line.mainText));
+    var miaoSyllDisp = miaoRecutEffective(out, miaoEffectiveSyllables(line.mainText), miaoHanCount(line.mainText)) ||
+      resegmentMiaoRoman(out, miaoHanCount(line.mainText));
     if (miaoSyllDisp) return miaoSyllDisp.join(" ");
   }
   var words = String(line.mainText || "").trim().split(/\s+/)
@@ -6027,12 +6113,19 @@ function buildExport(file, opts) {
            however unchanged — is rebuilt split onto the body
            spans, because the player drops merged spans. */
         var jaBodyUnits = romanBodyUnits(line);
+        /* a mis-spaced 苗语 entry (nu / nuog u koj i / o / ei) has
+           the same letter stream as the corrected reading, so
+           stripWs equality alone would keep it verbatim — the
+           stored segment texts must also match the re-cut parts */
+        var jaParts = splitRomanToBodySpans(line);
         var jaUnchanged = line.romanOrig !== null && line.romanOrig !== undefined &&
           line.roman === line.romanOrig && stripWs(jaEntry.text) === stripWs(line.roman) &&
           jaEntry.timed.length === jaBodyUnits.length &&
           jaEntry.timed.every(function (t, ti) {
             return String(t.text || "").trim() &&
-              t.begin === jaBodyUnits[ti].begin && t.end === jaBodyUnits[ti].end;
+              t.begin === jaBodyUnits[ti].begin && t.end === jaBodyUnits[ti].end &&
+              (!jaParts || String(t.text || "").trim() ===
+                String(jaParts[ti] || "").trim());
           }) &&
           !(romanToneStripApplies(headDetLang) && !jyutToneOn() && /[1-6]/.test(jaEntry.text));
         if (!jaUnchanged) fillHeadRomanText(doc, jaEntry.el, line);
@@ -7970,7 +8063,7 @@ var pvRecenterTimer = 0;
 function updatePvRecenterBtn(show) {
   var btn = $("pvRecenterBtn");
   if (!btn) return;
-  var active = pvState.lastActive >= 0 && (pvState.demoPlaying || (pvUseAudio() && !audioEl().paused));
+  var active = pvState.lastFocus >= 0 && (pvState.demoPlaying || (pvUseAudio() && !audioEl().paused));
   btn.hidden = !(show && active);
 }
 function cancelPvScroll() {
@@ -8035,20 +8128,10 @@ function scrollPreviewToLine(el, force) {
   anim.raf = requestAnimationFrame(step);
 }
 function setActiveLine(idx, scroll) {
-  var lines = pvCache.lines.length ? pvCache.lines : document.querySelectorAll(".pv-line");
-  Array.prototype.forEach.call(lines, function (n) {
-    n.classList.toggle("active", parseInt(n.getAttribute("data-pv"), 10) === idx);
-  });
-  var ed = pvCache.editorLines.length ? pvCache.editorLines : document.querySelectorAll("#lineList .line");
-  Array.prototype.forEach.call(ed, function (n) {
-    n.classList.toggle("now", parseInt(n.getAttribute("data-i"), 10) === idx);
-  });
-  pvState.lastActive = idx;
-  if (scroll) {
-    pvUserScrollUntil = 0;
-    var el = pvLineEl(idx);
-    if (el) scrollPreviewToLine(el, true);
-  }
+  /* 点行 = 切换歌词板聚焦行（未播放时以选中行为准） */
+  pvState.manualFocus = idx;
+  if (scroll) pvUserScrollUntil = 0;
+  applyPvTime(pvNow(), !!scroll, true);
 }
 function updateAudioNowLine(t) {
   var box = $("audioNowLine");
@@ -8127,7 +8210,7 @@ function setPlayIcon(playing) {
    begin / end passes, filling background-vocal lines the same way on
    their own timings, and scrolling line by line. When a song file is
    loaded, the same renderer is driven by the audio clock instead. */
-var pvState = { demoT: 0, demoPlaying: false, rate: 1, raf: 0, lastTs: 0, duration: 0, lastActive: -2, scrubbing: false, lastInter: null, lastTransportSec: -1, lastPlaying: null, lastFill: "" };
+var pvState = { demoT: 0, demoPlaying: false, rate: 1, raf: 0, lastTs: 0, duration: 0, lastActive: -2, manualFocus: -1, lastFocus: -2, scrubbing: false, lastInter: null, lastTransportSec: -1, lastPlaying: null, lastFill: "" };
 /* DOM caches rebuilt by renderPreview(): applyPvTime runs at 60fps,
    so it must never querySelectorAll the whole board per frame. */
 var pvCache = { lines: [], kwByLine: {}, inters: [], editorLines: [], timedLines: [], timedSig: "" };
@@ -8209,33 +8292,38 @@ function applyPvTime(t, scroll, forceAll) {
   var panel = $("previewPanel");
   if (panel && playingChanged) panel.classList.toggle("is-playing", !!pvPlaying);
   pvState.lastPlaying = pvPlaying;
+  /* 单行聚焦：播放时聚焦当前行（对唱重叠取最新入场行，另一行
+     只作上下预览）；未播放时聚焦选中行，没选中取当前/首行。
+     播放中清掉手动选中，暂停后不会跳回旧行。 */
+  if (pvPlaying) pvState.manualFocus = -1;
+  var focus = -1;
+  if (pvPlaying) focus = idx;
+  else if (pvState.manualFocus >= 0 && pvState.manualFocus < nodes.length) focus = pvState.manualFocus;
+  else focus = idx;
+  if (focus < 0 && nodes.length) focus = parseInt(nodes[0].getAttribute("data-pv"), 10);
+  if (isNaN(focus)) focus = -1;
+  var focusChanged = focus !== pvState.lastFocus;
   var i, li;
-  if (activeChanged || forceAll) {
+  if (activeChanged || focusChanged || playingChanged || forceAll) {
     for (i = 0; i < nodes.length; i++) {
       li = parseInt(nodes[i].getAttribute("data-pv"), 10);
       nodes[i].classList.toggle("active", li === idx);
+      nodes[i].classList.toggle("pv-focus", li === focus);
+      nodes[i].classList.toggle("pv-near", focus >= 0 && Math.abs(li - focus) === 1);
       nodes[i].classList.toggle("done", info ? (idx === -1 || li < idx) : false);
       /* depth via data-dist (opacity/scale in CSS) — set only on
-         active-line change, never per frame, and no filter writes */
-      var dist = (pvPlaying && idx >= 0) ? Math.abs(li - idx) : 0;
+         focus-line change, never per frame, and no filter writes */
+      var dist = focus >= 0 ? Math.abs(li - focus) : 0;
       var dv = dist === 0 ? "" : (dist === 1 ? "1" : (dist === 2 ? "2" : (dist === 3 ? "3" : "far")));
       if (nodes[i].getAttribute("data-dist") !== dv) {
         if (dv) nodes[i].setAttribute("data-dist", dv); else nodes[i].removeAttribute("data-dist");
       }
     }
     var ed = pvCache.editorLines.length ? pvCache.editorLines : document.querySelectorAll("#lineList .line");
+    var edIdx = pvPlaying ? idx : focus;
     Array.prototype.forEach.call(ed, function (n) {
-      n.classList.toggle("now", parseInt(n.getAttribute("data-i"), 10) === idx);
+      n.classList.toggle("now", parseInt(n.getAttribute("data-i"), 10) === edIdx);
     });
-  } else if (playingChanged) {
-    for (i = 0; i < nodes.length; i++) {
-      li = parseInt(nodes[i].getAttribute("data-pv"), 10);
-      var d2 = (pvPlaying && idx >= 0) ? Math.abs(li - idx) : 0;
-      var dv2 = d2 === 0 ? "" : (d2 === 1 ? "1" : (d2 === 2 ? "2" : (d2 === 3 ? "3" : "far")));
-      if (nodes[i].getAttribute("data-dist") !== dv2) {
-        if (dv2) nodes[i].setAttribute("data-dist", dv2); else nodes[i].removeAttribute("data-dist");
-      }
-    }
   }
   if (forceAll) {
     for (i = 0; i < nodes.length; i++) setKwFill(nodes[i], t);
@@ -8247,7 +8335,8 @@ function applyPvTime(t, scroll, forceAll) {
     if (info && info.phase === "gap" && info.nextIdx >= 0 && info.nextIdx !== idx) setKwFill(pvLineEl(info.nextIdx), t);
   }
   pvState.lastActive = idx;
-  if (scroll && idx >= 0 && activeChanged) scrollPreviewToLine(pvLineEl(idx));
+  pvState.lastFocus = focus;
+  if (scroll && focus >= 0 && (activeChanged || focusChanged)) scrollPreviewToLine(pvLineEl(focus));
   /* AMLL interlude dots: while the clock sits inside a >= 3s break,
      show that break's dot row — dots grow with gap progress (--ip)
      and the row shrinks / fades over the final second. */
@@ -8255,7 +8344,8 @@ function applyPvTime(t, scroll, forceAll) {
   for (ii = 0; ii < inters.length; ii++) {
     ib = parseFloat(inters[ii].getAttribute("data-b"));
     ie = parseFloat(inters[ii].getAttribute("data-e"));
-    if (isFinite(ib) && isFinite(ie) && t >= ib && t < ie) iEl = inters[ii];
+    if (isFinite(ib) && isFinite(ie) && t >= ib && t < ie &&
+        parseInt(inters[ii].getAttribute("data-next"), 10) === focus) iEl = inters[ii];
     else if (inters[ii].classList.contains("show")) { inters[ii].classList.remove("show"); inters[ii].style.transform = ""; inters[ii].style.opacity = ""; }
   }
   if (iEl) {
@@ -8327,6 +8417,8 @@ function pvTogglePlay() {
   if (pvState.demoPlaying) {
     pvState.demoPlaying = false;
     setPvIcon(false);
+    pvState.manualFocus = -1;
+    applyPvTime(pvState.demoT, false, true);
     return;
   }
   if (!pvState.duration) { toast("这份歌词没时间轴，预览没法跟着播"); return; }
@@ -10306,7 +10398,7 @@ function renderPreview(opts) {
        intro before line 1 counts) gets a breathing-dots row */
     var lb = parseTime(line.begin), le = parseTime(line.end);
     if (lb !== null && lb - prevEnd >= 3) {
-      html += '<div class="pv-inter" data-b="' + prevEnd.toFixed(3) + '" data-e="' + lb.toFixed(3) + '" aria-hidden="true"><i></i><i></i><i></i></div>';
+      html += '<div class="pv-inter" data-b="' + prevEnd.toFixed(3) + '" data-e="' + lb.toFixed(3) + '" data-next="' + i + '" aria-hidden="true"><i></i><i></i><i></i></div>';
     }
     if (le !== null && le > prevEnd) prevEnd = le;
     else if (lb !== null && lb > prevEnd) prevEnd = lb;
@@ -10384,8 +10476,11 @@ function renderPreview(opts) {
     h += "</div>";
     html += h;
   });
+  $("pvBody").classList.add("pv-single");
   $("pvBody").innerHTML = html;
   pvState.lastActive = -2;
+  pvState.lastFocus = -2;
+  if (pvState.manualFocus >= model.lines.length) pvState.manualFocus = -1;
   pvState.lastTransportSec = -1;
   rebuildPvCache();
   applyPvTime(pvNow(), false, true);
@@ -14095,7 +14190,8 @@ async function romanizeSegmentsLLMGeneric(segTexts, lang, line) {
     for (var hi = 0; hi < line._hintLines.length; hi++) {
       var hl = line._hintLines[hi];
       if (hl && hl.roman && isMiaoRomanForSrc(hl.roman, hl.mainText)) {
-        var hlSyll = resegmentMiaoRoman(hl.roman, miaoHanCount(hl.mainText));
+        var hlSyll = miaoRecutEffective(hl.roman, miaoEffectiveSyllables(hl.mainText), miaoHanCount(hl.mainText)) ||
+          resegmentMiaoRoman(hl.roman, miaoHanCount(hl.mainText));
         styleNote = "本文件自带原罗马音的风格例：" + hl.mainText + "＝" +
           (hlSyll ? hlSyll.join(" ") : String(hl.roman).trim()) +
           "。新生成的读音保持同一拼写与声调字母风格，逐字一个音节、空格分开，不要黏连。";
@@ -14246,12 +14342,22 @@ async function romanizeSegmentsForLine(line, force, lang) {
   if (lang === "hmn" && line.roman && isMiaoRomanForSrc(line.roman, line.mainText) &&
       !units.some(function (u) { return u.subWord; })) {
     var origParts = splitRomanToBodySpans(line);
+    /* a lone 的 span legitimately carries an empty part (its
+       syllable is sung on the following noun) — that alone must
+       not throw the authored reading away */
     if (origParts && origParts.length === line.timedSpans.length &&
-        origParts.every(function (x) { return !!String(x || "").trim(); })) {
+        origParts.every(function (x, xi) {
+          return !!String(x || "").trim() ||
+            miaoEffectiveSyllables(line.timedSpans[xi].text) === 0;
+        })) {
       var unitParts = units.map(function (g) {
-        return origParts.slice(g.spanStart, g.spanStart + g.spanCount).join(" ");
+        return origParts.slice(g.spanStart, g.spanStart + g.spanCount)
+          .map(function (x) { return String(x || "").trim(); })
+          .filter(function (x) { return !!x; }).join(" ");
       });
-      if (unitParts.every(function (x) { return !!String(x || "").trim(); })) {
+      if (unitParts.every(function (x, xi) {
+        return !!x || miaoEffectiveSyllables(units[xi].text) === 0;
+      })) {
         return buildSegResult(units, unitParts, line, lang);
       }
     }
@@ -14297,7 +14403,12 @@ function buildSegResult(units, parts, line, lang) {
   units.forEach(function (g, gi) {
     var subUnits = body.slice(g.spanStart, g.spanStart + g.spanCount);
     if (!parts[gi]) {
-      if (segNeedsRoman(g.text)) missing.push(g.text);
+      /* 苗语 lone 的 group: empty by design, not missing */
+      if (lang === "hmn" && miaoHanCount(g.text) > 0 &&
+          miaoEffectiveSyllables(g.text) === 0) {
+        subUnits.forEach(function (u, k) { timedParts[g.spanStart + k] = ""; });
+      }
+      else if (segNeedsRoman(g.text)) missing.push(g.text);
       else subUnits.forEach(function (u, k) {
         timedParts[g.spanStart + k] = String(u.text || "").trim();
       });
@@ -14574,7 +14685,8 @@ async function romanizeForLine(line, text, force) {
   /* 苗语原罗马音保留： a valid RPA reading already in the file
      is kept verbatim, never regenerated over */
   if (detLang === "hmn" && line.roman && isMiaoRomanForSrc(line.roman, text)) {
-    var origSyll = resegmentMiaoRoman(line.roman, miaoHanCount(text));
+    var origSyll = miaoRecutEffective(line.roman, miaoEffectiveSyllables(text), miaoHanCount(text)) ||
+      resegmentMiaoRoman(line.roman, miaoHanCount(text));
     return origSyll ? origSyll.join(" ") : String(line.roman).trim();
   }
   var local = isDialectLang(detLang) ? (dialectRomanize(text, detLang) || "")
@@ -15133,8 +15245,8 @@ $("audioRemove").addEventListener("click", function () { clearAudio(); toast("�
     }
   });
   a.addEventListener("play", function () { setPlayIcon(true); pvStartLoop(); });
-  a.addEventListener("pause", function () { setPlayIcon(false); });
-  a.addEventListener("ended", function () { setPlayIcon(false); });
+  a.addEventListener("pause", function () { setPlayIcon(false); pvState.manualFocus = -1; applyPvTime(a.currentTime || 0, false, true); });
+  a.addEventListener("ended", function () { setPlayIcon(false); pvState.manualFocus = -1; applyPvTime(a.currentTime || 0, false, true); });
   a.addEventListener("timeupdate", function () {
     updateAudioTimeUI();
     if ($("audioSyncChk").checked) syncAudioHighlight(true);
@@ -15405,6 +15517,7 @@ $("pvBody").addEventListener("click", function (e) {
   if (!el) return;
   var idx = parseInt(el.getAttribute("data-pv"), 10);
   if (isNaN(idx)) return;
+  pvState.manualFocus = idx;
   if (audioState.loaded) { seekToLine(idx, true); return; }
   /* demo mode: jump the preview clock to this line and play from there */
   var file = state.files[state.active];
@@ -15423,7 +15536,7 @@ function pvStepLine(dir) {
   var file = state.files[state.active];
   if (!file || !file.model) return;
   var lines = file.model.lines;
-  var cur = pvState.lastActive;
+  var cur = pvState.lastFocus >= 0 ? pvState.lastFocus : pvState.lastActive;
   var target;
   if (cur < 0) target = dir > 0 ? 0 : lines.length - 1;
   else if (dir < 0) {
@@ -15468,7 +15581,7 @@ window.addEventListener("pointerup", function () { if (pvState.scrubbing) pvStat
     recenter.addEventListener("click", function () {
       pvUserScrollUntil = 0;
       updatePvRecenterBtn(false);
-      var idx = pvState.lastActive;
+      var idx = pvState.lastFocus >= 0 ? pvState.lastFocus : pvState.lastActive;
       if (idx >= 0) scrollPreviewToLine(pvLineEl(idx), true);
     });
   }
@@ -15551,7 +15664,7 @@ function setImmersive(on) {
   cancelPvScroll();
   setTimeout(function () {
     pvUserScrollUntil = 0;
-    var idx = pvState.lastActive;
+    var idx = pvState.lastFocus >= 0 ? pvState.lastFocus : pvState.lastActive;
     if (idx >= 0) scrollPreviewToLine(pvLineEl(idx), true);
     else $("pvBody").scrollTop = 0;
   }, 90);
