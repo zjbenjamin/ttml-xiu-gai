@@ -3194,6 +3194,149 @@ function lineMiaoEvidence(line) {
       isMiaoRpaResult(rom)) return true;
   return false;
 }
+/* ---------- 歌手署名藏在翻译字段 (duet attribution) ----------
+   AMLL / iTunesMetadata files of duets park the SINGER in the
+   translation field instead of a translation: most lines read
+   just 「李遇泽」 or 「沈见青 (李遇泽)」 (main singer, background
+   singer in parens), and the lines sung in 苗语 carry the 苗语
+   romanization plus a marker: 「xiu ta lao yo pei yi nuo
+   「沈见青 | 苗」」. That romanization IS the line's 注音 and the
+   singer name is NOT a translation — on load the romanization
+   moves to the 音译 row (tagged hmn-Latn), the name leaves the
+   translation row (the v1/v2 agent already carries the voice),
+   and the export writes a transliteration entry instead of
+   leaving the name + romanization sitting in <translations>. */
+function parseSingerTransField(text) {
+  var s = String(text || "").replace(/\s+/g, " ").trim();
+  if (!s) return null;
+  var m = s.match(/^(.*?)\s*「\s*([^「」|｜]{1,12}?)\s*[|｜]\s*苗\s*」$/);
+  if (m) return { miao: true, roman: m[1].trim(), singer: m[2].trim(), bgSinger: "" };
+  m = s.match(/^([\u3400-\u9fff·]{2,6})(?:\s*[（(]\s*([\u3400-\u9fff·]{2,6})\s*[）)])?$/);
+  if (m) return { miao: false, roman: "", singer: m[1], bgSinger: m[2] || "" };
+  return null;
+}
+/* Syllables a 苗语 reading of this text carries: one per Han
+   character, except 的， which is not sung as its own syllable
+   in these readings （的蛊 = ei, 的骨 = ho — one syllable for
+   的 + noun), so 种生死不离的蛊 reads six syllables, not seven. */
+function miaoEffectiveSyllables(text) {
+  var han = miaoHanCount(text);
+  var de = (String(text || "").match(/的/g) || []).length;
+  return Math.max(0, han - de);
+}
+/* Split a 苗语 reading onto body units. An authored reading
+   whose token count already matches the effective syllable
+   count is distributed token by token （种 / 生死不离 / 的蛊 =
+   nu / nuo gu ko jio / ei; a lone 的 unit gets an empty part —
+   its syllable lives on the following noun). Anything else
+   (glued xiutalaoy ope iyi nuo) is re-cut into one syllable
+   per character first. Null when neither works. */
+function miaoPartsForUnits(roman, units) {
+  var text = String(roman || "").trim();
+  if (!text || !units || !units.length) return null;
+  var weights = units.map(function (u) { return miaoEffectiveSyllables(u.text); });
+  var weightSum = weights.reduce(function (a, b) { return a + b; }, 0);
+  var toks = text.split(/\s+/).filter(function (t) { return t !== ""; });
+  var latinUnit = units.some(function (u, i) {
+    return weights[i] === 0 && /[A-Za-z]/.test(String(u.text || ""));
+  });
+  if (weightSum > 0 && !latinUnit && toks.length === weightSum &&
+      toks.every(function (t) { return /^[A-Za-z][A-Za-z'-]*$/.test(t); })) {
+    var out = [], at = 0;
+    weights.forEach(function (w) {
+      out.push(toks.slice(at, at + w).join(" "));
+      at += w;
+    });
+    return out;
+  }
+  var counts = units.map(function (u) { return miaoHanCount(u.text); });
+  var total = counts.reduce(function (a, b) { return a + b; }, 0);
+  if (total > 0 && counts.every(function (c) { return c > 0; })) {
+    var syll = resegmentMiaoRoman(text, total);
+    if (syll) {
+      var out2 = [], at2 = 0;
+      counts.forEach(function (c) {
+        out2.push(syll.slice(at2, at2 + c).join(" "));
+        at2 += c;
+      });
+      return out2;
+    }
+  }
+  return null;
+}
+/* Load-time extraction, file-level evidence first: a 苗 marker
+   anywhere, repeated 「歌手 (背景歌手)」 forms, or a translation
+   column that is almost entirely a few short names repeated
+   across lines. A lone short translation in an ordinary file
+   is left exactly as authored. */
+function extractSingerAttribution(lines) {
+  var parsed = lines.map(function (l) { return parseSingerTransField(l.translation); });
+  var singerSet = {}, nameCounts = {};
+  var markerCount = 0, parenCount = 0, singerOnly = 0, translated = 0;
+  parsed.forEach(function (p, i) {
+    if (lines[i].translation && String(lines[i].translation).trim()) translated++;
+    if (!p) return;
+    if (p.miao) {
+      markerCount++;
+      if (p.singer) singerSet[p.singer] = 1;
+    } else {
+      singerOnly++;
+      nameCounts[p.singer] = (nameCounts[p.singer] || 0) + 1;
+      if (p.bgSinger) {
+        parenCount++;
+        singerSet[p.singer] = 1;
+        singerSet[p.bgSinger] = 1;
+      }
+    }
+  });
+  var frequent = Object.keys(nameCounts).filter(function (n) { return nameCounts[n] >= 2; });
+  frequent.forEach(function (n) { singerSet[n] = 1; });
+  var distinct = Object.keys(nameCounts).length;
+  var attributionFile = markerCount > 0 || parenCount >= 2 ||
+    (singerOnly >= 4 && distinct <= 4 && frequent.length === distinct &&
+     translated > 0 && singerOnly / translated >= 0.6);
+  if (!attributionFile) return;
+  lines.forEach(function (line, i) {
+    var p = parsed[i];
+    if (p && p.miao) {
+      line._miaoMarkerLine = true;
+      var toks = p.roman ? p.roman.split(/\s+/).filter(function (t) { return t !== ""; }) : [];
+      var han = miaoHanCount(line.mainText);
+      var latinOnly = !!p.roman && toks.every(function (t) {
+        return /^[A-Za-z][A-Za-z'-]*$/.test(t);
+      });
+      /* the marker itself is the evidence this Latin reading is
+         the 苗语 pronunciation — authored syllables like jio
+         need not pass the stricter generation-side RPA shape,
+         only not be the Mandarin pinyin of the same characters */
+      if (latinOnly && han > 0 && toks.length <= han + 2 &&
+          !(typeof romanIsMandarinFor === "function" &&
+            romanIsMandarinFor(line.mainText, p.roman))) {
+        if (!line.roman) {
+          line.roman = p.roman;
+          line.romanOrig = p.roman;
+          line.romanRaw = p.roman;
+          line.romanLang = "hmn-Latn";
+          line.romanSource = "trans-field";
+          line._miaoFromTrans = true;
+        }
+      }
+      line.translation = null;
+      line.transOrig = null;
+      line._transAttribution = true;
+      if (p.singer) line._singerName = p.singer;
+    } else if (p && singerSet[p.singer] && (!p.bgSinger || singerSet[p.bgSinger])) {
+      line.translation = null;
+      line.transOrig = null;
+      line._transAttribution = true;
+      line._singerName = p.singer;
+    }
+    if (line.bgTranslation && singerSet[String(line.bgTranslation).trim()]) {
+      line.bgTranslation = null;
+      line._bgTransAttribution = true;
+    }
+  });
+}
 function scriptLangOf(text, docLang) {
   var s = String(text || ""), dl = String(docLang || "").toLowerCase();
   var kana = countScript(s, /[\u3040-\u30ff]/g);
@@ -3256,6 +3399,15 @@ function fileRomanLangHint(line) {
     lines = file && file.model ? file.model.lines : null;
   }
   if (!lines || !lines.length) return "";
+  /* duet attribution extracted on load （情蛊 shape): only the
+     「歌手 | 苗」 lines are 苗语 — the other singer's Mandarin
+     lines must not inherit 苗语 from the whole-file hint.
+     Per-line answer, so it bypasses the whole-file cache. */
+  var miaoExtracted = lines.some(function (l) { return l._miaoMarkerLine; });
+  if (miaoExtracted && line &&
+      (line._miaoMarkerLine || /^hmn/i.test(String(line.romanLang || "")))) {
+    return "hmn";
+  }
   var joined = lines.map(function (l) { return l.mainText || ""; }).join("\n");
   var evidence = lines.map(function (l) {
     return (l.translation || "") + "|" + (l.bgTranslation || "") + "|" +
@@ -3281,7 +3433,7 @@ function fileRomanLangHint(line) {
       (l.roman && /[\u3400-\u9fff\uf900-\ufaff]/.test(String(l.mainText || "")) &&
        isMiaoRpaResult(l.roman));
   }).length;
-  if (miaoMarked || miaoRomanLines >= 2) {
+  if (!miaoExtracted && (miaoMarked || miaoRomanLines >= 2)) {
     if (_romanHintCache) _romanHintCache.set(lines, { hash: hash, hint: "hmn" });
     return "hmn";
   }
@@ -4102,19 +4254,8 @@ function splitRomanGroup(roman, units, line, lang, groupText) {
      今日祭此 / 身 / 为 / 誓） repairs to xiu ta lao yo / pei /
      yi / nuo instead of staying glued inside its spans */
   if (lang === "hmn") {
-    var miaoCounts = units.map(function (u) { return hanCountOf(u.text); });
-    var miaoTotal = miaoCounts.reduce(function (a, b) { return a + b; }, 0);
-    if (miaoTotal > 0 && miaoCounts.every(function (c) { return c > 0; })) {
-      var miaoSyll = resegmentMiaoRoman(text, miaoTotal);
-      if (miaoSyll) {
-        var miaoOut = [], miaoAt = 0;
-        miaoCounts.forEach(function (c) {
-          miaoOut.push(miaoSyll.slice(miaoAt, miaoAt + c).join(" "));
-          miaoAt += c;
-        });
-        return miaoOut;
-      }
-    }
+    var miaoParts = miaoPartsForUnits(text, units);
+    if (miaoParts) return miaoParts;
   }
   if (units.length === 1) return [text];
   var toks = text.split(/\s+/).filter(function (t) { return t !== ""; });
@@ -4279,19 +4420,10 @@ function splitRomanToBodySpans(line, romanText, romanTimed) {
      already 1:1 — their spacing is shifted (xiutalaoy / ope /
      iyi / nuo), the syllables are xiu ta lao yo / pei / yi / nuo */
   if (lang === "hmn") {
-    var miaoBodyCounts = body.map(function (u) { return hanCountOf(u.text); });
-    var miaoBodyTotal = miaoBodyCounts.reduce(function (a, b) { return a + b; }, 0);
-    if (miaoBodyTotal > 0 && miaoBodyCounts.every(function (c) { return c > 0; })) {
-      var miaoBodySyll = resegmentMiaoRoman(roman, miaoBodyTotal);
-      if (miaoBodySyll) {
-        var miaoBodyOut = [], miaoBodyAt = 0;
-        miaoBodyCounts.forEach(function (c) {
-          miaoBodyOut.push(miaoBodySyll.slice(miaoBodyAt, miaoBodyAt + c).join(" "));
-          miaoBodyAt += c;
-        });
-        line._romanSplitCache = { key: cacheKey, parts: miaoBodyOut };
-        return miaoBodyOut;
-      }
+    var miaoBodyParts = miaoPartsForUnits(roman, body);
+    if (miaoBodyParts) {
+      line._romanSplitCache = { key: cacheKey, parts: miaoBodyParts };
+      return miaoBodyParts;
     }
   }
   /* already 1:1 with the body: keep the authored parts verbatim */
@@ -4862,6 +4994,14 @@ function spacedRomanText(line) {
     out = out.replace(/([A-Za-z][1-6])(?=[A-Za-z])/g, "$1 ");
   }
   if (lang === "hmn") {
+    /* authored syllable-per-sound form （种生死不离的蛊 = nu nuo
+       gu ko jio ei, 的 not its own syllable) is already spaced
+       right — never re-cut it into one syllable per character */
+    var miaoToksDisp = out.split(/\s+/).filter(function (t) { return t !== ""; });
+    if (miaoToksDisp.length === miaoEffectiveSyllables(line.mainText) &&
+        miaoToksDisp.every(function (t) { return /^[A-Za-z][A-Za-z'-]*$/.test(t); })) {
+      return out;
+    }
     var miaoSyllDisp = resegmentMiaoRoman(out, miaoHanCount(line.mainText));
     if (miaoSyllDisp) return miaoSyllDisp.join(" ");
   }
@@ -5071,6 +5211,9 @@ function buildModel(doc, fileName) {
       syllCount: 0
     };
   });
+  /* 歌手署名 / 苗语罗马音藏在翻译字段：提取到注音行，歌手名
+     不当翻译（见 extractSingerAttribution） */
+  extractSingerAttribution(lines);
   /* counts: the <transliteration> container itself matches isRomanEl
      (its xml:lang is ja-Latn) but is not a line's romanization — swap
      that phantom count for the real per-line head entries */
@@ -5078,8 +5221,12 @@ function buildModel(doc, fileName) {
   allByLocalName(doc, "transliteration").forEach(function (box) { if (isRomanEl(box)) romanCount--; });
   var transCount = countInDoc(doc, isTransEl);
   lines.forEach(function (l) {
-    if (l.romanSource === "head") romanCount++;
-    if (l.transSource === "head") transCount++;
+    if (l.romanSource === "head" && l.roman) romanCount++;
+    else if (l._miaoFromTrans && l.roman) romanCount++;
+    if (l.transSource === "head" && l.translation && String(l.translation).trim()) transCount++;
+    if (l._transAttribution && l.transSource === "inline" && !l.translation) {
+      transCount = Math.max(0, transCount - 1);
+    }
   });
   /* 歌名 / 标题行识别：结合 <ttm:title>、文件名、歌曲标签、首行格式与署名行，
      自动识别歌名行并跳过注音 */
@@ -5131,7 +5278,9 @@ function buildModel(doc, fileName) {
   lines.forEach(function (l) {
     var a = l.agent ? agents[l.agent] : null;
     l.agentType = a ? a.type : "";
-    l.agentName = a ? a.name : "";
+    /* a singer name lifted out of the translation field names
+       the voice when the agent definition itself is nameless */
+    l.agentName = (a && a.name) ? a.name : (l._singerName || "");
   });
   return {
     lines: lines,
@@ -5271,8 +5420,16 @@ function jaHeadSegments(line) {
   var edited = line.romanOrig !== null && line.romanOrig !== undefined &&
     roman !== String(line.romanOrig);
   var parts = splitRomanToBodySpans(line, roman, edited ? [] : line.romanTimed);
-  if (!parts || parts.length !== bodyUnits.length ||
-      parts.some(function (x) { return !String(x || "").trim(); })) return null;
+  if (!parts || parts.length !== bodyUnits.length) return null;
+  /* every segment non-empty, except a 苗语 lone 的 unit: its
+     syllable is sung on the following noun （的骨 = ho), so that
+     one segment stays empty and the rest still align 1:1 */
+  var segLang = detectRomanLang(line).lang;
+  if (parts.some(function (x, i) {
+    return !String(x || "").trim() &&
+      !(segLang === "hmn" && miaoHanCount(bodyUnits[i].text) > 0 &&
+        miaoEffectiveSyllables(bodyUnits[i].text) === 0);
+  })) return null;
   return {
     segs: bodyUnits.map(function (u, i) {
       return { text: String(parts[i]).trim(), begin: u.begin, end: u.end };
@@ -5708,7 +5865,12 @@ function buildExport(file, opts) {
       }
       var transEl = findMainTrans(p);
       var want = line.translation;
-      if (transEl && want !== null && want !== undefined) {
+      /* the field held singer attribution / 苗语 romanization,
+         extracted on load — it is not a translation and must
+         not be written back as one */
+      if (transEl && line._transAttribution && !(want && want.trim())) {
+        transEl.parentNode.removeChild(transEl); removed++;
+      } else if (transEl && want !== null && want !== undefined) {
         if (want.trim() === "") { transEl.parentNode.removeChild(transEl); removed++; }
         else {
           if (transEl.textContent !== want) transEl.textContent = want;
@@ -5732,7 +5894,9 @@ function buildExport(file, opts) {
           stripBgParensInPlace(bgEl2);
           var bgTransEl2 = bgTransElX || findBgTrans(bgEl2);
           var bwant = line.bgTranslation;
-          if (bgTransEl2 && bwant !== null && bwant !== undefined) {
+          if (bgTransEl2 && line._bgTransAttribution && !(bwant && bwant.trim())) {
+            bgTransEl2.parentNode.removeChild(bgTransEl2); removed++;
+          } else if (bgTransEl2 && bwant !== null && bwant !== undefined) {
             if (bwant.trim() === "") { bgTransEl2.parentNode.removeChild(bgTransEl2); removed++; }
             else {
               if (bgTransEl2.textContent !== bwant) bgTransEl2.textContent = bwant;
@@ -5758,7 +5922,12 @@ function buildExport(file, opts) {
        rewrites the entry in place */
     if (!opts.trans && !zhMetaLine && transEntry && transEntry.el.parentNode) {
       var twantH = line.translation;
-      if (twantH !== null && twantH !== undefined) {
+      /* head entry held singer attribution / 苗语 romanization
+         (extracted on load): delete it instead of leaving the
+         name + romanization in <translations> */
+      if (line._transAttribution && !(twantH && String(twantH).trim())) {
+        transEntry.el.parentNode.removeChild(transEntry.el); removed++;
+      } else if (twantH !== null && twantH !== undefined) {
         if (String(twantH).trim() === "") { transEntry.el.parentNode.removeChild(transEntry.el); removed++; }
         else if (line.transOrig !== null && line.transOrig !== undefined && twantH !== line.transOrig) {
           if (hasChinese(twantH)) {
@@ -12513,7 +12682,7 @@ function lineRomanNeedsFix(line) {
     var miaoKept = det.lang === "hmn" && isMiaoRomanForSrc(line.roman, src);
     if (want && tag !== want && !miaoKept) return true;
   }
-  if (det.lang === "hmn" && !isMiaoRomanForSrc(line.roman, src) &&
+  if (det.lang === "hmn" && !line._miaoFromTrans && !isMiaoRomanForSrc(line.roman, src) &&
       (romanIsMandarinFor(src, line.roman) ||
        String(line.roman).trim().toLowerCase().split(/\s+/)
          .every(function (w) { return miaoTokenPinyinLike(w); }))) return true;
