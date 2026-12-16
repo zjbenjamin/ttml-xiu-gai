@@ -2365,7 +2365,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v18";
+var APP_VERSION = "v19";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -8237,6 +8237,13 @@ function repairValidateStagedTrans(staged) {
     item.zh = zh;
     if (!zh) bad.push({ i: item.i, part: item.part, msg: "没有返回译文" });
     else if (zh === item.src.trim()) bad.push({ i: item.i, part: item.part, msg: "译文与原文相同，未译出" });
+    /* final gate: no patchwork reaches commit, whichever path
+       (batch / single / background / carried-over staged success)
+       produced it */
+    else if (typeof translationHasResidual === "function" && translationHasResidual(zh, item.src)) {
+      bad.push({ i: item.i, part: item.part,
+        msg: "译文残留外文（" + residualForeignRuns(zh, item.src).join("、") + "），已标记待重试，旧译文保留" });
+    }
     else ok.push(item);
   });
   return { ok: ok, bad: bad };
@@ -8375,6 +8382,17 @@ function syncLinkedProgress(p) {
 function commitOverwrite(file, scope, stagedRoman, stagedTrans, failures, countsBefore) {
   var doRoman = scope === "roman" || scope === "both";
   var doTrans = scope === "trans" || scope === "both";
+  /* last-resort gate at commit time: a patchwork translation is
+     never written over the old one, even if it slipped past an
+     earlier stage or was carried over from a partial apply */
+  if (doTrans && stagedTrans.length && typeof translationHasResidual === "function") {
+    stagedTrans = stagedTrans.filter(function (item) {
+      if (!translationHasResidual(item.zh, item.src)) return true;
+      failures.push({ i: item.i, part: item.part,
+        msg: "译文残留外文（" + residualForeignRuns(item.zh, item.src).join("、") + "），已标记待重试，旧译文保留" });
+      return false;
+    });
+  }
   file.replaceBackup = snapshotOverwrite(file, scope);
   if (doRoman && stagedRoman.length) {
     /* 创作者信息 / 标题行自带的注音随覆盖一并移除，不写回 */
@@ -9406,13 +9424,16 @@ function friendlyNetReason(e) {
    it). Promises are cached, so concurrent requests for the same text
    also collapse into one. Nothing is stored — it dies with the page. */
 var transCache = {};
+/* Bump when translation logic changes so patchwork results cached
+   under older logic are never reused in the same page session. */
+var TRANS_LOGIC_VERSION = "t2";
 function transEngineSig() {
   var polish = ($("optPolish") && $("optPolish").checked) ? "p" : "-";
   if (llmActive()) {
     var c = llmConfig();
-    return "llm|" + c.provider + "|" + c.base + "|" + c.model + "|" + polish;
+    return TRANS_LOGIC_VERSION + "|llm|" + c.provider + "|" + c.base + "|" + c.model + "|" + polish;
   }
-  return "free|" + polish;
+  return TRANS_LOGIC_VERSION + "|free|" + polish;
 }
 
 /* ---- mixed-line segmentation: translate only the foreign parts ----
@@ -9510,7 +9531,29 @@ function residualForeignRuns(zh, src) {
   allowedProperPhrases(src).forEach(function (ph) {
     t = t.split(ph).join(" ");
   });
+  /* Hook completion: the model may render the hook in full
+     ("Trouble Maker") even when this line only carries part of it
+     ("난 Trou a a a ble Trouble"). Allow a capitalised multi-word
+     phrase in the translation only when at least one of its words
+     appears in the normalised source and no word repeats — a
+     patchwork like "Trouble a a a ble Trouble" has no such phrase
+     and still gets caught below. */
+  var normWords = normalizeLyricForTranslate(src).toLowerCase().split(/[^a-z']+/);
+  t = t.replace(/\b[A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+){1,2}\b/g, function (ph) {
+    var words = ph.split(/\s+/);
+    var seen = {}, dup = false, anchored = false;
+    words.forEach(function (w) {
+      if (seen[w]) dup = true;
+      seen[w] = true;
+      if (normWords.indexOf(w.toLowerCase()) >= 0) anchored = true;
+    });
+    return (!dup && anchored) ? " " : ph;
+  });
   var runs = [], m;
+  /* stretched single letters left in the translation ("a a a")
+     are patchwork even though each letter alone is too short */
+  var repRe = /\b([A-Za-z])(?:\s+\1){1,}\b/gi;
+  while ((m = repRe.exec(t))) runs.push(m[0]);
   var re = /[\u3040-\u30ff]+|[\uac00-\ud7af\u1100-\u11ff]+|[A-Za-z][A-Za-z']*/g;
   while ((m = re.exec(t))) {
     var w = m[0];
@@ -9542,7 +9585,8 @@ var LLM_TRANS_RULES =
   "3. 译文全中文：除歌名、人名、地名、品牌等专有名词外，不要残留英文/韩文/日文词组。歌名钩子（如 Trouble Maker）要么全曲保留原文、要么译成「麻烦制造者」，前后一致，不要一会儿保留一会儿拆译；\n" +
   "4. 像歌词：意译保留情绪画面，不要逐字直译和机翻腔，避免「将会」「正在……着」「我的心灵」「让我们一起」这类生硬书面说法，长度贴近原行，末尾不加句号；\n" +
   "5. 背景歌词原行带整行外层括号（）时，译文不要带外层括号；语气词（oh、yeah 等）可自然处理为「哦」「耶」或省略。\n" +
-  "示例：난 Trou a a a ble Trouble → 我是麻烦，麻烦制造者；멀리 달아나버려 → 远远地逃开吧。";
+  "示例：난 Trou a a a ble Trouble → 我是麻烦，麻烦制造者；멀리 달아나버려 → 远远地逃开吧。\n" +
+  "禁止输出「我 Trouble a a a ble Trouble」「我是 Trou a a a ble Trouble」这类把原文词组留在译文里的拼贴；输出前自查：译文里除专有名词外不应再出现英文/韩文/日文词。";
 
 /* Translate a line into Chinese. Whole-line semantic translation;
    mixed lines keep their Chinese segments untouched and only the foreign
@@ -9561,7 +9605,12 @@ async function translateMixed(text, context, force) {
   /* identical lines (repeated choruses, hooks) hit the cache instead
      of the network; a failed translation is evicted so retry works */
   var key = transEngineSig() + "\n" + String(text || "").trim();
-  if (!force && transCache[key]) return await transCache[key];
+  if (!force && transCache[key]) {
+    var cachedZh = await transCache[key];
+    /* never reuse a cached patchwork from older logic / another path */
+    if (cachedZh && !translationHasResidual(cachedZh, text)) return cachedZh;
+    delete transCache[key];
+  }
   var p = translateMixedInner(text, context, parts, force);
   transCache[key] = p;
   try { return await p; } catch (e) { delete transCache[key]; throw e; }
@@ -9993,24 +10042,31 @@ async function translateLineLLM(text, context) {
   var norm = normalizeLyricForTranslate(text);
   var user = "";
   if (context) user += "这首歌相邻几行歌词（仅供理解语境，不要翻译它们）：\n" + context + "\n\n";
-  user += "请翻译这一行：\n" + text;
-  if (norm && norm !== text) user += "\n（拉长/重复唱法还原后是：" + norm + "，按还原后的意思译）";
+  /* send the restored line, not the stretched original: models
+     (MiMo included) copy stretched spellings back into the output
+     when they can see them */
+  user += "请翻译这一行：\n" + (norm || text);
+  if (norm && norm !== text) user += "\n（原行是拉长/重复唱法，已还原为上面这句；译文里不要出现拉长写法）";
   var out = await llmChat([
     { role: "system", content: sys },
     { role: "user", content: user }
   ]);
   var zh = stripOuterParens(cleanLLMText(out), text);
   if (!zh) throw new Error("大模型返回的译文为空");
-  if (translationHasResidual(zh, text)) {
-    /* patchwork result: one repair round naming the leftover runs */
+  /* patchwork result: up to two repair rounds naming the leftover
+     runs; a patchwork is never returned — after the last round the
+     line fails and the caller keeps the old translation */
+  for (var round = 0; round < 2 && translationHasResidual(zh, text); round++) {
     var bad = residualForeignRuns(zh, text).join("、");
     var out2 = await llmChat([
       { role: "system", content: sys },
-      { role: "user", content: "上一版译文「" + zh + "」残留了未翻译的外文（" + bad + "），是中文加原文的拼贴，不合格。\n请重新整行翻译下面这行，译文全中文（专有名词除外），只输出译文一行：\n" + text + (norm && norm !== text ? "\n（还原后：" + norm + "）" : "") }
+      { role: "user", content: "上一版译文「" + zh + "」残留了未翻译的外文（" + bad + "），是中文加原文的拼贴，不合格。\n请重新整行翻译下面这行，译文全中文（专有名词除外），不要把原文词组留在译文里，只输出译文一行：\n" + (norm || text) }
     ]);
     var zh2 = stripOuterParens(cleanLLMText(out2), text);
-    if (zh2 && !translationHasResidual(zh2, text)) return zh2;
-    var re2 = new Error("译文残留外文（" + residualForeignRuns(zh2 || zh, text).join("、") + "），已标记待重试");
+    if (zh2) zh = zh2;
+  }
+  if (translationHasResidual(zh, text)) {
+    var re2 = new Error("译文残留外文（" + residualForeignRuns(zh, text).join("、") + "），已标记待重试，旧译文保留");
     re2.code = "residual";
     throw re2;
   }
@@ -10087,8 +10143,16 @@ async function translateFreeMixed(text) {
   try {
     var zh2 = stripOuterParens(await translateOneOnce(norm, true), text);
     if (zh2 && !translationHasResidual(zh2, text)) return polishLyricZh(zh2);
-  } catch (e) { /* fall through to the residual error below */ }
-  var re3 = new Error("译文残留外文（" + residualForeignRuns(zh, text).join("、") + "），已标记待重试");
+  } catch (e) { /* fall through to the LLM repair / residual error */ }
+  /* a filled-in LLM key can repair what free MT patchworked, even
+     when the user picked the free engine */
+  if (llmConfig().key) {
+    try {
+      var zh3 = await translateLineLLM(text, "");
+      if (zh3 && !translationHasResidual(zh3, text)) return zh3;
+    } catch (e3) { /* fall through to the residual error below */ }
+  }
+  var re3 = new Error("译文残留外文（" + residualForeignRuns(zh, text).join("、") + "），已标记待重试，旧译文保留");
   re3.code = "residual";
   throw re3;
 }
@@ -10789,6 +10853,9 @@ async function translateLineAt(idx, btn) {
   });
   try {
     var zh = await translateMixed(src, lineContext(file, idx, false), true);
+    if (zh !== null && String(zh).trim() && translationHasResidual(zh, src)) {
+      throw new Error("译文残留外文（" + residualForeignRuns(zh, src).join("、") + "），已标记待重试，旧译文保留");
+    }
     if (zh === null || !String(zh).trim() || String(zh).trim() === src) {
       setTransStatus("第 " + (idx + 1) + " 行新翻译没生成，旧翻译保留。", "err");
       syncLinkedProgress({
@@ -10845,6 +10912,9 @@ async function translateBgAt(idx, btn) {
   setTransStatus("正在生成第 " + (idx + 1) + " 行背景新翻译，旧翻译保留中…");
   try {
     var zh = await translateMixed(src, lineContext(file, idx, true), true);
+    if (zh !== null && String(zh).trim() && translationHasResidual(zh, src)) {
+      throw new Error("译文残留外文（" + residualForeignRuns(zh, src).join("、") + "），已标记待重试，旧译文保留");
+    }
     if (zh === null || !String(zh).trim() || String(zh).trim() === src) {
       setTransStatus("第 " + (idx + 1) + " 行背景新翻译没生成，旧翻译保留。", "err");
       toast("新翻译没生成，旧版保留");
