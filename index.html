@@ -713,6 +713,64 @@
       #previewPanel.immersive .pv-atmos svg { height: 21px; }
       .song-meta .sm-grid .atmos-badge svg { height: 25px; }
       .song-meta .sm-grid .atmos-layout { color: var(--ink-2); }
+      /* 歌曲元数据合并进歌词板顶部信息区（封面/歌名/艺人/专辑/
+         已识别标签/音质 chips/内嵌歌词状态与按钮都在板内，歌词行
+         上方）；对轴板块不再单独放元数据卡。深色玻璃紧凑排版，
+         不把歌词行顶太远。元数据在时 pv-head 只留全景声标志，
+         封面标题不重复两遍；没加歌曲时 pv-head 照常显示。 */
+      #previewPanel .song-meta {
+        position: relative; z-index: 1; margin: 2px 14px 10px; padding: 10px 12px;
+        border-radius: 16px; background: rgba(255,255,255,.07);
+        border: 1px solid rgba(255,255,255,.12);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.10);
+        color: #fff; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      }
+      #previewPanel .song-meta .sm-head { gap: 10px; }
+      #previewPanel .song-meta .sm-cover { width: 44px; height: 44px; border-radius: 12px; }
+      #previewPanel .song-meta .sm-cover svg { width: 22px; height: 22px; }
+      #previewPanel .song-meta .sm-title { font-size: 15px; color: #fff; }
+      #previewPanel .song-meta .sm-sub { font-size: 12px; color: rgba(255,255,255,.66); }
+      #previewPanel .song-meta .sm-badge {
+        background: rgba(126,162,255,.22); color: #c7d4ff;
+        border: 1px solid rgba(147,165,255,.35); box-shadow: none;
+      }
+      #previewPanel .song-meta .sm-grid { margin-top: 8px; gap: 5px; }
+      #previewPanel .song-meta .sm-grid .chip {
+        background: rgba(255,255,255,.10); color: rgba(255,255,255,.90);
+        border: 1px solid rgba(255,255,255,.10); box-shadow: none;
+      }
+      #previewPanel .song-meta .sm-grid .chip.hot { background: rgba(245,159,0,.22); color: #ffd8a8; }
+      #previewPanel .song-meta .sm-grid .atmos-layout { color: rgba(255,255,255,.78); }
+      #previewPanel .song-meta .sm-lyrics { margin-top: 9px; border-top: 1px solid rgba(255,255,255,.10); padding-top: 8px; }
+      #previewPanel .song-meta .sm-lkind { color: #fff; }
+      #previewPanel .song-meta .sm-lnote { color: rgba(255,255,255,.66); }
+      #previewPanel .song-meta .btn:not(.primary) {
+        background: rgba(255,255,255,.12); color: #fff;
+        border-color: rgba(255,255,255,.16); box-shadow: none;
+      }
+      #previewPanel .song-meta pre {
+        background: rgba(0,0,0,.35); border-color: rgba(255,255,255,.12);
+        color: rgba(255,255,255,.90);
+      }
+      #previewPanel:has(> .song-meta:not([hidden])) .pv-cover,
+      #previewPanel:has(> .song-meta:not([hidden])) .pv-meta { display: none; }
+      #previewPanel:has(> .song-meta:not([hidden])) .pv-head {
+        padding: 14px 20px 0; justify-content: flex-end; min-height: 0;
+      }
+      /* 非沉浸时全景声胶囊已在信息区 chips 里，板头不再重复一颗；
+         沉浸时 chips 隐藏，靠板头这颗小标志 */
+      #previewPanel:not(.immersive):has(> .song-meta:not([hidden])) .pv-atmos { display: none; }
+      /* 沉浸模式：元数据只留封面+歌名一行和全景声小标志 */
+      #previewPanel.immersive .song-meta {
+        width: var(--stage-w); margin-inline: auto; box-sizing: border-box;
+        background: transparent; border: none; box-shadow: none;
+        padding: 0 20px 2px; backdrop-filter: none; -webkit-backdrop-filter: none;
+      }
+      #previewPanel.immersive .song-meta .sm-grid,
+      #previewPanel.immersive .song-meta .sm-lyrics,
+      #previewPanel.immersive .song-meta .sm-badge,
+      #previewPanel.immersive .song-meta .sm-sub { display: none !important; }
+      #previewPanel.immersive .song-meta .sm-cover { width: 40px; height: 40px; }
       .pv-deck { position: relative; z-index: 1; padding: 12px 20px 17px; background: linear-gradient(180deg, rgba(255,255,255,.05) 0%, rgba(0,0,0,.26) 100%); border-top: 1px solid rgba(255,255,255,.10); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); }
       .pv-scrub { display: flex; align-items: center; gap: 10px; }
       .pv-t { font-size: 11px; font-weight: 600; letter-spacing: .02em; color: rgba(255,255,255,.62); font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 30px; }
@@ -1892,7 +1950,6 @@
             <h3>歌曲文件 <span class="opt-tag">可选</span></h3>
             <p>加了能边听边核对时间，改完还能把歌词嵌回 MP3 / FLAC。</p>
             <button class="btn" id="pickAudioBtn" type="button">添加歌曲文件</button>
-            <p class="tip" id="audioCardMeta" hidden></p>
             <div class="fmtrow" aria-label="支持的音频格式">
               <span class="chip">MP3</span><span class="chip">FLAC</span><span class="chip">M4A</span><span class="chip">WAV</span><span class="chip">OGG</span>
             </div>
@@ -1999,29 +2056,6 @@
             <div class="audio-nowline" id="audioNowLine">播放后这里显示当前行。</div>
             <div class="audio-err" id="audioErr" hidden></div>
             <button class="btn small" id="audioReselect" type="button" hidden style="margin-top:8px;">重新选择歌曲</button>
-          </div>
-          <div class="song-meta" id="songMeta" hidden>
-            <div class="sm-head">
-              <span class="sm-cover" id="smCover" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></span>
-              <span class="sm-main">
-                <span class="sm-title" id="smTitle">识别中…</span>
-                <span class="sm-sub" id="smSub" style="display:block">正在读文件里的歌曲信息，不上传</span>
-              </span>
-              <span class="sm-badge" id="smBadge" hidden>已识别</span>
-            </div>
-            <div class="sm-grid" id="smGrid" hidden></div>
-            <div class="sm-lyrics" id="smLyrics" hidden>
-              <div class="sm-lrow">
-                <span class="sm-lkind" id="smLyricsKind">内嵌歌词</span>
-                <span class="sm-lnote" id="smLyricsNote"></span>
-                <span style="flex:1"></span>
-                <button class="btn small primary" id="smLoadLyrics" type="button" hidden>载入这份歌词</button>
-                <button class="btn small" id="smUndoLoad" type="button" hidden>撤销载入</button>
-                <button class="btn small" id="smToggleLyrics" type="button" hidden>查看歌词</button>
-                <button class="btn small ghost" id="smCopyLyrics" type="button" hidden>复制歌词</button>
-              </div>
-              <pre id="smLyricsText" hidden></pre>
-            </div>
           </div>
           <audio id="audioEl" preload="metadata"></audio>
             <div class="ctrl-sec merged-sec">处理选项</div>
@@ -2262,6 +2296,29 @@
               <span class="pv-meta"><b id="pvTitle">歌词预览</b><span id="pvArtist">TTML 歌词</span></span>
               <span class="pv-atmos" id="pvAtmos" hidden></span>
             </div>
+            <div class="song-meta" id="songMeta" hidden>
+              <div class="sm-head">
+                <span class="sm-cover" id="smCover" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></span>
+                <span class="sm-main">
+                  <span class="sm-title" id="smTitle">识别中…</span>
+                  <span class="sm-sub" id="smSub" style="display:block">正在读文件里的歌曲信息，不上传</span>
+                </span>
+                <span class="sm-badge" id="smBadge" hidden>已识别</span>
+              </div>
+              <div class="sm-grid" id="smGrid" hidden></div>
+              <div class="sm-lyrics" id="smLyrics" hidden>
+                <div class="sm-lrow">
+                  <span class="sm-lkind" id="smLyricsKind">内嵌歌词</span>
+                  <span class="sm-lnote" id="smLyricsNote"></span>
+                  <span style="flex:1"></span>
+                  <button class="btn small primary" id="smLoadLyrics" type="button" hidden>载入这份歌词</button>
+                  <button class="btn small" id="smUndoLoad" type="button" hidden>撤销载入</button>
+                  <button class="btn small" id="smToggleLyrics" type="button" hidden>查看歌词</button>
+                  <button class="btn small ghost" id="smCopyLyrics" type="button" hidden>复制歌词</button>
+                </div>
+                <pre id="smLyricsText" hidden></pre>
+              </div>
+            </div>
             <div class="pv-quickbar" id="pvQuickbar" role="group" aria-label="歌词板快捷切换">
               <button type="button" class="pv-qbtn on" id="pvQChips" title="切换每行顶部的状态小标签（纯净预览可关闭）">标签</button>
             </div>
@@ -2382,7 +2439,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v25";
+var APP_VERSION = "v26";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -6544,8 +6601,8 @@ function dolbyAtmosBadge(layout) {
   return '<span class="atmos-badge" role="img" aria-label="杜比全景声 Dolby Atmos">' +
     '<svg viewBox="0 0 150 34" aria-hidden="true" focusable="false">' +
     '<rect x="0.5" y="0.5" width="149" height="33" rx="16.5" fill="#0a0a0c" stroke="rgba(255,255,255,.22)"/>' +
-    '<path d="M25 8.5v17h-4.2a8.5 8.5 0 0 1 0-17Z" fill="#e9e9ee"/>' +
-    '<path d="M29.5 8.5v17h4.2a8.5 8.5 0 0 0 0-17Z" fill="#e9e9ee"/>' +
+    '<path d="M11 8.5v17h4a8.5 8.5 0 0 0 0-17Z" fill="#e9e9ee"/>' +
+    '<path d="M39 8.5v17h-4a8.5 8.5 0 0 1 0-17Z" fill="#e9e9ee"/>' +
     '<text x="43" y="22.6" font-family="MiSans, \'PingFang SC\', \'Microsoft YaHei\', sans-serif" font-size="16.5" letter-spacing="-.2" fill="#f5f5f7">' +
     '<tspan font-weight="800">Dolby</tspan><tspan dx="4.5" font-weight="400">Atmos</tspan></text></svg>' +
     (layout ? '<span class="atmos-layout">' + esc(layout) + "</span>" : "") +
@@ -7044,8 +7101,6 @@ async function parseSongMeta(file) {
 function resetSongMetaUI() {
   var box = $("songMeta");
   if (box) box.hidden = true;
-  var card = $("audioCardMeta");
-  if (card) { card.hidden = true; card.textContent = ""; }
   var img = $("pvCoverImg");
   if (img) { img.hidden = true; img.removeAttribute("src"); }
   updatePvAtmos(null);
@@ -7111,18 +7166,6 @@ function renderSongMeta(meta) {
   if (meta.title) $("pvTitle").textContent = meta.title;
   if (meta.artist) $("pvArtist").textContent = meta.artist + (meta.album ? " · " + meta.album : "");
   updatePvAtmos(meta);
-  /* import-deck one-liner */
-  var card = $("audioCardMeta");
-  if (card) {
-    var qsum = meta.quality ? qualitySummary(meta.quality) : "";
-    if (hasInfo) {
-      card.hidden = false;
-      card.textContent = "已识别：" + (meta.title ? "《" + meta.title + "》" : "（无歌名）") + (meta.artist ? " — " + meta.artist : "") + (meta.lyricsKind ? " · 含内嵌歌词" : " · 无内嵌歌词") + (qsum ? " · " + qsum : "");
-    } else if (qsum) {
-      card.hidden = false;
-      card.textContent = "音质：" + qsum;
-    } else { card.hidden = true; card.textContent = ""; }
-  }
   /* lyrics block */
   var lbox = $("smLyrics"), hasLyrics = !!meta.lyricsText;
   lbox.hidden = !hasLyrics && !hasInfo;
