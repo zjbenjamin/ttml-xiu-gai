@@ -2460,7 +2460,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v28";
+var APP_VERSION = "v29";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -3061,19 +3061,138 @@ function isMiaoRpaText(text) {
 function miaoRpaNormalize(text) {
   return String(text || "").replace(/\s+/g, " ").trim();
 }
+/* Can this token be read as plain Mandarin pinyin syllables?
+   Detection only: a 苗语 reading of Han lyrics （今日祭此 身 为 誓
+   = xiutalaoy ope iyi nuo) carries tokens no pinyin syllable
+   split can produce (xiutalaoy), while a pinyin answer
+   (jin ri ji ci shen wei shi) splits cleanly token by token. */
+var MIAO_PINYIN_SYLL_RE = /^(?:zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw])?(?:iang|iong|uang|ang|eng|ing|ong|iao|ian|uai|uan|van|ia|ie|iu|in|ua|uo|ui|un|ue|ve|ai|ei|ao|ou|an|en|er|a|o|e|i|u|v)$/;
+function miaoTokenPinyinLike(w) {
+  w = String(w || "").toLowerCase();
+  if (!/^[a-z]+$/.test(w)) return false;
+  var dp = [true], i, len;
+  for (i = 1; i <= w.length; i++) dp.push(false);
+  for (i = 0; i < w.length; i++) {
+    if (!dp[i]) continue;
+    for (len = 1; len <= 6 && i + len <= w.length; len++) {
+      if (MIAO_PINYIN_SYLL_RE.test(w.slice(i, i + len))) dp[i + len] = true;
+    }
+  }
+  return dp[w.length];
+}
 function isMiaoRpaResult(text) {
   var toks = String(text || "").trim().toLowerCase().match(/[^\s]+/g) || [];
   if (!toks.length) return false;
   if (/[\u00c0-\u024f\u3400-\u9fff]/.test(text)) return false; /* no pinyin tone marks / Han */
-  var ok = 0, toneEnd = 0;
+  var ok = 0, toneEnd = 0, yeioEnd = 0, nonPinyin = 0, pinyinOnset = 0;
   toks.forEach(function (w) {
     w = w.replace(/^[.,!?;:'"()\[\]]+|[.,!?;:'"()\[\]]+$/g, "");
     if (!w) return;
     if (/^[a-z]+$/.test(w) && /[aeiouy]/.test(w) && w.indexOf("f") < 0) ok++;
     if (/[bsmvjgd]$/.test(w)) toneEnd++;
+    if (/[yeio]$/.test(w)) yeioEnd++;
+    if (/^[a-z]+$/.test(w) && !miaoTokenPinyinLike(w)) nonPinyin++;
+    if (/^(zh|ch|sh)/.test(w)) pinyinOnset++;
   });
-  return ok >= Math.ceil(toks.length * 0.8) &&
-    (toneEnd >= Math.ceil(toks.length * 0.3) || isMiaoRpaText(text));
+  if (ok < Math.ceil(toks.length * 0.8)) return false;
+  if (toneEnd >= Math.ceil(toks.length * 0.3) || isMiaoRpaText(text)) return true;
+  /* Han lyrics sung in 苗语： the reading is RPA-style with tone
+     letters such as y / e / i / o closing each word
+     (xiutalaoy ope iyi nuo). Accept it only with positive
+     evidence it is not pinyin — at least one token pinyin
+     cannot produce, most words closing on a tone letter, and
+     no zh/ch/sh pinyin onsets. A lone nuo / ope stays
+     ambiguous on its own and is judged with its whole line. */
+  return nonPinyin >= 1 && pinyinOnset === 0 &&
+    yeioEnd >= Math.ceil(toks.length * 0.6);
+}
+/* One 苗语 syllable: an RPA onset (no j / w / zh / ch / sh —
+   those betray Mandarin pinyin), a vowel final, and an optional
+   tone letter. 今日祭此身为誓 read in 苗语 is seven syllables,
+   one per character: xiu ta lao yo pei yi nuo. */
+var MIAO_SYLL_RE = /^(?:ntxh|ntsh|txh|tsh|hny|ntx|nts|npl|np|nt|nc|nk|nq|ny|ph|th|tx|ts|ch|kh|qh|xy|hm|hn|hl|ml|dr|nr|ng|[ptdnlmhsrzcykqx])?(?:iang|iong|uang|ang|eng|ing|ong|iao|ian|uai|uan|ia|ie|iu|in|ua|uo|ui|un|ai|ei|ao|ou|an|en|er|aw|ee|oo|a|o|e|i|u|v|y)[bsmvjgd]?$/;
+function miaoSyllableLike(w) {
+  return MIAO_SYLL_RE.test(String(w || "").toLowerCase());
+}
+/* Re-cut a 苗语 reading into exactly `count` syllables (one per
+   Han character), repairing glued / mis-spaced authored forms:
+   xiutalaoy ope iyi nuo and xiu ta lao yo pei yi nuo are the
+   same letter stream; only the second aligns per character.
+   Returns the syllables, or null when no exact cut exists. */
+function resegmentMiaoRoman(roman, count) {
+  var stream = String(roman || "").toLowerCase().replace(/[^a-z]/g, "");
+  if (!stream || !count) return null;
+  var n = stream.length, memo = {};
+  function cut(pos, left) {
+    if (left === 0) return pos === n ? { syll: [], score: 0 } : null;
+    if (pos >= n) return null;
+    var key = pos + ":" + left;
+    if (key in memo) return memo[key];
+    var best = null, len;
+    for (len = 1; len <= 7 && pos + len <= n; len++) {
+      var syl = stream.slice(pos, pos + len);
+      if (!miaoSyllableLike(syl)) continue;
+      var rest = cut(pos + len, left - 1);
+      if (!rest) continue;
+      /* prefer fuller syllables (xiu over xi+u) and real onsets
+         across the whole cut (yi+nuo over yin+uo) */
+      var score = len * len + (/^[bcdfghklmnpqrstvxy]/.test(syl) ? 2 : 0) + rest.score;
+      if (!best || score > best.score) {
+        best = { syll: [syl].concat(rest.syll), score: score };
+      }
+    }
+    memo[key] = best;
+    return best;
+  }
+  var got = cut(0, count);
+  return got ? got.syll : null;
+}
+function miaoHanCount(text) {
+  return (String(text || "").match(/[\u3400-\u9fff\uf900-\ufaff]/g) || []).length;
+}
+/* Is this reading a 苗语 reading OF THIS SOURCE? Strong RPA
+   shape, or one RPA syllable per Han character that is not the
+   Mandarin pinyin of the same characters. The per-character
+   form alone is weak evidence for auto-detection (tian kong
+   could be pinyin), so detection keeps using the strong form;
+   once 苗语 is settled (manual / marker / file evidence), this
+   is the validation that accepts xiu ta lao yo pei yi nuo and
+   still rejects jin ri ji ci shen wei shi. */
+function isMiaoRomanForSrc(roman, src) {
+  if (isMiaoRpaResult(roman)) return true;
+  var han = miaoHanCount(src);
+  if (!han) return false;
+  if (/[\u00c0-\u024f\u3400-\u9fff]/.test(String(roman || ""))) return false;
+  var syll = resegmentMiaoRoman(roman, han);
+  if (!syll) return false;
+  if (typeof romanIsMandarinFor === "function" &&
+      romanIsMandarinFor(src, syll.join(" "))) return false;
+  return true;
+}
+/* Explicit 苗语 markers carried by translations / metadata
+   （「沈见青 | 苗」、苗语版、（苗语）…): the Han lyric itself may
+   carry no dialect feature at all, so the marker is what tells
+   the whole song apart from an unidentified Han line. */
+function miaoMarkerIn(text) {
+  var s = String(text || "");
+  return /苗语|苗文/.test(s) ||
+    /[|｜]\s*苗\s*(?:[」』】)\]]|$)/.test(s) ||
+    /[（(【\[]\s*苗\s*[）)】\]]/.test(s);
+}
+function lineMiaoEvidence(line) {
+  if (!line) return false;
+  if (/^hmn/i.test(String(line.romanLang || ""))) return true;
+  var texts = [line.translation, line.bgTranslation, line.mainText];
+  if (line.extraTrans) texts = texts.concat(line.extraTrans);
+  for (var i = 0; i < texts.length; i++) {
+    if (texts[i] && miaoMarkerIn(texts[i])) return true;
+  }
+  /* the file's own 注音 already in RPA shape (classic tone
+     letters, or the Han-sung y/e/i/o style) over Han lyrics */
+  var rom = String(line.roman || "").trim();
+  if (rom && /[\u3400-\u9fff\uf900-\ufaff]/.test(String(line.mainText || "")) &&
+      isMiaoRpaResult(rom)) return true;
+  return false;
 }
 function scriptLangOf(text, docLang) {
   var s = String(text || ""), dl = String(docLang || "").toLowerCase();
@@ -3138,12 +3257,34 @@ function fileRomanLangHint(line) {
   }
   if (!lines || !lines.length) return "";
   var joined = lines.map(function (l) { return l.mainText || ""; }).join("\n");
-  var hash = joined.length + ":" + joined.slice(0, 64) + ":" + joined.slice(-64);
+  var evidence = lines.map(function (l) {
+    return (l.translation || "") + "|" + (l.bgTranslation || "") + "|" +
+      (l.roman || "") + "|" + (l.romanLang || "");
+  }).join("\n");
+  var hash = joined.length + ":" + evidence.length + ":" +
+    joined.slice(0, 64) + ":" + evidence.slice(0, 64) + ":" + evidence.slice(-64);
   if (_romanHintCache) {
     var cachedHint = _romanHintCache.get(lines);
     if (cachedHint && cachedHint.hash === hash) return cachedHint.hint;
   }
   var hint = "";
+  /* an explicit 苗语 marker anywhere （译文 / 元数据「| 苗」) or
+     RPA-shaped 注音 already in the file settles the whole song:
+     its Han lines are 苗语 readings, not unidentified dialect */
+  var miaoMarked = lines.some(function (l) {
+    return miaoMarkerIn(l.translation || "") || miaoMarkerIn(l.bgTranslation || "") ||
+      miaoMarkerIn(l.mainText || "") ||
+      (l.extraTrans || []).some(function (t) { return miaoMarkerIn(t || ""); });
+  });
+  var miaoRomanLines = lines.filter(function (l) {
+    return /^hmn/i.test(String(l.romanLang || "")) ||
+      (l.roman && /[\u3400-\u9fff\uf900-\ufaff]/.test(String(l.mainText || "")) &&
+       isMiaoRpaResult(l.roman));
+  }).length;
+  if (miaoMarked || miaoRomanLines >= 2) {
+    if (_romanHintCache) _romanHintCache.set(lines, { hash: hash, hint: "hmn" });
+    return "hmn";
+  }
   var script = scriptLangOf(joined, "");
   var dial = bestDialect(joined);
   var han = countScript(joined, /[\u3400-\u9fff\uf900-\ufaff]/g);
@@ -3174,6 +3315,7 @@ function detectRomanLang(line) {
     (file && file.model ? (file.model.docLang || "") : "");
   var script = scriptLangOf(text, docLang);
   if (script) return script;
+  if (lineMiaoEvidence(line)) return { lang: "hmn", confident: true, miao: true };
   var dial = bestDialect(text);
   if (dial.score >= 2 && dial.score > dial.second) {
     return { lang: dial.lang, confident: true, dialect: true };
@@ -3954,6 +4096,26 @@ function splitJaMoras(roman) {
 function splitRomanGroup(roman, units, line, lang, groupText) {
   var text = String(roman || "").trim();
   if (!text || !units || !units.length) return null;
+  /* 苗语： one syllable per Han character, distributed across
+     the body spans by each span's character count — a glued
+     authored reading (xiutalaoy ope iyi nuo over
+     今日祭此 / 身 / 为 / 誓） repairs to xiu ta lao yo / pei /
+     yi / nuo instead of staying glued inside its spans */
+  if (lang === "hmn") {
+    var miaoCounts = units.map(function (u) { return hanCountOf(u.text); });
+    var miaoTotal = miaoCounts.reduce(function (a, b) { return a + b; }, 0);
+    if (miaoTotal > 0 && miaoCounts.every(function (c) { return c > 0; })) {
+      var miaoSyll = resegmentMiaoRoman(text, miaoTotal);
+      if (miaoSyll) {
+        var miaoOut = [], miaoAt = 0;
+        miaoCounts.forEach(function (c) {
+          miaoOut.push(miaoSyll.slice(miaoAt, miaoAt + c).join(" "));
+          miaoAt += c;
+        });
+        return miaoOut;
+      }
+    }
+  }
   if (units.length === 1) return [text];
   var toks = text.split(/\s+/).filter(function (t) { return t !== ""; });
   /* Han languages （粤语 / 闽南语 / 客家话 / 吴语 / 四川话 / 湘语 /
@@ -4111,6 +4273,27 @@ function splitRomanToBodySpans(line, romanText, romanTimed) {
     return line._romanSplitCache.parts;
   }
   var result = null;
+  /* 苗语 glued authored reading: re-cut the whole letter stream
+     into one syllable per character and distribute it across
+     the body spans, even when the authored timed spans are
+     already 1:1 — their spacing is shifted (xiutalaoy / ope /
+     iyi / nuo), the syllables are xiu ta lao yo / pei / yi / nuo */
+  if (lang === "hmn") {
+    var miaoBodyCounts = body.map(function (u) { return hanCountOf(u.text); });
+    var miaoBodyTotal = miaoBodyCounts.reduce(function (a, b) { return a + b; }, 0);
+    if (miaoBodyTotal > 0 && miaoBodyCounts.every(function (c) { return c > 0; })) {
+      var miaoBodySyll = resegmentMiaoRoman(roman, miaoBodyTotal);
+      if (miaoBodySyll) {
+        var miaoBodyOut = [], miaoBodyAt = 0;
+        miaoBodyCounts.forEach(function (c) {
+          miaoBodyOut.push(miaoBodySyll.slice(miaoBodyAt, miaoBodyAt + c).join(" "));
+          miaoBodyAt += c;
+        });
+        line._romanSplitCache = { key: cacheKey, parts: miaoBodyOut };
+        return miaoBodyOut;
+      }
+    }
+  }
   /* already 1:1 with the body: keep the authored parts verbatim */
   if (timed.length === body.length && timed.every(function (t, i) {
     return String(t.text || "").trim() &&
@@ -4677,6 +4860,10 @@ function spacedRomanText(line) {
   var out = roman;
   if (/[A-Za-z][1-6][A-Za-z]/.test(out)) {
     out = out.replace(/([A-Za-z][1-6])(?=[A-Za-z])/g, "$1 ");
+  }
+  if (lang === "hmn") {
+    var miaoSyllDisp = resegmentMiaoRoman(out, miaoHanCount(line.mainText));
+    if (miaoSyllDisp) return miaoSyllDisp.join(" ");
   }
   var words = String(line.mainText || "").trim().split(/\s+/)
     .filter(function (w) { return w !== ""; });
@@ -8782,6 +8969,10 @@ function repairValidateStagedRoman(staged, model) {
       if (!item.gen.lang && det.lang) item.gen.lang = det.lang;
     }
     item.gen.rom = cleanStagedRomanText(item.gen.rom);
+    if (item.gen.lang === "hmn") {
+      var stagedSyll = resegmentMiaoRoman(item.gen.rom, miaoHanCount(item.src));
+      if (stagedSyll) item.gen.rom = stagedSyll.join(" ");
+    }
     var rom = item.gen.rom;
     var seg = item.gen.seg;
     if (seg && seg.timed) {
@@ -12316,8 +12507,16 @@ function lineRomanNeedsFix(line) {
   var tag = String(line.romanLang || "").toLowerCase();
   if (det.confident && det.lang && tag) {
     var want = romanLangTag(det.lang).toLowerCase();
-    if (want && tag !== want) return true;
+    /* existing RPA-shaped 苗语注音 is kept as-is even when the
+       file tagged it with another language — export re-tags it
+       hmn-Latn, it is not a wrong reading to overwrite */
+    var miaoKept = det.lang === "hmn" && isMiaoRomanForSrc(line.roman, src);
+    if (want && tag !== want && !miaoKept) return true;
   }
+  if (det.lang === "hmn" && !isMiaoRomanForSrc(line.roman, src) &&
+      (romanIsMandarinFor(src, line.roman) ||
+       String(line.roman).trim().toLowerCase().split(/\s+/)
+         .every(function (w) { return miaoTokenPinyinLike(w); }))) return true;
   if (det.lang === "ja" || isJapaneseLine(line)) {
     var jaCheck = (line.romanTimed && line.romanTimed.length)
       ? (jaWordGroupRomanText(line, line.romanTimed) || line.roman)
@@ -13500,7 +13699,7 @@ function romanLangPrompt(lang) {
   else if (isDialectLang(lang)) extra = "这是" + meta.name + "发音，按该方言实际读音转写，绝对禁止用普通话拼音冒充；声调数字" + (jyutToneOn() ? "可以带" : "不要带") + "。";
   else if (lang === "zh") extra = "带声调符号，音节之间用空格分隔。";
   else if (lang === "ko") extra = "逐词转写并考虑连音（사람처럼＝saramcheoreom、올라＝olla、몰라＝molla）。";
-  else if (lang === "hmn") extra = "这是苗语，必须用苗语罗马字 RPA 转写：每个音节以声调字母 b、s、m、v、j、g、d 结尾或不带标记（如 kuv 我、koj 你、hlub 爱、hmoob 苗、nkauj 姑娘、ntxhais 女儿），不要声调数字、不要拼音声调符号，绝对禁止普通话拼音冒充。原文已是 RPA 拉丁苗文时原样输出。";
+  else if (lang === "hmn") extra = "这是苗语，必须用苗语罗马字 RPA 转写：每个音节以声调字母结尾（b、s、m、v、j、g、d，或 y、e、i、o 等结尾标记）或不带标记（如 kuv 我、koj 你、hlub 爱、hmoob 苗、nkauj 姑娘、ntxhais 女儿）。原文是汉字时，汉字是按苗语演唱的，要写这些汉字在苗语里的实际读音，逐字一个音节、音节之间用空格分开，不要黏连成长串（格式例：今日祭此身为誓＝xiu ta lao yo pei yi nuo，不要写成 xiutalaoy ope iyi nuo），绝对禁止按普通话或汉语方言读汉字、禁止普通话拼音音节冒充，不要声调数字、不要 á ǎ à 等拼音声调符号。原文已是 RPA 拉丁苗文时原样输出。";
   return "源语言是" + (meta.name || lang) + "，用" + (meta.system || "通行拉丁转写") + "逐词转写，词与词之间用空格分隔。" + extra;
 }
 function romanResultValidForLang(text, src, lang) {
@@ -13510,7 +13709,7 @@ function romanResultValidForLang(text, src, lang) {
   if (lang === "ja") return !romanHasPinyinLeak(t, src) && !romanIsMandarinFor(src, t);
   if (lang === "ko") return koRomanMatches(src, t);
   if (lang === "yue") return isJyutpingResult(t, src) || isJyutpingLoose(t, src);
-  if (lang === "hmn") return isMiaoRpaResult(t) && !romanIsMandarinFor(src, t);
+  if (lang === "hmn") return isMiaoRomanForSrc(t, src) && !romanIsMandarinFor(src, t);
   if (isDialectLang(lang) && lang !== "sichuan" && lang !== "dongbei" && lang !== "cjy") {
     if (romanIsMandarinFor(src, t)) return false;
   }
@@ -13694,19 +13893,56 @@ async function romanizeSegmentsLLM(segTexts, fullLine) {
    language is pinned in the prompt （闽南语台罗、客家话拼音、吴语、
    四川话、韩语 RR、俄语转写…), never left to guess, and every
    part is validated before it can be written. */
-async function romanizeSegmentsLLMGeneric(segTexts, lang) {
+/* Per-part validation, except 苗语： a Han-sung reading is judged
+   as a whole line — ope / iyi / nuo alone look like pinyin
+   syllables, but xiutalaoy ope iyi nuo together is unmistakably
+   the 苗语 reading, so one strong token carries its line-mates.
+   A whole-line pinyin answer still fails every part. */
+function romanPartsValidForLang(parts, segTexts, lang) {
+  if (lang === "hmn") {
+    var joined = parts.filter(function (x) { return !!x; }).join(" ");
+    var srcJoined = segTexts.join("");
+    if (joined && romanResultValidForLang(joined, srcJoined, "hmn")) {
+      return parts.map(function (x, i) {
+        return !segNeedsRoman(segTexts[i]) ||
+          (!!x && /^[A-Za-z][A-Za-z\s.,!?;:'"-]*$/.test(String(x).trim()) &&
+           !/[\u00c0-\u024f]/.test(x));
+      });
+    }
+  }
+  return parts.map(function (x, i) {
+    return !segNeedsRoman(segTexts[i]) ||
+      romanResultValidForLang(x, segTexts[i], lang);
+  });
+}
+async function romanizeSegmentsLLMGeneric(segTexts, lang, line) {
   var c = llmConfig();
   if (!c.key) throw new Error("选了大模型，还没填 Key");
   var numbered = segTexts.map(function (t, i) { return (i + 1) + ". " + t; }).join("\n");
+  /* 新生成的苗语读音跟文件自带原罗马音同一风格： hand the model
+     one authored example from this very file when there is one */
+  var styleNote = "";
+  if (lang === "hmn" && line && line._hintLines) {
+    for (var hi = 0; hi < line._hintLines.length; hi++) {
+      var hl = line._hintLines[hi];
+      if (hl && hl.roman && isMiaoRomanForSrc(hl.roman, hl.mainText)) {
+        var hlSyll = resegmentMiaoRoman(hl.roman, miaoHanCount(hl.mainText));
+        styleNote = "本文件自带原罗马音的风格例：" + hl.mainText + "＝" +
+          (hlSyll ? hlSyll.join(" ") : String(hl.roman).trim()) +
+          "。新生成的读音保持同一拼写与声调字母风格，逐字一个音节、空格分开，不要黏连。";
+        break;
+      }
+    }
+  }
   var out = await llmChat([
-    { role: "system", content: "你是一位歌词注音员。用户会给出一行歌词的逐词组段列表（带序号，每段是一个完整的词或词组）。" + romanLangPrompt(lang) + "严格按原顺序逐段转写，每段之间用 \" | \" 分隔，段数必须与给出的段数完全一致，每个词都要有注音，不要漏词，不要输出序号、引号、解释或任何多余文字。本来就是拉丁字母 / 数字 / 标点的段原样输出。" },
+    { role: "system", content: "你是一位歌词注音员。用户会给出一行歌词的逐词组段列表（带序号，每段是一个完整的词或词组）。" + romanLangPrompt(lang) + styleNote + "严格按原顺序逐段转写，每段之间用 \" | \" 分隔，段数必须与给出的段数完全一致，每个词都要有注音，不要漏词，不要输出序号、引号、解释或任何多余文字。本来就是拉丁字母 / 数字 / 标点的段原样输出。" },
     { role: "user", content: "请逐词组段注音这一行（共 " + segTexts.length + " 段）：\n" + numbered }
   ]);
   var parts = parseRomanParts(out, segTexts.length);
   if (!parts) return null;
+  var validParts = romanPartsValidForLang(parts, segTexts, lang);
   for (var i = 0; i < parts.length; i++) {
-    if (segNeedsRoman(segTexts[i]) &&
-        !romanResultValidForLang(parts[i], segTexts[i], lang)) parts[i] = null;
+    if (!validParts[i]) parts[i] = null;
   }
   return parts;
 }
@@ -13740,7 +13976,7 @@ async function romanizeGroupsGeneric(segTexts, line, force, lang) {
   if (!missingIdx().length) return storeAll();
   if (llmActive()) {
     var whole = null;
-    try { whole = await romanizeSegmentsLLMGeneric(segTexts, lang); } catch (e) { whole = null; }
+    try { whole = await romanizeSegmentsLLMGeneric(segTexts, lang, line); } catch (e) { whole = null; }
     if (whole) whole.forEach(function (t, i) { if (!parts[i] && t) parts[i] = t; });
     if (!missingIdx().length) return storeAll();
   }
@@ -13759,9 +13995,24 @@ async function romanizeGroupsGeneric(segTexts, line, force, lang) {
     var miss = missingIdx();
     var retry = null;
     try {
-      retry = await romanizeSegmentsLLMGeneric(miss.map(function (i) { return segTexts[i]; }), lang);
+      retry = await romanizeSegmentsLLMGeneric(miss.map(function (i) { return segTexts[i]; }), lang, line);
     } catch (e) { retry = null; }
-    if (retry) retry.forEach(function (t, k) { if (t) parts[miss[k]] = t; });
+    if (retry) {
+      var filledAt = [];
+      retry.forEach(function (t, k) {
+        if (t) { parts[miss[k]] = t; filledAt.push(miss[k]); }
+      });
+      /* a 苗语 retry of only the missing groups (say nuo alone)
+         cannot prove itself; keep it only when the completed
+         whole line validates as a 苗语 reading */
+      if (lang === "hmn" && filledAt.length &&
+          !romanResultValidForLang(parts.filter(function (x) { return !!x; }).join(" "),
+            segTexts.join(""), "hmn")) {
+        filledAt.forEach(function (idx) {
+          if (!romanResultValidForLang(parts[idx], segTexts[idx], "hmn")) parts[idx] = null;
+        });
+      }
+    }
   }
   return storeAll();
 }
@@ -13816,15 +14067,38 @@ async function romanizeSegmentsForLine(line, force, lang) {
     }), line, lang);
   }
   if (!segTexts.some(function (t) { return segNeedsRoman(t); })) return null;
+  /* 苗语： the file's own RPA romanization （原罗马音， e.g.
+     xiutalaoy ope iyi nuo over 今日祭此 身 为 誓） is the
+     authoritative reading — generation keeps it verbatim,
+     re-aligned 1:1 onto the body spans, instead of overwriting
+     it with a fresh guess. Only lines without such a reading
+     go to the LLM / online tiers for a new 苗语 reading in the
+     same style. */
+  if (lang === "hmn" && line.roman && isMiaoRomanForSrc(line.roman, line.mainText) &&
+      !units.some(function (u) { return u.subWord; })) {
+    var origParts = splitRomanToBodySpans(line);
+    if (origParts && origParts.length === line.timedSpans.length &&
+        origParts.every(function (x) { return !!String(x || "").trim(); })) {
+      var unitParts = units.map(function (g) {
+        return origParts.slice(g.spanStart, g.spanStart + g.spanCount).join(" ");
+      });
+      if (unitParts.every(function (x) { return !!String(x || "").trim(); })) {
+        return buildSegResult(units, unitParts, line, lang);
+      }
+    }
+  }
   var cacheKey = "v6|" + lang + "|" + (llmActive() ? "llm:" + (llmConfig().model || "") : "free") + "\n" + segTexts.join("\u0001") +
     "\n" + (line.hasRuby ? romanFromRuby(line) : "");
   if (!force && romanLineCache[cacheKey]) {
     var cachedParts = await romanLineCache[cacheKey];
     /* screen before reuse: a cached part in the wrong language
        (e.g. Mandarin pinyin in a Japanese line) is never reused */
-    var poisoned = cachedParts.some(function (x, i) {
-      return x && segNeedsRoman(segTexts[i]) && !romanResultValidForLang(x, segTexts[i], lang);
-    });
+    var poisoned = lang === "hmn"
+      ? !romanResultValidForLang(cachedParts.filter(function (x) { return !!x; }).join(" "),
+          segTexts.join(""), "hmn")
+      : cachedParts.some(function (x, i) {
+          return x && segNeedsRoman(segTexts[i]) && !romanResultValidForLang(x, segTexts[i], lang);
+        });
     if (!poisoned) return buildSegResult(units, cachedParts.slice(), line, lang);
     delete romanLineCache[cacheKey];
   }
@@ -14128,6 +14402,12 @@ async function romanizeForLine(line, text, force) {
      pinyin is not its pronunciation — never reuse it */
   if (fromRuby && ja && romanHasPinyinLeak(fromRuby, text)) fromRuby = "";
   if (fromRuby && romanResultValidForLang(fromRuby, text, detLang)) return fromRuby;
+  /* 苗语原罗马音保留： a valid RPA reading already in the file
+     is kept verbatim, never regenerated over */
+  if (detLang === "hmn" && line.roman && isMiaoRomanForSrc(line.roman, text)) {
+    var origSyll = resegmentMiaoRoman(line.roman, miaoHanCount(text));
+    return origSyll ? origSyll.join(" ") : String(line.roman).trim();
+  }
   var local = isDialectLang(detLang) ? (dialectRomanize(text, detLang) || "")
     : localRomanize(text, ja, detLang);
   if (local && romanResultValidForLang(local, text, detLang)) return local;
