@@ -2094,6 +2094,7 @@
                     <option value="mimo">小米 MiMo</option>
                     <option value="hunyuan">腾讯混元</option>
                     <option value="kimi">Kimi</option>
+                    <option value="glm">智谱 GLM</option>
                     <option value="openai">OpenAI</option>
                     <option value="gemini">Google Gemini</option>
                     <option value="custom">自定义接口</option>
@@ -2112,7 +2113,7 @@
                 </div>
                 <div class="field">
                   <label for="llmModel">模型名</label>
-                  <input id="llmModel" class="mono" type="text" autocomplete="off" spellcheck="false" value="deepseek-chat" />
+                  <input id="llmModel" class="mono" type="text" autocomplete="off" spellcheck="false" value="deepseek-flash" />
                 </div>
                 <div class="field" id="llmTierField">
                   <label>模型档位</label>
@@ -2345,7 +2346,9 @@
           </a>
           </div>
         </div>
-        <div style="margin-top:12px;">字体：MiSans（小米），依其许可协议免费商用，CDN 原样加载。</div>
+        <div style="margin-top:12px;">TTML 修改 v10 · 网页运营者：Rock</div>
+        <div>© 2026 Rock 版权所有 · 歌词及歌曲版权归原权利方所有，本工具仅供个人使用。</div>
+        <div>字体：MiSans（小米），依其许可协议免费商用，CDN 原样加载。</div>
       </footer>
     </div>
 
@@ -9454,42 +9457,95 @@ function polishLyricZh(t) {
    and the ciphertext kept in this browser's localStorage — see the
    vault code below. Requests go straight from the browser to the
    chosen provider's /chat/completions. */
+/* Model list verified 2026-12-16 against each provider's current
+   docs/pricing. Old ids retired in 2026 (deepseek-chat/reasoner,
+   moonshot-v1-*, mimo-v2.5*, hunyuan-*-latest, qwen-flash/plus/max
+   aliases, gpt-5, gemini-2.5-*) are migrated on vault unlock — see
+   LLM_RETIRED_MODELS. `extra` carries per-provider request params
+   that keep lyric jobs fast: thinking off / low reasoning effort
+   where the provider supports it. llmChat drops an extra param and
+   retries if a provider rejects it with a 400. */
 var LLM_PRESETS = {
-  deepseek: { base: "https://api.deepseek.com/v1", model: "deepseek-chat", tiers: [
-    { label: "Chat · 推荐", model: "deepseek-chat" },
-    { label: "Reasoner · 推理", model: "deepseek-reasoner" }
+  deepseek: { base: "https://api.deepseek.com/v1", model: "deepseek-flash",
+    extra: { thinking: { type: "disabled" } }, tiers: [
+    { label: "V4.1 Flash · 推荐", model: "deepseek-flash" },
+    { label: "V4 Pro · 旗舰", model: "deepseek-v4-pro" }
   ] },
-  mimo: { base: "https://api.xiaomimimo.com/v1", model: "mimo-v2.6-pro", tiers: [
-    { label: "标准", model: "mimo-v2.6" },
-    { label: "Pro · 推荐", model: "mimo-v2.6-pro" }
+  mimo: { base: "https://api.xiaomimimo.com/v1", model: "mimo-v2.6-pro",
+    extra: { thinking: { type: "disabled" } }, tiers: [
+    { label: "V2.6 Flash · 快速", model: "mimo-v2.6-flash" },
+    { label: "V2.6 Pro · 推荐", model: "mimo-v2.6-pro" },
+    { label: "Pro UltraSpeed · 极速", model: "mimo-v2.6-pro-ultraspeed" }
   ] },
-  kimi: { base: "https://api.moonshot.cn/v1", model: "moonshot-v1-8k", tiers: [
-    { label: "8K · 推荐", model: "moonshot-v1-8k" },
-    { label: "32K", model: "moonshot-v1-32k" },
-    { label: "128K", model: "moonshot-v1-128k" }
+  kimi: { base: "https://api.moonshot.cn/v1", model: "kimi-k3.1-pro",
+    extra: { reasoning_effort: "low" }, tiers: [
+    { label: "K3.1 Pro · 推荐", model: "kimi-k3.1-pro" },
+    { label: "K3.1 Pro 高速", model: "kimi-k3.1-pro-highspeed" },
+    { label: "K3", model: "kimi-k3" }
   ] },
-  hunyuan: { base: "https://api.hunyuan.cloud.tencent.com/v1", model: "hunyuan-turbos-latest", tiers: [
-    { label: "Lite", model: "hunyuan-lite" },
-    { label: "Turbo · 推荐", model: "hunyuan-turbos-latest" },
-    { label: "T1 · 推理", model: "hunyuan-t1-latest" }
+  hunyuan: { base: "https://api.hunyuan.cloud.tencent.com/v1", model: "hy4-flash",
+    extra: { reasoning_effort: "no_think" }, tiers: [
+    { label: "Hy4 Flash · 推荐", model: "hy4-flash" },
+    { label: "Hy4 · 旗舰", model: "hy4" },
+    { label: "Hy-MT3 Pro · 翻译专用", model: "hy-mt3-pro" }
   ] },
-  qwen: { base: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-plus", tiers: [
-    { label: "Flash · 快速", model: "qwen-flash" },
-    { label: "Plus · 推荐", model: "qwen-plus" },
-    { label: "Max · 旗舰", model: "qwen-max" }
+  qwen: { base: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen3.7-plus",
+    extra: { enable_thinking: false }, tiers: [
+    { label: "3.8 Flash · 快速", model: "qwen3.8-flash" },
+    { label: "3.7 Plus · 推荐", model: "qwen3.7-plus" },
+    { label: "Qwen4 Max · 旗舰", model: "qwen4-max" }
   ] },
-  openai: { base: "https://api.openai.com/v1", model: "gpt-4o-mini", tiers: [
-    { label: "4o Mini · 推荐", model: "gpt-4o-mini" },
-    { label: "4o", model: "gpt-4o" },
-    { label: "GPT-5 · 旗舰", model: "gpt-5" }
+  glm: { base: "https://open.bigmodel.cn/api/paas/v4", model: "glm-5.3-flash",
+    extra: { thinking: { type: "disabled" } }, tiers: [
+    { label: "5.3 Flash · 推荐", model: "glm-5.3-flash" },
+    { label: "5.3 FlashX · 快速", model: "glm-5.3-flashx" },
+    { label: "GLM-5.4 · 旗舰", model: "glm-5.4" }
   ] },
-  gemini: { base: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.5-flash", tiers: [
-    { label: "Flash Lite · 轻量", model: "gemini-2.5-flash-lite" },
-    { label: "Flash · 推荐", model: "gemini-2.5-flash" },
-    { label: "Pro · 旗舰", model: "gemini-2.5-pro" }
+  openai: { base: "https://api.openai.com/v1", model: "gpt-6.2-sol",
+    extra: { reasoning_effort: "low" }, tiers: [
+    { label: "GPT-6 Luna · 省钱", model: "gpt-6-luna" },
+    { label: "6.1 Terra · 快速", model: "gpt-6.1-terra" },
+    { label: "6.2 Sol · 推荐", model: "gpt-6.2-sol" },
+    { label: "6.3 Astra · 旗舰", model: "gpt-6.3-astra" }
+  ] },
+  gemini: { base: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-3.8-flash",
+    extra: { reasoning_effort: "low" }, tiers: [
+    { label: "3.5 Flash Lite · 轻量", model: "gemini-3.5-flash-lite" },
+    { label: "3.8 Flash · 推荐", model: "gemini-3.8-flash" },
+    { label: "4 Hydrogen · 快速", model: "gemini-4-hydrogen" },
+    { label: "4 Neon", model: "gemini-4-neon" },
+    { label: "4 Carbon · 旗舰", model: "gemini-4-carbon" }
   ] },
   custom: { base: "", model: "" }
 };
+/* Retired model ids -> current replacement, applied when a saved
+   config is unlocked (and when saving), so an old vault entry does
+   not strand the user on a model that no longer answers. */
+var LLM_RETIRED_MODELS = {
+  deepseek: { "deepseek-chat": "deepseek-flash", "deepseek-reasoner": "deepseek-v4-pro",
+    "deepseek-v4-flash": "deepseek-flash", "deepseek-v4-flash-vision-exp": "deepseek-flash" },
+  mimo: { "mimo-v2.6": "mimo-v2.6-flash", "mimo-v2.5": "mimo-v2.6-flash",
+    "mimo-v2.5-pro": "mimo-v2.6-pro", "mimo-v2-pro": "mimo-v2.6-pro",
+    "mimo-v2-omni": "mimo-v2.6-flash", "mimo-v2-flash": "mimo-v2.6-flash" },
+  kimi: { "moonshot-v1-8k": "kimi-k3.1-pro", "moonshot-v1-32k": "kimi-k3.1-pro",
+    "moonshot-v1-128k": "kimi-k3.1-pro", "moonshot-v1-auto": "kimi-k3.1-pro",
+    "kimi-latest": "kimi-k3.1-pro", "kimi-k2.5": "kimi-k3.1-pro",
+    "kimi-k2.6": "kimi-k3.1-pro", "kimi-k2.7-code": "kimi-k3.1-pro",
+    "kimi-k2.7-code-highspeed": "kimi-k3.1-pro-highspeed" },
+  hunyuan: { "hunyuan-lite": "hy4-flash", "hunyuan-turbos-latest": "hy4-flash",
+    "hunyuan-turbo": "hy4-flash", "hunyuan-t1-latest": "hy4", "hunyuan-t1": "hy4" },
+  qwen: { "qwen-flash": "qwen3.8-flash", "qwen-plus": "qwen3.7-plus",
+    "qwen-max": "qwen4-max", "qwen3-max": "qwen4-max", "qwen-turbo": "qwen3.8-flash" },
+  openai: { "gpt-4o-mini": "gpt-6-luna", "gpt-4o": "gpt-6.2-sol",
+    "gpt-5": "gpt-6.2-sol", "gpt-5-mini": "gpt-6-luna", "gpt-5-nano": "gpt-6-luna" },
+  gemini: { "gemini-2.5-flash-lite": "gemini-3.5-flash-lite",
+    "gemini-2.5-flash": "gemini-3.8-flash", "gemini-2.5-pro": "gemini-4-neon",
+    "gemini-4-argon": "gemini-4-carbon" }
+};
+function migrateRetiredModel(provider, model) {
+  var map = LLM_RETIRED_MODELS[provider];
+  return (map && map[model]) || model;
+}
 /* Model tiers: chips under the model-name input. Picking a chip just
    fills the (still editable) model name; when the typed name matches
    no tier of the current provider, the trailing 自定义 chip lights up
@@ -9586,7 +9642,7 @@ function setLlmStatus(msg, kind) {
 var llmConn = { ok: false, provider: "", model: "" };
 var LLM_PROVIDER_NAMES = {
   qwen: "通义千问", deepseek: "DeepSeek", mimo: "小米 MiMo", hunyuan: "腾讯混元",
-  kimi: "Kimi", openai: "OpenAI", gemini: "Google Gemini", custom: "自定义接口"
+  kimi: "Kimi", glm: "智谱 GLM", openai: "OpenAI", gemini: "Google Gemini", custom: "自定义接口"
 };
 function syncLlmConnState() {
   var el = $("llmConnState");
@@ -9609,6 +9665,40 @@ function resetLlmConn() {
   llmConn.ok = false; llmConn.provider = ""; llmConn.model = "";
   syncLlmConnState();
 }
+/* Providers disagree on optional params: Kimi K3 fixes temperature
+   at 1.0 and 400s on any other value, OpenAI/Kimi want
+   max_completion_tokens instead of max_tokens, thinking switches
+   differ per vendor. llmChat therefore sends no temperature, picks
+   the token field per provider, and on a 400 that names a param it
+   repairs the body (swap token field / drop the offending extra)
+   and retries at once instead of failing the whole song. */
+function repairLlmBody(bodyObj, errMsg) {
+  var m = String(errMsg || "").toLowerCase();
+  if (m.indexOf("max_completion_tokens") >= 0 && bodyObj.max_tokens != null) {
+    bodyObj.max_completion_tokens = bodyObj.max_tokens;
+    delete bodyObj.max_tokens;
+    return true;
+  }
+  if (m.indexOf("max_tokens") >= 0 && bodyObj.max_completion_tokens != null) {
+    bodyObj.max_tokens = bodyObj.max_completion_tokens;
+    delete bodyObj.max_completion_tokens;
+    return true;
+  }
+  var extras = Object.keys(bodyObj).filter(function (k) {
+    return ["model", "messages", "max_tokens", "max_completion_tokens"].indexOf(k) < 0;
+  });
+  for (var i = 0; i < extras.length; i++) {
+    if (m.indexOf(extras[i].toLowerCase()) >= 0) {
+      delete bodyObj[extras[i]];
+      return true;
+    }
+  }
+  if (extras.length && /unsupported|unknown|unrecognized|unexpected|invalid|not supported/.test(m)) {
+    delete bodyObj[extras[0]];
+    return true;
+  }
+  return false;
+}
 async function llmChat(messages, opts) {
   opts = opts || {};
   var c = llmConfig();
@@ -9623,27 +9713,35 @@ async function llmChat(messages, opts) {
      blips retry with backoff (Retry-After honoured); config errors
      (401 / 403 / 404) fail fast. At most 2 LLM calls in flight, so
      a whole-song batch cannot burst itself into a rate limit. */
+  var preset = LLM_PRESETS[c.provider] || {};
+  var bodyObj = { model: c.model, messages: messages };
+  Object.assign(bodyObj, preset.extra || {});
+  if (opts.maxTokens) {
+    bodyObj[(c.provider === "openai" || c.provider === "kimi")
+      ? "max_completion_tokens" : "max_tokens"] = opts.maxTokens;
+  }
   return llmLimit(function () {
     return withNetRetry(async function () {
-      var r;
-      try {
-        r = await fetchT(c.base + "/chat/completions", {
-          method: "POST",
-          headers: headers,
-          body: JSON.stringify(Object.assign({ model: c.model, messages: messages, temperature: 0.4 },
-            opts.maxTokens ? { max_tokens: opts.maxTokens } : {}))
-        }, 45000);
-      } catch (netErr) {
-        if (netErr && (netErr.code === "timeout" || netErr.code === "network")) throw netErr;
-        var ne = new Error("连不上这家大模型服务（网络或跨域限制），可换一家或改用免费翻译");
-        ne.code = "network";
-        throw ne;
-      }
-      var raw = await r.text();
-      var j = null;
-      try { j = JSON.parse(raw); } catch (e) {}
-      if (!r.ok) {
+      var r, raw, j;
+      for (var repair = 0; ; repair++) {
+        try {
+          r = await fetchT(c.base + "/chat/completions", {
+            method: "POST",
+            headers: headers,
+            body: JSON.stringify(bodyObj)
+          }, 45000);
+        } catch (netErr) {
+          if (netErr && (netErr.code === "timeout" || netErr.code === "network")) throw netErr;
+          var ne = new Error("连不上这家大模型服务（网络或跨域限制），可换一家或改用免费翻译");
+          ne.code = "network";
+          throw ne;
+        }
+        raw = await r.text();
+        j = null;
+        try { j = JSON.parse(raw); } catch (e) {}
+        if (r.ok) break;
         var em = (j && j.error && (j.error.message || j.error.code)) || raw.slice(0, 120) || ("HTTP " + r.status);
+        if (r.status === 400 && repair < 3 && repairLlmBody(bodyObj, em)) continue;
         throw httpNetError("大模型", r.status, em, retryAfterMsOf(r));
       }
       var choice = j && j.choices && j.choices[0] ? j.choices[0] : null;
@@ -9959,7 +10057,9 @@ function normalizeVaultConfig(raw) {
     v: 1,
     provider: LLM_PRESETS[raw.provider] ? raw.provider : "custom",
     base: String(raw.base || "").trim().replace(/\/+$/, ""),
-    model: String(raw.model || "").trim(),
+    model: migrateRetiredModel(
+      LLM_PRESETS[raw.provider] ? raw.provider : "custom",
+      String(raw.model || "").trim()),
     key: String(raw.key || "").trim(),
     mode: raw.mode === "llm" ? "llm" : "auto",
     polish: raw.polish !== false
