@@ -1852,20 +1852,20 @@
           <span class="gh-live"><i aria-hidden="true"></i>GitHub Pages 已发布</span>
         </div>
         <h1>TTML 修改 <span class="thin">/ 音译 · 原文 · 翻译</span></h1>
-        <p class="sub">补音译、翻译，边听边对轴，导出干净的 TTML。</p>
+        <p class="sub">补注音、翻译，对好时间轴，导出 TTML。</p>
         <div class="steps" aria-label="使用流程">
           <span class="step"><span class="n">1</span><b>载入歌词</b><span>拖入、选择或粘贴 TTML</span></span>
           <svg class="step-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
-          <span class="step"><span class="n">2</span><b>处理编辑</b><span>成分、翻译、音译、逐行修改</span></span>
+          <span class="step"><span class="n">2</span><b>处理编辑</b><span>注音、翻译、逐行修改</span></span>
           <svg class="step-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
-          <span class="step"><span class="n">3</span><b>预览导出</b><span>对轴预览后下载，或直嵌回歌曲</span></span>
+          <span class="step"><span class="n">3</span><b>预览导出</b><span>预览后下载，或直嵌回歌曲</span></span>
         </div>
       </header>
 
       <section class="import-deck" aria-label="载入文件">
         <div class="import-head">
           <h2>载入文件</h2>
-          <p>歌词必需，歌曲可选（对轴 / 直嵌）。</p>
+          <p>歌词必选；歌曲可选，对轴和直嵌才用得上。</p>
         </div>
         <div class="import-grid">
           <div class="import-main">
@@ -1896,13 +1896,13 @@
           </div>
           <aside class="audio-card" aria-label="歌曲文件">
             <h3>歌曲文件 <span class="opt-tag">可选</span></h3>
-            <p>添加后可边听边对轴，并把歌词直嵌回 MP3 / FLAC。</p>
+            <p>添加后可边听边对轴，也能把歌词嵌回 MP3 / FLAC。</p>
             <button class="btn" id="pickAudioBtn" type="button">添加歌曲文件</button>
             <p class="tip" id="audioCardMeta" hidden></p>
             <div class="fmtrow" aria-label="支持的音频格式">
               <span class="chip">MP3</span><span class="chip">FLAC</span><span class="chip">M4A</span><span class="chip">WAV</span><span class="chip">OGG</span>
             </div>
-            <p class="tip">只在本机读取；加密缓存（如 .ncm）无法读取。</p>
+            <p class="tip">只在本机读取，不上传；加密缓存（如 .ncm）读不了。</p>
           </aside>
         </div>
         <div class="trans-status" id="embedStatus" role="status"></div>
@@ -1916,19 +1916,19 @@
         <h2>载入后可以做什么</h2>
         <div class="feat">
           <b><span class="feat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></span>成分管理</b>
-          <p>注音、翻译点一下覆盖新的；开关只控制显示与导出。</p>
+          <p>点一下生成新的覆盖旧版；开关只管显示和导出。</p>
         </div>
         <div class="feat">
           <b><span class="feat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M8.5 4v2c0 3.5-1.8 6.2-4 8M6 9.5c.8 2.6 2.6 5 5 6.5M13 20l4.5-9L22 20M14.8 17h5.4"/></svg></span>自动翻译 · 音译</b>
-          <p>外文一键译中文，自动生成音译 / 注音，逐行可改。</p>
+          <p>外文译中文、自动注音，逐行可改。</p>
         </div>
         <div class="feat">
           <b><span class="feat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 10h13M4 15h9"/><path d="m15.5 18.5 1.2 1.2a1 1 0 0 0 1.4 0l4.2-4.2a1 1 0 0 0 0-1.4l-1.2-1.2a1 1 0 0 0-1.4 0l-4.2 4.2a1 1 0 0 0 0 1.4Z"/></svg></span>逐行编辑 · 对轴预览</b>
-          <p>音译、原文、翻译三行对照，边听边对轴预览。</p>
+          <p>注音、原文、翻译三行对照，边听边看。</p>
         </div>
         <div class="feat">
           <b><span class="feat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M4 17v1.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V17"/></svg></span>导出 · 直嵌歌曲</b>
-          <p>复制或下载 TTML，也可直嵌回 MP3 / FLAC。</p>
+          <p>复制、下载，或直嵌回 MP3 / FLAC。</p>
         </div>
       </section>
 
@@ -2018,30 +2018,30 @@
             </div>
 
             <div class="ctrl-sec">1 · 成分与生成</div>
-            <p class="comp-note">开关控制显示与导出；覆盖成功才换旧版。</p>
+            <p class="comp-note">开关只管显示和导出，数据不删；新版生成成功才覆盖旧版，可撤销。</p>
             <div class="compgrid" role="group" aria-label="歌词成分管理">
               <div class="comp primary" data-comp="roman">
                 <span class="comp-top"><label class="comp-switch"><input type="checkbox" id="optRoman" checked /><b>注音</b></label><span class="comp-state">启用</span></span>
-                <span class="comp-meta"><span class="comp-desc">音译 / 罗马音注音</span><span class="comp-cnt"><span id="cntRoman">0</span> 行</span></span>
+                <span class="comp-meta"><span class="comp-desc">罗马音注音，逐词对齐</span><span class="comp-cnt"><span id="cntRoman">0</span> 行</span></span>
                 <span class="comp-actions">
                   <button type="button" class="comp-overwrite" id="overwriteRomanBtn" data-overwrite="roman">生成注音</button>
                 </span>
               </div>
               <div class="comp primary" data-comp="trans">
                 <span class="comp-top"><label class="comp-switch"><input type="checkbox" id="optTrans" checked /><b>翻译</b></label><span class="comp-state">启用</span></span>
-                <span class="comp-meta"><span class="comp-desc">中文翻译行</span><span class="comp-cnt"><span id="cntTrans">0</span> 处</span></span>
+                <span class="comp-meta"><span class="comp-desc">外文译中文；中文创作者信息不翻译</span><span class="comp-cnt"><span id="cntTrans">0</span> 处</span></span>
                 <span class="comp-actions">
                   <button type="button" class="comp-overwrite" id="overwriteTransBtn" data-overwrite="trans">生成翻译</button>
                 </span>
               </div>
               <div class="comp" data-comp="ruby">
                 <span class="comp-top"><label class="comp-switch"><input type="checkbox" id="optRuby" /><b>字上拼音</b></label><span class="comp-state">关闭</span></span>
-                <span class="comp-desc">汉字上方注音</span>
+                <span class="comp-desc">拼音显示在汉字上方</span>
                 <span class="comp-cnt"><span id="cntRuby">0</span> 处</span>
               </div>
               <div class="comp" data-comp="bg">
                 <span class="comp-top"><label class="comp-switch"><input type="checkbox" id="optBg" checked /><b>背景人声</b></label><span class="comp-state">启用</span></span>
-                <span class="comp-desc">和声 / 背景声部</span>
+                <span class="comp-desc">和声、背景声部</span>
                 <span class="comp-cnt"><span id="cntBg">0</span> 行</span>
               </div>
             </div>
@@ -2157,7 +2157,7 @@
                     <button class="btn small ghost llm-delete-saved" type="button">清除已保存</button>
                   </div>
                   <div class="vault-msg" id="llmVaultMsg" role="status"></div>
-                  <p class="t-hint" style="margin:6px 0 0;">配置自动保存在本机浏览器，刷新自动恢复，不用输密码；空间版、GitHub Pages、EdgeOne 与不同浏览器互不共用。Key 加密保存在本机、不进导出文件；共用设备请点「清除已保存」。</p>
+                  <p class="t-hint" style="margin:6px 0 0;">配置自动加密存本机，刷新自动恢复；不同站点和浏览器不共用，Key 不进导出文件。共用设备用完点「清除已保存」。</p>
                 </div>
               </div>
               <div class="langrow">
@@ -2169,7 +2169,7 @@
 
             <div class="ctrl-sec">3 · 注音设置</div>
             <div class="translate-box">
-              <p class="t-hint">自动识别语言 / 方言并逐词对齐；歌名与创作者信息不注音。</p>
+              <p class="t-hint">自动识别语言和方言，逐词对齐；歌名、创作者信息不注音。</p>
               <div class="field" style="margin-top:0;">
                 <label for="romanLangMode">注音语言 / 方言</label>
                 <select id="romanLangMode">
@@ -2198,21 +2198,21 @@
                     <option value="hi">印地语（天城文）</option>
                   </optgroup>
                 </select>
-                <div class="t-hint" id="romanLangDetected" role="status" style="margin-top:6px;">载入文件后显示自动识别结果。</div>
+                <div class="t-hint" id="romanLangDetected" role="status" style="margin-top:6px;">载入后显示识别结果，认错了可手动改。</div>
               </div>
-              <label class="overwrite" style="margin:8px 0 10px;"><input type="checkbox" id="optJyutTone" /> 粤拼等声调数字（默认不带）</label>
+              <label class="overwrite" style="margin:8px 0 10px;"><input type="checkbox" id="optJyutTone" /> 带声调数字（粤拼等，默认不带）</label>
             </div>
 
             <div class="ctrl-sec">4 · 分音节</div>
             <div class="translate-box">
-              <p class="t-hint">英文按音节拆分，「·」不写进文件。</p>
+              <p class="t-hint">英文按音节拆，「·」只是显示，不写进文件。</p>
               <button class="btn primary" id="syllBtn" type="button">自动分音节</button>
               <button class="btn ghost" id="syllUndoBtn" type="button" hidden style="width:100%;justify-content:center;margin-top:8px;">撤销分音节</button>
             </div>
 
             <div class="ctrl-sec">5 · AI 逐字 TTML</div>
             <div class="translate-box">
-              <p class="t-hint">逐行歌词生成逐字 TTML，音频不上传。</p>
+              <p class="t-hint">把逐行歌词做成逐字时间轴，音频不上传。</p>
               <div class="field" style="margin-top:0;">
                 <label for="wordTtmlGran">逐字切分方式</label>
                 <select id="wordTtmlGran">
@@ -2223,7 +2223,7 @@
               </div>
               <label class="overwrite" style="margin:8px 0 10px;">
                 <input type="checkbox" id="optWordRealignLines" checked />
-                <span>按歌曲重新校准行时间轴（已加歌曲时生效）</span>
+                <span>按歌曲重新校准行时间（加了歌曲才生效）</span>
               </label>
               <button class="btn primary" id="alignBtn" type="button">AI 生成逐字 TTML</button>
               <button class="btn ghost" id="alignStopBtn" type="button" hidden style="width:100%;justify-content:center;margin-top:8px;">停止生成</button>
@@ -2308,10 +2308,10 @@
         <div class="panel" style="margin-top:12px;">
           <h2>导出 · 直嵌歌曲</h2>
           <div class="embed-inline" style="border-top:none;padding-top:2px;margin-top:4px;">
-            <button class="btn small primary" id="embedAudioBtn" type="button">把处理后的 TTML 嵌入歌曲并下载</button>
+            <button class="btn small primary" id="embedAudioBtn" type="button">把处理后的歌词嵌进歌曲，下载新文件</button>
             <span class="embed-note" id="embedAudioState">还没添加歌曲文件。</span>
           </div>
-          <p class="embed-note" style="margin-top:7px;">仅 MP3 / FLAC 可直嵌，原文件不变。</p>
+          <p class="embed-note" style="margin-top:7px;">只有 MP3 / FLAC 能直嵌，原文件不动。</p>
         </div>
       </section>
 
@@ -2320,7 +2320,7 @@
           <div class="op-top">
             <span class="op-label">运营者</span>
             <span class="op-name">Rock</span>
-            <span class="op-desc">有问题或建议，从下面找我。</span>
+            <span class="op-desc">有问题或建议，下面找我。</span>
           </div>
           <div class="op-links">
           <a class="op-chip" href="mailto:rockdev2003@gmail.com" aria-label="邮箱：rockdev2003@gmail.com">
@@ -2365,7 +2365,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v16";
+var APP_VERSION = "v17";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -7019,7 +7019,7 @@ function updateAudioNowLine(t) {
     box.innerHTML = "正在唱 <b>L" + (info.idx + 1) + "</b>：" + esc(txt) +
       '<br><span class="mono">TTML ' + formatTime(info.b) + " → " + formatTime(info.e) +
       " · 播放位置 " + formatTime(t) + "（行内 " + pct + "%）</span>" +
-      " —— 听这一行的开头是否正好落在 " + formatTime(info.b) + "，即可判断时间轴对不对得上。";
+      " —— 开头对上 " + formatTime(info.b) + " 就说明时间轴没偏。";
   } else if (info.phase === "before") {
     box.innerHTML = "还没唱到第一行：<b>L" + (info.idx + 1) + "</b> 开始于 <span class=\"mono\">" + formatTime(info.b) +
       "</span>，还差 <b>" + (info.b - t).toFixed(1) + " 秒</b>。";
@@ -7720,7 +7720,7 @@ function overwriteButtonLabel(scope, counts, romanTargets, transTargets) {
   var detail = "（注音 " + romanTargets + " 行 · 翻译 " + transTargets + " 处）";
   if (counts.roman > 0 && counts.trans > 0) return "一键覆盖新的注音和翻译" + detail;
   if (counts.roman === 0 && counts.trans === 0) return "一键生成新的注音和翻译" + detail;
-  return "一键更新注音和翻译" + detail;
+  return "一键覆盖新的注音和翻译" + detail;
 }
 function setOverwriteStatus(msg, kind) {
   var el = $("overwriteStatus");
@@ -7818,7 +7818,7 @@ function syncComponentUI() {
           (amb2 ? "；未识别 " + amb2 + " 行（特征不足，请手动选择具体方言 / 语言）" : "")
         : "自动识别：暂无需要注音的行。";
     } else {
-      detEl.textContent = "载入文件后显示自动识别结果。";
+      detEl.textContent = "载入后显示识别结果，认错了可手动改。";
     }
   }
   /* merged 注音 spans are invisible in 光锥音乐: warn in place
@@ -8859,7 +8859,7 @@ function renderLines(opts) {
         (detBadge.lang ? esc(romanLangName(detBadge.lang)) + "注音" : "方言未识别") + "</span>";
     } else if (line.roman) badges += '<span class="badge py' + (opts.roman ? " off" : "") + '">音译</span>';
     if (lineRomanNeedsFix(line)) badges += '<span class="badge py" title="原注音疑似错语言或读音不准（如日语混入拼音、韩语截断），点「覆盖新注音」纠正">注音待纠正</span>';
-    if (lineRomanAlignIssue(line, true)) badges += '<span class="badge py" title="注音合并跨了多段正文，光锥音乐只显示与正文单段完全对齐的注音。点成分管理里的「一键按正文分段修复注音」，或直接导出（导出时自动拆分）">注音分段不一致</span>';
+    if (lineRomanAlignIssue(line, true)) badges += '<span class="badge py" title="注音合并跨了多段正文，光锥音乐只显示与正文单段完全对齐的注音。点「1 · 成分与生成」里的「一键按正文分段修复注音」，或直接导出（导出时自动拆分）">注音分段不一致</span>';
     if (line.translation && !isChineseMetaLine(line)) badges += '<span class="badge tr">翻译</span>';
     if (line.bg !== null) badges += '<span class="badge bg">背景人声</span>';
     if (line.syllUnits) badges += '<span class="badge tr">已分音节 ' + line.syllCount + ' 段</span>';
@@ -8905,7 +8905,7 @@ function renderLines(opts) {
       : "";
     h += '<details><summary>编辑原文行</summary>' +
          '<input class="editmain" data-main="' + i + '" type="text" autocomplete="off" spellcheck="false" value="' + esc(line.editedMain !== null ? line.editedMain : line.mainText) + '" />' +
-         '<div class="editnote">改原文会合并逐字时间。</div>' + titleBtnHTML + "</details>";
+         '<div class="editnote">改原文后，这行逐字时间会合并成整行。</div>' + titleBtnHTML + "</details>";
     h += "</div>";
     return h;
   }).join("");
@@ -11438,13 +11438,13 @@ async function alignLyricsAI() {
   }
   if (needLineAlign && !useLlm) {
     if (!hasAnyLineTime || missingLineTime > Math.floor(lines.length * 0.25)) {
-      setAlignStatus("纯文本歌词生成行时间轴需要大模型 Key（请在「2 · 翻译」里填写）。", "err");
+      setAlignStatus("纯文本歌词生成行时间需要大模型 Key，在「2 · 翻译设置」里填。", "err");
       return;
     }
     needLineAlign = false;
   }
   if (c.mode === "llm" && !useLlm) {
-    setAlignStatus("当前翻译方式为「只用大模型」，请先在「2 · 翻译」里填写 / 解锁大模型 Key。", "err");
+    setAlignStatus("当前是「只用大模型」，先在「2 · 翻译设置」里填好 Key。", "err");
     return;
   }
 
@@ -14156,7 +14156,7 @@ function loadTextInto(name, text, silent) {
     (alignBad.length ? "注意：注音分段与正文不一致（" + alignBad.length + " 行），光锥可能不显示合并的注音，可一键按正文分段修复。" : ""));
   renderAll();
   if (alignBad.length) {
-    setRomanStatus("注音分段与正文不一致（" + alignBad.length + " 行）：合并跨段的注音在光锥音乐里不会显示。点成分管理或歌词板上的「一键按正文分段修复」，或直接导出（导出时自动拆分）。", "err");
+    setRomanStatus("注音分段与正文不一致（" + alignBad.length + " 行）：合并跨段的注音在光锥音乐里不会显示。点「一键按正文分段修复注音」，或直接导出（导出时自动拆分）。", "err");
   }
   return true;
 }
