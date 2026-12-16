@@ -428,6 +428,7 @@
       .stat .k { font-size: 12px; color: var(--ink-2); }
       .stat .v { font-family: var(--mono); font-size: 16px; font-weight: 600; margin-top: 1px; }
       .stat .v small { font-size: 12px; color: var(--ink-3); font-weight: 400; }
+      .stat .v.stat-change { font-family: var(--sans); font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
       .langrow { margin-top: 14px; }
       .langrow label { font-size: 12px; color: var(--ink-2); display: block; margin-bottom: 5px; }
       .langrow input {
@@ -1853,37 +1854,37 @@
           <span class="gh-live"><i aria-hidden="true"></i>GitHub Pages 已发布</span>
         </div>
         <h1>TTML 修改 <span class="thin">/ 音译 · 原文 · 翻译</span></h1>
-        <p class="sub">补注音、翻译，对好时间轴，导出 TTML。</p>
+        <p class="sub">加注音、加翻译，改完导出 TTML。</p>
         <div class="steps" aria-label="使用流程">
-          <span class="step"><span class="n">1</span><b>载入歌词</b><span>拖入、选择或粘贴 TTML</span></span>
+          <span class="step"><span class="n">1</span><b>载入歌词</b><span>拖进来、选文件或粘贴</span></span>
           <svg class="step-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
-          <span class="step"><span class="n">2</span><b>处理编辑</b><span>注音、翻译、逐行修改</span></span>
+          <span class="step"><span class="n">2</span><b>处理编辑</b><span>注音、翻译，逐行改</span></span>
           <svg class="step-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
-          <span class="step"><span class="n">3</span><b>预览导出</b><span>预览后下载，或直嵌回歌曲</span></span>
+          <span class="step"><span class="n">3</span><b>预览导出</b><span>看一遍，下载或嵌回歌曲</span></span>
         </div>
       </header>
 
       <section class="import-deck" aria-label="载入文件">
         <div class="import-head">
           <h2>载入文件</h2>
-          <p>歌曲可选，添加后自动识别内嵌歌词；歌词文件也可直接载入。</p>
+          <p>先加歌曲会自动认出里面嵌的歌词；只有歌词文件也能直接载入。</p>
         </div>
         <div class="import-grid">
           <aside class="audio-card" aria-label="歌曲文件">
             <h3>歌曲文件 <span class="opt-tag">可选</span></h3>
-            <p>添加后可边听边对轴，也能把歌词嵌回 MP3 / FLAC。</p>
+            <p>加了能边听边核对时间，改完还能把歌词嵌回 MP3 / FLAC。</p>
             <button class="btn" id="pickAudioBtn" type="button">添加歌曲文件</button>
             <p class="tip" id="audioCardMeta" hidden></p>
             <div class="fmtrow" aria-label="支持的音频格式">
               <span class="chip">MP3</span><span class="chip">FLAC</span><span class="chip">M4A</span><span class="chip">WAV</span><span class="chip">OGG</span>
             </div>
-            <p class="tip">只在本机读取，不上传；加密缓存（如 .ncm）读不了。</p>
+            <p class="tip">只在你手机/电脑里读，不上传。加密缓存（如 .ncm）读不了。</p>
           </aside>
           <div class="import-main">
             <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="选择或拖入 TTML 文件">
               <div class="dz-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg></div>
-              <div class="dz-title">把 TTML / LRC / 歌词文件拖到这里</div>
-              <div class="dz-sub">支持 .ttml / .xml / .lrc / .txt，可多选，也可直接粘贴。</div>
+              <div class="dz-title">把歌词文件拖到这里</div>
+              <div class="dz-sub">TTML / LRC / txt 都行，可多选，也能直接粘贴。</div>
             </div>
             <!-- The action buttons and file inputs deliberately live OUTSIDE
                  #dropzone: nested inside it, a tap on「添加歌曲文件」still
@@ -1893,15 +1894,15 @@
                  dropzone handler from these controls. -->
             <div class="dz-btns">
               <button class="btn primary" id="pickTtmlBtn" type="button">选择歌词文件</button>
-              <button class="btn" id="pasteToggle" type="button">从剪贴板粘贴歌词</button>
+              <button class="btn" id="pasteToggle" type="button">粘贴歌词</button>
             </div>
             <div class="pastebox" id="pastebox">
               <button class="paste-mini" id="pasteMiniBtn" type="button" aria-label="展开剪贴板歌词框">剪贴板歌词 · 展开</button>
-              <textarea id="pasteArea" placeholder="把 TTML、LRC 或纯文本歌词粘贴到这里…"></textarea>
+              <textarea id="pasteArea" placeholder="把 TTML、LRC 或纯文本歌词粘进来…"></textarea>
               <div class="row">
                 <button class="btn small" id="pasteClear" type="button" disabled>清空</button>
                 <button class="btn small" id="pasteCancel" type="button">取消</button>
-                <button class="btn small primary" id="pasteGo" type="button">解析这段内容</button>
+                <button class="btn small primary" id="pasteGo" type="button">载入这段</button>
               </div>
             </div>
           </div>
@@ -1914,22 +1915,22 @@
       <input type="file" id="audioInput" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg,.oga,.opus,.aac,.m4b,.webm" hidden />
 
       <section class="intro-panel" id="introFeatures" aria-label="功能一览">
-        <h2>载入后可以做什么</h2>
+        <h2>能做什么</h2>
         <div class="feat">
           <b><span class="feat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></span>成分管理</b>
-          <p>点一下生成新的覆盖旧版；开关只管显示和导出。</p>
+          <p>生成新的盖掉旧的，盖错了能撤销；开关只管显示和导出。</p>
         </div>
         <div class="feat">
-          <b><span class="feat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M8.5 4v2c0 3.5-1.8 6.2-4 8M6 9.5c.8 2.6 2.6 5 5 6.5M13 20l4.5-9L22 20M14.8 17h5.4"/></svg></span>自动翻译 · 音译</b>
-          <p>外文译中文、自动注音，逐行可改。</p>
+          <b><span class="feat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h9M8.5 4v2c0 3.5-1.8 6.2-4 8M6 9.5c.8 2.6 2.6 5 5 6.5M13 20l4.5-9L22 20M14.8 17h5.4"/></svg></span>翻译 · 注音</b>
+          <p>外文译中文，自动注音，不对的逐行改。</p>
         </div>
         <div class="feat">
-          <b><span class="feat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 10h13M4 15h9"/><path d="m15.5 18.5 1.2 1.2a1 1 0 0 0 1.4 0l4.2-4.2a1 1 0 0 0 0-1.4l-1.2-1.2a1 1 0 0 0-1.4 0l-4.2 4.2a1 1 0 0 0 0 1.4Z"/></svg></span>逐行编辑 · 对轴预览</b>
-          <p>注音、原文、翻译三行对照，边听边看。</p>
+          <b><span class="feat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 10h13M4 15h9"/><path d="m15.5 18.5 1.2 1.2a1 1 0 0 0 1.4 0l4.2-4.2a1 1 0 0 0 0-1.4l-1.2-1.2a1 1 0 0 0-1.4 0l-4.2 4.2a1 1 0 0 0 0 1.4Z"/></svg></span>逐行编辑</b>
+          <p>注音、原文、翻译对照着看，边听边改。</p>
         </div>
         <div class="feat">
-          <b><span class="feat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M4 17v1.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V17"/></svg></span>导出 · 直嵌歌曲</b>
-          <p>复制、下载，或直嵌回 MP3 / FLAC。</p>
+          <b><span class="feat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M4 17v1.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V17"/></svg></span>导出</b>
+          <p>复制、下载，或者嵌回 MP3 / FLAC。</p>
         </div>
       </section>
 
@@ -1948,14 +1949,14 @@
 
         <div class="panel audio-panel" id="audioPanel">
           <div class="audio-head">
-            <h2>歌曲文件 · 辅助对时间轴</h2>
+            <h2>歌曲文件</h2>
             <span class="a-name" id="audioName" hidden></span>
             <span class="a-meta" id="audioMeta" hidden></span>
             <span class="spacer" style="flex:1"></span>
-            <button class="btn small" id="audioPick2" type="button">添加 / 更换歌曲文件</button>
+            <button class="btn small" id="audioPick2" type="button">添加 / 换一首</button>
             <button class="btn small ghost" id="audioRemove" type="button" hidden>移除</button>
           </div>
-          <p class="audio-empty" id="audioEmpty">还没添加歌曲文件。</p>
+          <p class="audio-empty" id="audioEmpty">还没加歌曲。</p>
           <div id="audioControls" hidden>
             <div class="audio-controls">
               <button class="playbtn" id="audioPlayBtn" type="button" aria-label="播放 / 暂停">
@@ -1976,7 +1977,7 @@
               <button class="btn small" id="audioCopyTime" type="button" title="把当前播放位置复制成 TTML 时间格式">复制当前时间</button>
               <label class="audio-sync"><input type="checkbox" id="audioSyncChk" checked /><span>自动高亮当前行</span></label>
             </div>
-            <div class="audio-nowline" id="audioNowLine">播放后显示当前行。</div>
+            <div class="audio-nowline" id="audioNowLine">播放后这里显示当前行。</div>
             <div class="audio-err" id="audioErr" hidden></div>
             <button class="btn small" id="audioReselect" type="button" hidden style="margin-top:8px;">重新选择歌曲</button>
           </div>
@@ -1985,7 +1986,7 @@
               <span class="sm-cover" id="smCover" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></span>
               <span class="sm-main">
                 <span class="sm-title" id="smTitle">识别中…</span>
-                <span class="sm-sub" id="smSub" style="display:block">正在本地读取文件里嵌着的歌曲信息，不上传文件</span>
+                <span class="sm-sub" id="smSub" style="display:block">正在读文件里的歌曲信息，不上传</span>
               </span>
               <span class="sm-badge" id="smBadge" hidden>已识别</span>
             </div>
@@ -1995,8 +1996,8 @@
                 <span class="sm-lkind" id="smLyricsKind">内嵌歌词</span>
                 <span class="sm-lnote" id="smLyricsNote"></span>
                 <span style="flex:1"></span>
-                <button class="btn small primary" id="smLoadLyrics" type="button" hidden>载入这份内嵌歌词</button>
-                <button class="btn small" id="smUndoLoad" type="button" hidden>撤销自动载入</button>
+                <button class="btn small primary" id="smLoadLyrics" type="button" hidden>载入这份歌词</button>
+                <button class="btn small" id="smUndoLoad" type="button" hidden>撤销载入</button>
                 <button class="btn small" id="smToggleLyrics" type="button" hidden>查看歌词</button>
                 <button class="btn small ghost" id="smCopyLyrics" type="button" hidden>复制歌词</button>
               </div>
@@ -2008,22 +2009,22 @@
 
         <div class="grid">
           <aside class="panel" id="controlsPanel">
-            <h2>处理选项</h2>
+            <h2>处理</h2>
 
             <div class="presetrow" role="group" aria-label="处理预设">
-              <span class="plabel">一键预设</span>
-              <button type="button" class="preset" data-preset="pinyin">仅关字上拼音</button>
+              <span class="plabel">快捷开关</span>
+              <button type="button" class="preset" data-preset="pinyin">只关字上拼音</button>
               <button type="button" class="preset" data-preset="notrans">关拼音＋关翻译</button>
-              <button type="button" class="preset" data-preset="slim">精简（全部暂时关闭）</button>
-              <button type="button" class="preset" data-preset="keepall">全部开启</button>
+              <button type="button" class="preset" data-preset="slim">全关（数据还在）</button>
+              <button type="button" class="preset" data-preset="keepall">全开</button>
             </div>
 
-            <div class="ctrl-sec">1 · 成分与生成</div>
-            <p class="comp-note">开关只管显示和导出，数据不删；新版生成成功才覆盖旧版，可撤销。</p>
+            <div class="ctrl-sec">1 · 注音和翻译</div>
+            <p class="comp-note">开关只管显示和导出，关了数据也在。新的生成成功才盖掉旧的，盖错能撤销。</p>
             <div class="compgrid" role="group" aria-label="歌词成分管理">
               <div class="comp primary" data-comp="roman">
                 <span class="comp-top"><label class="comp-switch"><input type="checkbox" id="optRoman" checked /><b>注音</b></label><span class="comp-state">启用</span></span>
-                <span class="comp-meta"><span class="comp-desc">罗马音注音，逐词对齐</span><span class="comp-cnt"><span id="cntRoman">0</span> 行</span></span>
+                <span class="comp-meta"><span class="comp-desc">罗马音，逐词对齐</span><span class="comp-cnt"><span id="cntRoman">0</span> 行</span></span>
                 <span class="comp-actions">
                   <button type="button" class="comp-overwrite" id="overwriteRomanBtn" data-overwrite="roman">生成注音</button>
                   <div class="trans-progress comp-progress" id="romanProgress" aria-hidden="true">
@@ -2034,7 +2035,7 @@
               </div>
               <div class="comp primary" data-comp="trans">
                 <span class="comp-top"><label class="comp-switch"><input type="checkbox" id="optTrans" checked /><b>翻译</b></label><span class="comp-state">启用</span></span>
-                <span class="comp-meta"><span class="comp-desc">外文译中文；中文创作者信息不翻译</span><span class="comp-cnt"><span id="cntTrans">0</span> 处</span></span>
+                <span class="comp-meta"><span class="comp-desc">外文译中文；中文署名不翻译</span><span class="comp-cnt"><span id="cntTrans">0</span> 处</span></span>
                 <span class="comp-actions">
                   <button type="button" class="comp-overwrite" id="overwriteTransBtn" data-overwrite="trans">生成翻译</button>
                   <div class="trans-progress comp-progress" id="transProgress" aria-hidden="true">
@@ -2045,47 +2046,47 @@
               </div>
               <div class="comp" data-comp="ruby">
                 <span class="comp-top"><label class="comp-switch"><input type="checkbox" id="optRuby" /><b>字上拼音</b></label><span class="comp-state">关闭</span></span>
-                <span class="comp-desc">拼音显示在汉字上方</span>
+                <span class="comp-desc">汉字上面的拼音</span>
                 <span class="comp-cnt"><span id="cntRuby">0</span> 处</span>
               </div>
               <div class="comp" data-comp="bg">
                 <span class="comp-top"><label class="comp-switch"><input type="checkbox" id="optBg" checked /><b>背景人声</b></label><span class="comp-state">启用</span></span>
-                <span class="comp-desc">和声、背景声部</span>
+                <span class="comp-desc">和声那部分</span>
                 <span class="comp-cnt"><span id="cntBg">0</span> 行</span>
               </div>
             </div>
             <div class="overwrite-gate" id="overwriteGate" hidden>
               <div id="overwriteGateText" role="status"></div>
               <div class="gate-actions">
-                <button type="button" class="btn small primary" id="overwriteGateConfigBtn">解锁 / 配置大模型</button>
+                <button type="button" class="btn small primary" id="overwriteGateConfigBtn">去填大模型</button>
                 <button type="button" class="btn small" id="overwriteGateContinueBtn" hidden>继续</button>
-                <button type="button" class="btn small ghost" id="overwriteGateFreeBtn">改用免费方式继续</button>
+                <button type="button" class="btn small ghost" id="overwriteGateFreeBtn">用免费的继续</button>
                 <button type="button" class="btn small ghost" id="overwriteGateCancelBtn">取消</button>
               </div>
             </div>
             <div class="roman-align-warn" id="romanAlignWarn" hidden>
               <div id="romanAlignWarnText" role="status"></div>
-              <button type="button" class="btn small primary" id="romanAlignFixBtn">一键按正文分段修复注音</button>
+              <button type="button" class="btn small primary" id="romanAlignFixBtn">按正文分段修注音</button>
             </div>
             <p class="overwrite-status" id="overwriteStatus" role="status"></p>
             <div class="overwrite-partial" id="overwritePartial" hidden>
               <div id="overwritePartialText" role="status"></div>
               <ul class="overwrite-fail-list" id="overwriteFailList"></ul>
               <div class="gate-actions">
-                <button type="button" class="btn small primary" id="overwriteApplyPartialBtn">应用成功行</button>
-                <button type="button" class="btn small" id="overwriteRetryFailedBtn">只重试失败行</button>
-                <button type="button" class="btn small ghost" id="overwriteCancelPartialBtn">取消，保留旧版</button>
+                <button type="button" class="btn small primary" id="overwriteApplyPartialBtn">用成功的行</button>
+                <button type="button" class="btn small" id="overwriteRetryFailedBtn">只重试失败的</button>
+                <button type="button" class="btn small ghost" id="overwriteCancelPartialBtn">取消，都保留旧的</button>
               </div>
             </div>
             <div class="undo-row">
-              <button type="button" class="btn small ghost" id="overwriteStopBtn" hidden>停止（已完成的可保留）</button>
+              <button type="button" class="btn small ghost" id="overwriteStopBtn" hidden>停止</button>
               <button type="button" class="btn small ghost" id="overwriteRetryBtn" hidden>重试</button>
               <button type="button" class="btn small ghost" id="overwriteUndoBtn" hidden>撤销覆盖</button>
             </div>
             <p class="comp-summary" id="compSummary"></p>
 
 
-            <div class="ctrl-sec">2 · 翻译设置<span class="engine-badge" id="engineBadge">免费翻译</span></div>
+            <div class="ctrl-sec">2 · 翻译<span class="engine-badge" id="engineBadge">免费翻译</span></div>
             <div class="translate-box">
               <div class="field">
                 <label for="transMode">翻译方式</label>
@@ -2097,15 +2098,15 @@
               </div>
               <label class="overwrite">
                 <input type="checkbox" id="optPolish" checked />
-                <span>歌词化润色</span>
+                <span>译得像歌词</span>
               </label>
               <div class="llm-toggle-row" id="llmToggleRow">
-                <button class="btn small" id="llmToggle" type="button">展开大模型设置</button>
-                <span id="llmToggleNote">不填走免费翻译</span>
+                <button class="btn small" id="llmToggle" type="button">大模型设置</button>
+                <span id="llmToggleNote">不填就用免费翻译</span>
               </div>
               <div class="llm-box collapsed" id="llmBox">
                 <div class="field">
-                  <label for="llmProvider">大模型服务</label>
+                  <label for="llmProvider">服务商</label>
                   <select id="llmProvider">
                     <option value="qwen">通义千问</option>
                     <option value="deepseek" selected>DeepSeek（推荐）</option>
@@ -2126,7 +2127,7 @@
                   <button class="btn small" id="llmKeyToggle" type="button">显示</button>
                 </div>
                 <div class="field">
-                  <label for="llmBase">接口地址（Base URL）</label>
+                  <label for="llmBase">接口地址</label>
                   <input id="llmBase" class="mono" type="text" autocomplete="off" spellcheck="false" value="https://api.deepseek.com/v1" />
                 </div>
                 <div class="field">
@@ -2134,24 +2135,24 @@
                   <input id="llmModel" class="mono" type="text" autocomplete="off" spellcheck="false" value="deepseek-flash" />
                 </div>
                 <div class="field" id="llmTierField">
-                  <label>模型档位</label>
+                  <label>档位</label>
                   <div class="presetrow" id="llmTierRow" style="margin:0;"></div>
                 </div>
                 <div class="testrow">
-                  <button class="btn small primary" id="llmTestBtn" type="button">连接 / 测试</button>
+                  <button class="btn small primary" id="llmTestBtn" type="button">测试连接</button>
                   <button class="btn small ghost" id="llmClearBtn" type="button">断开连接</button>
                   <span class="llm-status" id="llmConnState" role="status">未连接</span>
                 </div>
                 <div class="llm-status" id="llmStatus" role="status"></div>
                 <div class="llm-vault" id="llmVault">
-                  <div class="vault-state" id="llmVaultState" role="status">尚未自动保存</div>
+                  <div class="vault-state" id="llmVaultState" role="status">还没保存过</div>
                   <div id="llmUnlockPanel" hidden>
                     <div class="field">
-                      <label for="llmUnlockPass">旧版已保存配置的解锁密码</label>
+                      <label for="llmUnlockPass">旧版保存的解锁密码</label>
                       <input id="llmUnlockPass" type="password" autocomplete="off" spellcheck="false" placeholder="输入密码解锁，之后自动记忆不用再输" />
                     </div>
                     <div class="vault-row">
-                      <button class="btn small primary" id="llmUnlockBtn" type="button">解锁并迁移到自动记忆</button>
+                      <button class="btn small primary" id="llmUnlockBtn" type="button">解锁，以后自动记</button>
                       <button class="btn small ghost llm-delete-saved" type="button">清除已保存</button>
                     </div>
                   </div>
@@ -2159,23 +2160,23 @@
                     <button class="btn small ghost llm-delete-saved" type="button">清除已保存</button>
                   </div>
                   <div class="vault-msg" id="llmVaultMsg" role="status"></div>
-                  <p class="t-hint" style="margin:6px 0 0;">配置自动加密存本机，刷新自动恢复；不同站点和浏览器不共用，Key 不进导出文件。共用设备用完点「清除已保存」。</p>
+                  <p class="t-hint" style="margin:6px 0 0;">填好会自动加密存在这台设备上，刷新还在。换站点、换浏览器要重填；Key 不会写进导出的文件。用别人的设备记得点「清除已保存」。</p>
                 </div>
               </div>
               <div class="langrow">
-                <label for="transLang">新增翻译语言（xml:lang）</label>
+                <label for="transLang">翻译语言标记</label>
                 <input id="transLang" value="zh-Hans" spellcheck="false" />
               </div>
               
             </div>
 
-            <div class="ctrl-sec">3 · 注音设置</div>
+            <div class="ctrl-sec">3 · 注音</div>
             <div class="translate-box">
-              <p class="t-hint">自动识别语言和方言，逐词对齐；歌名、创作者信息不注音。</p>
+              <p class="t-hint">语言和方言自动认，逐词对齐。歌名、署名不注音。</p>
               <div class="field" style="margin-top:0;">
-                <label for="romanLangMode">注音语言 / 方言</label>
+                <label for="romanLangMode">语言 / 方言</label>
                 <select id="romanLangMode">
-                  <option value="auto" selected>自动识别（按行）</option>
+                  <option value="auto" selected>自动识别</option>
                   <optgroup label="中国方言">
                     <option value="yue">粤语（粤拼 Jyutping）</option>
                     <option value="nan">闽南语 / 台语（台罗 Tai-lo）</option>
@@ -2198,45 +2199,32 @@
                     <option value="he">希伯来语</option>
                     <option value="th">泰语</option>
                     <option value="hi">印地语（天城文）</option>
+                    <option value="fa">波斯语</option>
+                    <option value="mr">马拉地语</option>
+                    <option value="bg">保加利亚语</option>
+                    <option value="sr">塞尔维亚语</option>
+                    <option value="mk">马其顿语</option>
+                    <option value="be">白俄罗斯语</option>
                   </optgroup>
                 </select>
-                <div class="t-hint" id="romanLangDetected" role="status" style="margin-top:6px;">载入后显示识别结果，认错了可手动改。</div>
+                <div class="t-hint" id="romanLangDetected" role="status" style="margin-top:6px;">载入后这里显示认出的语言，认错了手动改。</div>
               </div>
-              <label class="overwrite" style="margin:8px 0 10px;"><input type="checkbox" id="optJyutTone" /> 带声调数字（粤拼等，默认不带）</label>
+              <label class="overwrite" style="margin:8px 0 10px;"><input type="checkbox" id="optJyutTone" /> 带声调数字（默认不带）</label>
             </div>
 
-            <div class="ctrl-sec">4 · 分音节</div>
+            <div class="ctrl-sec">4 · 英文分音节</div>
             <div class="translate-box">
-              <p class="t-hint">英文按音节拆，「·」只是显示，不写进文件。</p>
+              <p class="t-hint">英文单词按音节拆开，「·」只在页面上显示，不进文件。</p>
               <button class="btn primary" id="syllBtn" type="button">自动分音节</button>
               <button class="btn ghost" id="syllUndoBtn" type="button" hidden style="width:100%;justify-content:center;margin-top:8px;">撤销分音节</button>
             </div>
 
-            <div class="ctrl-sec">5 · AI 逐字 TTML</div>
-            <div class="translate-box">
-              <p class="t-hint">把逐行歌词做成逐字时间轴，音频不上传。</p>
-              <div class="field" style="margin-top:0;">
-                <label for="wordTtmlGran">逐字切分方式</label>
-                <select id="wordTtmlGran">
-                  <option value="smart" selected>智能（中日逐字 · 韩英等逐词）</option>
-                  <option value="char">全部逐字 / 逐音节</option>
-                  <option value="word">全部逐词</option>
-                </select>
-              </div>
-              <label class="overwrite" style="margin:8px 0 10px;">
-                <input type="checkbox" id="optWordRealignLines" checked />
-                <span>按歌曲重新校准行时间（加了歌曲才生效）</span>
-              </label>
-              <button class="btn primary" id="alignBtn" type="button">AI 生成逐字 TTML</button>
-              <button class="btn ghost" id="alignStopBtn" type="button" hidden style="width:100%;justify-content:center;margin-top:8px;">停止生成</button>
-              <button class="btn ghost" id="alignUndoBtn" type="button" hidden style="width:100%;justify-content:center;margin-top:8px;">撤销 AI 逐字</button>
-            </div>
 
-            <div class="ctrl-sec">导出概览</div>
+            <div class="ctrl-sec">导出前看看</div>
             <div class="statgrid">
-              <div class="stat"><div class="k">处理前大小</div><div class="v" id="statBefore">—</div></div>
-              <div class="stat"><div class="k">处理后大小</div><div class="v" id="statAfter">—</div></div>
-              <div class="stat"><div class="k">将移除元素</div><div class="v" id="statRemoved">0</div></div>
+              <div class="stat"><div class="k">原来大小</div><div class="v" id="statBefore">—</div></div>
+              <div class="stat"><div class="k">导出大小</div><div class="v" id="statAfter">—</div></div>
+              <div class="stat"><div class="k">变化内容</div><div class="v stat-change" id="statChange">无变化</div></div>
               <div class="stat"><div class="k">歌词行数</div><div class="v" id="statLines">0</div></div>
             </div>
           </aside>
@@ -2246,10 +2234,10 @@
             <div class="pv-shade" aria-hidden="true"></div>
             <div class="pv-head">
               <span class="pv-cover" id="pvCover" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg><img id="pvCoverImg" alt="" hidden /></span>
-              <span class="pv-meta"><b id="pvTitle">歌词预览</b><span id="pvArtist">逐字歌词 · TTML</span></span>
+              <span class="pv-meta"><b id="pvTitle">歌词预览</b><span id="pvArtist">TTML 歌词</span></span>
             </div>
             <div class="pv-quickbar" id="pvQuickbar" role="group" aria-label="歌词板快捷切换">
-              <button type="button" class="pv-qbtn on" id="pvQChips" title="切换每行顶部的状态小标签（纯净预览可关闭）">状态标</button>
+              <button type="button" class="pv-qbtn on" id="pvQChips" title="切换每行顶部的状态小标签（纯净预览可关闭）">标签</button>
             </div>
             <div class="pv-body" id="pvBody"></div>
             <button type="button" class="pv-recenter" id="pvRecenterBtn" hidden>回到当前行</button>
@@ -2290,7 +2278,7 @@
               </div>
               <div class="seg" role="group" aria-label="视图切换">
                 <button type="button" id="viewList" class="on">逐行编辑</button>
-                <button type="button" id="viewCode">结果代码</button>
+                <button type="button" id="viewCode">代码</button>
               </div>
             </div>
             <div class="filterrow" role="group" aria-label="歌词行筛选">
@@ -2308,12 +2296,12 @@
 
         </div>
         <div class="panel" style="margin-top:12px;">
-          <h2>导出 · 直嵌歌曲</h2>
+          <h2>导出</h2>
           <div class="embed-inline" style="border-top:none;padding-top:2px;margin-top:4px;">
-            <button class="btn small primary" id="embedAudioBtn" type="button">把处理后的歌词嵌进歌曲，下载新文件</button>
-            <span class="embed-note" id="embedAudioState">还没添加歌曲文件。</span>
+            <button class="btn small primary" id="embedAudioBtn" type="button">把歌词嵌进歌曲，下载新文件</button>
+            <span class="embed-note" id="embedAudioState">还没加歌曲。</span>
           </div>
-          <p class="embed-note" style="margin-top:7px;">只有 MP3 / FLAC 能直嵌，原文件不动。</p>
+          <p class="embed-note" style="margin-top:7px;">只有 MP3 / FLAC 能嵌，原文件不会动。</p>
         </div>
       </section>
 
@@ -2322,7 +2310,7 @@
           <div class="op-top">
             <span class="op-label">运营者</span>
             <span class="op-name">Rock</span>
-            <span class="op-desc">有问题或建议，下面找我。</span>
+            <span class="op-desc">有问题或想法，下面找我。</span>
           </div>
           <div class="op-links">
           <a class="op-chip" href="mailto:rockdev2003@gmail.com" aria-label="邮箱：rockdev2003@gmail.com">
@@ -2354,10 +2342,10 @@
 
     <div class="actionbar" id="actionbar" hidden>
       <div class="inner">
-        <span class="summary" id="actionSummary">尚未载入文件</span>
-        <button class="btn" id="copyBtn" type="button">复制结果代码</button>
+        <span class="summary" id="actionSummary">还没载入文件</span>
+        <button class="btn" id="copyBtn" type="button">复制代码</button>
         <button class="btn" id="downloadAllBtn" type="button" hidden>下载全部</button>
-        <button class="btn primary" id="downloadBtn" type="button">下载处理后的 TTML</button>
+        <button class="btn primary" id="downloadBtn" type="button">下载 TTML</button>
       </div>
     </div>
     <div class="toast" id="toast" role="status"></div>
@@ -2367,7 +2355,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v20";
+var APP_VERSION = "v21";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -2657,7 +2645,7 @@ function parseXML(text) {
   }
   if (err) return { doc: null, error: err.textContent.slice(0, 300) };
   if (!allByLocalName(doc, "tt").length && !allByLocalName(doc, "body").length) {
-    return { doc: null, error: "没有找到 TTML 的 <tt> / <body> 结构，这可能不是一份 TTML 文件。" };
+    return { doc: null, error: "没找到 TTML 结构，这可能不是 TTML 文件。" };
   }
   return { doc: doc, error: null };
 }
@@ -3053,6 +3041,56 @@ function detectRomanLang(line) {
   return { lang: "", confident: false };
 }
 function isDialectLang(lang) { return !!ROMAN_DIALECTS[lang]; }
+/* Strict language binding: a line may only be generated in the
+   language detectRomanLang settled on (manual choice wins, else
+   per-line detection). If the line's script clearly belongs to
+   another language and carries none of the chosen language's
+   script, generation must fail that line with the reason instead
+   of quietly producing another language's reading under this
+   language's tag. Han is shared by ja / zh / the dialects / ko
+   hanja, so Han lines are compatible with all of those. */
+function romanScriptMismatch(text, lang) {
+  var t = String(text || "");
+  var has = {
+    kana: /[\u3040-\u30ff]/.test(t), hangul: /[\uac00-\ud7af\u1100-\u11ff]/.test(t),
+    han: /[\u3400-\u9fff\uf900-\ufaff]/.test(t), cyr: /[\u0400-\u04ff]/.test(t),
+    greek: /[\u0370-\u03ff]/.test(t), arabic: /[\u0600-\u06ff\u0750-\u077f]/.test(t),
+    hebrew: /[\u0590-\u05ff]/.test(t), thai: /[\u0e00-\u0e7f]/.test(t),
+    deva: /[\u0900-\u097f]/.test(t)
+  };
+  /* a strong script pins the language family outright: kana is
+     Japanese even next to kanji, hangul is Korean, Cyrillic is a
+     Cyrillic language — a manual choice outside that family is a
+     mismatch, never a licence to read it as another language */
+  var strong = [
+    ["kana", ["ja"]], ["hangul", ["ko"]],
+    ["cyr", ["ru", "uk", "bg", "sr", "mk", "be"]],
+    ["greek", ["el"]], ["arabic", ["ar", "fa"]], ["hebrew", ["he"]],
+    ["thai", ["th"]], ["deva", ["hi", "mr"]]
+  ];
+  var names0 = { kana: "日文假名", hangul: "韩文", cyr: "西里尔字母",
+    greek: "希腊字母", arabic: "阿拉伯字母", hebrew: "希伯来字母",
+    thai: "泰文字母", deva: "天城文" };
+  for (var si = 0; si < strong.length; si++) {
+    if (has[strong[si][0]] && strong[si][1].indexOf(lang) < 0) {
+      return names0[strong[si][0]];
+    }
+  }
+  var want = {
+    ja: ["kana", "han"], ko: ["hangul", "han"],
+    ru: ["cyr"], uk: ["cyr"], bg: ["cyr"], sr: ["cyr"], mk: ["cyr"], be: ["cyr"],
+    el: ["greek"], ar: ["arabic"], fa: ["arabic"], he: ["hebrew"],
+    th: ["thai"], hi: ["deva"], mr: ["deva"]
+  }[lang];
+  if (!want) want = ["han"]; /* zh + every Chinese dialect */
+  if (want.some(function (k) { return has[k]; })) return "";
+  var found = Object.keys(has).filter(function (k) { return has[k]; });
+  if (!found.length) return "";
+  var names = { kana: "日文假名", hangul: "韩文", han: "汉字", cyr: "西里尔字母",
+    greek: "希腊字母", arabic: "阿拉伯字母", hebrew: "希伯来字母",
+    thai: "泰文字母", deva: "天城文" };
+  return names[found[0]] || found[0];
+}
 /* tone digits are opt-in for every dialect system that uses them
    （粤拼 / 客家话拼音…): stored readings may carry them, display,
    repair and export strip them while the switch is off */
@@ -4076,11 +4114,15 @@ function jaRubyPairs(line) {
    changes to accommodate the 注音. */
 function segmenterLangFor(text, line) {
   var det = line ? detectRomanLang(line).lang : "";
-  if (det === "ja" || (line && isJapaneseLine(line))) return "ja";
-  if (det === "ko" || /[\uac00-\ud7af\u1100-\u11ff]/.test(text)) return "ko";
-  if (det === "th" || /[\u0e00-\u0e7f]/.test(text)) return "th";
-  if (det === "ru" || det === "uk") return det;
-  if (det === "el" || det === "ar" || det === "he" || det === "hi") return det;
+  if (det) {
+    if (det === "ja" || det === "ko" || det === "th" || det === "ru" ||
+        det === "uk" || det === "el" || det === "ar" || det === "fa" ||
+        det === "he" || det === "hi" || det === "mr") return det;
+    return "zh"; /* zh + Chinese dialects segment as Han */
+  }
+  if (/[\u3040-\u30ff]/.test(text)) return "ja";
+  if (/[\uac00-\ud7af\u1100-\u11ff]/.test(text)) return "ko";
+  if (/[\u0e00-\u0e7f]/.test(text)) return "th";
   if (/[\u3400-\u9fff\uf900-\ufaff]/.test(text)) return "zh";
   return undefined;
 }
@@ -4799,7 +4841,7 @@ var ITUNES_NS = "http://music.apple.com/lyric-ttml-internal";
 /* The body segmentation a head entry must mirror RIGHT NOW: after a
    syllable split the body's timed units are the split pieces, not
    the original spans; otherwise they are line.timedSpans (already
-   remapped by AI 对轴 when the line window moved). */
+   remapped when the line window moved). */
 function effectiveBodyUnits(line) {
   if (line.syllUnits) {
     var out = [];
@@ -5166,73 +5208,9 @@ function buildExport(file, opts) {
       });
     } else if ((opts.trans || zhMetaLine) && transEntry && transEntry.el.parentNode) { transEntry.el.parentNode.removeChild(transEntry.el); removed++; }
 
-    /* AI 逐字 TTML 写回：将生成的逐字 / 逐词 <span begin end> 写入 <p>，
-       空格放在 span 之间（兼容光锥音乐 / Apple Music / AMLL），并保留译文、背景等特殊节点。 */
     var nbT = parseTime(line.begin), neT = parseTime(line.end);
     var obT = parseTime(p.getAttribute("begin")), oeT = parseTime(p.getAttribute("end"));
-    if (line.wordTimedGenerated && (line.editedMain === null || line.editedMain === undefined) &&
-        line.timedSpans && line.timedSpans.length) {
-      if (line.begin) p.setAttribute("begin", line.begin);
-      if (line.end) p.setAttribute("end", line.end);
-      /* 补齐 <tt itunes:timing="Word"> 与行 key，便于播放器识别逐字 TTML */
-      var ttRootW = doc.documentElement;
-      if (ttRootW) {
-        if (!ttRootW.getAttribute("xmlns:itunes")) {
-          try { ttRootW.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns:itunes", ITUNES_NS); } catch (e) {}
-        }
-        try { ttRootW.setAttributeNS(ITUNES_NS, "itunes:timing", "Word"); } catch (e) {
-          try { ttRootW.setAttribute("itunes:timing", "Word"); } catch (e2) {}
-        }
-      }
-      if (!lineKeyOf(p)) {
-        var wk = line.key || ("L" + (idx + 1));
-        try { p.setAttributeNS(ITUNES_NS, "itunes:key", wk); } catch (e) {
-          try { p.setAttribute("itunes:key", wk); } catch (e2) {}
-        }
-      }
-      var keepSpecW = [];
-      Array.prototype.slice.call(p.childNodes).forEach(function (n) {
-        if (n.nodeType === 1 && isSpecialEl(n)) keepSpecW.push(n);
-      });
-      while (p.firstChild) p.removeChild(p.firstChild);
-      var wGaps = line.timedGaps || [];
-      line.timedSpans.forEach(function (u, ui) {
-        if (wGaps[ui]) p.appendChild(doc.createTextNode(wGaps[ui]));
-        var wsp = doc.createElementNS(p.namespaceURI || TTML_NS, "span");
-        if (u.begin) wsp.setAttribute("begin", u.begin);
-        if (u.end) wsp.setAttribute("end", u.end);
-        wsp.textContent = u.text;
-        p.appendChild(wsp);
-      });
-      if (wGaps.length > line.timedSpans.length && wGaps[line.timedSpans.length]) {
-        p.appendChild(doc.createTextNode(wGaps[line.timedSpans.length]));
-      }
-      keepSpecW.forEach(function (n) { p.appendChild(n); });
-      /* 背景人声逐字写回 */
-      if (!opts.bg && line.bgTimedGenerated && line.bgTimed && line.bgTimed.length) {
-        var bgElW = findSpecial(p, isBgEl);
-        if (bgElW) {
-          var keepBgSpec = [];
-          Array.prototype.slice.call(bgElW.childNodes).forEach(function (n) {
-            if (n.nodeType === 1 && (isTransEl(n) || isRomanEl(n))) keepBgSpec.push(n);
-          });
-          while (bgElW.firstChild) bgElW.removeChild(bgElW.firstChild);
-          var bgW = line.bgGaps || [];
-          line.bgTimed.forEach(function (bu, bui) {
-            if (bgW[bui]) bgElW.appendChild(doc.createTextNode(bgW[bui]));
-            var bsp = doc.createElementNS(bgElW.namespaceURI || TTML_NS, "span");
-            if (bu.begin) bsp.setAttribute("begin", bu.begin);
-            if (bu.end) bsp.setAttribute("end", bu.end);
-            bsp.textContent = bu.text;
-            bgElW.appendChild(bsp);
-          });
-          if (bgW.length > line.bgTimed.length && bgW[line.bgTimed.length]) {
-            bgElW.appendChild(doc.createTextNode(bgW[line.bgTimed.length]));
-          }
-          keepBgSpec.forEach(function (n) { bgElW.appendChild(n); });
-        }
-      }
-    } else if (nbT !== null && neT !== null && (obT === null || oeT === null || !(oeT > obT))) {
+    if (nbT !== null && neT !== null && (obT === null || oeT === null || !(oeT > obT))) {
       p.setAttribute("begin", line.begin);
       p.setAttribute("end", line.end);
     } else if (nbT !== null && neT !== null && obT !== null && oeT !== null && oeT > obT &&
@@ -5566,8 +5544,9 @@ function buildExport(file, opts) {
           if (romanEl2.parentNode) { romanEl2.parentNode.removeChild(romanEl2); removed++; }
         } else {
           if (romanEl2.textContent !== rwant) romanEl2.textContent = rwant;
-          if (line.romanLang && romanEl2.getAttribute("xml:lang") !== line.romanLang) {
-            romanEl2.setAttribute("xml:lang", line.romanLang);
+          var wantTag2 = romanLangTag(detectRomanLang(line).lang) || line.romanLang;
+          if (wantTag2 && romanEl2.getAttribute("xml:lang") !== wantTag2) {
+            romanEl2.setAttribute("xml:lang", wantTag2);
           }
         }
       } else if (!romanEl2 && rwant && String(rwant).trim() !== "") {
@@ -5586,7 +5565,7 @@ function buildExport(file, opts) {
         } else {
           var rspan = doc.createElementNS(p.namespaceURI || TTML_NS, "span");
           rspan.setAttribute("ttm:role", "x-roman");
-          var rlang = line.romanLang || defaultRomanLang(line.mainText);
+          var rlang = wantTag || line.romanLang || defaultRomanLang(line.mainText);
           if (rlang) rspan.setAttribute("xml:lang", rlang);
           rspan.textContent = rwant;
           p.appendChild(rspan);
@@ -5833,7 +5812,7 @@ function computeSyllables() {
   });
   renderAll();
   if (!linesHit) {
-    setSyllStatus("没有可拆的单词（需逐字时间的英文行）。");
+    setSyllStatus("没有可拆的英文单词（要有逐词时间的行才行）。");
     toast("没有可拆分的单词");
     return;
   }
@@ -5870,8 +5849,8 @@ function friendlyFileReadError(err) {
   var msg = String((err && err.message) || err || "");
   if (/could not be read|notreadable|permission|not found|no longer|文件.*(读|失效)/i.test(msg) ||
       (err && err.name === "NotReadableError")) {
-    return "歌曲文件读取失败：原文件可能已被移动、删除或权限已失效。" +
-      "请点「重新选择歌曲」重新添加一次。";
+    return "歌曲读不出来了，文件可能被移走或删了。" +
+      "点「重新选择歌曲」再加一次。";
   }
   return msg || "歌曲文件读取失败，请重新选择歌曲。";
 }
@@ -5887,7 +5866,7 @@ async function getCachedAudioBytes() {
       return buf;
     } catch (e) { throw new Error(friendlyFileReadError(e)); }
   }
-  throw new Error("歌曲文件还没有缓存成功，请点「重新选择歌曲」重新添加一次，原时间轴未改。");
+  throw new Error("歌曲还没读完，点「重新选择歌曲」再加一次。");
 }
 function isAudioFile(f) {
   if (!f) return false;
@@ -5936,11 +5915,11 @@ function loadAudioFile(f) {
   $("actionbar").hidden = false;
   a.load();
   showOk("已添加歌曲「" + f.name + "」，点歌词行可跳播。");
-  /* 立即读取并缓存字节副本（同步发起，不等用户点对轴） */
+  /* 立即读取并缓存字节副本 */
   if ((f.size || 0) > AUDIO_CACHE_LIMIT) {
     audioState.cacheState = "too-large";
     setAudioErr("这首歌较大（" + fmtSize(f.size) + "），为避免占用过多内存没有整首缓存到本地；" +
-      "元数据和内嵌歌词会立即识别，AI 逐字 TTML / 直嵌时再读取原文件，若读取失败请重新选择歌曲。", true);
+      "歌名和内嵌歌词会马上识别，直嵌时再读原文件；读失败的话重新选一次歌曲。", true);
     recognizeSongMeta(f);
     return;
   }
@@ -6536,7 +6515,7 @@ function resetSongMetaUI() {
   var img = $("pvCoverImg");
   if (img) { img.hidden = true; img.removeAttribute("src"); }
   var t = $("pvTitle"); if (t && !state.files.length) t.textContent = "歌词预览";
-  var ar = $("pvArtist"); if (ar && !state.files.length) ar.textContent = "逐字歌词 · TTML";
+  var ar = $("pvArtist"); if (ar && !state.files.length) ar.textContent = "TTML 歌词";
 }
 function renderSongMeta(meta) {
   var box = $("songMeta");
@@ -6548,7 +6527,7 @@ function renderSongMeta(meta) {
   if (meta.artist) subParts.push(meta.artist);
   if (meta.album) subParts.push("《" + meta.album + "》");
   if (meta.albumArtist && meta.albumArtist !== meta.artist) subParts.push("专辑艺人 " + meta.albumArtist);
-  $("smSub").textContent = subParts.length ? subParts.join(" · ") : (hasInfo ? "" : "这个文件没有嵌标题 / 艺人 / 专辑等标签，下面只显示文件名。");
+  $("smSub").textContent = subParts.length ? subParts.join(" · ") : (hasInfo ? "" : "这首歌没嵌歌名、艺人这些信息，只显示文件名。");
   var badge = $("smBadge");
   badge.hidden = !hasInfo;
   badge.textContent = meta.source ? "已识别 · " + meta.source : "已识别";
@@ -6600,7 +6579,7 @@ function renderSongMeta(meta) {
         ? "共 " + lineCount + " 行，自动载入时按时间戳转成 TTML。"
         : "共 " + lineCount + " 行，自动载入后逐行编辑；没有时间轴，预览演示不会滚动。") + srcNote;
     $("smLoadLyrics").hidden = false;
-    $("smLoadLyrics").textContent = "载入这份内嵌歌词";
+    $("smLoadLyrics").textContent = "载入这份歌词";
     $("smUndoLoad").hidden = true;
     $("smToggleLyrics").hidden = false;
     $("smCopyLyrics").hidden = false;
@@ -6624,7 +6603,7 @@ async function recognizeSongMeta(file) {
   if (box) {
     box.hidden = false;
     $("smTitle").textContent = "识别中…";
-    $("smSub").textContent = "正在本地读取歌曲信息，不上传文件…";
+    $("smSub").textContent = "正在读歌曲信息，不上传…";
     $("smBadge").hidden = true;
     $("smGrid").hidden = true;
     $("smLyrics").hidden = true;
@@ -6733,7 +6712,7 @@ function embeddedLyricsToTtml(meta) {
    then synced, then plain — ranked in offerLyrics) loads them
    into the editor, lyric board and export state immediately.
    Whatever was in the editor before — another lyric file, unsaved
-   edits — is snapshotted first and one tap on 撤销自动载入
+   edits — is snapshotted first and one tap on 撤销载入
    restores it exactly; nothing is silently lost. */
 var autoLoadUndo = null;
 function editorSwitchSnapshot() {
@@ -6761,7 +6740,7 @@ function autoLoadEmbeddedLyrics(meta) {
     switches: editorSwitchSnapshot()
   };
   if (!loadTextInto(name, embeddedLyricsToTtml(meta), true)) {
-    $("smLyricsNote").textContent = "识别到内嵌歌词，但自动载入失败（内容可能不完整），可点「载入这份内嵌歌词」重试，编辑区未改动。";
+    $("smLyricsNote").textContent = "认出了内嵌歌词，但没载入成功（内容可能不完整）。点「载入这份歌词」再试，编辑区没动。";
     $("smLoadLyrics").hidden = false;
     $("smUndoLoad").hidden = true;
     return false;
@@ -6781,12 +6760,12 @@ function autoLoadEmbeddedLyrics(meta) {
   $("smLyricsNote").textContent = "已自动载入编辑区和歌词板，共 " + lineCount + " 行" +
     (meta.lyricsSource ? "，来源 " + meta.lyricsSource : "") + "。" +
     (prevFile
-      ? "上一份「" + prevFile.name + "」已保留，点「撤销自动载入」可恢复，不会丢失。"
-      : "点「撤销自动载入」可移除这份歌词。");
+      ? "上一份「" + prevFile.name + "」已保留，点「撤销载入」可恢复，不会丢失。"
+      : "点「撤销载入」可移除这份歌词。");
   $("smLoadLyrics").hidden = true;
   var undoBtn = $("smUndoLoad");
   undoBtn.hidden = false;
-  undoBtn.textContent = prevFile ? "撤销自动载入（恢复上一份）" : "撤销自动载入";
+  undoBtn.textContent = prevFile ? "撤销载入（恢复上一份）" : "撤销载入";
   showOk("已自动载入歌曲内嵌歌词「" + name + "」：" + lineCount + " 行" +
     (prevFile ? "，上一份「" + prevFile.name + "」可撤销恢复。" : "。"));
   toast("已自动载入内嵌歌词（" + lineCount + " 行）");
@@ -6806,9 +6785,9 @@ function clearEditorToEmpty() {
   $("pvBody").innerHTML = '<div class="pv-empty"><div>尚未载入歌词。添加带内嵌歌词的歌曲会自动载入，或在上方载入 TTML 文件。</div></div>';
   $("statBefore").textContent = "—";
   $("statAfter").textContent = "—";
-  $("statRemoved").textContent = "0";
+  $("statChange").textContent = "无变化";
   $("statLines").textContent = "0";
-  $("actionSummary").textContent = "尚未载入文件";
+  $("actionSummary").textContent = "还没载入文件";
   syncComponentUI();
   updateFilterChips({ lines: [] });
 }
@@ -6837,12 +6816,12 @@ function undoAutoLoad() {
   $("smLoadLyrics").hidden = false;
   $("smLoadLyrics").textContent = "重新载入内嵌歌词";
   $("smLyricsNote").textContent = undo.prevName
-    ? "已撤销自动载入，恢复上一份「" + undo.prevName + "」。需要时可重新载入这份内嵌歌词。"
-    : "已撤销自动载入，编辑区已清空。需要时可重新载入这份内嵌歌词。";
+    ? "已撤销载入，恢复上一份「" + undo.prevName + "」。需要时可重新载入这份歌词。"
+    : "已撤销载入，编辑区已清空。需要时可重新载入这份歌词。";
   showOk(undo.prevName
     ? "已恢复上一份歌词「" + undo.prevName + "」。"
     : "已移除自动载入的内嵌歌词。");
-  toast(undo.prevName ? "已恢复上一份歌词" : "已撤销自动载入");
+  toast(undo.prevName ? "已恢复上一份歌词" : "已撤销载入");
 }
 $("smLoadLyrics").addEventListener("click", function () {
   var meta = audioState.meta;
@@ -7010,7 +6989,7 @@ function updateAudioNowLine(t) {
   if (!box) return;
   var info = lineTimingInfo(t);
   if (!info) {
-    box.innerHTML = "当前 TTML 没有可用的行级时间，无法对照时间轴。";
+    box.innerHTML = "这份歌词没有行时间，没法跟播放对照。";
     return;
   }
   var file = state.files[state.active];
@@ -7055,8 +7034,8 @@ function seekToLine(idx, play) {
   var file = state.files[state.active];
   if (!file || !file.model || !file.model.lines[idx]) return;
   var b = parseTime(file.model.lines[idx].begin);
-  if (b === null) { toast("这一行没有开始时间，无法跳播"); return; }
-  if (!audioState.loaded) { setActiveLine(idx, true); toast("先添加歌曲文件，才能跳播对轴"); return; }
+  if (b === null) { toast("这行没时间，跳不过去"); return; }
+  if (!audioState.loaded) { setActiveLine(idx, true); toast("先加歌曲文件，才能点行跳播"); return; }
   seekAudioTo(b, play);
   setActiveLine(idx, true);
 }
@@ -7284,7 +7263,7 @@ function pvTogglePlay() {
     setPvIcon(false);
     return;
   }
-  if (!pvState.duration) { toast("当前歌词没有可用的时间轴，无法演示播放"); return; }
+  if (!pvState.duration) { toast("这份歌词没时间轴，预览没法跟着播"); return; }
   if (pvState.demoT >= pvDuration() - 0.02) pvState.demoT = 0;
   pvState.demoPlaying = true;
   setPvIcon(true);
@@ -7507,7 +7486,6 @@ function renderAll() {
   $("cntTrans").textContent = model.counts.trans;
   $("cntBg").textContent = model.counts.bg;
   $("syllUndoBtn").hidden = !anySyllables(model);
-  $("alignUndoBtn").hidden = !file.alignBackup;
   syncComponentUI();
 
   /* export + stats */
@@ -7517,10 +7495,10 @@ function renderAll() {
   var afterBytes = byteLen(exp.text);
   $("statBefore").innerHTML = fmtSize(beforeBytes);
   $("statAfter").innerHTML = fmtSize(afterBytes) + formatSizeDeltaHTML(beforeBytes, afterBytes);
-  $("statRemoved").textContent = exp.removed;
+  $("statChange").textContent = exportChangeSummary(file);
   $("statLines").textContent = model.lines.length;
   if ($("codeView").classList.contains("show")) $("codeView").textContent = exp.text;
-  $("actionSummary").innerHTML = "将移除 <b>" + exp.removed + "</b> 处成分 · 处理后 <b>" + fmtSize(afterBytes) + "</b> · 共 " + model.lines.length + " 行";
+  $("actionSummary").innerHTML = "变化：<b>" + esc(exportChangeSummary(file)) + "</b> · 导出 <b>" + fmtSize(afterBytes) + "</b> · 共 " + model.lines.length + " 行";
 
   try { renderLines(opts); } catch (e) { console.error("renderLines:", e); }
   try { renderPreview(opts); } catch (e) { console.error("renderPreview:", e); }
@@ -7553,31 +7531,11 @@ function countSyllableCandidates(model) {
 function updateActionStates() {
   var file = state.files[state.active];
   if (!file || !file.model) return;
-  var busyOther = !!overwriteJob || autoTranslating || autoRomanizing;
-  var alb = $("alignBtn");
-  if (alb && !alignRunning) {
-    var hasLineTimes = file.model.lines.some(function (l) {
-      return parseTime(l.begin) !== null;
-    });
-    var canRunWord = audioState.loaded || !!audioState.file || hasLineTimes;
-    alb.disabled = !canRunWord || busyOther;
-    if (!canRunWord) {
-      alb.textContent = "AI 逐字 TTML · 先添加歌曲文件";
-    } else if (audioState.loaded || audioState.file) {
-      alb.textContent = "AI 生成逐字 TTML（共 " + file.model.lines.length + " 行 · 含声学校准）";
-    } else {
-      alb.textContent = "AI 生成逐字 TTML（共 " + file.model.lines.length + " 行 · 按现有行时间）";
-    }
-  }
-  var alStop = $("alignStopBtn");
-  if (alStop) alStop.hidden = !alignRunning;
-  var alUndo = $("alignUndoBtn");
-  if (alUndo) alUndo.disabled = isAnyTaskRunning();
   var sb = $("syllBtn");
   if (sb) {
     var cand = countSyllableCandidates(file.model);
     sb.disabled = cand === 0 || isAnyTaskRunning();
-    sb.textContent = cand === 0 ? "自动分音节 · 没有可拆的单词" : "自动分音节（可拆 " + cand + " 个单词）";
+    sb.textContent = cand === 0 ? "自动分音节 · 没可拆的" : "自动分音节（可拆 " + cand + " 个单词）";
   }
   var sUndo = $("syllUndoBtn");
   if (sUndo) sUndo.disabled = isAnyTaskRunning();
@@ -7606,11 +7564,11 @@ function syncTransModeUI(force) {
     if (note) note.textContent = "当前只用免费翻译";
   } else {
     if (mode === "llm" || force === "open") box.classList.remove("collapsed");
-    if (tog) tog.textContent = box.classList.contains("collapsed") ? "展开大模型设置" : "收起大模型设置";
+    if (tog) tog.textContent = box.classList.contains("collapsed") ? "大模型设置" : "收起大模型设置";
     if (note) {
       if (typeof llmVaultState !== "undefined" && llmVaultState === "locked") note.textContent = "旧版配置待解锁迁移";
       else if (typeof llmVaultState !== "undefined" && llmVaultState === "unlocked") note.textContent = "配置已自动记忆";
-      else note.textContent = mode === "llm" ? "必须填 Key" : "不填走免费翻译";
+      else note.textContent = mode === "llm" ? "必须填 Key" : "不填就用免费翻译";
     }
   }
   syncEngineBadge();
@@ -7661,6 +7619,32 @@ function liveCompCounts(model) {
   };
 }
 var COMP_LABELS = { ruby: "字上拼音", roman: "注音", trans: "翻译", bg: "背景人声" };
+/* 导出概览「变化内容」: what actually differs from the file as
+   loaded — component counts (same口径 as 成分区 liveCompCounts,
+   switches applied: a switched-off component exports as 0),
+   edited main lines and syllable splits. No diff = 无变化. */
+function exportChangeSummary(file) {
+  if (!file || !file.model) return "无变化";
+  var cur = liveCompCounts(file.model);
+  var base = file._baseCounts || cur;
+  var sw = compSwitchStates();
+  var parts = [];
+  [["roman", "注音", "行"], ["trans", "翻译", "处"],
+   ["ruby", "字上拼音", "处"], ["bg", "背景人声", "行"]].forEach(function (c) {
+    var eff = sw[c[0]] ? cur[c[0]] : 0;
+    if (eff !== (base[c[0]] || 0)) {
+      parts.push(eff > 0 ? c[1] + " " + eff + " " + c[2] : c[1] + "不导出");
+    }
+  });
+  var edited = 0, syll = 0;
+  file.model.lines.forEach(function (l) {
+    if (l.editedMain !== null && l.editedMain !== undefined) edited++;
+    if (l.syllUnits) syll++;
+  });
+  if (edited) parts.push("原文改 " + edited + " 行");
+  if (syll) parts.push("分音节 " + syll + " 行");
+  return parts.length ? parts.join(" · ") : "无变化";
+}
 /* ---------- click-to-overwrite （点击覆盖新的） ----------
    注音 / 翻译 are never emptied first. A click generates the new
    version into a staging area, validates every staged line, and
@@ -7676,7 +7660,7 @@ var pendingOverwriteScope = null;
 var pendingGateRetry = false;
 var lastOverwriteFailedScope = null;
 /* Partial-success staging: successful lines wait here while the
-   user chooses 应用成功行 / 只重试失败行 / 取消； failed lines keep
+   user chooses 用成功的行 / 只重试失败的 / 取消； failed lines keep
    their old 注音 / 翻译 either way. lastFailedRetry remembers the
    failed subset (after an apply or an all-fail run) so one tap
    retries only those lines, never the whole song. */
@@ -7735,7 +7719,7 @@ function syncComponentUI() {
     var st = cell.querySelector(".comp-state");
     if (st) {
       st.textContent = counts[key] === 0
-        ? (key === "roman" ? "暂无注音" : key === "trans" ? "暂无翻译" : "暂无")
+        ? (key === "roman" ? "暂无注音" : key === "trans" ? "还没翻译" : "暂无")
         : (enabled ? "启用" : "关闭");
     }
     if (cntEls[key]) cntEls[key].textContent = counts[key];
@@ -7767,7 +7751,7 @@ function syncComponentUI() {
   var retryInfo = (!busyAny && !pendingPartial && lastFailedRetry) ? lastFailedRetry : null;
   if (retryBtn) {
     retryBtn.hidden = !retryInfo;
-    if (retryInfo) retryBtn.textContent = "只重试失败行（" + retryInfo.failures.length + "）";
+    if (retryInfo) retryBtn.textContent = "只重试失败的（" + retryInfo.failures.length + "）";
   }
   var kept = ["原文"], off = [], empty = [];
   ["roman", "trans", "ruby", "bg"].forEach(function (key) {
@@ -7787,7 +7771,8 @@ function syncComponentUI() {
     var modeEl2 = $("romanLangMode");
     if (modeEl2 && modeEl2.value !== "auto") {
       detEl.textContent = "手动选择：" + romanLangName(modeEl2.value) +
-        "（" + romanLangTag(modeEl2.value) + "），所有行按此生成。";
+        "（" + romanLangTag(modeEl2.value) + "），所有行都按这个生成；" +
+        "跟自动识别不一致也以手选为准，生成不了的行会标记失败，不串别的语言。";
     } else if (file && file.model) {
       var counts2 = {}, amb2 = 0;
       file.model.lines.forEach(function (l) {
@@ -7803,9 +7788,9 @@ function syncComponentUI() {
       detEl.textContent = parts2.length || amb2
         ? "自动识别：" + (parts2.join(" · ") || "无") +
           (amb2 ? "；未识别 " + amb2 + " 行（特征不足，请手动选择具体方言 / 语言）" : "")
-        : "自动识别：暂无需要注音的行。";
+        : "自动识别：没有需要注音的行。";
     } else {
-      detEl.textContent = "载入后显示识别结果，认错了可手动改。";
+      detEl.textContent = "载入后这里显示认出的语言，认错了手动改。";
     }
   }
   /* merged 注音 spans are invisible in 光锥音乐: warn in place
@@ -7907,7 +7892,7 @@ function repairRomanAlignment() {
     });
   }
   if (!targets.length) {
-    setRomanStatus("注音分段与正文一致，无需修复。", "ok");
+    setRomanStatus("注音分段没问题，不用修。", "ok");
     syncComponentUI();
     return;
   }
@@ -7984,11 +7969,11 @@ function showOverwriteGate(scope, retryFailed) {
     if (cont) { cont.hidden = false; cont.textContent = "继续覆盖" + overwriteScopeName(scope); }
     if (cfgBtn) cfgBtn.hidden = true;
   } else if (kind === "locked") {
-    text.textContent = "旧版保存的大模型配置还没解锁。解锁迁移后回到这里继续覆盖" + overwriteScopeName(scope) + "，旧版不会动。";
+    text.textContent = "旧版保存的大模型还没解锁。解锁后回来继续" + overwriteScopeName(scope) + "，旧版不会动。";
     if (cont) cont.hidden = true;
     if (cfgBtn) { cfgBtn.hidden = false; cfgBtn.textContent = "解锁大模型"; }
   } else {
-    text.textContent = "已选大模型，但配置还没填好。配置后回到这里继续覆盖" + overwriteScopeName(scope) + "，旧版不会动。";
+    text.textContent = "选了大模型但还没填好。填好回来继续" + overwriteScopeName(scope) + "，旧版不会动。";
     if (cont) cont.hidden = true;
     if (cfgBtn) { cfgBtn.hidden = false; cfgBtn.textContent = "配置大模型"; }
   }
@@ -8070,15 +8055,19 @@ function repairValidateStagedRoman(staged, model) {
   var ok = [], bad = [];
   staged.forEach(function (item) {
     var line = model && model.lines ? model.lines[item.i] : null;
-    /* language-tag correction: detection wins over a stale tag */
+    /* strict binding: the generated language must equal the
+       settled language (manual choice, else per-line detection).
+       A mismatch is a failed line — never relabel another
+       language's reading under this language's tag. */
     if (line) {
       var det = detectRomanLang(line);
-      if (det.lang && item.gen.lang !== det.lang &&
-          romanResultValidForLang(item.gen.rom, item.src, det.lang)) {
-        item.gen.lang = det.lang;
-      } else if (!item.gen.lang && det.lang) {
-        item.gen.lang = det.lang;
+      if (det.lang && item.gen.lang && item.gen.lang !== det.lang) {
+        bad.push({ i: item.i, msg: "生成语言与" + (det.manual ? "手选" : "识别") +
+          "不一致（生成" + romanLangName(item.gen.lang) + "、应为" +
+          romanLangName(det.lang) + "），已拦截，旧注音保留" });
+        return;
       }
+      if (!item.gen.lang && det.lang) item.gen.lang = det.lang;
     }
     item.gen.rom = cleanStagedRomanText(item.gen.rom);
     var rom = item.gen.rom;
@@ -8272,8 +8261,8 @@ function showPartialPanel(pending) {
   text.textContent = (pending.stopped ? "已停止。" : "") +
     (stagedCount
       ? "成功 " + stagedCount + " 处已暂存，失败 " + failCount +
-        " 处保留旧版。可以先应用成功行，或只重试失败行；取消则全部保留旧版，不会静默丢旧注音 / 翻译。"
-      : "这次没有生成成功的行，旧版完整保留。失败原因如下，可只重试失败行。");
+        " 处保留旧版。可以先用成功的行，或只重试失败的；取消则全部保留旧版，不会静默丢旧注音 / 翻译。"
+      : "这次一行都没生成成功，旧的都保留着。原因在下面，可以只重试失败的。");
   list.innerHTML = pending.failures.map(function (f) {
     return "<li>第 " + (f.i + 1) + " 行（" + failurePartLabel(f.part) + "）：" +
       esc(f.msg || "生成失败") + "</li>";
@@ -8281,25 +8270,19 @@ function showPartialPanel(pending) {
   var applyBtn = $("overwriteApplyPartialBtn"), retryBtn = $("overwriteRetryFailedBtn");
   if (applyBtn) {
     applyBtn.hidden = !stagedCount;
-    applyBtn.textContent = "应用成功行（" + stagedCount + "），失败行保留旧版";
+    applyBtn.textContent = "用成功的行（" + stagedCount + "），失败行保留旧版";
   }
-  if (retryBtn) retryBtn.textContent = "只重试失败行（" + failCount + "）";
+  if (retryBtn) retryBtn.textContent = "只重试失败的（" + failCount + "）";
   panel.hidden = false;
 }
 function isAnyTaskRunning() {
-  return !!(overwriteJob || alignRunning || autoTranslating || autoRomanizing);
+  return !!(overwriteJob || autoTranslating || autoRomanizing);
 }
 function stopActiveTask() {
   if (overwriteJob) {
     overwriteJob.cancelled = true;
-    setOverwriteStatus("正在停止，已完成的行会暂存供选择，旧版保留中…", "err");
+    setOverwriteStatus("正在停，已完成的先留着，旧的也保留…", "err");
     toast("正在停止当前任务…");
-    return true;
-  }
-  if (alignRunning) {
-    alignStopRequested = true;
-    setAlignStatus("正在停止生成逐字 TTML，原时间轴未改…", "err");
-    toast("正在停止逐字生成…");
     return true;
   }
   return false;
@@ -8341,8 +8324,8 @@ function setGenProgressBar(id, barId, done, total, show, opts) {
   });
 }
 /* 进度总线：注音进度只进注音按钮下方的条，翻译进度只进翻译
-   按钮下方的条，全界面就这两条；无分项的任务（如 AI 逐字）
-   按文案归类，认不出时两条同步显示同一进度 */
+   按钮下方的条，全界面就这两条；无分项的任务按文案归类，
+   认不出时两条同步显示同一进度 */
 function syncLinkedProgress(p) {
   if (_linkedHideTimer) { clearTimeout(_linkedHideTimer); _linkedHideTimer = 0; }
   if (!p || !p.active) {
@@ -8364,10 +8347,10 @@ function syncLinkedProgress(p) {
       setGenProgressBar(box, bar, 0, 0, false);
     }
   }
-  if (!p.roman && !p.trans && /翻译/.test(overall) && !/注音|逐字/.test(overall)) {
+  if (!p.roman && !p.trans && /翻译/.test(overall) && !/注音/.test(overall)) {
     setGenProgressBar("romanProgress", "romanBar", 0, 0, false);
     setGenProgressBar("transProgress", "transBar", p.done, Math.max(1, p.total), true, { text: overall, state: st });
-  } else if (!p.roman && !p.trans && /注音/.test(overall) && !/翻译|逐字/.test(overall)) {
+  } else if (!p.roman && !p.trans && /注音/.test(overall) && !/翻译/.test(overall)) {
     setGenProgressBar("transProgress", "transBar", 0, 0, false);
     setGenProgressBar("romanProgress", "romanBar", p.done, Math.max(1, p.total), true, { text: overall, state: st });
   } else {
@@ -8452,7 +8435,7 @@ function commitOverwrite(file, scope, stagedRoman, stagedTrans, failures, counts
   if (stagedTrans.length) parts.push("翻译 " + stagedTrans.length + " 处");
   var verb = (scope === "roman" && countsBefore.roman > 0) || (scope === "trans" && countsBefore.trans > 0) ? "已覆盖" : "已生成";
   var failNote = failures.length
-    ? "失败 " + failures.length + " 处保留旧版，可点「只重试失败行」。"
+    ? "失败 " + failures.length + " 处保留旧版，可点「只重试失败的」。"
     : "";
   setOverwriteStatus(verb + "：" + parts.join("、") + "。歌词板已更新，可撤销覆盖。" + failNote,
     failures.length ? "err" : "ok");
@@ -8482,7 +8465,7 @@ function cancelPendingPartial() {
     ? { scope: pending.scope, file: file, failures: pending.failures } : null;
   lastOverwriteFailedScope = lastFailedRetry ? pending.scope : null;
   setOverwriteStatus("已取消应用，旧" + overwriteScopeName(pending.scope) +
-    "完整保留。" + (lastFailedRetry ? "可点「只重试失败行」。" : ""), "err");
+    "完整保留。" + (lastFailedRetry ? "可点「只重试失败的」。" : ""), "err");
   toast("已取消，旧版保留");
   syncComponentUI();
 }
@@ -8517,7 +8500,7 @@ async function overwriteComponents(scope, opts) {
   var file = state.files[state.active];
   if (!file || !file.model) { toast("先载入一份 TTML 文件"); return; }
   if (overwriteJob) return;
-  if (alignRunning || autoTranslating || autoRomanizing) { toast("正在生成中，先等当前任务完成"); return; }
+  if (autoTranslating || autoRomanizing) { toast("正在生成，等它跑完"); return; }
   var doRoman = scope === "roman";
   var doTrans = scope === "trans";
   var romanIdx, transJobs, carryRoman = [], carryTrans = [], countsBefore;
@@ -8575,7 +8558,7 @@ async function overwriteComponents(scope, opts) {
   romanIdx.forEach(function (i) {
     if (detectRomanLang(file.model.lines[i]).lang) runnableRoman.push(i);
     else ambFailures.push({ i: i, part: "roman",
-      msg: "识别不了具体语言 / 方言（特征不足），请在「注音语言 / 方言」里手动选择后只重试失败行，不会默认按普通话拼音生成" });
+      msg: "识别不了具体语言 / 方言（特征不足），请在「语言 / 方言」里手动选择后只重试失败的，不会默认按普通话拼音生成" });
   });
   var romanTotal = runnableRoman.length;
   var transTotal = transJobs.length;
@@ -8594,7 +8577,7 @@ async function overwriteComponents(scope, opts) {
     var phaseText = doRoman ? "生成注音中" : "生成翻译中";
     setOverwriteStatus("正在生成新" + overwriteScopeName(scope) +
       "：成功 " + ok + " · 失败 " + fail + " · 待生成 " + pending +
-      " / 共 " + total + (opts.retryFailed ? "（只重试失败行）" : "") +
+      " / 共 " + total + (opts.retryFailed ? "（只重试失败的）" : "") +
       "，旧版保留中…");
     var romanPart = doRoman && romanTotal > 0 ? {
       done: job.romanDone, total: romanTotal,
@@ -8781,8 +8764,8 @@ async function overwriteComponents(scope, opts) {
     "成功 " + stagedCount + " 处暂存，失败 " + failures.length +
     " 处保留旧版。";
   setOverwriteStatus(summary + (stagedCount
-    ? "请选择应用成功行、只重试失败行，或取消保留旧版。"
-    : "可只重试失败行。"), "err");
+    ? "选一个：用成功的行、只重试失败的，或取消保留旧的。"
+    : "可只重试失败的。"), "err");
   syncLinkedProgress({
     active: true, state: "err", autoHideMs: 3200,
     done: job.done, total: Math.max(1, total),
@@ -8791,7 +8774,7 @@ async function overwriteComponents(scope, opts) {
     roman: doRoman && romanTotal > 0 ? { done: job.romanDone, total: romanTotal, state: failures.some(function (f) { return f.part === "roman"; }) ? "err" : "done", text: "注音成功 " + mergedRoman.length + " 行" } : null,
     trans: doTrans && transTotal > 0 ? { done: job.transDone, total: transTotal, state: failures.some(function (f) { return f.part !== "roman"; }) ? "err" : "done", text: "翻译成功 " + mergedTrans.length + " 处" } : null
   });
-  toast(stagedCount ? "部分成功，请选择应用或重试失败行" : "生成失败，旧版保留");
+  toast(stagedCount ? "一部分成功了，选怎么处理" : "生成失败，旧版保留");
   syncComponentUI();
   var panel = $("overwritePartial");
   if (panel && panel.scrollIntoView) {
@@ -8862,7 +8845,7 @@ function renderLines(opts) {
     var badges = "";
     var edVoiceSide = voiceInfo.sideOf(line);
     if (voiceInfo.duet && edVoiceSide) {
-      badges += '<span class="badge voice-' + edVoiceSide + '" title="对唱声部：V1 靠左、V2 靠右、合唱居中（仅显示，导出声部数据不变）">声部 ' +
+      badges += '<span class="badge voice-' + edVoiceSide + '" title="对唱：V1 靠左、V2 靠右、合唱居中（只是显示，导出不变）">声部 ' +
         esc(voiceInfo.labelOf(line)) + "</span>";
     } else if (line.agent) {
       badges += '<span class="badge voice-center" title="声部（仅显示，导出声部数据不变）">声部 ' +
@@ -8879,11 +8862,11 @@ function renderLines(opts) {
     var detBadge = detectRomanLang(line);
     if (skipReason) { /* 歌名 / 署名行不显示注音语言徽章 */ }
     else if (romanCandidate(mainForLang || "")) {
-      badges += '<span class="badge py" title="注音语言自动识别结果">' +
+      badges += '<span class="badge py" title="' + (detBadge.manual ? "注音语言：手动选择" : "注音语言：自动识别") + '">' +
         (detBadge.lang ? esc(romanLangName(detBadge.lang)) + "注音" : "方言未识别") + "</span>";
     } else if (line.roman) badges += '<span class="badge py' + (opts.roman ? " off" : "") + '">音译</span>';
     if (lineRomanNeedsFix(line)) badges += '<span class="badge py" title="原注音疑似错语言或读音不准（如日语混入拼音、韩语截断），点「覆盖新注音」纠正">注音待纠正</span>';
-    if (lineRomanAlignIssue(line, true)) badges += '<span class="badge py" title="注音合并跨了多段正文，光锥音乐只显示与正文单段完全对齐的注音。点「1 · 成分与生成」里的「一键按正文分段修复注音」，或直接导出（导出时自动拆分）">注音分段不一致</span>';
+    if (lineRomanAlignIssue(line, true)) badges += '<span class="badge py" title="注音合并跨了多段正文，光锥音乐只显示与正文单段完全对齐的注音。点「1 · 注音和翻译」里的「按正文分段修注音」，或直接导出（导出时自动拆分）">注音分段不一致</span>';
     if (line.translation && !isChineseMetaLine(line)) badges += '<span class="badge tr">翻译</span>';
     if (line.bg !== null) badges += '<span class="badge bg">背景人声</span>';
     if (line.syllUnits) badges += '<span class="badge tr">已分音节 ' + line.syllCount + ' 段</span>';
@@ -8901,7 +8884,7 @@ function renderLines(opts) {
            ? 'placeholder="（' + (skipReason === "title" ? "歌名行" : "创作者信息") + '，不参与注音）" value="" disabled'
            : 'placeholder="（无音译，可在此添加）" value="' + esc(line.roman || "") + '"') +
          (opts.roman ? ' class="off"' : "") + " />" +
-         (showRomGen ? '<button type="button" class="btn small trans-auto-btn" data-autorm="' + i + '" title="生成新注音，成功后覆盖这行旧注音">' + (line.roman ? "本行重注音" : "本行注音") + '</button>' : "") +
+         (showRomGen ? '<button type="button" class="btn small trans-auto-btn" data-autorm="' + i + '" title="重新生成这行注音">' + (line.roman ? "本行重注音" : "本行注音") + '</button>' : "") +
          "</div>";
     if (line.bg !== null) h += '<div class="line-bg' + (opts.bg ? " off" : "") + '">背景：' + esc(line.bg) + "</div>";
     var zhMetaTr = isChineseMetaLine(line);
@@ -8911,7 +8894,7 @@ function renderLines(opts) {
            ? 'placeholder="（中文创作者信息，不翻译）" value="" disabled'
            : 'placeholder="（无翻译，可在此添加）" value="' + esc(line.translation || "") + '"') +
          (opts.trans ? ' class="off"' : "") + " />" +
-         (!zhMetaTr && hasForeignSeg(mainForLang) ? '<button type="button" class="btn small trans-auto-btn" data-autotr="' + i + '" title="生成新翻译，成功后覆盖这行旧翻译">' + (line.translation ? "本行重译" : "本行翻译") + '</button>' : "") +
+         (!zhMetaTr && hasForeignSeg(mainForLang) ? '<button type="button" class="btn small trans-auto-btn" data-autotr="' + i + '" title="重新翻译这行">' + (line.translation ? "本行重译" : "本行翻译") + '</button>' : "") +
          "</div>";
     if (line.bg !== null) {
       h += '<div class="trans-row"><label for="bgtr-' + i + '">背景译</label>' +
@@ -8920,7 +8903,7 @@ function renderLines(opts) {
              ? 'placeholder="（中文创作者信息，不翻译）" value="" disabled'
              : 'placeholder="（背景行无翻译，可在此添加）" value="' + esc(line.bgTranslation || "") + '"') +
            (opts.trans || opts.bg ? ' class="off"' : "") + " />" +
-           (!zhMetaTr && hasForeignSeg(line.bg) ? '<button type="button" class="btn small trans-auto-btn" data-autobg="' + i + '" title="生成新翻译，成功后覆盖背景行旧翻译">' + (line.bgTranslation ? "背景重译" : "背景翻译") + '</button>' : "") +
+           (!zhMetaTr && hasForeignSeg(line.bg) ? '<button type="button" class="btn small trans-auto-btn" data-autobg="' + i + '" title="重新翻译背景行">' + (line.bgTranslation ? "背景重译" : "背景翻译") + '</button>' : "") +
            "</div>";
     }
     var titleBtnHTML = (i < 4 && skipReason !== "credit")
@@ -9167,8 +9150,8 @@ function renderPreview(opts) {
     var needTrans = counts.trans === 0 && tT > 0;
     if (!needRoman && !needTrans) return;
     var busy = typeof overwriteJob !== "undefined" && !!overwriteJob;
-    var label = needRoman && needTrans ? "暂无注音和翻译" : needRoman ? "暂无注音" : "暂无翻译";
-    html += '<div class="pv-empty"><div>' + label + '，在「成分与生成」里生成。</div></div>';
+    var label = needRoman && needTrans ? "暂无注音和翻译" : needRoman ? "暂无注音" : "还没翻译";
+    html += '<div class="pv-empty"><div>' + label + '，在「1 · 注音和翻译」里生成。</div></div>';
   })();
   /* merged 注音 spans render sparse here exactly as in 光锥音乐；
      say so on the board and offer the per-body-span repair */
@@ -9418,9 +9401,9 @@ function friendlyNetReason(e) {
      isolation, local-coverage guidance) is kept whole; only raw
      network / HTTP errors are rewritten into plain language */
   var detailed = msg.length > 36 && /[，。；：（）]/.test(msg);
-  if (e.code === "timeout" || (!detailed && /联网超时/.test(msg))) return "联网超时" + (msg.indexOf("已自动重试") >= 0 ? "，已自动重试仍超时，稍后再只重试失败行" : "");
+  if (e.code === "timeout" || (!detailed && /联网超时/.test(msg))) return "联网超时" + (msg.indexOf("已自动重试") >= 0 ? "，已自动重试仍超时，稍后再只重试失败的" : "");
   if (e.code === "network" || (!detailed && /网络连接失败|Failed to fetch|NetworkError/i.test(msg))) return "网络连接失败" + (msg.indexOf("已自动重试") >= 0 ? "，已自动重试仍连不上" : "");
-  if (e.status === 429 || (!detailed && /\b429\b/.test(msg))) return "服务限流（429），已自动退避重试仍被限流，稍后再只重试失败行";
+  if (e.status === 429 || (!detailed && /\b429\b/.test(msg))) return "服务限流（429），已自动退避重试仍被限流，稍后再只重试失败的";
   if (e.status >= 500 || (!detailed && /\b5\d\d\b/.test(msg))) return "服务暂时异常（" + (e.status || "5xx") + "），已自动重试仍失败";
   return msg;
 }
@@ -9684,7 +9667,7 @@ async function translateOneOnce(src, forceGoogle) {
 }
 
 /* ---- lyric polish for the free machine translation ----
-   Free MT comes back stiff. With 歌词化润色 on, light deterministic
+   Free MT comes back stiff. With 译得像歌词 on, light deterministic
    clean-ups take the worst machine flavour out: tidy punctuation,
    drop the sentence-final 。 lyrics never sing, and swap a few stiff
    written forms for the spoken forms a lyric would use. It never
@@ -9961,7 +9944,7 @@ async function llmChat(messages, opts) {
   opts = opts || {};
   var c = llmConfig();
   if (!c.key) throw new Error("还没有填 API Key");
-  if (!c.base) throw new Error("还没有填接口地址（Base URL）");
+  if (!c.base) throw new Error("还没有填接口地址");
   if (!c.model) throw new Error("还没有填模型名");
   var headers = { "Content-Type": "application/json", "Authorization": "Bearer " + c.key };
   /* MiMo's platform also accepts (and its docs use) an api-key header;
@@ -9990,7 +9973,7 @@ async function llmChat(messages, opts) {
           }, 45000);
         } catch (netErr) {
           if (netErr && (netErr.code === "timeout" || netErr.code === "network")) throw netErr;
-          var ne = new Error("连不上这家大模型服务（网络或跨域限制），可换一家或改用免费翻译");
+          var ne = new Error("连不上这家大模型，换一家或用免费翻译");
           ne.code = "network";
           throw ne;
         }
@@ -10043,7 +10026,7 @@ function cleanLLMText(s) {
    kept verbatim, exactly one line out. */
 async function translateLineLLM(text, context) {
   var c = llmConfig();
-  if (!c.key) throw new Error("已选大模型翻译，但还没有填 API Key");
+  if (!c.key) throw new Error("选了大模型，还没填 Key");
   var sys = "你是一位专业歌词译者，把歌曲歌词译成简体中文。只输出译文这一行本身，不要编号、引号、解释或任何多余文字。\n" + LLM_TRANS_RULES;
   var norm = normalizeLyricForTranslate(text);
   var user = "";
@@ -10358,15 +10341,15 @@ function syncVaultUI() {
   var stateEl = $("llmVaultState");
   if (!stateEl) return;
   if (llmVaultState === "locked") {
-    stateEl.textContent = "检测到旧版密码保存的配置，解锁一次即可迁移为自动记忆";
+    stateEl.textContent = "有旧版密码保存的配置，解锁一次以后就自动记了";
   } else if (llmAutoDegraded) {
-    stateEl.textContent = "已自动保存（此浏览器不支持加密存储，Key 未保存，刷新需重填）";
+    stateEl.textContent = "已保存（这浏览器不支持加密存 Key，刷新要重填）";
   } else if (llmAutoRestored) {
     stateEl.textContent = "已自动恢复上次配置 · 修改会自动保存";
   } else if (llmAutoSaved) {
     stateEl.textContent = "已自动保存到本机 · 刷新自动恢复";
   } else {
-    stateEl.textContent = "填好后自动保存到本机，刷新自动恢复";
+    stateEl.textContent = "填好自动存在这台设备，刷新还在";
   }
   var unlockPanel = $("llmUnlockPanel");
   if (unlockPanel) unlockPanel.hidden = llmVaultState !== "locked";
@@ -10483,7 +10466,7 @@ async function saveAutoConfig() {
     syncVaultUI();
     return storedWithKey;
   } catch (e) {
-    setVaultMsg("自动保存失败：浏览器不允许本机存储，刷新后需要重填。", "err");
+    setVaultMsg("没存上：浏览器不让存，刷新后要重填。", "err");
     return false;
   } finally {
     llmAutoSaveInFlight = false;
@@ -10543,7 +10526,7 @@ async function initLlmMemory() {
           llmAutoRestored = true;
           applyLlmConfig(cfg);
           if (llmAutoDegraded) {
-            setVaultMsg("上次配置已恢复，但此浏览器不支持加密存储，Key 没有保存，请重新填 Key。", "err");
+            setVaultMsg("上次的配置恢复了，但 Key 没存住，重新填一下。", "err");
           }
           return;
         }
@@ -10569,10 +10552,10 @@ async function initLlmMemory() {
       /* unreadable auto-memory (device key gone / corrupt): drop it
          rather than failing every load, and say so once */
       try { window.localStorage.removeItem(DEVICE_STORAGE_KEY); } catch (e) {}
-      setVaultMsg("上次自动保存的配置无法恢复（设备密钥丢失或数据损坏），请重新填一次，之后会自动记忆。", "err");
+      setVaultMsg("上次存的配置恢复不了，重新填一次，以后会自动记。", "err");
     } catch (e) {
       try { window.localStorage.removeItem(DEVICE_STORAGE_KEY); } catch (e2) {}
-      setVaultMsg("上次自动保存的配置无法恢复，请重新填一次，之后会自动记忆。", "err");
+      setVaultMsg("上次存的配置恢复不了，重新填一次，以后会自动记。", "err");
     }
   }
   var legacy = readLegacyEnvelope();
@@ -10581,7 +10564,7 @@ async function initLlmMemory() {
     var box = $("llmBox");
     if (box) box.classList.remove("collapsed");
     if (legacy.corrupt) {
-      setVaultMsg("旧版已保存配置已损坏，无法解锁；可清除已保存后重新填写。", "err");
+      setVaultMsg("旧版保存的配置坏了，解不开。清除已保存后重新填。", "err");
     }
   }
   syncVaultUI();
@@ -10597,7 +10580,7 @@ async function deriveVaultKey(password, salt, iterations) {
 async function unlockVaultConfig() {
   var btn = $("llmUnlockBtn");
   if (!vaultCryptoReady()) {
-    setVaultMsg("当前浏览器环境不支持 WebCrypto，无法解锁旧版配置。", "err");
+    setVaultMsg("这浏览器不支持加密功能，旧配置解不开。", "err");
     return;
   }
   var found = readLegacyEnvelope();
@@ -10608,7 +10591,7 @@ async function unlockVaultConfig() {
     return;
   }
   if (found.corrupt) {
-    setVaultMsg("旧版已保存配置已损坏，无法解锁；可清除已保存后重新填写。", "err");
+    setVaultMsg("旧版保存的配置坏了，解不开。清除已保存后重新填。", "err");
     return;
   }
   var pass = $("llmUnlockPass").value;
@@ -10631,7 +10614,7 @@ async function unlockVaultConfig() {
     var migrated = await saveAutoConfig();
     if (migrated) {
       try { window.localStorage.removeItem(VAULT_STORAGE_KEY); } catch (e) {}
-      setVaultMsg("已解锁并迁移为自动记忆，之后刷新不用密码。", "ok");
+      setVaultMsg("解锁好了，以后刷新不用输密码。", "ok");
     } else {
       setVaultMsg("已解锁恢复，但此浏览器不支持加密存储，Key 没能自动保存；旧版配置保留，刷新仍需解锁。", "err");
     }
@@ -10639,11 +10622,11 @@ async function unlockVaultConfig() {
     maybeResumeOverwriteGate();
   } catch (e) {
     $("llmUnlockPass").value = "";
-    setVaultMsg("密码不对，或旧版已保存配置已损坏；未恢复任何字段。", "err");
+    setVaultMsg("密码不对，或者旧配置坏了，什么都没恢复。", "err");
     $("llmUnlockPass").focus();
   } finally {
     btn.disabled = false;
-    btn.textContent = "解锁并迁移到自动记忆";
+    btn.textContent = "解锁，以后自动记";
   }
 }
 /* ---- clear / disconnect ---- */
@@ -10681,7 +10664,7 @@ async function deleteSavedVault() {
   if ($("llmUnlockPass")) $("llmUnlockPass").value = "";
   setLlmStatus("");
   syncVaultUI();
-  setVaultMsg("已清除已保存配置，本机不再保留。", "ok");
+  setVaultMsg("已清除，这台设备上不留了。", "ok");
 }
 /* 断开连接 only drops the live connection state; the remembered
    config stays put (that is what 清除已保存 is for). */
@@ -10690,7 +10673,7 @@ function disconnectLlm() {
   syncEngineBadge();
   syncVaultUI();
   setLlmStatus((llmAutoSaved || llmAutoRestored)
-    ? "已断开连接；已记忆的配置保留，刷新仍会自动恢复。"
+    ? "已断开。记住的配置还在，刷新会恢复。"
     : "已断开连接。");
 }
 
@@ -10738,7 +10721,7 @@ function disconnectLlm() {
       return;
     }
     var effective = k.value.trim() || llmMemoryKey;
-    if (!effective) { setLlmStatus("还没有 API Key，先填入或等自动恢复。"); return; }
+    if (!effective) { setLlmStatus("还没填 Key，先填一下。"); return; }
     if (!k.value.trim()) {
       /* reveal the restored key in place; no input event is fired,
          so autosave is not triggered by merely looking at it */
@@ -10806,7 +10789,7 @@ function disconnectLlm() {
         deleteArmBtn = btn;
         btn.textContent = "再点一次确认清除";
         btn.classList.add("armed");
-        setVaultMsg("清除后本机保存的配置与内存 Key 都会删掉，无法恢复。", "err");
+        setVaultMsg("清除后存的配置和 Key 都没了，找不回来。", "err");
         deleteArmTimer = setTimeout(function () { disarmDeleteSaved(); setVaultMsg(""); }, 4000);
         return;
       }
@@ -10842,9 +10825,9 @@ async function translateLineAt(idx, btn) {
   if (!line) return;
   var src = (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText || "").trim();
   if (!src) { toast("这一行没有原文可翻译"); return; }
-  if (isChineseMetaLine(line)) { toast("中文创作者信息不翻译，其他语言的创作者信息可以翻译"); return; }
+  if (isChineseMetaLine(line)) { toast("中文署名不翻译，其他语言的署名可以译"); return; }
   if (overwriteLlmGate()) {
-    setTransStatus("大模型还没解锁 / 配置好，先处理后再覆盖新翻译，旧翻译保留。", "err");
+    setTransStatus("大模型还没填好，先填好再翻译，旧翻译保留。", "err");
     openLlmConfigForOverwrite();
     return;
   }
@@ -10906,9 +10889,9 @@ async function translateBgAt(idx, btn) {
   if (!line || line.bg === null || line.bg === undefined) return;
   var src = String(line.bg || "").trim();
   if (!src) { toast("这一背景行没有原文可翻译"); return; }
-  if (isChineseMetaLine(line)) { toast("中文创作者信息不翻译，其他语言的创作者信息可以翻译"); return; }
+  if (isChineseMetaLine(line)) { toast("中文署名不翻译，其他语言的署名可以译"); return; }
   if (overwriteLlmGate()) {
-    setTransStatus("大模型还没解锁 / 配置好，先处理后再覆盖新翻译，旧翻译保留。", "err");
+    setTransStatus("大模型还没填好，先填好再翻译，旧翻译保留。", "err");
     openLlmConfigForOverwrite();
     return;
   }
@@ -10954,880 +10937,6 @@ function countExistingTranslations(model) {
     if (line.extraTrans && !line.extraTransGone) line.extraTrans.forEach(function (t) { if (t && String(t).trim()) n++; });
   });
   return n;
-}
-/* ---------- AI 逐字 TTML（逐字 / 逐词时间轴生成） ----------
-   Shares the translation section's LLM setup (llmConfig / llmChat).
-   1. When a song file is loaded, decodes locally (never uploaded) to
-      extract both vocal-activity segments (for line-level alignment)
-      and a fine 25ms RMS + onset-flux envelope (for snapping word /
-      character boundaries to real singing attacks & breath pauses).
-   2. Line-level timing: when lyrics lack line timings or the user
-      keeps「按歌曲重新校准行时间轴」checked, matches lines to vocal
-      segments via LLM; when lyrics already carry line timings (e.g.
-      LRC / line-level TTML), can also run directly without re-aligning
-      line windows (even without an audio file).
-   3. Word/character tokenization (`smart` / `char` / `word`): splits
-      CJK / Japanese moras cleanly (keeping yōon like しゃ/きょ intact),
-      words for English / Korean / Cyrillic / etc., spaces stored in
-      timedGaps outside <span> for 光锥音乐 / Apple Music compatibility.
-   4. Batched LLM duration & breath-pause weighting + local acoustic
-      onset snapping produces smooth, monotonic, non-overlapping
-      per-word / per-character <span begin end> timestamps, writes
-      itunes:timing="Word" on export, re-aligns existing romanization,
-      and snapshots full state for one-click 撤销 AI 逐字. */
-function setAlignStatus(msg, kind) { setOverwriteStatus(msg, kind); }
-function setAlignProgress(done, total, show, label, st, autoHideMs) {
-  if (!show) {
-    syncLinkedProgress(null);
-    return;
-  }
-  var txt = label || ("AI 逐字生成中（" + Math.round((done / Math.max(1, total)) * 100) + "%）");
-  syncLinkedProgress({
-    active: true, state: st || "running", autoHideMs: autoHideMs || 0,
-    done: done, total: Math.max(1, total),
-    overallText: txt, pvText: txt
-  });
-}
-async function analyzeAudioSegments() {
-  /* 用导入时缓存的字节副本（getCachedAudioBytes 返回副本，
-     decodeAudioData 剥离的不会是缓存本身） */
-  var buf = await getCachedAudioBytes();
-  var AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) throw new Error("当前浏览器不支持音频分析，换 Chrome / Edge 再试。");
-  var ctx = new AC();
-  var audioBuf;
-  try {
-    if (ctx.state === "suspended" && ctx.resume) { try { await ctx.resume(); } catch (e) {} }
-    audioBuf = await ctx.decodeAudioData(buf);
-  } catch (e) {
-    throw new Error("浏览器解码不了这个音频文件，换一个 MP3 / M4A 版本再试。");
-  } finally {
-    if (ctx.close) { try { ctx.close(); } catch (e2) {} }
-  }
-  var sr = audioBuf.sampleRate;
-  var ch0 = audioBuf.getChannelData(0);
-  var ch1 = audioBuf.numberOfChannels > 1 ? audioBuf.getChannelData(1) : null;
-  /* 25ms 细粒度帧：同时支撑行级人声活动段检测与逐字起音（onset）贴合 */
-  var hop = Math.max(256, Math.round(sr * 0.025));
-  var frames = Math.floor(audioBuf.length / hop);
-  if (frames < 16) throw new Error("音频太短，没法分析。");
-  var rms = new Float32Array(frames);
-  var f, j;
-  for (f = 0; f < frames; f++) {
-    var s = 0, off = f * hop, cntS = 0;
-    for (j = 0; j < hop; j += 4) {
-      var v = ch1 ? (ch0[off + j] + ch1[off + j]) * 0.5 : ch0[off + j];
-      s += v * v;
-      cntS++;
-    }
-    rms[f] = Math.sqrt(s / Math.max(1, cntS));
-  }
-  /* 轻度平滑（~0.2s）用于行级人声段提取，防止短辅音断行 */
-  var sm = new Float32Array(frames);
-  for (f = 0; f < frames; f++) {
-    var acc = 0, cnt = 0, k;
-    for (k = -4; k <= 4; k++) {
-      var idx = f + k;
-      if (idx >= 0 && idx < frames) { acc += rms[idx]; cnt++; }
-    }
-    sm[f] = acc / cnt;
-  }
-  /* 正向能量跃变（onset flux）用于捕捉逐字/逐词起音点 */
-  var onset = new Float32Array(frames);
-  for (f = 1; f < frames; f++) {
-    var diff = rms[f] - rms[f - 1];
-    onset[f] = diff > 0 ? diff : 0;
-  }
-  var sorted = Array.prototype.slice.call(sm).sort(function (a, b) { return a - b; });
-  var floor = sorted[Math.floor(frames * 0.2)];
-  var peak = sorted[Math.floor(frames * 0.95)];
-  if (!(peak > 0.01)) throw new Error("音频几乎是静音，没分析出人声活动段。");
-  var thr = floor + (peak - floor) * 0.3;
-  var frameSec = hop / sr;
-  var segs = [], runStart = -1;
-  for (f = 0; f <= frames; f++) {
-    var active = f < frames && sm[f] > thr;
-    if (active && runStart < 0) runStart = f;
-    if (!active && runStart >= 0) {
-      segs.push({ b: runStart * frameSec, e: f * frameSec });
-      runStart = -1;
-    }
-  }
-  /* merge segments separated by a breath (< 0.45s), drop very short ones */
-  var merged = [];
-  segs.forEach(function (sg) {
-    var last = merged[merged.length - 1];
-    if (last && sg.b - last.e < 0.45) last.e = sg.e;
-    else merged.push({ b: sg.b, e: sg.e });
-  });
-  merged = merged.filter(function (sg) { return sg.e - sg.b >= 0.4; });
-  /* cap the list so the prompt stays a sane size: merge nearest pairs */
-  while (merged.length > 90) {
-    var bestI = 0, bestGap = Infinity;
-    for (var mi = 0; mi < merged.length - 1; mi++) {
-      var gap = merged[mi + 1].b - merged[mi].e;
-      if (gap < bestGap) { bestGap = gap; bestI = mi; }
-    }
-    merged[bestI].e = merged[bestI + 1].e;
-    merged.splice(bestI + 1, 1);
-  }
-  return {
-    duration: audioBuf.duration,
-    segments: merged,
-    frameSec: frameSec,
-    rms: rms,
-    onset: onset,
-    floor: floor,
-    peak: peak
-  };
-}
-function remapSpanList(list, ob, oe, nb, ne) {
-  if (!list || !list.length || !(oe > ob)) return;
-  var ow = oe - ob, nw = ne - nb;
-  list.forEach(function (u) {
-    var b = parseTime(u.begin), e = parseTime(u.end);
-    if (b !== null) u.begin = formatTime(nb + (b - ob) / ow * nw);
-    if (e !== null) u.end = formatTime(nb + (e - ob) / ow * nw);
-  });
-}
-function applyLineWindow(line, nb, ne) {
-  var ob = parseTime(line.begin), oe = parseTime(line.end);
-  line.begin = formatTime(nb);
-  line.end = formatTime(ne);
-  if (ob === null || oe === null || !(oe > ob)) return;
-  remapSpanList(line.timedSpans, ob, oe, nb, ne);
-  remapSpanList(line.bgTimed, ob, oe, nb, ne);
-  remapSpanList(line.romanTimed, ob, oe, nb, ne);
-  if (line.syllUnits) {
-    line.syllUnits.forEach(function (rep) { if (rep) remapSpanList(rep, ob, oe, nb, ne); });
-  }
-}
-function snapshotTiming(model) {
-  function cloneUnits(list) {
-    if (!list) return null;
-    return list.map(function (u) {
-      return {
-        text: u.text, begin: u.begin, end: u.end,
-        hasRuby: !!u.hasRuby,
-        parentRuby: u.parentRuby ? { id: u.parentRuby.id, text: u.parentRuby.text } : null,
-        segs: u.segs ? u.segs.map(function (s) { return { text: s.text, ruby: s.ruby }; }) : null
-      };
-    });
-  }
-  return model.lines.map(function (line) {
-    return {
-      begin: line.begin, end: line.end,
-      mainText: line.mainText, editedMain: line.editedMain,
-      segments: line.segments ? line.segments.map(function (s) { return { text: s.text, ruby: s.ruby }; }) : [],
-      timedSpans: cloneUnits(line.timedSpans),
-      timedGaps: line.timedGaps ? line.timedGaps.slice() : [],
-      timedCover: !!line.timedCover,
-      wordTimedGenerated: !!line.wordTimedGenerated,
-      bgTimed: cloneUnits(line.bgTimed),
-      bgGaps: line.bgGaps ? line.bgGaps.slice() : [],
-      bgTimedCover: !!line.bgTimedCover,
-      bgTimedGenerated: !!line.bgTimedGenerated,
-      romanTimed: cloneUnits(line.romanTimed),
-      romanGaps: line.romanGaps ? line.romanGaps.slice() : [],
-      romanTimedCover: !!line.romanTimedCover,
-      romanOrig: line.romanOrig,
-      syllUnits: line.syllUnits ? line.syllUnits.map(function (rep) {
-        return rep ? rep.map(function (p) { return { text: p.text, begin: p.begin, end: p.end, syll: !!p.syll }; }) : null;
-      }) : null,
-      syllCount: line.syllCount || 0
-    };
-  });
-}
-function restoreTiming(model, snap) {
-  model.lines.forEach(function (line, i) {
-    var s = snap[i];
-    if (!s) return;
-    line.begin = s.begin;
-    line.end = s.end;
-    line.mainText = s.mainText;
-    line.editedMain = s.editedMain;
-    line.segments = s.segments;
-    line.timedSpans = s.timedSpans || [];
-    line.timedGaps = s.timedGaps || [];
-    line.timedCover = s.timedCover;
-    line.wordTimedGenerated = s.wordTimedGenerated;
-    line.bgTimed = s.bgTimed || [];
-    line.bgGaps = s.bgGaps || [];
-    line.bgTimedCover = s.bgTimedCover;
-    line.bgTimedGenerated = s.bgTimedGenerated;
-    line.romanTimed = s.romanTimed || [];
-    line.romanGaps = s.romanGaps || [];
-    line.romanTimedCover = s.romanTimedCover;
-    line.romanOrig = s.romanOrig;
-    line.syllUnits = s.syllUnits;
-    line.syllCount = s.syllCount;
-    line._romanSplitCache = null;
-  });
-}
-function parseAlignResult(text, count) {
-  var m = String(text || "").match(/\[[\s\S]*\]/);
-  if (!m) return null;
-  var arr;
-  try { arr = JSON.parse(m[0]); } catch (e) { return null; }
-  if (!Array.isArray(arr)) return null;
-  var byIdx = {};
-  arr.forEach(function (it) {
-    if (!it) return;
-    var i = (it.i !== undefined ? it.i : it.line) - 1;
-    var b = it.b !== undefined ? it.b : it.begin;
-    var e = it.e !== undefined ? it.e : it.end;
-    b = parseFloat(b);
-    e = parseFloat(e);
-    if (i >= 0 && i < count && isFinite(b) && isFinite(e) && e > b) byIdx[i] = { b: b, e: e };
-  });
-  return byIdx;
-}
-/* Turn the LLM's per-line times into a complete, ordered, in-bounds
-   set of windows: clamp, de-overlap, and fill any lines the model
-   skipped by splitting the gap between their neighbours in
-   proportion to line length. */
-function buildAlignWindows(byIdx, lines, dur) {
-  var n = lines.length;
-  var known = Object.keys(byIdx).map(Number).sort(function (a, b) { return a - b; });
-  if (known.length < Math.max(1, Math.ceil(n * 0.5))) return null;
-  var win = new Array(n);
-  known.forEach(function (i) {
-    var b = Math.max(0, Math.min(byIdx[i].b, dur - 0.2));
-    var e = Math.max(b + 0.2, Math.min(byIdx[i].e, dur));
-    win[i] = { b: b, e: e };
-  });
-  function weight(i) {
-    var src = lines[i].editedMain !== null && lines[i].editedMain !== undefined ? lines[i].editedMain : lines[i].mainText;
-    return Math.max(2, String(src || "").replace(/\s/g, "").length);
-  }
-  function fillRange(from, to, startT, endT) {
-    var total = 0, i;
-    for (i = from; i <= to; i++) total += weight(i);
-    var t = startT;
-    for (i = from; i <= to; i++) {
-      var span = (endT - startT) * weight(i) / total;
-      win[i] = { b: t, e: Math.max(t + 0.2, t + span) };
-      t += span;
-    }
-    if (win[to].e > endT) win[to].e = endT;
-  }
-  var first = known[0], last = known[known.length - 1];
-  if (first > 0) fillRange(0, first - 1, 0, win[first].b);
-  if (last < n - 1) fillRange(last + 1, n - 1, win[last].e, dur);
-  for (var k = 0; k < known.length - 1; k++) {
-    var a = known[k], bIdx2 = known[k + 1];
-    if (bIdx2 > a + 1) fillRange(a + 1, bIdx2 - 1, win[a].e, win[bIdx2].b);
-  }
-  /* enforce order and non-overlap left to right */
-  var prevE = 0;
-  for (var i2 = 0; i2 < n; i2++) {
-    var w = win[i2];
-    if (!w) return null;
-    if (w.b < prevE) w.b = prevE;
-    if (w.e <= w.b) w.e = Math.min(dur, w.b + 0.5);
-    if (w.e > dur) w.e = dur;
-    if (w.b > w.e - 0.1) w.b = Math.max(0, w.e - 0.5);
-    prevE = w.e;
-  }
-  return win;
-}
-/* 从现有行时间构建完整行窗口（无需重新对行时，仅补齐缺失的 end） */
-function existingLineWindows(lines, fallbackDur) {
-  var n = lines.length, win = new Array(n), i;
-  var hasAny = false;
-  for (i = 0; i < n; i++) {
-    var b = parseTime(lines[i].begin), e = parseTime(lines[i].end);
-    if (b !== null) hasAny = true;
-    win[i] = { b: b, e: (b !== null && e !== null && e > b) ? e : null };
-  }
-  if (!hasAny) return null;
-  for (i = 0; i < n; i++) {
-    if (win[i].b === null) {
-      win[i].b = i > 0 && win[i - 1].e !== null ? win[i - 1].e : 0;
-    }
-    if (win[i].e === null) {
-      var nxtB = (i + 1 < n && win[i + 1].b !== null) ? win[i + 1].b : null;
-      if (nxtB !== null && nxtB > win[i].b + 0.1) win[i].e = nxtB;
-      else if (fallbackDur && fallbackDur > win[i].b + 0.2) win[i].e = Math.min(fallbackDur, win[i].b + 4.0);
-      else win[i].e = win[i].b + 3.0;
-    }
-    if (i > 0 && win[i].b < win[i - 1].e) {
-      if (win[i].b < win[i - 1].b) win[i].b = win[i - 1].e;
-    }
-    if (win[i].e <= win[i].b) win[i].e = win[i].b + 0.5;
-  }
-  return win;
-}
-/* 多语言逐字 / 逐词切分：
-   返回 { tokens: [str...], gaps: [str...] }（gaps.length === tokens.length + 1），
-   交错拼回严格等于原文本；空格永远留在 gaps 中，标点依附在相邻词/字上。 */
-function tokenizeLineForWordTTML(text, line, gran) {
-  var s = String(text || "");
-  if (!s.trim()) return { tokens: [], gaps: [s] };
-  gran = gran || "smart";
-  var OPEN_P = "（「『【《〈([\"“‘";
-  var CLOSE_P = "，。！？、,.!?;:：；）」』】》〉)]\"”’…~～";
-  var SMALL_KANA = "ゃゅょぁぃぅぇぉャュョァィゥェォー";
-  var raw = []; /* [{text, isSpace, isPunct, isOpen}] */
-  function pushAtom(t, isSpace) {
-    if (!t) return;
-    if (isSpace) { raw.push({ text: t, isSpace: true }); return; }
-    var onlyP = /^[\s，。！？、,.!?;:：；（）()「」『』【】《》〈〉\[\]"“”‘’…~～\-—·•]+$/.test(t);
-    var isOpen = onlyP && OPEN_P.indexOf(t.charAt(0)) >= 0 && CLOSE_P.indexOf(t.charAt(t.length - 1)) < 0;
-    raw.push({ text: t, isSpace: false, isPunct: onlyP, isOpen: isOpen });
-  }
-  if (gran === "word" && typeof Intl !== "undefined" && Intl.Segmenter) {
-    try {
-      var segW = new Intl.Segmenter(segmenterLangFor(s, line), { granularity: "word" });
-      Array.from(segW.segment(s)).forEach(function (p) {
-        pushAtom(p.segment, /^\s+$/.test(p.segment));
-      });
-    } catch (e) { raw = []; }
-  }
-  if (!raw.length) {
-    var i = 0, n = s.length;
-    while (i < n) {
-      var ch = s.charAt(i);
-      if (/\s/.test(ch)) {
-        var j0 = i + 1;
-        while (j0 < n && /\s/.test(s.charAt(j0))) j0++;
-        pushAtom(s.slice(i, j0), true);
-        i = j0;
-        continue;
-      }
-      /* CJK 汉字 */
-      if (/[\u3400-\u9fff\uf900-\ufaff\u3005\u2e80-\u2fdf]/.test(ch)) {
-        if (gran === "word") {
-          var jh = i + 1;
-          while (jh < n && /[\u3400-\u9fff\uf900-\ufaff\u3005\u2e80-\u2fdf]/.test(s.charAt(jh))) jh++;
-          pushAtom(s.slice(i, jh), false);
-          i = jh;
-        } else {
-          pushAtom(ch, false);
-          i++;
-        }
-        continue;
-      }
-      /* 日语假名：小假名拗音（ゃゅょぁぃぅぇぉ）与长音（ー）依附于前一个假名 */
-      if (/[\u3040-\u30ff]/.test(ch)) {
-        if (gran === "word") {
-          var jk = i + 1;
-          while (jk < n && /[\u3040-\u30ff]/.test(s.charAt(jk))) jk++;
-          pushAtom(s.slice(i, jk), false);
-          i = jk;
-        } else {
-          var jk2 = i + 1;
-          while (jk2 < n && SMALL_KANA.indexOf(s.charAt(jk2)) >= 0) jk2++;
-          pushAtom(s.slice(i, jk2), false);
-          i = jk2;
-        }
-        continue;
-      }
-      /* 韩语谚文：smart/word 按词（空格分隔），char 按单音节字 */
-      if (/[\uac00-\ud7af\u1100-\u11ff\u3130-\u318f]/.test(ch)) {
-        if (gran === "char") {
-          pushAtom(ch, false);
-          i++;
-        } else {
-          var jko = i + 1;
-          while (jko < n && /[\uac00-\ud7af\u1100-\u11ff\u3130-\u318f]/.test(s.charAt(jko))) jko++;
-          pushAtom(s.slice(i, jko), false);
-          i = jko;
-        }
-        continue;
-      }
-      /* 拉丁 / 英文 / 数字 / 缩写（don't / I'm / re-run） */
-      if (/[A-Za-z0-9\u00c0-\u024f\u1e00-\u1eff]/.test(ch)) {
-        var jl = i + 1;
-        while (jl < n && (/[A-Za-z0-9\u00c0-\u024f\u1e00-\u1eff]/.test(s.charAt(jl)) ||
-            ((s.charAt(jl) === "'" || s.charAt(jl) === "’" || s.charAt(jl) === "-") &&
-             jl + 1 < n && /[A-Za-z0-9\u00c0-\u024f\u1e00-\u1eff]/.test(s.charAt(jl + 1))))) {
-          jl++;
-        }
-        var word = s.slice(i, jl);
-        if (gran === "char" && /[A-Za-z\u00c0-\u024f]/.test(word)) {
-          var sylls = splitWordSyllables(word);
-          sylls.forEach(function (sy) { pushAtom(sy, false); });
-        } else {
-          pushAtom(word, false);
-        }
-        i = jl;
-        continue;
-      }
-      /* 其他字母文字（西里尔 / 希腊 / 阿拉伯 / 希伯来 / 天城文 / 泰文等） */
-      if (/[\u0370-\u03ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0750-\u077f\u0900-\u097f\u0e00-\u0e7f]/.test(ch)) {
-        var jo = i + 1;
-        while (jo < n && /[\u0370-\u03ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0750-\u077f\u0900-\u097f\u0e00-\u0e7f]/.test(s.charAt(jo))) jo++;
-        var runO = s.slice(i, jo);
-        if (/[\u0e00-\u0e7f]/.test(ch) && typeof Intl !== "undefined" && Intl.Segmenter) {
-          try {
-            var segTh = new Intl.Segmenter("th", { granularity: "word" });
-            Array.from(segTh.segment(runO)).forEach(function (p) { pushAtom(p.segment, false); });
-          } catch (e) { pushAtom(runO, false); }
-        } else {
-          pushAtom(runO, false);
-        }
-        i = jo;
-        continue;
-      }
-      pushAtom(ch, false);
-      i++;
-    }
-  }
-  /* 合并标点到相邻词/字，空格保留为词间 gap */
-  var tokens = [], gaps = [""];
-  var pendingOpen = "";
-  raw.forEach(function (a) {
-    if (a.isSpace) {
-      if (pendingOpen) {
-        if (tokens.length) { tokens[tokens.length - 1] += pendingOpen; pendingOpen = ""; }
-        else { gaps[0] += pendingOpen; pendingOpen = ""; }
-      }
-      gaps[gaps.length - 1] += a.text;
-      return;
-    }
-    if (a.isPunct) {
-      if (a.isOpen) {
-        pendingOpen += a.text;
-      } else if (tokens.length && !gaps[gaps.length - 1]) {
-        tokens[tokens.length - 1] += a.text;
-      } else {
-        gaps[gaps.length - 1] += a.text;
-      }
-      return;
-    }
-    tokens.push(pendingOpen + a.text);
-    pendingOpen = "";
-    gaps.push("");
-  });
-  if (pendingOpen) {
-    if (tokens.length) tokens[tokens.length - 1] += pendingOpen;
-    else gaps[0] += pendingOpen;
-  }
-  if (!tokens.length) return { tokens: [s.trim()], gaps: ["", ""] };
-  return { tokens: tokens, gaps: gaps };
-}
-var EN_SHORT_WORDS = { a: 1, an: 1, the: 1, to: 1, of: 1, in: 1, on: 1, at: 1, for: 1, and: 1, or: 1, but: 1, is: 1, are: 1, am: 1, be: 1, it: 1, my: 1, me: 1, we: 1, us: 1, so: 1, if: 1 };
-function baseTokenWeight(tok, idx, total, nextGap) {
-  var t = String(tok || "").trim();
-  if (!t) return 0.5;
-  var w = 1.0;
-  if (/^[A-Za-z\u00c0-\u024f']+/.test(t)) {
-    var clean = t.replace(/[^A-Za-z\u00c0-\u024f]/g, "").toLowerCase();
-    var sylls = clean ? splitWordSyllables(clean).length : 1;
-    w = Math.max(0.65, sylls * 0.95);
-    if (EN_SHORT_WORDS[clean]) w *= 0.65;
-  } else if (/[\uac00-\ud7af]/.test(t)) {
-    var koCnt = (t.match(/[\uac00-\ud7af]/g) || []).length;
-    w = Math.max(0.8, koCnt * 0.95);
-  } else {
-    var chCnt = t.replace(/[，。！？、,.!?;:：；（）()「」『』【】"“”‘’]/g, "").length;
-    w = Math.max(0.75, chCnt);
-    if (/[ー〜～]/.test(t)) w += 0.65;
-    if (/^[っッ]$/.test(t)) w = 0.45;
-  }
-  if (/[，、,;；]/.test(t) || /[，、,;；]/.test(nextGap || "")) w *= 1.25;
-  if (idx === total - 1 && total > 1) w *= 1.35;
-  return w;
-}
-/* 从本地音频分析结果提取某一行时间窗口内的能量起音峰值 */
-function lineAudioOnsets(ana, lineB, lineE) {
-  if (!ana || !ana.onset || !ana.frameSec) return [];
-  var f0 = Math.max(1, Math.floor(lineB / ana.frameSec));
-  var f1 = Math.min(ana.onset.length - 2, Math.ceil(lineE / ana.frameSec));
-  if (f1 <= f0) return [];
-  var localMax = 0, f;
-  for (f = f0; f <= f1; f++) if (ana.onset[f] > localMax) localMax = ana.onset[f];
-  var thr = Math.max((ana.peak - ana.floor) * 0.06, localMax * 0.18);
-  var peaks = [];
-  for (f = f0; f <= f1; f++) {
-    var v = ana.onset[f];
-    if (v >= thr && v >= ana.onset[f - 1] && v >= ana.onset[f + 1]) {
-      var t = f * ana.frameSec;
-      if (!peaks.length || t - peaks[peaks.length - 1].t >= 0.08) {
-        peaks.push({ t: t, v: v });
-      } else if (v > peaks[peaks.length - 1].v) {
-        peaks[peaks.length - 1] = { t: t, v: v };
-      }
-    }
-  }
-  return peaks;
-}
-/* 解析大模型返回的逐字权重与气口 JSON：
-   [{"i":1,"w":[1,1,2.4,...],"p":[[3,0.3]]}, ...] */
-function parseWordWeightBatch(text, batchItems) {
-  var m = String(text || "").match(/\[[\s\S]*\]/);
-  if (!m) return {};
-  var arr;
-  try { arr = JSON.parse(m[0]); } catch (e) { return {}; }
-  if (!Array.isArray(arr)) return {};
-  var byLineIdx = {};
-  var validMap = {};
-  batchItems.forEach(function (it) { validMap[it.i + 1] = it; });
-  arr.forEach(function (row) {
-    if (!row || typeof row !== "object") return;
-    var num = parseInt(row.i !== undefined ? row.i : row.line, 10);
-    var target = validMap[num];
-    if (!target) return;
-    var w = Array.isArray(row.w) ? row.w : (Array.isArray(row.weights) ? row.weights : null);
-    if (!w || w.length !== target.tokens.length) return;
-    var cleanW = w.map(function (v) {
-      var x = parseFloat(v);
-      return isFinite(x) && x > 0 ? Math.max(0.25, Math.min(8.0, x)) : 1.0;
-    });
-    var pauses = {};
-    var rawP = Array.isArray(row.p) ? row.p : (Array.isArray(row.pauses) ? row.pauses : []);
-    rawP.forEach(function (pr) {
-      if (Array.isArray(pr) && pr.length >= 2) {
-        var afterIdx = parseInt(pr[0], 10) - 1;
-        var sec = parseFloat(pr[1]);
-        if (afterIdx >= 0 && afterIdx < target.tokens.length - 1 && isFinite(sec) && sec > 0.03) {
-          pauses[afterIdx] = Math.min(1.5, sec);
-        }
-      }
-    });
-    byLineIdx[target.i] = { w: cleanW, pauses: pauses };
-  });
-  return byLineIdx;
-}
-/* 根据权重 + 气口 + 本地音频起音，为一行生成逐字/逐词 timedSpans */
-function buildWordSpansForWindow(tokens, gaps, lineB, lineE, weights, pauses, ana) {
-  var n = tokens.length;
-  if (!n) return [];
-  var winB = lineB, winE = Math.max(lineB + 0.15, lineE);
-  var winDur = winE - winB;
-  if (ana && ana.rms && ana.frameSec && winDur > 0.8) {
-    var fStart = Math.max(0, Math.floor(winB / ana.frameSec));
-    var fEnd = Math.min(ana.rms.length - 1, Math.ceil(winE / ana.frameSec));
-    var activeThr = ana.floor + (ana.peak - ana.floor) * 0.14;
-    var maxTrimF = Math.floor((winDur * 0.12) / ana.frameSec);
-    var fL = fStart, fR = fEnd;
-    while (fL < fStart + maxTrimF && fL < fEnd - 4 && ana.rms[fL] < activeThr) fL++;
-    while (fR > fEnd - maxTrimF && fR > fL + 4 && ana.rms[fR] < activeThr) fR--;
-    var newB = Math.max(winB, fL * ana.frameSec);
-    var newE = Math.min(winE, (fR + 1) * ana.frameSec);
-    if (newE - newB >= Math.max(0.35, n * 0.05)) { winB = newB; winE = newE; winDur = winE - winB; }
-  }
-  var pauseArr = new Array(n).fill(0), pauseSum = 0, i;
-  if (pauses) {
-    for (i = 0; i < n - 1; i++) {
-      if (pauses[i] > 0) { pauseArr[i] = pauses[i]; pauseSum += pauses[i]; }
-    }
-  }
-  var maxPause = winDur * 0.35;
-  if (pauseSum > maxPause && pauseSum > 0) {
-    var pScale = maxPause / pauseSum;
-    for (i = 0; i < n - 1; i++) pauseArr[i] *= pScale;
-    pauseSum = maxPause;
-  }
-  var singDur = Math.max(0.1, winDur - pauseSum);
-  var wSum = 0;
-  for (i = 0; i < n; i++) wSum += (weights[i] || 1);
-  if (!(wSum > 0)) wSum = n;
-
-  var starts = new Array(n), ends = new Array(n), cur = winB;
-  for (i = 0; i < n; i++) {
-    var d = singDur * ((weights[i] || 1) / wSum);
-    starts[i] = cur;
-    ends[i] = cur + d;
-    cur = ends[i] + pauseArr[i];
-  }
-  ends[n - 1] = winE;
-
-  /* 声学起音贴合：在有界弹性窗口内把词/字边界对齐到真实演唱起音点 */
-  if (ana && n >= 2) {
-    var peaks = lineAudioOnsets(ana, winB, winE);
-    if (peaks.length) {
-      var minDur = Math.min(0.045, singDur / (n * 2.5));
-      for (i = 1; i < n; i++) {
-        if (pauseArr[i - 1] > 0.08) continue;
-        var origT = starts[i];
-        var leftLim = starts[i - 1] + Math.max(minDur, (origT - starts[i - 1]) * 0.55);
-        var rightLim = ends[i] - Math.max(minDur, (ends[i] - origT) * 0.55);
-        var searchRad = Math.min(0.14, Math.min(origT - leftLim, rightLim - origT));
-        if (!(searchRad > 0.015)) continue;
-        var bestPeak = null, bestScore = 0;
-        for (var pi = 0; pi < peaks.length; pi++) {
-          var dist = Math.abs(peaks[pi].t - origT);
-          if (dist <= searchRad) {
-            var score = peaks[pi].v * (1 - dist / (searchRad * 1.4));
-            if (score > bestScore) { bestScore = score; bestPeak = peaks[pi]; }
-          }
-        }
-        if (bestPeak) {
-          var snapped = origT + (bestPeak.t - origT) * 0.72;
-          snapped = Math.max(leftLim, Math.min(rightLim, snapped));
-          ends[i - 1] = snapped;
-          starts[i] = snapped;
-        }
-      }
-    }
-  }
-  for (i = 0; i < n; i++) {
-    if (i > 0 && starts[i] < ends[i - 1]) starts[i] = ends[i - 1];
-    if (ends[i] <= starts[i]) ends[i] = Math.min(winE, starts[i] + 0.04);
-  }
-  ends[n - 1] = Math.max(starts[n - 1] + 0.04, winE);
-
-  return tokens.map(function (tok, idx) {
-    return {
-      text: tok,
-      segs: [{ text: tok, ruby: null }],
-      begin: formatTime(starts[idx]),
-      end: formatTime(ends[idx]),
-      hasRuby: false,
-      parentRuby: null
-    };
-  });
-}
-
-var alignRunning = false;
-var alignStopRequested = false;
-async function alignLyricsAI() {
-  if (alignRunning) return;
-  var file = state.files[state.active];
-  if (!file || !file.model) { setAlignStatus("先载入一份歌词文件（TTML / LRC / 纯文本）。", "err"); return; }
-  if (audioState.file && audioState.cacheState === "failed") {
-    setAlignStatus("歌曲文件读取失败，请点歌曲区的「重新选择歌曲」重新添加一次，原时间轴未改。", "err");
-    return;
-  }
-  if (autoTranslating || overwriteJob) { setAlignStatus("等当前翻译 / 注音任务完成后再生成逐字 TTML。", "err"); return; }
-  var lines = file.model.lines;
-  var hasAnyLineTime = lines.some(function (l) { return parseTime(l.begin) !== null; });
-  var missingLineTime = lines.filter(function (l) { return parseTime(l.begin) === null; }).length;
-  var wantRealign = !!($("optWordRealignLines") && $("optWordRealignLines").checked);
-  var needLineAlign = !hasAnyLineTime || (missingLineTime > Math.floor(lines.length * 0.25)) || (audioState.loaded && wantRealign);
-  var gran = ($("wordTtmlGran") && $("wordTtmlGran").value) || "smart";
-  var c = llmConfig();
-  var useLlm = !!(c.key && c.base && c.model && c.mode !== "free");
-
-  if (!hasAnyLineTime && !audioState.file) {
-    setAlignStatus("当前歌词没有行级时间，请先添加歌曲文件再生成逐字 TTML。", "err");
-    return;
-  }
-  if (needLineAlign && !audioState.file) {
-    setAlignStatus("需要按歌曲校准行时间轴，请先添加歌曲文件。", "err");
-    return;
-  }
-  if (needLineAlign && !useLlm) {
-    if (!hasAnyLineTime || missingLineTime > Math.floor(lines.length * 0.25)) {
-      setAlignStatus("纯文本歌词生成行时间需要大模型 Key，在「2 · 翻译设置」里填。", "err");
-      return;
-    }
-    needLineAlign = false;
-  }
-  if (c.mode === "llm" && !useLlm) {
-    setAlignStatus("当前是「只用大模型」，先在「2 · 翻译设置」里填好 Key。", "err");
-    return;
-  }
-
-  alignRunning = true;
-  alignStopRequested = false;
-  var btn = $("alignBtn");
-  btn.disabled = true;
-  btn.textContent = "生成逐字 TTML 中…";
-  var stopBtn = $("alignStopBtn");
-  if (stopBtn) stopBtn.hidden = false;
-  syncComponentUI();
-  setAlignProgress(4, 100, true, audioState.file ? "分析音频起音中…" : "准备逐字切分…");
-  try {
-    var ana = null;
-    if (audioState.file) {
-      setAlignStatus("正在本地分析音频能量与起音点（音频不上传）…");
-      ana = await analyzeAudioSegments();
-      if (alignStopRequested) throw new Error("已停止生成");
-    }
-    setAlignProgress(15, 100, true, needLineAlign ? "AI 校准行时间轴中…" : "切分逐字片段中…");
-
-    /* 1. 行级时间窗口 */
-    var win = null;
-    if (needLineAlign) {
-      if (!ana || !ana.segments.length) throw new Error("没在音频里分析出人声活动段，检查一下音频是否正常。");
-      var segText = ana.segments.map(function (sg, i) {
-        return "S" + (i + 1) + " " + sg.b.toFixed(2) + "-" + sg.e.toFixed(2);
-      }).join("\n");
-      var lineText = lines.map(function (line, i) {
-        var src = line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText;
-        var chars = String(src || "").replace(/\s/g, "").length;
-        var cur = (parseTime(line.begin) !== null && parseTime(line.end) !== null)
-          ? "，现有时间 " + parseTime(line.begin).toFixed(2) + "-" + parseTime(line.end).toFixed(2) : "";
-        return "L" + (i + 1) + "（" + chars + " 字" + cur + "）：" + src;
-      }).join("\n");
-      setAlignStatus("第 1/2 步：AI 正在校准行时间轴（" + c.model + "，" + lines.length + " 行）…");
-      var sys = "你是一名专业的歌词时间轴对轴师。根据给定的歌曲总时长、本地声学分析得到的人声活动段（演唱实际发生的区间）和按演唱顺序排列的歌词，为每一行歌词给出开始和结束时间（单位：秒）。";
-      var user = "歌曲总时长：" + ana.duration.toFixed(2) + " 秒。\n\n" +
-        "人声活动段（S 编号 起点-终点，单位秒）：\n" + segText + "\n\n" +
-        "歌词共 " + lines.length + " 行，按演唱顺序：\n" + lineText + "\n\n" +
-        "要求：\n" +
-        "1. 每行歌词应落在某个人声活动段内或紧贴其边缘；前奏、间奏、尾奏等无人声的区间不要安排歌词；\n" +
-        "2. 行与行按顺序排列、不重叠，后一行的开始不早于前一行的结束；\n" +
-        "3. 同一段人声里有多行时，按各行字数比例切分时间；副歌重复段落按出现顺序依次匹配后面的人声段；\n" +
-        "4. 现有时间只能作参考，以人声活动段为准修正；\n" +
-        "5. 只输出一个 JSON 数组，不要任何解释、注释或代码块标记，格式：[{\"i\":1,\"b\":3.20,\"e\":8.40}, ...]，必须覆盖全部 " + lines.length + " 行，b / e 为秒（保留两位小数）。";
-      var out = await llmChat([
-        { role: "system", content: sys },
-        { role: "user", content: user }
-      ]);
-      if (alignStopRequested) throw new Error("已停止生成");
-      var byIdx = parseAlignResult(out, lines.length);
-      if (!byIdx) throw new Error("大模型没有返回可用的行时间数据，可重试一次，或换一个模型。");
-      win = buildAlignWindows(byIdx, lines, ana.duration);
-      if (!win) throw new Error("大模型返回的时间覆盖不到一半歌词行，可重试一次，或换一个模型。");
-    } else {
-      win = existingLineWindows(lines, ana ? ana.duration : null);
-      if (!win) throw new Error("当前歌词缺少可用行时间，请添加歌曲文件并勾选「按歌曲重新校准行时间轴」。");
-    }
-    setAlignProgress(35, 100, true, useLlm ? "AI 生成逐字节拍权重中…" : "生成声学逐字时间轴中…");
-
-    /* 2. 逐行切分 token，并分批调用大模型估算每字/词演唱时长权重与气口 */
-    var items = lines.map(function (line, i) {
-      var src = (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText) || "";
-      var tk = tokenizeLineForWordTTML(src, line, gran);
-      return { i: i, src: src, tokens: tk.tokens, gaps: tk.gaps, b: win[i].b, e: win[i].e };
-    });
-
-    var aiWeights = {}, aiHitLines = 0;
-    if (useLlm) {
-      var BATCH = 18;
-      var totalBatches = Math.ceil(items.length / BATCH);
-      var sysW = "你是专业音乐歌词逐字时间轴制作师（Apple Music / AMLL 逐字 TTML 标准）。根据每行歌词的起止时长、切分好的字/词数组（以及本地音频提取的起音时间参考），为每个字/词估算相对演唱时长权重 w（正数：正常音节约 1.0，快口/虚词/助词约 0.5-0.8，拖音/长音/句尾延音约 1.8-4.5），如有明显的句中换气停顿可在 p 中标注 [[第几个词之后(1起), 停顿秒数]]。";
-      for (var bi = 0; bi < totalBatches; bi++) {
-        if (alignStopRequested) throw new Error("已停止生成");
-        var slice = items.slice(bi * BATCH, (bi + 1) * BATCH);
-        setAlignStatus("第 2/2 步：AI 正在生成逐字节拍（" + c.model + "，第 " + (bi + 1) + "/" + totalBatches + " 批）…");
-        var batchDesc = slice.map(function (it) {
-          var durS = Math.max(0.1, it.e - it.b).toFixed(2);
-          var onsetNote = "";
-          if (ana) {
-            var pks = lineAudioOnsets(ana, it.b, it.e).slice(0, 20);
-            if (pks.length) {
-              onsetNote = "，声学起音(秒):[" + pks.map(function (p) { return (p.t - it.b).toFixed(2); }).join(",") + "]";
-            }
-          }
-          return "L" + (it.i + 1) + "（时长 " + durS + "s，共 " + it.tokens.length + " 段" + onsetNote + "）：" + JSON.stringify(it.tokens);
-        }).join("\n");
-        var userW = "请为以下 " + slice.length + " 行歌词输出逐字权重 JSON 数组：\n" + batchDesc + "\n\n" +
-          "严格要求：\n" +
-          "1. 只输出一个纯 JSON 数组，不要任何解释或代码块标记；\n" +
-          "2. 每项格式：{\"i\":行号,\"w\":[权重1,权重2,...],\"p\":[[词序,停顿秒]]}（无停顿可省略 p）；\n" +
-          "3. 每行 w 数组的长度必须与该行给出的段数完全一致，不能多也不能少。";
-        try {
-          var outW = await llmChat([
-            { role: "system", content: sysW },
-            { role: "user", content: userW }
-          ]);
-          var parsedW = parseWordWeightBatch(outW, slice);
-          Object.keys(parsedW).forEach(function (k) {
-            aiWeights[k] = parsedW[k];
-            aiHitLines++;
-          });
-        } catch (batchErr) {
-          /* 单批失败不中断整首，该批自动回落本地声学/音节权重 */
-        }
-        setAlignProgress(35 + Math.round(((bi + 1) / totalBatches) * 58), 100, true, "AI 逐字节拍 第 " + (bi + 1) + "/" + totalBatches + " 批");
-      }
-    }
-    if (alignStopRequested) throw new Error("已停止生成");
-
-    /* 3. 生成逐字 timedSpans，并在有音频时做局部声学起音贴合；原子提交并保留快照 */
-    file.alignBackup = snapshotTiming(file.model);
-    var totalSpans = 0, reAlignedRoman = 0;
-    items.forEach(function (it) {
-      var line = lines[it.i];
-      var aw = aiWeights[it.i];
-      var weights = aw ? aw.w : it.tokens.map(function (tok, ti) {
-        return baseTokenWeight(tok, ti, it.tokens.length, it.gaps[ti + 1]);
-      });
-      var pauses = aw ? aw.pauses : null;
-      var spans = buildWordSpansForWindow(it.tokens, it.gaps, it.b, it.e, weights, pauses, ana);
-      if (line.editedMain !== null && line.editedMain !== undefined) {
-        line.mainText = line.editedMain;
-        line.editedMain = null;
-      }
-      line.begin = formatTime(it.b);
-      line.end = formatTime(it.e);
-      line.timedSpans = spans;
-      line.timedGaps = it.gaps;
-      line.timedCover = true;
-      line.wordTimedGenerated = true;
-      line.segments = [{ text: line.mainText, ruby: null }];
-      line.syllUnits = null;
-      line.syllCount = 0;
-      line._romanSplitCache = null;
-      if (!line.key) line.key = "L" + (it.i + 1);
-      totalSpans += spans.length;
-
-      /* 背景人声同步生成逐字时间 */
-      if (line.bg !== null && String(line.bg || "").trim()) {
-        var bgB = it.b, bgE = it.e;
-        if (line.bgTimed && line.bgTimed.length) {
-          var b0 = parseTime(line.bgTimed[0].begin), e0 = parseTime(line.bgTimed[line.bgTimed.length - 1].end);
-          if (b0 !== null && e0 !== null && e0 > b0 && !needLineAlign) { bgB = b0; bgE = e0; }
-        }
-        var bgTk = tokenizeLineForWordTTML(line.bg, line, gran);
-        var bgW = bgTk.tokens.map(function (tok, ti) {
-          return baseTokenWeight(tok, ti, bgTk.tokens.length, bgTk.gaps[ti + 1]);
-        });
-        line.bgTimed = buildWordSpansForWindow(bgTk.tokens, bgTk.gaps, bgB, bgE, bgW, null, ana);
-        line.bgGaps = bgTk.gaps;
-        line.bgTimedCover = true;
-        line.bgTimedGenerated = true;
-      }
-
-      /* 若该行原本已有注音，自动重新按新逐字分段对齐 */
-      if (line.roman && String(line.roman).trim() && !isCreditLine(line)) {
-        var rParts = splitRomanToBodySpans(line, line.roman, []);
-        if (rParts && rParts.length === spans.length) {
-          line.romanTimed = spans.map(function (u, k) {
-            return { text: rParts[k], begin: u.begin, end: u.end };
-          });
-          line.romanGaps = spacedGaps(spans.length);
-          line.romanTimedCover = true;
-          line.romanOrig = line.roman;
-          reAlignedRoman++;
-        } else {
-          line.romanTimed = [];
-          line.romanTimedCover = false;
-        }
-      }
-    });
-
-    renderAll();
-    setAlignProgress(100, 100, true, "逐字 TTML 生成完成（" + totalSpans + " 段）", "done", 2200);
-    var modeNote = useLlm
-      ? ("大模型 " + c.model + " 节拍权重覆盖 " + aiHitLines + "/" + lines.length + " 行" + (ana ? " + 本地声学起音贴合" : ""))
-      : (ana ? "本地声学起音贴合 + 音节节奏权重（未填大模型 Key）" : "按现有行时间 + 本地音节节奏权重（未填大模型 Key）");
-    setAlignStatus("逐字 TTML 生成完成：" + lines.length + " 行、共 " + totalSpans + " 个逐字时间戳（" + modeNote + "）" +
-      (reAlignedRoman ? "，已自动同步 " + reAlignedRoman + " 行注音分段" : "") + "。试听预览后即可下载，不对可撤销。", "ok");
-    toast("AI 逐字 TTML 完成，共 " + totalSpans + " 段");
-  } catch (err) {
-    if (alignStopRequested || /已停止生成/.test(String((err && err.message) || err))) {
-      setAlignStatus("已停止生成，原时间轴未改。", "err");
-      toast("已停止生成");
-    } else {
-      setAlignStatus("生成逐字 TTML 失败：" + friendlyFileReadError(err) + "，原时间轴未改。", "err");
-      toast("AI 逐字 TTML 失败");
-    }
-  } finally {
-    var hadSuccess = ["romanProgress", "transProgress"].some(function (id) { var el = $(id); return el && el.classList.contains("done"); });
-    alignRunning = false;
-    alignStopRequested = false;
-    if (!hadSuccess) setAlignProgress(0, 0, false);
-    if (stopBtn) stopBtn.hidden = true;
-    syncComponentUI();
-    updateActionStates();
-  }
-}
-function undoAlign() {
-  if (isAnyTaskRunning()) { toast("批量任务运行中，请稍候"); return; }
-  var file = state.files[state.active];
-  if (!file || !file.model || !file.alignBackup) return;
-  var backup = file.alignBackup;
-  file.alignBackup = null;
-  restoreTiming(file.model, backup);
-  renderAll();
-  setAlignStatus("已撤销 AI 逐字 TTML，恢复原时间轴。");
-  toast("已撤销 AI 逐字");
 }
 
 var autoTranslating = false;
@@ -12841,7 +11950,12 @@ function devanagariToLatin(input) {
 function localRomanize(text, jaHint, lang) {
   var s = normalizeJaVariants(text);
   var hasKana = /[\u3040-\u30ff]/.test(s);
-  if (jaHint || hasKana) {
+  /* strict binding: with a settled language, only that language's
+     own converter may run — kana never becomes "Korean" 注音 and
+     hangul never becomes "Russian" 注音 just because a converter
+     exists. No settled language keeps the generic behaviour. */
+  if (lang && lang !== "ja") jaHint = false;
+  if ((jaHint || hasKana) && (!lang || lang === "ja")) {
     var ja = jaDictRomanize(s);
     if (ja !== null) {
       ja = ja.replace(/\s+/g, " ").trim();
@@ -12854,11 +11968,15 @@ function localRomanize(text, jaHint, lang) {
     return dialectRomanize(s, lang) || "";
   }
   if (!/[\u3040-\u30ff\uac00-\ud7af\u1100-\u11ff\u3130-\u318f\u0400-\u04ff\u0370-\u03ff\u0900-\u097f]/.test(s)) return "";
-  var out = kanaToRomaji(s);
-  out = hangulToRR(out);
-  out = mapScript(out, lang === "uk" ? UKRAINIAN_LATIN : CYRILLIC_LATIN);
-  out = greekToLatin(out);
-  out = devanagariToLatin(out);
+  var out = s;
+  if (!lang || lang === "ja") out = kanaToRomaji(out);
+  if (!lang || lang === "ko") out = hangulToRR(out);
+  if (!lang || lang === "ru" || lang === "uk" || lang === "bg" ||
+      lang === "sr" || lang === "mk" || lang === "be") {
+    out = mapScript(out, lang === "uk" ? UKRAINIAN_LATIN : CYRILLIC_LATIN);
+  }
+  if (!lang || lang === "el") out = greekToLatin(out);
+  if (!lang || lang === "hi" || lang === "mr") out = devanagariToLatin(out);
   out = out.replace(/\s+/g, " ").trim();
   if (/[\u3040-\u30ff\uac00-\ud7af\u1100-\u11ff\u3130-\u318f\u0400-\u04ff\u0370-\u03ff\u0900-\u097f\u3400-\u9fff\u2e80-\u2fdf\uf900-\ufaff]/.test(out)) return "";
   return /[A-Za-z\u00c0-\u024f]/.test(out) ? out : "";
@@ -13338,7 +12456,7 @@ function recentGtxErrorNote() {
 var gtxFailStreak = 0, gtxCircuitUntil = 0;
 async function gtxRomanize(text, slHint) {
   if (Date.now() < gtxCircuitUntil) {
-    var cbErr = new Error("免费联网转写服务当前无法连接，已快速跳过（请检查网络或配置大模型 Key）");
+    var cbErr = new Error("免费转写连不上，已跳过。检查网络，或填大模型 Key");
     cbErr.code = "circuit";
     throw cbErr;
   }
@@ -13431,7 +12549,7 @@ function romanResultValidForLang(text, src, lang) {
 }
 async function romanizeLineLLM(text, lang) {
   var c = llmConfig();
-  if (!c.key) throw new Error("已选大模型，但还没有填 API Key");
+  if (!c.key) throw new Error("选了大模型，还没填 Key");
   var out = await llmChat([
     { role: "system", content: "你是一位歌词音译员。把用户给的一行歌词转写成拉丁字母音译。" + romanLangPrompt(lang) + "只输出音译这一行本身，不要编号、引号、解释或任何多余文字；本来就是拉丁字母的歌词原样输出。" },
     { role: "user", content: "请音译这一行：\n" + normalizeJaVariants(text) }
@@ -13474,7 +12592,7 @@ function gtxRomanizeCached(text, slHint, force) {
   })();
   gtxSegCache[key] = entry;
   /* a failed lookup is not cached for the whole session: the next
-     generation (or 只重试失败行） may reach the network */
+     generation (or 只重试失败的） may reach the network */
   entry.promise.then(function (g) {
     if (!g && gtxSegCache[key] === entry) delete gtxSegCache[key];
   });
@@ -13585,7 +12703,7 @@ function parseRomanParts(out, expected) {
    bad part failing the whole line. */
 async function romanizeSegmentsLLM(segTexts, fullLine) {
   var c = llmConfig();
-  if (!c.key) throw new Error("已选大模型，但还没有填 API Key");
+  if (!c.key) throw new Error("选了大模型，还没填 Key");
   var numbered = segTexts.map(function (t, i) { return (i + 1) + ". " + normalizeJaVariants(t); }).join("\n");
   var ctxPrefix = fullLine ? ("整行上下文（仅供判断词组音读/训读，不要输出整行）：" + normalizeJaVariants(fullLine) + "\n\n") : "";
   var out = await llmChat([
@@ -13609,7 +12727,7 @@ async function romanizeSegmentsLLM(segTexts, fullLine) {
    part is validated before it can be written. */
 async function romanizeSegmentsLLMGeneric(segTexts, lang) {
   var c = llmConfig();
-  if (!c.key) throw new Error("已选大模型，但还没有填 API Key");
+  if (!c.key) throw new Error("选了大模型，还没填 Key");
   var numbered = segTexts.map(function (t, i) { return (i + 1) + ". " + t; }).join("\n");
   var out = await llmChat([
     { role: "system", content: "你是一位歌词注音员。用户会给出一行歌词的逐词组段列表（带序号，每段是一个完整的词或词组）。" + romanLangPrompt(lang) + "严格按原顺序逐段转写，每段之间用 \" | \" 分隔，段数必须与给出的段数完全一致，每个词都要有注音，不要漏词，不要输出序号、引号、解释或任何多余文字。本来就是拉丁字母 / 数字 / 标点的段原样输出。" },
@@ -13942,7 +13060,7 @@ async function romanizeGroups(segTexts, line, force, units) {
    validated as Jyutping. Mandarin pinyin is never a fallback. */
 async function romanizeSegmentsLLMYue(segTexts) {
   var c = llmConfig();
-  if (!c.key) throw new Error("已选大模型，但还没有填 API Key");
+  if (!c.key) throw new Error("选了大模型，还没填 Key");
   var numbered = segTexts.map(function (t, i) { return (i + 1) + ". " + t; }).join("\n");
   var out = await llmChat([
     { role: "system", content: "你是一位粤语歌词注音员。用户会给出一行粤语歌词的逐词组段列表（带序号）。请逐段转写成粤拼 Jyutping（香港语言学学会粤语拼音方案），每个音节带声调数字 1-6，音节之间用空格分隔（例：我唔知＝ngo5 m4 zi1、喜歡＝hei2 fun1、香港＝hoeng1 gong2、音樂＝jam1 ngok6、快樂＝faai3 lok6、長大＝zoeng2 daai6、長夜＝coeng4 je6）。这是粤语发音，绝对禁止普通话拼音（不得出现 xi huan、xiang gang、yin yue 这类读音），多音字按歌词语境选粤语读音。严格按原顺序输出，每段之间用 \" | \" 分隔，段数必须与给出的段数完全一致，不要输出序号、引号、解释或任何多余文字。本来就是拉丁字母 / 数字 / 标点的段原样输出。" },
@@ -14029,7 +13147,7 @@ function gtxSlForText(text) {
    pinyin for Japanese or a dialect. */
 async function romanizeForLine(line, text, force) {
   var detLang = detectRomanLang(line).lang;
-  var ja = detLang === "ja" || isJapaneseLine(line);
+  var ja = detLang === "ja";
   var fromRuby = romanFromRuby(line);
   /* a Japanese line's ruby-derived text that is really Chinese
      pinyin is not its pronunciation — never reuse it */
@@ -14143,8 +13261,14 @@ async function generateRomanForLine(line, src, force) {
   var det = detectRomanLang(line);
   var lang = det.lang;
   if (!lang) {
-    throw new Error("这行识别不了具体语言 / 方言（特征不足），请在「注音语言 / 方言」里手动选择" +
+    throw new Error("这行识别不了具体语言 / 方言（特征不足），请在「语言 / 方言」里手动选择" +
       "（普通话 / 粤语 / 闽南语 / 客家话 / 吴语 / 四川话等），不会默认按普通话拼音生成");
+  }
+  var scriptBad = romanScriptMismatch(src, lang);
+  if (scriptBad) {
+    throw new Error((det.manual ? "手选了" : "识别为") + romanLangName(lang) +
+      "，但这行是" + scriptBad + "，按" + romanLangName(lang) +
+      "生成不了，已标记失败，不会串成别的语言注音");
   }
   if (lang) {
     var seg = null;
@@ -14227,7 +13351,7 @@ async function romanizeLineAt(idx, btn) {
   var src = (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText || "").trim();
   if (!src) { toast("这一行没有原文可注音"); return; }
   if (overwriteLlmGate()) {
-    setRomanStatus("大模型还没解锁 / 配置好，先处理后再覆盖新注音，旧注音保留。", "err");
+    setRomanStatus("大模型还没填好，先填好再注音，旧注音保留。", "err");
     openLlmConfigForOverwrite();
     return;
   }
@@ -14313,7 +13437,7 @@ function loadTextInto(name, text, silent) {
   if (!model.lines.length) { showError("没有找到歌词行。"); return false; }
   var existing = -1, i;
   for (i = 0; i < state.files.length; i++) if (state.files[i].name === name) existing = i;
-  var entry = { name: name, text: text, baseDoc: parsed.doc, baseDocText: text, _byteLen: byteLen(text), model: model, replaceBackup: null };
+  var entry = { name: name, text: text, baseDoc: parsed.doc, baseDocText: text, _byteLen: byteLen(text), model: model, replaceBackup: null, _baseCounts: liveCompCounts(model) };
   if (existing >= 0) { state.files[existing] = entry; state.active = existing; }
   else { state.files.push(entry); state.active = state.files.length - 1; }
   showError(null);
@@ -14325,11 +13449,11 @@ function loadTextInto(name, text, silent) {
   $("workspace").hidden = false;
   $("actionbar").hidden = false;
   var alignBad = romanAlignIssueLines(model, true);
-  if (!silent) showOk("已载入「" + name + "」" + (convertedFrom ? "（由 " + convertedFrom + " 自动转为 TTML，可点「5 · AI 逐字 TTML」生成逐字时间轴）" : "") + "：" + model.lines.length + " 行歌词，拼音 " + (model.counts.ruby + model.counts.roman) + " 处，翻译 " + model.counts.trans + " 行。" +
-    (alignBad.length ? "注意：注音分段与正文不一致（" + alignBad.length + " 行），光锥可能不显示合并的注音，可一键按正文分段修复。" : ""));
+  if (!silent) showOk("已载入「" + name + "」" + (convertedFrom ? "（由 " + convertedFrom + " 转成 TTML）" : "") + "：" + model.lines.length + " 行歌词，拼音 " + (model.counts.ruby + model.counts.roman) + " 处，翻译 " + model.counts.trans + " 行。" +
+    (alignBad.length ? "注意：注音分段与正文不一致（" + alignBad.length + " 行），光锥可能不显示合并的注音，可按正文分段修。" : ""));
   renderAll();
   if (alignBad.length) {
-    setRomanStatus("注音分段与正文不一致（" + alignBad.length + " 行）：合并跨段的注音在光锥音乐里不会显示。点「一键按正文分段修复注音」，或直接导出（导出时自动拆分）。", "err");
+    setRomanStatus("注音分段与正文不一致（" + alignBad.length + " 行）：合并跨段的注音在光锥音乐里不会显示。点「按正文分段修注音」，或直接导出（导出时自动拆分）。", "err");
   }
   return true;
 }
@@ -14532,7 +13656,7 @@ $("pasteClear").addEventListener("click", function () {
 $("pasteCancel").addEventListener("click", function () { pasteCloseBox(); });
 $("pasteGo").addEventListener("click", function () {
   var t = $("pasteArea").value.trim();
-  if (!t) { showError("先把 TTML 内容粘贴到文本框里。"); return; }
+  if (!t) { showError("先把歌词粘进来。"); return; }
   if (loadTextInto("粘贴的歌词.ttml", t)) pasteCloseBox();
 });
 /* ---- audio assist wiring ---- */
@@ -14575,8 +13699,8 @@ $("audioRemove").addEventListener("click", function () { clearAudio(); toast("�
     audioState.loaded = false;
     var ext = (audioState.name.split(".").pop() || "").toLowerCase();
     if (audioState.cacheState === "failed") {
-      setAudioErr("歌曲文件读取失败：原文件可能已被移动、删除或权限已失效。" +
-        "请点「重新选择歌曲」重新添加一次。", true);
+      setAudioErr("歌曲读不出来了，文件可能被移走或删了。" +
+        "点「重新选择歌曲」再加一次。", true);
     } else {
       setAudioErr("这个歌曲文件没能播放出来" + (ext ? "（." + ext + "）" : "") +
         "：文件损坏或浏览器不支持，换 mp3 / m4a 再试，或重新选择歌曲。", true);
@@ -14712,9 +13836,6 @@ $("fileSwitch").addEventListener("change", function () {
 });
 $("syllBtn").addEventListener("click", function () { computeSyllables(); });
 $("syllUndoBtn").addEventListener("click", function () { undoSyllables(); });
-$("alignBtn").addEventListener("click", function () { alignLyricsAI(); });
-$("alignStopBtn").addEventListener("click", function () { alignStopRequested = true; });
-$("alignUndoBtn").addEventListener("click", function () { undoAlign(); });
 $("lineList").addEventListener("click", function (e) {
   var titBtn = e.target.closest ? e.target.closest("[data-toggle-title]") : null;
   if (titBtn) {
@@ -14835,9 +13956,9 @@ function refreshExportOnly() {
   var afterBytes = byteLen(exp.text);
   var beforeBytes = Math.max(1, file._byteLen || (file._byteLen = byteLen(file.text)));
   $("statAfter").innerHTML = fmtSize(afterBytes) + formatSizeDeltaHTML(beforeBytes, afterBytes);
-  $("statRemoved").textContent = exp.removed;
+  $("statChange").textContent = exportChangeSummary(file);
   if ($("codeView").classList.contains("show")) $("codeView").textContent = exp.text;
-  $("actionSummary").innerHTML = "将移除 <b>" + exp.removed + "</b> 处成分 · 处理后 <b>" + fmtSize(afterBytes) + "</b> · 共 " + file.model.lines.length + " 行";
+  $("actionSummary").innerHTML = "变化：<b>" + esc(exportChangeSummary(file)) + "</b> · 导出 <b>" + fmtSize(afterBytes) + "</b> · 共 " + file.model.lines.length + " 行";
 }
 $("pvBody").addEventListener("wheel", markPvUserScroll, { passive: true });
 $("pvBody").addEventListener("touchstart", markPvUserScroll, { passive: true });
@@ -14906,7 +14027,7 @@ window.addEventListener("pointerup", function () { if (pvState.scrubbing) pvStat
       if (!panel) return;
       var clean = panel.classList.toggle("pv-clean");
       qChips.classList.toggle("on", !clean);
-      toast(clean ? "歌词板已隐藏状态标签（纯净预览）" : "歌词板已显示状态标签");
+      toast(clean ? "歌词板已隐藏标签签（纯净预览）" : "歌词板已显示标签签");
     });
   }
   var recenter = $("pvRecenterBtn");
@@ -15069,7 +14190,7 @@ function guardExport(file) {
   var bad = exportRomanProblems(file);
   if (!bad.length) return true;
   var names = bad.map(function (n) { return "第 " + n + " 行"; }).join("、");
-  setRomanStatus(names + " 注音错语言 / 读音不准、未补全或分段无法修复，先点「一键按正文分段修复注音」或「覆盖新注音」纠正，或关掉注音开关再导出。", "err");
+  setRomanStatus(names + " 注音错语言 / 读音不准、未补全或分段无法修复，先点「按正文分段修注音」或「覆盖新注音」纠正，或关掉注音开关再导出。", "err");
   toast("注音有问题，已拦下导出：" + names);
   return false;
 }
@@ -15096,7 +14217,7 @@ $("copyBtn").addEventListener("click", function () {
   scheduleLineEditRefresh.flush();
   var text = state.exportCache;
   if (!text || !guardExport(state.files[state.active])) return;
-  function done() { toast("结果代码已复制"); }
+  function done() { toast("代码已复制"); }
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
   } else { fallbackCopy(text); done(); }
@@ -15305,12 +14426,12 @@ function updateEmbedAudioState() {
   var el = $("embedAudioState");
   if (!el) return;
   if (!audioState.file) {
-    el.textContent = "还没添加歌曲文件。";
+    el.textContent = "还没加歌曲。";
     return;
   }
   var ext = (audioState.name.split(".").pop() || "").toLowerCase();
   if (audioState.cacheState === "failed") {
-    el.innerHTML = "歌曲读取失败，请重新选择歌曲后再嵌入。";
+    el.innerHTML = "歌曲读不出来，重新选一次再嵌。";
   } else if (ext === "mp3" || ext === "flac") {
     el.innerHTML = "已添加 <b>" + esc(audioState.name) + "</b>（" + fmtSize(audioState.size) + "）" +
       (audioState.cacheState === "cached" ? "，已缓存到本地" : "") + "，可直接嵌入。";
@@ -15342,12 +14463,12 @@ async function embedIntoAudio() {
   scheduleLineEditRefresh.flush();
   refreshExportOnly();
   if (!guardExport(file)) {
-    setEmbedStatus("注音有问题，已拦下嵌入：先修复注音分段 / 重新生成，或关掉注音开关。", "err");
+    setEmbedStatus("注音有问题，先别嵌：修好注音，或关掉注音开关。", "err");
     return;
   }
   var ttml = state.exportCache;
   var lrc = buildLrcText();
-  if (!lrc) { setEmbedStatus("当前 TTML 没有可嵌入的歌词行。", "err"); return; }
+  if (!lrc) { setEmbedStatus("没有能嵌的歌词行。", "err"); return; }
   setEmbedStatus("正在把 TTML 写入歌曲文件…");
   try {
     var buf = await getCachedAudioBytes();
