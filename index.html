@@ -617,6 +617,7 @@
         font-family: var(--mono); font-size: 12.5px; letter-spacing: .02em; color: color-mix(in srgb, var(--warn) 68%, var(--ink-2)); margin-top: 3px; overflow-wrap: anywhere;
       }
       .line-roman.off, .line-main .ruby-off rt { text-decoration: line-through; opacity: .5; }
+      .line-main mark { background: rgba(250, 204, 21, .45); color: inherit; border-radius: 3px; padding: 0 1px; }
       .line-bg { font-size: 13.5px; color: var(--ink-2); margin-top: 3px; line-height: 1.6; }
       .line-bg.off { text-decoration: line-through; opacity: .5; }
       .trans-row { margin-top: 11px; display: flex; gap: 8px; align-items: center; }
@@ -1919,7 +1920,7 @@
         <div class="alert ok" id="okBox" role="status"></div>
       </section>
       <input type="file" id="fileInput" accept=".ttml,.xml,.lrc,.txt,text/xml,application/xml,text/plain" multiple hidden />
-      <input type="file" id="audioInput" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg,.oga,.opus,.aac,.m4b,.webm" hidden />
+      <input type="file" id="audioInput" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg,.oga,.opus,.aac,.m4b,.webm,.dsf,.dff" hidden />
 
       <section class="intro-panel" id="introFeatures" aria-label="功能一览">
         <h2>能做什么</h2>
@@ -2301,8 +2302,9 @@
               <button type="button" class="fchip" data-filter="pendingRoman">待注音</button>
               <button type="button" class="fchip" data-filter="romanIssue" hidden>注音异常</button>
               <button type="button" class="fchip" data-filter="foreign">外文行</button>
-              <button type="button" class="fchip" data-filter="pinyin">含拼音</button>
+              <button type="button" class="fchip" data-filter="pinyin">含注音</button>
               <button type="button" class="fchip" data-filter="bg">背景人声</button>
+              <span id="lineCountNote" style="color:var(--ink-2);font-size:13px;margin-left:4px"></span>
             </div>
             <div id="lineList"></div>
             <pre id="codeView" aria-label="处理后的 TTML 代码"></pre>
@@ -2369,7 +2371,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v22";
+var APP_VERSION = "v23";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -5882,7 +5884,7 @@ function undoSyllables() {
    contains the playhead is highlighted in the preview and the editor,
    and clicking a line (or its timestamps) seeks the audio to that
    line's begin, so timing mismatches are easy to hear. */
-var AUDIO_EXT_RE = /\.(mp3|m4a|flac|wav|wave|ogg|oga|opus|aac|m4b|webm|mp4)$/i;
+var AUDIO_EXT_RE = /\.(mp3|m4a|flac|wav|wave|ogg|oga|opus|aac|m4b|webm|mp4|dsf|dff)$/i;
 var audioState = { url: null, name: "", size: 0, loaded: false, file: null, meta: null,
   metaToken: 0, coverUrl: null, bytes: null, blob: null,
   cacheState: "", cachePromise: null };
@@ -6097,7 +6099,7 @@ function id3DescTextOf(data) {
 }
 function emptyMeta() {
   return { title: "", artist: "", album: "", albumArtist: "", year: "", track: "", genre: "", composer: "",
-           lyricsText: "", lyricsKind: null, lyricsSource: "", coverBlob: null, source: "" };
+           lyricsText: "", lyricsKind: null, lyricsSource: "", coverBlob: null, source: "", quality: null };
 }
 /* 内嵌歌词优先级：完整 TTML > 带时间轴 > 纯文本。多个标签都带
    歌词时（如 USLT 纯文本 + TXXX 的 TTML、SYLT 同步词）保留
@@ -6486,12 +6488,427 @@ function parseWavMeta(bytes, meta) {
 function readSlice(file, start, end) {
   return file.slice(start, Math.min(end, file.size)).arrayBuffer().then(function (buf) { return new Uint8Array(buf); });
 }
+/* ================= 音质 / 杜比全景声 / Hi-Res 解析 =================
+   本地解析文件头与元数据区（切片读取，不整首载入、不上传）：
+   FLAC STREAMINFO、MP3 帧头、WAV fmt、OGG Vorbis/Opus 头、
+   MP4/M4A stsd 轨道（mp4a/alac/ec-3/ac-4 + dec3/dac4/esds/alac
+   子盒、stsz 码率、mdhd 时长）、ADTS、DSF。解析出什么显示什么：
+   ec-3 带 JOC 依赖子流才标杜比全景声，普通 AAC/MP3/FLAC 不误报；
+   无损 24bit 且采样率≥48kHz 标 Hi-Res 母带，16/44.1 标 CD 无损；
+   有损只按码率分档。解析失败降级为 null，只显示基础信息。 */
+function qU16(b, o) { return (b[o] << 8) | b[o + 1]; }
+function qU32(b, o) { return rdBe32(b, o); }
+function qStr(b, o, n) { return metaDecode(b.slice(o, o + n), "iso-8859-1"); }
+function qualityTier(q) {
+  if (!q || q.atmos) return ""; /* 全景声单独标，不再叠码率档位 */
+  if (q.dsd) return "Hi-Res 母带";
+  if (q.lossless) {
+    if ((q.bitDepth || 0) >= 24 && (q.sampleRate || 0) >= 48000) return "Hi-Res 母带";
+    if ((q.bitDepth || 0) >= 16 && (q.sampleRate || 0) >= 44100 &&
+        (q.bitDepth || 0) <= 16 && (q.sampleRate || 0) <= 48000) return "CD 无损";
+    return "无损";
+  }
+  if (q.bitrateKbps >= 256) return "高码率";
+  if (q.bitrateKbps >= 128) return "标准码率";
+  if (q.bitrateKbps > 0) return "低码率";
+  return "";
+}
+function fmtSampleRate(sr) {
+  if (!sr) return "";
+  if (sr >= 1000000) return (sr / 1000000).toFixed(sr % 1000000 ? 2 : 0) + "MHz";
+  return (sr % 1000 === 0 ? String(sr / 1000) : (sr / 1000).toFixed(1)) + "kHz";
+}
+function qualitySummary(q) {
+  if (!q) return "";
+  var parts = [];
+  if (q.atmos) parts.push("杜比全景声");
+  var tier = qualityTier(q);
+  if (tier) parts.push(tier);
+  if (q.codec) parts.push(q.codec);
+  if (q.bitDepth && q.sampleRate) parts.push(q.bitDepth + "bit/" + fmtSampleRate(q.sampleRate));
+  else if (q.sampleRate) parts.push(fmtSampleRate(q.sampleRate));
+  if (q.layout) parts.push(q.layout);
+  else if (q.channels) parts.push(q.channels + " 声道");
+  if (q.bitrateKbps) parts.push((q.bitrateApprox ? "约 " : "") + Math.round(q.bitrateKbps) + " kbps");
+  if (q.vbr) parts.push("VBR");
+  return parts.join(" · ");
+}
+function parseFlacQuality(b, fileSize) {
+  if (b.length < 42 || qStr(b, 0, 4) !== "fLaC") return null;
+  /* 首个元数据块应为 STREAMINFO (type 0, 34 字节) */
+  if ((b[4] & 0x7f) !== 0) return { codec: "FLAC", lossless: true };
+  var o = 8 + 10; /* 跳过块头 + min/max block/frame size */
+  var sr = (b[o] << 12) | (b[o + 1] << 4) | (b[o + 2] >> 4);
+  var ch = ((b[o + 2] >> 1) & 7) + 1;
+  var bps = (((b[o + 2] & 1) << 4) | (b[o + 3] >> 4)) + 1;
+  var total = (b[o + 3] & 0x0f) * 4294967296 + qU32(b, o + 4);
+  var q = { codec: "FLAC", lossless: true, sampleRate: sr, channels: ch, bitDepth: bps };
+  if (sr && total && fileSize) {
+    var est = fileSize * 8 / (total / sr) / 1000;
+    if (est >= 16) { q.bitrateKbps = est; q.bitrateApprox = true; }
+  }
+  return q;
+}
+var MP3_BR_V1 = [0,32,40,48,56,64,80,96,112,128,160,192,224,256,320];
+var MP3_BR_V2 = [0,8,16,24,32,40,48,56,64,80,96,112,128,144,160];
+function parseMp3Quality(b) {
+  var o = 0;
+  if (qStr(b, 0, 3) === "ID3" && b.length > 10) {
+    o = 10 + ((b[6] & 0x7f) << 21 | (b[7] & 0x7f) << 14 | (b[8] & 0x7f) << 7 | (b[9] & 0x7f));
+    if (b[5] & 0x10) o += 10;
+  }
+  for (var i = o; i + 4 <= Math.min(b.length, o + 65536); i++) {
+    if (b[i] !== 0xff || (b[i + 1] & 0xe0) !== 0xe0) continue;
+    var ver = (b[i + 1] >> 3) & 3, layer = (b[i + 1] >> 1) & 3;
+    if (ver === 1 || layer !== 1) continue; /* 只认 Layer III */
+    var brIdx = (b[i + 2] >> 4) & 15, srIdx = (b[i + 2] >> 2) & 3;
+    if (!brIdx || brIdx === 15 || srIdx === 3) continue;
+    var srBase = [44100, 48000, 32000][srIdx];
+    var sr = ver === 3 ? srBase : ver === 2 ? srBase / 2 : srBase / 4;
+    var br = (ver === 3 ? MP3_BR_V1 : MP3_BR_V2)[brIdx];
+    var chMode = (b[i + 3] >> 6) & 3;
+    var q = { codec: "MP3", lossless: false, sampleRate: sr,
+              channels: chMode === 3 ? 1 : 2, bitrateKbps: br };
+    var frameArea = qStr(b, i, Math.min(2048, b.length - i));
+    if (frameArea.indexOf("Xing") >= 0 || frameArea.indexOf("Info") >= 0) q.vbr = true;
+    return q;
+  }
+  return null;
+}
+function parseWavQuality(b, fileSize) {
+  if (qStr(b, 0, 4) !== "RIFF" || qStr(b, 8, 4) !== "WAVE") return null;
+  var o = 12, q = null;
+  while (o + 8 <= b.length) {
+    var id = qStr(b, o, 4);
+    var size = b[o + 4] | (b[o + 5] << 8) | (b[o + 6] << 16) | (b[o + 7] << 24);
+    if (id === "fmt " && size >= 16 && o + 8 + 16 <= b.length) {
+      var fmt = b[o + 8] | (b[o + 9] << 8);
+      var ch = b[o + 10] | (b[o + 11] << 8);
+      var sr = (b[o + 12] | (b[o + 13] << 8) | (b[o + 14] << 16) | (b[o + 15] << 24)) >>> 0;
+      var byteRate = (b[o + 16] | (b[o + 17] << 8) | (b[o + 18] << 16) | (b[o + 19] << 24)) >>> 0;
+      var bits = b[o + 22] | (b[o + 23] << 8);
+      var codec = fmt === 1 ? "WAV PCM" : fmt === 3 ? "WAV Float" :
+                  fmt === 0xfffe ? "WAV PCM" : "WAV";
+      q = { codec: codec, lossless: fmt === 1 || fmt === 3 || fmt === 0xfffe,
+            sampleRate: sr, channels: ch, bitDepth: bits || null,
+            bitrateKbps: byteRate ? byteRate * 8 / 1000 : null };
+    }
+    if (size < 0) break;
+    o += 8 + size + (size & 1);
+    if (id === "data") break;
+  }
+  return q;
+}
+function parseOggQuality(b, fileSize) {
+  var s = qStr(b, 0, Math.min(b.length, 131072));
+  var idx = s.indexOf("\x01vorbis");
+  if (idx >= 0 && idx + 30 <= b.length) {
+    var o = idx + 7 + 4;
+    var ch = b[o];
+    var sr = (b[o + 1] | (b[o + 2] << 8) | (b[o + 3] << 16) | (b[o + 4] << 24)) >>> 0;
+    var nominal = (b[o + 13] | (b[o + 14] << 8) | (b[o + 15] << 16) | (b[o + 16] << 24)) >>> 0;
+    return { codec: "Ogg Vorbis", lossless: false, sampleRate: sr, channels: ch,
+             bitrateKbps: nominal ? nominal / 1000 : null, vbr: true };
+  }
+  idx = s.indexOf("OpusHead");
+  if (idx >= 0 && idx + 19 <= b.length) {
+    var ch2 = b[idx + 9];
+    var sr2 = (b[idx + 12] | (b[idx + 13] << 8) | (b[idx + 14] << 16) | (b[idx + 15] << 24)) >>> 0;
+    return { codec: "Opus", lossless: false, sampleRate: sr2 || 48000, channels: ch2, vbr: true };
+  }
+  idx = s.indexOf("\x7fFLAC");
+  if (idx >= 0) {
+    var f = s.indexOf("fLaC", idx);
+    if (f >= 0) return parseFlacQuality(b.slice(f), fileSize);
+  }
+  return null;
+}
+function parseAdtsQuality(b) {
+  var srs = [96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000,7350];
+  var totalBytes = 0, frames = 0, sr = 0, ch = 0, profile = 0;
+  for (var i = 0; i + 7 <= b.length && frames < 40; ) {
+    if (b[i] !== 0xff || (b[i + 1] & 0xf6) !== 0xf0) { i++; continue; }
+    var sfIdx = (b[i + 2] >> 2) & 15;
+    if (sfIdx >= srs.length) { i++; continue; }
+    var frameLen = ((b[i + 3] & 3) << 11) | (b[i + 4] << 3) | (b[i + 5] >> 5);
+    if (frameLen < 7) { i++; continue; }
+    profile = ((b[i + 2] >> 6) & 3) + 1;
+    sr = srs[sfIdx];
+    ch = ((b[i + 2] & 1) << 2) | ((b[i + 3] >> 6) & 3);
+    totalBytes += frameLen; frames++;
+    i += frameLen;
+  }
+  if (!frames) return null;
+  return { codec: profile === 5 ? "HE-AAC" : "AAC", lossless: false, sampleRate: sr,
+           channels: ch || 2,
+           bitrateKbps: sr ? (totalBytes / frames) * 8 / (1024 / sr) / 1000 : null,
+           bitrateApprox: true };
+}
+function parseDsfQuality(b) {
+  if (qStr(b, 0, 4) !== "DSD ") return null;
+  var idx = qStr(b, 0, Math.min(b.length, 4096)).indexOf("fmt ");
+  if (idx < 0 || idx + 52 > b.length) return { codec: "DSD", lossless: true, dsd: true };
+  function le32(o) { return (b[o] | (b[o+1] << 8) | (b[o+2] << 16) | (b[o+3] << 24)) >>> 0; }
+  var ch = le32(idx + 24), sr = le32(idx + 28), bits = le32(idx + 32);
+  var rate = sr >= 11289600 ? "DSD256" : sr >= 5644800 ? "DSD128" : "DSD64";
+  return { codec: "DSD (" + rate + ")", lossless: true, dsd: true,
+           sampleRate: sr, channels: ch, bitDepth: bits || 1 };
+}
+/* ---- MP4/M4A 轨道解析（含杜比全景声 ec-3 JOC / AC-4） ---- */
+function mp4Boxes(b, start, end) {
+  var out = [], o = start;
+  while (o + 8 <= end && o + 8 <= b.length) {
+    var size = qU32(b, o), type = qStr(b, o + 4, 4), hdr = 8;
+    if (size === 1 && o + 16 <= b.length) {
+      size = qU32(b, o + 8) * 4294967296 + qU32(b, o + 12); hdr = 16;
+    } else if (size === 0) size = end - o;
+    if (size < hdr || o + size > end + 8) break;
+    out.push({ type: type, start: o, hdr: hdr, size: Math.min(size, end - o) });
+    o += size;
+  }
+  return out;
+}
+function mp4Find(b, start, end, path) {
+  var cur = [{ start: start, hdr: 0, size: end - start }];
+  for (var p = 0; p < path.length; p++) {
+    var next = [];
+    cur.forEach(function (box) {
+      mp4Boxes(b, box.start + box.hdr, box.start + box.size).forEach(function (ch) {
+        if (ch.type === path[p]) next.push(ch);
+      });
+    });
+    cur = next;
+    if (!cur.length) break;
+  }
+  return cur;
+}
+function parseDec3(b, o, end) {
+  /* EC3SpecificBox 位流：version3 data_rate13 num_ind_sub3，
+     每子流 fscod2 bsid5 rsv1 asvc1 bsmod3 acmod3 lfeon1 rsv3
+     num_dep_sub4 [chan_loc9] */
+  var bitPos = o * 8;
+  function bits(n) {
+    var v = 0;
+    for (var i = 0; i < n; i++) {
+      var byte = b[Math.floor(bitPos / 8)];
+      v = (v << 1) | ((byte >> (7 - (bitPos % 8))) & 1);
+      bitPos++;
+    }
+    return v;
+  }
+  try {
+    bits(3);
+    var dataRate = bits(13);
+    var numInd = bits(3) + 1;
+    var acmodCh = [2,1,2,3,3,4,4,5];
+    var result = { dataRateKbps: dataRate || null, joc: false,
+                   bed: 0, lfe: 0, height: 0, channels: 0 };
+    for (var s = 0; s < numInd; s++) {
+      bits(2); bits(5); bits(1); bits(1); bits(3);
+      var acmod = bits(3), lfeon = bits(1);
+      bits(3);
+      var numDep = bits(4);
+      result.bed += acmodCh[acmod] || 2;
+      result.lfe += lfeon;
+      if (numDep > 0) {
+        var chanLoc = bits(9);
+        result.joc = true; /* 依赖子流 = JOC 对象编码，全景声标志 */
+        if (chanLoc & 0x01) result.bed += 2;        /* Lc/Rc */
+        if (chanLoc & 0x02) result.bed += 2;        /* Lrs/Rrs */
+        if (chanLoc & 0x04) result.bed += 1;        /* Cs */
+        if (chanLoc & 0x08) result.height += 1;     /* Ts */
+        if (chanLoc & 0x10) result.bed += 2;        /* Lsd/Rsd */
+        if (chanLoc & 0x20) result.bed += 2;        /* Lw/Rw */
+        if (chanLoc & 0x40) result.height += 2;     /* Lvh/Rvh */
+        if (chanLoc & 0x80) result.height += 1;     /* Cvh */
+        if (chanLoc & 0x100) result.lfe += 1;       /* LFE2 */
+      } else bits(1);
+      if (bitPos / 8 > end) break;
+    }
+    result.channels = result.bed + result.lfe + result.height;
+    result.layout = result.bed + "." + result.lfe +
+      (result.height ? "." + result.height : "");
+    return result;
+  } catch (e) { return null; }
+}
+function parseEsds(b, o, end) {
+  var out = {};
+  var i = o + 4; /* version/flags */
+  function readLen() {
+    var len = 0, n = 0, byte;
+    do { byte = b[i++]; len = (len << 7) | (byte & 0x7f); n++; }
+    while ((byte & 0x80) && n < 4 && i < end);
+    return len;
+  }
+  while (i < end) {
+    var tag = b[i++];
+    var len = readLen();
+    if (tag === 0x03) { i += 3; continue; }         /* ES_Descriptor 头 */
+    if (tag === 0x04 && i + 13 <= end) {            /* DecoderConfigDescriptor */
+      out.objectType = b[i];
+      out.maxBitrate = qU32(b, i + 5);
+      out.avgBitrate = qU32(b, i + 9);
+      i += 13; continue;
+    }
+    if (tag === 0x05 && i < end) {                  /* DecoderSpecificInfo */
+      out.audioObjectType = (b[i] >> 3) & 31;
+      i += len; continue;
+    }
+    i += len;
+  }
+  return out;
+}
+function parseMp4Quality(moov) {
+  var traks = mp4Find(moov, 0, moov.length, ["moov", "trak"]);
+  var best = null;
+  traks.forEach(function (trak) {
+    var stbl = mp4Find(moov, trak.start + trak.hdr, trak.start + trak.size,
+                       ["mdia", "minf", "stbl"])[0];
+    if (!stbl) return;
+    var stsd = mp4Find(moov, stbl.start + stbl.hdr, stbl.start + stbl.size, ["stsd"])[0];
+    if (!stsd) return;
+    var entries = mp4Boxes(moov, stsd.start + stsd.hdr + 8, stsd.start + stsd.size);
+    /* 时长与轨道码率：mdhd timescale/duration + stsz 总字节 */
+    var duration = 0, trackBytes = 0;
+    var mdhd = mp4Find(moov, trak.start + trak.hdr, trak.start + trak.size, ["mdia", "mdhd"])[0];
+    if (mdhd) {
+      var v = moov[mdhd.start + mdhd.hdr];
+      if (v === 1) {
+        var ts1 = qU32(moov, mdhd.start + mdhd.hdr + 20);
+        var dur1 = qU32(moov, mdhd.start + mdhd.hdr + 24) * 4294967296 +
+                   qU32(moov, mdhd.start + mdhd.hdr + 28);
+        if (ts1) duration = dur1 / ts1;
+      } else {
+        var ts0 = qU32(moov, mdhd.start + mdhd.hdr + 12);
+        var dur0 = qU32(moov, mdhd.start + mdhd.hdr + 16);
+        if (ts0) duration = dur0 / ts0;
+      }
+    }
+    var stsz = mp4Find(moov, stbl.start + stbl.hdr, stbl.start + stbl.size, ["stsz"])[0];
+    if (stsz) {
+      var so = stsz.start + stsz.hdr + 4;
+      var sampleSize = qU32(moov, so), count = qU32(moov, so + 4);
+      if (sampleSize) trackBytes = sampleSize * count;
+      else for (var k = 0; k < count && so + 8 + k * 4 + 4 <= stsz.start + stsz.size; k++)
+        trackBytes += qU32(moov, so + 8 + k * 4);
+    }
+    var trackBitrate = duration && trackBytes ? trackBytes * 8 / duration / 1000 : null;
+    var hasSa3d = mp4Find(moov, trak.start + trak.hdr, trak.start + trak.size,
+                          ["mdia", "minf", "stbl", "stsd"]).length &&
+      qStr(moov, trak.start, Math.min(trak.size, 262144)).indexOf("sa3d") >= 0;
+    entries.forEach(function (en) {
+      var codecType = en.type;
+      var known = ["mp4a","alac","ec-3","ac-3","ac-4","fLaC","Opus","mp4s","samr","sawb"];
+      if (known.indexOf(codecType) < 0) return;
+      var body = en.start + en.hdr;
+      var channels = qU16(moov, body + 16);
+      var sampleSizeBits = qU16(moov, body + 18);
+      var sampleRate = qU32(moov, body + 24) / 65536;
+      var q = { codec: codecType, lossless: false, sampleRate: sampleRate || null,
+                channels: channels || null, bitrateKbps: trackBitrate };
+      var children = mp4Boxes(moov, body + 28, en.start + en.size);
+      children.forEach(function (ch) {
+        var co = ch.start + ch.hdr, cend = ch.start + ch.size;
+        if (ch.type === "esds") {
+          var es = parseEsds(moov, co, cend);
+          if (es.avgBitrate) q.bitrateKbps = es.avgBitrate / 1000;
+          else if (es.maxBitrate && !q.bitrateKbps) q.bitrateKbps = es.maxBitrate / 1000;
+          q.aacObjectType = es.audioObjectType;
+        } else if (ch.type === "alac" && cend - co >= 24) {
+          /* ALACSpecificConfig: frameLength4 compatible1 bitDepth1
+             pb1 mb1 kb1 numChannels1 maxRun2 maxFrameBytes4
+             avgBitRate4 sampleRate4 */
+          q.bitDepth = moov[co + 5];
+          q.channels = moov[co + 9] || q.channels;
+          var avgBr = qU32(moov, co + 16);
+          if (avgBr) q.bitrateKbps = avgBr / 1000;
+          var srA = qU32(moov, co + 20);
+          if (srA) q.sampleRate = srA;
+        } else if (ch.type === "dec3") {
+          q.dec3 = parseDec3(moov, co, cend);
+        } else if (ch.type === "dac4") {
+          q.dac4 = true;
+        } else if (ch.type === "chan") {
+          q.hasChanBox = true;
+        }
+      });
+      if (codecType === "mp4a") {
+        q.codec = q.aacObjectType === 5 || q.aacObjectType === 29 ? "HE-AAC" : "AAC";
+      } else if (codecType === "alac") {
+        q.codec = "ALAC"; q.lossless = true;
+        if (!q.bitDepth) q.bitDepth = sampleSizeBits || null;
+      } else if (codecType === "fLaC") {
+        q.codec = "FLAC"; q.lossless = true; q.bitDepth = sampleSizeBits || null;
+      } else if (codecType === "ec-3") {
+        var d = q.dec3;
+        if (d && d.joc) {
+          q.codec = "E-AC-3 JOC";
+          q.atmos = { codec: "E-AC-3 JOC", layout: d.layout, joc: true };
+          q.layout = d.layout; q.channels = d.channels || q.channels;
+        } else if (hasSa3d) {
+          q.codec = "E-AC-3";
+          q.atmos = { codec: "E-AC-3", layout: d ? d.layout : null, joc: false };
+          if (d) { q.layout = d.layout; q.channels = d.channels || q.channels; }
+        } else {
+          q.codec = "E-AC-3 环绕声";
+          if (d) { q.layout = d.layout; q.channels = d.channels || q.channels; }
+        }
+        if (d && d.dataRateKbps && !q.bitrateKbps) q.bitrateKbps = d.dataRateKbps;
+      } else if (codecType === "ac-3") {
+        q.codec = "AC-3 环绕声";
+      } else if (codecType === "ac-4") {
+        q.codec = "AC-4";
+        if (q.dac4) q.atmos = { codec: "AC-4", layout: q.layout || null, joc: false };
+      } else if (codecType === "Opus") {
+        q.codec = "Opus";
+      }
+      if (!best || (q.atmos && !best.atmos)) best = q;
+    });
+  });
+  return best;
+}
+async function parseAudioQuality(file, ext) {
+  try {
+    if (ext === "flac") return parseFlacQuality(await readSlice(file, 0, 65536), file.size);
+    if (ext === "mp3") return parseMp3Quality(await readSlice(file, 0, 1048576));
+    if (ext === "wav" || ext === "wave") return parseWavQuality(await readSlice(file, 0, 1048576), file.size);
+    if (ext === "ogg" || ext === "oga" || ext === "opus")
+      return parseOggQuality(await readSlice(file, 0, 262144), file.size);
+    if (ext === "aac") return parseAdtsQuality(await readSlice(file, 0, 262144));
+    if (ext === "dsf" || ext === "dff") return parseDsfQuality(await readSlice(file, 0, 65536));
+    if (ext === "m4a" || ext === "m4b" || ext === "mp4") {
+      var scanOff = 0, guard = 0;
+      while (scanOff + 8 <= file.size && guard++ < 64) {
+        var hdrB = await readSlice(file, scanOff, scanOff + 16);
+        if (hdrB.length < 8) break;
+        var atomSize = rdBe32(hdrB, 0);
+        var atomType = metaDecode(hdrB.slice(4, 8), "iso-8859-1");
+        var atomHdr = 8;
+        if (atomSize === 1 && hdrB.length >= 16) {
+          atomSize = rdBe32(hdrB, 8) * 4294967296 + rdBe32(hdrB, 12);
+          atomHdr = 16;
+        } else if (atomSize === 0) atomSize = file.size - scanOff;
+        if (atomSize < atomHdr) break;
+        if (atomType === "moov") {
+          var moov = await readSlice(file, scanOff, scanOff + Math.min(atomSize, 33554432));
+          var q = parseMp4Quality(moov);
+          if (q) return q;
+          break;
+        }
+        scanOff += atomSize;
+      }
+      /* 无 moov 时可能是裸 ADTS */
+      return parseAdtsQuality(await readSlice(file, 0, 262144));
+    }
+  } catch (e) { /* 解析失败降级：只显示基础信息 */ }
+  return null;
+}
 async function parseSongMeta(file) {
   var meta = emptyMeta();
   var ext = (file.name.split(".").pop() || "").toLowerCase();
   try {
     /* 扩展名不可靠时按文件头识别格式（本地读取，不上传） */
-    if (["mp3","flac","m4a","m4b","mp4","aac","ogg","oga","opus","wav","wave"].indexOf(ext) < 0) {
+    if (["mp3","flac","m4a","m4b","mp4","aac","ogg","oga","opus","wav","wave","dsf","dff"].indexOf(ext) < 0) {
       var magic = await readSlice(file, 0, 16);
       var magicStr = metaDecode(magic, "iso-8859-1");
       if (magicStr.indexOf("ID3") === 0) ext = "mp3";
@@ -6550,6 +6967,7 @@ async function parseSongMeta(file) {
       meta.source = "WAV INFO";
     }
   } catch (e) { /* unreadable tags: fall through with whatever was found */ }
+  try { meta.quality = await parseAudioQuality(file, ext); } catch (e) { meta.quality = null; }
   meta.lyricsText = meta.lyricsText ? String(meta.lyricsText).replace(/\r\n/g, "\n") : "";
   classifyLyrics(meta);
   return meta;
@@ -6579,6 +6997,21 @@ function renderSongMeta(meta) {
   badge.hidden = !hasInfo;
   badge.textContent = meta.source ? "已识别 · " + meta.source : "已识别";
   var grid = $("smGrid"), chips = [];
+  if (meta.quality) {
+    var qq = meta.quality, qtier = qualityTier(qq);
+    if (qq.atmos) chips.push('<span class="chip hot">杜比全景声' +
+      (qq.atmos.layout ? " " + esc(qq.atmos.layout) : "") + "</span>");
+    if (qtier) chips.push('<span class="chip' + (qtier.indexOf("Hi-Res") === 0 ? " hot" : "") + '">' + esc(qtier) + "</span>");
+    var qparams = [];
+    if (qq.codec) qparams.push(qq.codec);
+    if (qq.bitDepth && qq.sampleRate) qparams.push(qq.bitDepth + "bit/" + fmtSampleRate(qq.sampleRate));
+    else if (qq.sampleRate) qparams.push(fmtSampleRate(qq.sampleRate));
+    if (qq.layout) qparams.push(qq.layout);
+    else if (qq.channels) qparams.push(qq.channels + " 声道");
+    if (qq.bitrateKbps) qparams.push((qq.bitrateApprox ? "约 " : "") + Math.round(qq.bitrateKbps) + " kbps");
+    if (qq.vbr) qparams.push("VBR");
+    if (qparams.length) chips.push(esc(qparams.join(" · ")));
+  }
   if (meta.year) chips.push("年份 " + esc(meta.year));
   if (meta.track) chips.push("音轨 " + esc(meta.track));
   if (meta.genre) chips.push(esc(meta.genre));
@@ -6605,9 +7038,13 @@ function renderSongMeta(meta) {
   /* import-deck one-liner */
   var card = $("audioCardMeta");
   if (card) {
+    var qsum = meta.quality ? qualitySummary(meta.quality) : "";
     if (hasInfo) {
       card.hidden = false;
-      card.textContent = "已识别：" + (meta.title ? "《" + meta.title + "》" : "（无歌名）") + (meta.artist ? " — " + meta.artist : "") + (meta.lyricsKind ? " · 含内嵌歌词" : " · 无内嵌歌词");
+      card.textContent = "已识别：" + (meta.title ? "《" + meta.title + "》" : "（无歌名）") + (meta.artist ? " — " + meta.artist : "") + (meta.lyricsKind ? " · 含内嵌歌词" : " · 无内嵌歌词") + (qsum ? " · " + qsum : "");
+    } else if (qsum) {
+      card.hidden = false;
+      card.textContent = "音质：" + qsum;
     } else { card.hidden = true; card.textContent = ""; }
   }
   /* lyrics block */
@@ -8834,6 +9271,52 @@ async function overwriteComponents(scope, opts) {
   }
 }
 
+
+/* ---- 搜索歌词行：归一化 + 单一可见判定 ----
+   旧逻辑 hay 只拼 mainText+译文+注音：背景歌词/背景译文搜不到、
+   编辑过的原文搜不到（还搜旧文）、行号时间搜不到，繁体输入搜
+   简体歌词（或反过来）搜不到，全角/带声调符号也对不上；筛选
+   标签计数不带搜索词，数字和实际显示行数对不上。现收敛为
+   lineVisible() 一处判定，renderLines 与标签计数共用。 */
+function normalizeSearchText(s) {
+  var t = String(s == null ? "" : s);
+  try { t = t.normalize("NFKC"); } catch (e) {}
+  t = t.toLowerCase();
+  /* 繁→简归一：界面繁體时打繁体、歌词简转繁后，都能互相搜到 */
+  if (typeof zhConvert === "function" && typeof ZH_T2S !== "undefined") {
+    try { t = zhConvert(t, "t2s"); } catch (e) {}
+  }
+  /* 去拉丁声调/长音符号：yoiyami 能搜到 yōiyami、pin yin 搜 pīnyīn */
+  try {
+    t = t.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  } catch (e) {}
+  return t.replace(/\s+/g, " ").trim();
+}
+function searchTokens() {
+  var el = (typeof document !== "undefined") ? document.getElementById("searchInput") : null;
+  var q = normalizeSearchText(el ? el.value : "");
+  return q ? q.split(" ") : [];
+}
+function lineSearchHaystack(line, i) {
+  var main = line.editedMain !== null && line.editedMain !== undefined
+    ? line.editedMain : line.mainText;
+  var ruby = (line.segments || []).map(function (sg) { return sg.ruby || ""; }).join(" ");
+  return normalizeSearchText([
+    main || "", line.translation || "", line.roman || "", ruby,
+    line.bg || "", line.bgTranslation || "",
+    line.agentName || "", line.agent || "",
+    "L" + (i + 1), String(i + 1), line.begin || "", line.end || ""
+  ].join(" "));
+}
+function lineMatchesSearch(line, i, tokens) {
+  if (!tokens || !tokens.length) return true;
+  var hay = lineSearchHaystack(line, i);
+  /* 多个词空格分隔 = 全部命中（AND），词序不限 */
+  return tokens.every(function (t) { return hay.indexOf(t) >= 0; });
+}
+function lineVisible(line, i, tokens) {
+  return lineMatchesFilterKey(line, lineFilter) && lineMatchesSearch(line, i, tokens);
+}
 function lineMatchesFilterKey(line, key) {
   if (key === "all") return true;
   var main = line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText;
@@ -8855,12 +9338,12 @@ function lineMatchesFilterKey(line, key) {
   if (key === "bg") return line.bg !== null;
   return true;
 }
-function lineMatchesFilter(line) {
-  return lineMatchesFilterKey(line, lineFilter);
-}
-function updateFilterChips(model) {
-  var counts = { all: model.lines.length, pending: 0, pendingRoman: 0, romanIssue: 0, foreign: 0, pinyin: 0, bg: 0 };
-  model.lines.forEach(function (line) {
+function updateFilterChips(model, tokens) {
+  /* 计数与当前搜索词叠加：标签数字 = 点它能看到的行数 */
+  var counts = { all: 0, pending: 0, pendingRoman: 0, romanIssue: 0, foreign: 0, pinyin: 0, bg: 0 };
+  model.lines.forEach(function (line, i) {
+    if (!lineMatchesSearch(line, i, tokens)) return;
+    counts.all++;
     if (lineMatchesFilterKey(line, "pending")) counts.pending++;
     if (lineMatchesFilterKey(line, "pendingRoman")) counts.pendingRoman++;
     if (lineMatchesFilterKey(line, "romanIssue")) counts.romanIssue++;
@@ -8871,7 +9354,7 @@ function updateFilterChips(model) {
   if (lineFilter === "romanIssue" && !counts.romanIssue) lineFilter = "all";
   var labels = {
     all: "全部", pending: "待翻译", pendingRoman: "待注音",
-    romanIssue: "注音异常", foreign: "外文行", pinyin: "含拼音", bg: "背景人声"
+    romanIssue: "注音异常", foreign: "外文行", pinyin: "含注音", bg: "背景人声"
   };
   Array.prototype.forEach.call(document.querySelectorAll(".fchip"), function (chip) {
     var k = chip.getAttribute("data-filter");
@@ -8885,8 +9368,8 @@ function renderLines(opts) {
   var file = state.files[state.active];
   var model = file.model;
   var voiceInfo = voiceInfoForModel(model);
-  var q = ($("searchInput").value || "").trim().toLowerCase();
-  updateFilterChips(model);
+  var tokens = searchTokens();
+  updateFilterChips(model, tokens);
   var visibleCount = 0;
   var html = model.lines.map(function (line, i) {
     var mainDisplay;
@@ -8922,8 +9405,17 @@ function renderLines(opts) {
     if (line.translation && !isChineseMetaLine(line)) badges += '<span class="badge tr">翻译</span>';
     if (line.bg !== null) badges += '<span class="badge bg">背景人声</span>';
     if (line.syllUnits) badges += '<span class="badge tr">已分音节 ' + line.syllCount + ' 段</span>';
-    var hay = (line.mainText + " " + (isChineseMetaLine(line) ? "" : (line.translation || "")) + " " + (line.roman || "")).toLowerCase();
-    var hide = (q && hay.indexOf(q) < 0) || !lineMatchesFilter(line);
+    var hide = !lineVisible(line, i, tokens);
+    if (!hide && tokens.length && mainDisplay.indexOf("<") < 0) {
+      /* 纯文本原文高亮第一个搜索词（逐字/注音排版不硬插，避免破版） */
+      var rawMain = line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText;
+      var pos = String(rawMain || "").toLowerCase().indexOf(tokens[0]);
+      if (pos >= 0) {
+        mainDisplay = esc(rawMain.slice(0, pos)) + "<mark>" +
+          esc(rawMain.slice(pos, pos + tokens[0].length)) + "</mark>" +
+          esc(rawMain.slice(pos + tokens[0].length));
+      }
+    }
     if (!hide) visibleCount++;
     var h = '<div class="line' + (hide ? " hidden" : "") + '" data-i="' + i + '">';
     h += '<div class="line-head"><span class="idx">L' + (i + 1) + '</span>' +
@@ -8969,7 +9461,14 @@ function renderLines(opts) {
     return h;
   }).join("");
   if (!model.lines.length) html = '<p style="color:var(--ink-2)">没有找到 &lt;p&gt; 歌词行。</p>';
-  else if (!visibleCount) html += '<p style="color:var(--ink-2)">当前筛选 / 搜索下没有歌词行，点「全部」看所有行。</p>';
+  else if (!visibleCount) html += '<p style="color:var(--ink-2)">' +
+    (tokens.length ? "没搜到符合的行，换个词或清空搜索试试。" : "这个筛选下没有歌词行，点「全部」看所有行。") + "</p>";
+  var countNote = $("lineCountNote");
+  if (countNote) {
+    countNote.textContent = (tokens.length || lineFilter !== "all")
+      ? "显示 " + visibleCount + " / 共 " + model.lines.length + " 行"
+      : "共 " + model.lines.length + " 行";
+  }
   $("lineList").innerHTML = html;
   if (typeof pvCache !== "undefined") pvCache.editorLines = Array.prototype.slice.call(document.querySelectorAll("#lineList .line"));
 }
@@ -13869,7 +14368,14 @@ var scheduleSearchRender = debounce(function () {
   var file = state.files[state.active];
   if (file) renderLines(options());
 }, 120);
-$("searchInput").addEventListener("input", scheduleSearchRender);
+var searchComposing = false;
+$("searchInput").addEventListener("compositionstart", function () { searchComposing = true; });
+$("searchInput").addEventListener("compositionend", function () {
+  searchComposing = false; scheduleSearchRender();
+});
+$("searchInput").addEventListener("input", function () {
+  if (!searchComposing) scheduleSearchRender();
+});
 $("fileSwitch").addEventListener("change", function () {
   state.active = parseInt(this.value, 10) || 0;
   renderAll();
