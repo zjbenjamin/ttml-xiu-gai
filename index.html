@@ -118,11 +118,11 @@
         .dz-btns .btn { min-height: 38px; }
         .filebar { padding: 7px 11px; gap: 6px; }
         #workspace { margin-top: 10px; }
-        .audio-panel { margin-top: 8px; }
+        .audio-panel { margin-top: 0; }
         .audio-empty { font-size: 12.5px; margin-top: 6px; }
         .grid { margin-top: 8px; }
         .panel { padding: 11px 13px; }
-        #controlsPanel .hint { margin-bottom: 6px; }
+        #audioPanel .hint { margin-bottom: 6px; }
         .preset { min-height: 30px; padding: 4px 10px; }
       }
 
@@ -360,10 +360,10 @@
       }
       .comp input::after {
         content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
-        border-radius: 50%; background: var(--bg-raise-solid); box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .15s;
+        border-radius: 50%; background: var(--bg-raise-solid); box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s ease-out;
       }
       .comp input:checked { background: var(--warn); border-color: var(--warn); }
-      .comp input:checked::after { left: 16px; }
+      .comp input:checked::after { transform: translateX(14px); }
       .comp input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       .undo-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
       .undo-row .btn { flex: 1 1 auto; justify-content: center; min-width: 0; }
@@ -387,8 +387,8 @@
       .fchip:hover { border-color: var(--ink-3); }
       .fchip.on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
       .fchip .n { font-family: var(--mono); font-weight: 400; opacity: .75; margin-left: 3px; }
-      #controlsPanel { grid-area: controls; position: sticky; top: 14px; }
-      @media (max-width: 760px) { #controlsPanel { position: static; } }
+      #audioPanel { grid-area: controls; position: sticky; top: 14px; min-width: 0; }
+      @media (max-width: 760px) { #audioPanel { position: static; } }
       #editorPanel { grid-area: editor; min-width: 0; }
       #previewPanel { grid-area: preview; position: sticky; top: 14px; padding: 0; overflow: hidden; background: #08080e; border: 1px solid rgba(255,255,255,.38); border-radius: 30px; box-shadow: 0 30px 70px -20px rgba(3,5,12,.65), 0 18px 44px -18px rgba(99,80,220,.38), 0 2px 14px rgba(3,5,12,.28), inset 0 1px 0 rgba(255,255,255,.40), inset 0 -1px 0 rgba(255,255,255,.10), inset 1px 0 0 rgba(255,255,255,.14), inset -1px 0 0 rgba(255,255,255,.08); display: flex; flex-direction: column; isolation: isolate; }
       @media (max-width: 760px) {
@@ -414,7 +414,7 @@
       }
       .opt input::after {
         content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px;
-        border-radius: 50%; background: var(--bg-raise); box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .15s;
+        border-radius: 50%; background: var(--bg-raise); box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s ease-out;
       }
       .opt input:checked { background: var(--accent); border-color: var(--accent); }
       .opt input:checked::after { left: 20px; }
@@ -487,7 +487,7 @@
       .pv-line.active .syll-sep { color: rgba(255,255,255,.55); }
 
       /* ---------- audio assist ---------- */
-      .audio-panel { margin-top: 12px; }
+      .audio-panel { margin-top: 0; }
       .audio-panel.drag { border-color: var(--accent); background: var(--accent-soft); }
       .audio-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
       .audio-head h2 { font-size: 14px; font-weight: 800; margin: 0; }
@@ -796,22 +796,21 @@
          no filter / backdrop-filter animation): depth while playing
          comes from data-dist opacity + scale steps set by JS only
          when the active line changes, not from a per-frame blur. */
-      .pv-line { position: relative; padding: 10px 14px 11px; margin: 3px -8px; border-radius: 16px; cursor: pointer; transform-origin: 0 50%; transition: opacity .38s ease, transform .5s cubic-bezier(.22,1,.36,1), background-color .28s ease, box-shadow .28s ease; contain: layout style; }
+      .pv-line { position: relative; padding: 10px 14px 11px; margin: 3px -8px; border-radius: 16px; cursor: pointer; transform-origin: 0 50%; transition: opacity .26s ease-out, transform .26s ease-out, background-color .22s ease-out; contain: layout style; }
       .pv-line::before {
         content: ""; position: absolute; left: -4px; top: 50%; width: 7px; height: 7px; border-radius: 50%;
         background: #ffffff; box-shadow: 0 0 10px rgba(255,255,255,.95), 0 0 20px rgba(255,255,255,.45);
-        opacity: 0; transform: translateY(-50%) scale(.35); transition: opacity .28s ease, transform .34s cubic-bezier(.34,1.56,.64,1);
+        opacity: 0; transform: translateY(-50%) scale(.35); transition: opacity .22s ease-out, transform .26s ease-out;
       }
       .pv-line.active {
-        transform: scale(1.025);
+        transform: scale(1.015);
         background: linear-gradient(118deg, rgba(255,255,255,.15), rgba(255,255,255,.06) 55%, rgba(255,255,255,.025));
         box-shadow: inset 0 1px 0 rgba(255,255,255,.20), inset 0 0 0 1px rgba(255,255,255,.09), 0 12px 28px -12px rgba(0,0,0,.55);
-        animation: pvLinePop .5s cubic-bezier(.22,1,.36,1);
+        animation: pvLinePop .26s ease-out;
       }
       @keyframes pvLinePop {
-        0% { transform: scale(.985); }
-        55% { transform: scale(1.032); }
-        100% { transform: scale(1.025); }
+        0% { transform: scale(.996); }
+        100% { transform: scale(1.015); }
       }
       .pv-line.active::before { opacity: 1; transform: translateY(-50%) scale(1); }
       .pv-line.done { opacity: .34; }
@@ -822,7 +821,7 @@
       #previewPanel.is-playing .pv-line[data-dist="far"] { opacity: .36; transform: scale(.988); }
       #previewPanel.is-playing .pv-line.done[data-dist] { opacity: .30; }
       @media (prefers-reduced-motion: reduce) { .pv-line.active { animation: none; } .pv-line, .pv-line::before { transition-duration: .01s; } }
-      .pv-line .pv-main { color: rgba(255,255,255,.48); font-size: 21px; font-weight: 700; line-height: 1.5; letter-spacing: -.015em; text-shadow: 0 1px 12px rgba(0,0,0,.28); transition: color .15s, text-shadow .3s ease; }
+      .pv-line .pv-main { color: rgba(255,255,255,.48); font-size: 21px; font-weight: 700; line-height: 1.5; letter-spacing: -.015em; text-shadow: 0 1px 12px rgba(0,0,0,.28); transition: color .22s ease-out; }
       .pv-line.active .pv-main { color: #ffffff; text-shadow: 0 2px 18px rgba(0,0,0,.35), 0 0 26px rgba(255,255,255,.14); }
       /* per-word / per-syllable karaoke fill: --p is set from JS each
          frame, but @property registration lets the browser tween it
@@ -831,7 +830,7 @@
       .pv-line .kw {
         --p: 0%;
         display: inline-block;
-        transition: --p .09s linear, transform .24s cubic-bezier(.34,1.4,.64,1);
+        transition: --p .09s linear, transform .2s ease-out;
         background-image: linear-gradient(90deg, #ffffff 0, #ffffff var(--p), rgba(255,255,255,.48) var(--p), rgba(255,255,255,.48) 100%);
         -webkit-background-clip: text; background-clip: text; color: transparent;
       }
@@ -839,14 +838,14 @@
          and swells slightly while its fill sweeps across; long-held
          words lift further on top of their glow. Springy overshoot
          easing replaces the old flat ease so the lift feels alive. */
-      .pv-line .kw.on { transform: translateY(-.05em) scale(1.07); }
-      .pv-line .kw.long.on { transform: translateY(-.07em) scale(1.11); }
+      .pv-line .kw.on { transform: translateY(-.04em) scale(1.045); }
+      .pv-line .kw.long.on { transform: translateY(-.05em) scale(1.07); }
       /* long-held syllables / words (>= 0.9s) glow while sounding.
          Single drop-shadow layer (was two + brightness): the pulse
          now animates the shadow via a cheap 1.6s cycle and only on
          the one sounding word, so it stays visible on phones
          without repainting the whole line every frame. */
-      .pv-line .kw.long { transition: --p .09s linear, transform .24s cubic-bezier(.34,1.4,.64,1), filter .22s ease; }
+      .pv-line .kw.long { transition: --p .09s linear, transform .2s ease-out, filter .2s ease-out; }
       .pv-line .kw.long.on {
         filter: drop-shadow(0 0 9px rgba(255,255,255,.75)) brightness(1.16);
         animation: pvLongPulse 1.6s ease-in-out infinite alternate;
@@ -945,11 +944,12 @@
          and shrinks / fades the row in the final second. */
       .pv-inter {
         display: flex; align-items: center; gap: 7px;
-        height: 0; padding: 0; opacity: 0; overflow: hidden; transform-origin: 0 50%;
-        transition: height .4s cubic-bezier(.22,1,.36,1), padding .4s cubic-bezier(.22,1,.36,1), opacity .3s ease, transform .3s ease;
-        will-change: transform, opacity;
+        height: 32px; padding: 8px 0; box-sizing: border-box;
+        opacity: 0; overflow: hidden; transform: translateY(4px); transform-origin: 0 50%;
+        transition: opacity .26s ease-out, transform .26s ease-out;
+        pointer-events: none;
       }
-      .pv-inter.show { height: 32px; padding: 8px 0; opacity: 1; }
+      .pv-inter.show { opacity: 1; transform: translateY(0); }
       .pv-inter i {
         width: 7px; height: 7px; border-radius: 50%; background: #ffffff; flex: none;
         box-shadow: 0 0 10px rgba(255,255,255,.35);
@@ -1262,6 +1262,12 @@
         border: 1px solid var(--line); border-radius: 999px; padding: 3px 8px; background: var(--bg-sink);
       }
       .gh-repo-bar .gh-live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); }
+
+      .ui-lang-btn { margin-left: auto; flex: none; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; color: var(--accent); background: var(--bg-sink); border: 1px solid var(--line); border-radius: 999px; padding: 5px 13px; min-height: 32px; transition: transform .18s var(--ease-out, ease), border-color .18s ease; }
+      .ui-lang-btn:active { transform: scale(.96); }
+      .merged-panel .merged-sec { margin-top: 18px; }
+      .zh-btnrow { display: flex; gap: 8px; }
+      .zh-btnrow .btn { flex: 1 1 0; justify-content: center; }
       .gh-repo-bar .gh-live i { width: 8px; height: 8px; border-radius: 50%; background: #2fbf71; display: inline-block; box-shadow: 0 0 0 3px rgba(47,191,113,.22); }
       .steps { border-radius: 20px; padding: 11px 16px; }
       .step .n {
@@ -1852,6 +1858,7 @@
           <a href="https://github.com/zjbenjamin/ttml-xiu-gai" target="_blank" rel="noopener noreferrer"><b>ttml-xiu-gai</b></a>
           <span class="gh-vis">Public</span>
           <span class="gh-live"><i aria-hidden="true"></i>GitHub Pages 已发布</span>
+          <button type="button" class="ui-lang-btn" id="uiLangBtn" data-no-i18n aria-label="切换界面简体 / 繁體">繁體</button>
         </div>
         <h1>TTML 修改 <span class="thin">/ 音译 · 原文 · 翻译</span></h1>
         <p class="sub">加注音、加翻译，改完导出 TTML。</p>
@@ -1947,9 +1954,10 @@
           <button class="filebar-toggle" id="filebarToggle" type="button" aria-expanded="true" aria-label="缩小顶部文件信息卡">缩小</button>
         </div>
 
-        <div class="panel audio-panel" id="audioPanel">
+        <div class="grid">
+          <aside class="panel audio-panel merged-panel" id="audioPanel">
           <div class="audio-head">
-            <h2>歌曲文件</h2>
+            <h2>歌曲文件辅助对时间轴</h2>
             <span class="a-name" id="audioName" hidden></span>
             <span class="a-meta" id="audioMeta" hidden></span>
             <span class="spacer" style="flex:1"></span>
@@ -2005,12 +2013,8 @@
             </div>
           </div>
           <audio id="audioEl" preload="metadata"></audio>
-        </div>
-
-        <div class="grid">
-          <aside class="panel" id="controlsPanel">
-            <h2>处理</h2>
-
+            <div class="ctrl-sec merged-sec">处理选项</div>
+            
             <div class="presetrow" role="group" aria-label="处理预设">
               <span class="plabel">快捷开关</span>
               <button type="button" class="preset" data-preset="pinyin">只关字上拼音</button>
@@ -2220,6 +2224,16 @@
             </div>
 
 
+                        <div class="ctrl-sec">5 · 简繁转换</div>
+            <div class="translate-box">
+              <p class="t-hint">只转歌词里的中文（原文和中文译文），外文原文不动。转完能撤销。</p>
+              <div class="zh-btnrow">
+                <button class="btn primary" id="zhS2tBtn" type="button">简→繁</button>
+                <button class="btn primary" id="zhT2sBtn" type="button">繁→简</button>
+              </div>
+              <button class="btn ghost" id="zhUndoBtn" type="button" hidden style="width:100%;justify-content:center;margin-top:8px;">撤销简繁转换</button>
+            </div>
+
             <div class="ctrl-sec">导出前看看</div>
             <div class="statgrid">
               <div class="stat"><div class="k">原来大小</div><div class="v" id="statBefore">—</div></div>
@@ -2355,7 +2369,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v21";
+var APP_VERSION = "v22";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -5588,6 +5602,39 @@ function buildExport(file, opts) {
       keep.forEach(function (n) { p.appendChild(n); });
     }
 
+    /* 简繁转换：converted main / bg text is written back over the
+       original text nodes by length (conversion is 1:1), so timed
+       spans and their begin/end never move */
+    if ((line.zhMain || line.zhBg) &&
+        (line.editedMain === null || line.editedMain === undefined)) {
+      var zhBgEl = findSpecial(p, isBgEl);
+      function zhTextNodes(root, inBg) {
+        var out = [];
+        (function walk(n) {
+          Array.prototype.slice.call(n.childNodes).forEach(function (c) {
+            if (c.nodeType === 3) { out.push(c); return; }
+            if (c.nodeType !== 1) return;
+            if (isTransEl(c) || isRomanEl(c) || isRubyTextEl(c)) return;
+            if (!inBg && zhBgEl && c === zhBgEl) return;
+            walk(c);
+          });
+        })(root);
+        return out;
+      }
+      function zhApply(nodes, converted) {
+        if (!converted || !nodes.length) return;
+        var total = nodes.reduce(function (n, t) { return n + t.nodeValue.length; }, 0);
+        if (total !== converted.length) return;
+        var pos = 0;
+        nodes.forEach(function (t) {
+          t.nodeValue = converted.substr(pos, t.nodeValue.length);
+          pos += t.nodeValue.length;
+        });
+      }
+      zhApply(zhTextNodes(p, false), line.zhMain);
+      if (zhBgEl) zhApply(zhTextNodes(zhBgEl, true), line.zhBg);
+    }
+
     /* 光锥兼容：正文行标注实际语言，词间空格移出正文 span */
     var bodyLang = bodyLangTagForLine(line);
     if (bodyLang) p.setAttribute("xml:lang", bodyLang);
@@ -6937,6 +6984,9 @@ function scrollPreviewToLine(el, force) {
   }
   var target = top - body.clientHeight * 0.38;
   target = Math.max(0, Math.min(target, Math.max(0, body.scrollHeight - body.clientHeight)));
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    cancelPvScroll(); body.scrollTop = target; return;
+  }
   if (pvScrollAnim) { pvScrollAnim.target = target; return; }
   if (Math.abs(body.scrollTop - target) < 2) { body.scrollTop = target; return; }
   var anim = { target: target, vel: 0, raf: 0, last: 0 };
@@ -6951,11 +7001,11 @@ function scrollPreviewToLine(el, force) {
        (140 / 28) with substeps so a long jump glides instead of
        snapping, and velocity clamped so retargets never lurch */
     var x = body.scrollTop;
-    var steps = dt > 0.02 ? 2 : 1, sdt = dt / steps, s;
+    var steps = 2, sdt = dt / steps, s;
     for (s = 0; s < steps; s++) {
-      var accel = (anim.target - x) * 140 - anim.vel * 28;
+      var accel = (anim.target - x) * 180 - anim.vel * 30;
       anim.vel += accel * sdt;
-      if (anim.vel > 2400) anim.vel = 2400; else if (anim.vel < -2400) anim.vel = -2400;
+      if (anim.vel > 1800) anim.vel = 1800; else if (anim.vel < -1800) anim.vel = -1800;
       x += anim.vel * sdt;
     }
     if (Math.abs(anim.target - x) < 0.5 && Math.abs(anim.vel) < 10) {
@@ -7636,12 +7686,14 @@ function exportChangeSummary(file) {
       parts.push(eff > 0 ? c[1] + " " + eff + " " + c[2] : c[1] + "不导出");
     }
   });
-  var edited = 0, syll = 0;
+  var edited = 0, syll = 0, zhConv = 0;
   file.model.lines.forEach(function (l) {
     if (l.editedMain !== null && l.editedMain !== undefined) edited++;
     if (l.syllUnits) syll++;
+    if (l.zhTouched) zhConv++;
   });
   if (edited) parts.push("原文改 " + edited + " 行");
+  if (zhConv) parts.push("简繁转换 " + zhConv + " 行");
   if (syll) parts.push("分音节 " + syll + " 行");
   return parts.length ? parts.join(" · ") : "无变化";
 }
@@ -14485,6 +14537,297 @@ async function embedIntoAudio() {
 $("embedAudioBtn").addEventListener("click", embedIntoAudio);
 
 updateEmbedAudioState();
+
+
+/* ================= 简繁转换 + 界面繁體切換 (v22) =================
+   One embedded char map drives three things: the 界面简/繁 toggle,
+   and the lyric 简→繁 / 繁→简 buttons. Conversion is length
+   preserving (1 char -> 1 char, phrase exceptions included), so
+   timed spans keep their exact boundaries. No network, no library. */
+var ZH_S2T_PAIRS = "‘『’』“「”」㐷傌㐹㑶㐽偑㑇㑳㑈倲㑔㑯㑩儸㓥劏㓰劃㔉劚㖊噚㖞喎㘎㘚㚯㜄㛀媰㛣㜏㛤孋㟆㠏㟥嵾㡎幓㤖懧㤘㥮㤭憍㤽懤㥪慺㧏掆㧐㩳㧑撝㧛擥㧟擓㧰擽㨫㩜㭎棡㭏椲㭤樢㭴樫㱩殰㱮殨㲿瀇㳔濧㳕灡㳠澾㳡濄㳽瀰㴋潚㶉鸂㶶燶㶽煱㺍獱㻅璯䀥䁻䁖瞜䂵碽䃅磾䅉稏䅟穇䇲筴䉤籔䌶䊷䌷紬䌸縳䌹絅䌺䋙䌻䋚䌼綐䌽綵䌾䋻䌿䋹䍀繿䍁繸䍠䍦䎬䎱䏝膞䓓薵䓕薳䓖藭䓨罃䗖螮䙌䙡䙓襬䛓譼䜣訢䜤鿁䜧䜀䜩讌䝙貙䞍䝼䞐賰䟢躎䥺釾䥽鏺䥾䥱䦂䥇䦃鐯䦅鐥䦆钁䦶䦛䦷䦟䩄靦䯄騧䯅䯀䲝䱽䲟鮣䲠鰆䲡鰌䲢鰧䲣䱷䲤鿐䴓鳾䴔鵁䴕鴷䴖鶄䴗鶪䴘鷉䴙鸊䶮龑万萬与與丑醜专專业業丛叢东東丝絲丢丟两兩严嚴丧喪个個丰豐临臨为爲丽麗举舉么麼义義乌烏乐樂乔喬习習乡鄉书書买買乱亂争爭于於亏虧云雲亘亙亚亞产產亩畝亲親亵褻亸嚲亿億仅僅仆僕从從仑侖仓倉仪儀们們价價众衆优優伙夥会會伛傴伞傘伟偉传傳伡俥伣俔伤傷伥倀伦倫伧傖伪僞伫佇体體余餘佣傭佥僉侠俠侣侶侥僥侦偵侧側侨僑侩儈侪儕侬儂侭儘俣俁俦儔俨儼俩倆俪儷俫倈俭儉债債倾傾偬傯偻僂偾僨偿償傤儎傥儻傧儐储儲傩儺儿兒兑兌兖兗党黨兰蘭关關兴興兹茲养養兽獸冁囅内內冈岡册冊写寫军軍农農冯馮冲衝决決况況冻凍净淨凄悽准準凉涼减減凑湊凛凜几幾凤鳳凫鳧凭憑凯凱凶兇击擊凿鑿刍芻划劃刘劉则則刚剛创創删刪别別刬剗刭剄刹剎刽劊刾㓨刿劌剀剴剂劑剐剮剑劍剥剝剧劇劝勸办辦务務劢勱动動励勵劲勁劳勞势勢勋勳勚勩匀勻匦匭匮匱区區医醫华華协協单單卖賣占佔卢盧卤滷卧臥卫衛却卻卺巹厂廠厅廳历歷厉厲压壓厌厭厍厙厐龎厕廁厘釐厢廂厣厴厦廈厨廚厩廄厮廝县縣叁叄参參叆靉叇靆双雙发發变變叙敘叠疊台臺叶葉号號叹嘆叽嘰吁籲吃喫后後吓嚇吕呂吗嗎吣唚吨噸听聽启啓吴吳呐吶呒嘸呓囈呕嘔呖嚦呗唄员員呙咼呛嗆呜嗚咏詠咙嚨咛嚀咝噝咤吒咨諮咸鹹响響哑啞哒噠哓嘵哔嗶哕噦哗譁哙噲哜嚌哝噥哟喲唇脣唛嘜唝嗊唠嘮唡啢唢嗩唤喚啧嘖啬嗇啭囀啮齧啯嘓啰囉啴嘽啸嘯喂餵喷噴喽嘍喾嚳嗫囁嗳噯嘘噓嘤嚶嘱囑噜嚕嚣囂团團园園囱囪围圍囵圇国國图圖圆圓圣聖圹壙场場坏壞块塊坚堅坛壇坜壢坝壩坞塢坟墳坠墜垄壟垅壠垆壚垒壘垦墾垩堊垫墊垭埡垯墶垱壋垲塏垴堖埘塒埙壎埚堝堑塹堕墮塆壪墙牆壮壯声聲壳殼壶壺壸壼处處备備复復够夠头頭夸誇夹夾夺奪奁奩奂奐奋奮奖獎奥奧妆妝妇婦妈媽妩嫵妪嫗妫嬀姗姍姹奼娄婁娅婭娆嬈娇嬌娈孌娱娛娲媧娴嫺婳嫿婴嬰婵嬋婶嬸媪媼媭嬃嫒嬡嫔嬪嫱嬙嬷嬤孙孫学學孪孿宁寧宝寶实實宠寵审審宪憲宫宮宽寬宾賓寝寢对對寻尋导導寿壽将將尔爾尘塵尝嘗尧堯尴尷尸屍尽盡层層屃屓屉屜届屆属屬屡屢屦屨屿嶼岁歲岂豈岖嶇岗崗岘峴岚嵐岛島岩巖岭嶺岳嶽岽崬岿巋峃嶨峄嶧峡峽峣嶢峤嶠峥崢峦巒峰峯崂嶗崃崍崄嶮崭嶄嵘嶸嵚嶔嵝嶁巅巔巩鞏巯巰币幣帅帥师師帏幃帐帳帘簾帜幟带帶帧幀帮幫帱幬帻幘帼幗幂冪干幹并並广廣庄莊庆慶床牀庐廬庑廡库庫应應庙廟庞龐废廢庼廎廪廩开開异異弃棄弑弒张張弥彌弪弳弯彎弹彈强強归歸当當录錄彟彠彦彥彨彲彻徹征徵径徑徕徠忆憶忏懺忧憂忾愾怀懷态態怂慫怃憮怄慪怅悵怆愴怜憐总總怼懟怿懌恋戀恒恆恳懇恶惡恸慟恹懨恺愷恻惻恼惱恽惲悦悅悫愨悬懸悭慳悮悞悯憫惊驚惧懼惨慘惩懲惫憊惬愜惭慚惮憚惯慣愠慍愤憤愦憒愿願慑懾慭憖懑懣懒懶懔懍戆戇戋戔戏戲戗戧战戰戬戩戯戱户戶扑撲托託执執扩擴扪捫扫掃扬揚扰擾抚撫抛拋抟摶抠摳抡掄抢搶护護报報担擔拟擬拢攏拣揀拥擁拦攔拧擰拨撥择擇挂掛挚摯挛攣挜掗挝撾挞撻挟挾挠撓挡擋挢撟挣掙挤擠挥揮挦撏捝挩捞撈损損捡撿换換捣搗据據掳擄掴摑掷擲掸撣掺摻掼摜揽攬揾搵揿撳搀攙搁擱搂摟搄揯搅攪携攜摄攝摅攄摆擺摇搖摈擯摊攤撄攖撑撐撵攆撷擷撸擼撺攛擜㩵擞擻攒攢敌敵敚敓敛斂敩斆数數斋齋斓斕斗鬥斩斬断斷无無旧舊时時旷曠旸暘昙曇昵暱昼晝昽曨显顯晋晉晒曬晓曉晔曄晕暈晖暉暂暫暧曖术術朴樸机機杀殺杂雜权權杠槓条條来來杨楊杩榪杰傑极極构構枞樅枢樞枣棗枥櫪枧梘枨棖枪槍枫楓枭梟柜櫃柠檸柽檉栀梔栅柵标標栈棧栉櫛栊櫳栋棟栌櫨栎櫟栏欄树樹栖棲栗慄样樣栾欒桠椏桡橈桢楨档檔桤榿桥橋桦樺桧檜桨槳桩樁桪樳梦夢梼檮梾棶梿槤检檢棁梲棂欞椁槨椝槼椟櫝椠槧椢槶椤欏椫樿椭橢椮槮楼樓榄欖榅榲榇櫬榈櫚榉櫸榝樧槚檟槛檻槟檳槠櫧横橫樯檣樱櫻橥櫫橱櫥橹櫓橼櫞檩檁欢歡欤歟欧歐歼殲殁歿殇殤残殘殒殞殓殮殚殫殡殯殴毆毁毀毂轂毕畢毙斃毡氈毵毿氇氌气氣氢氫氩氬氲氳汇匯汉漢汤湯汹洶沟溝没沒沣灃沤漚沥瀝沦淪沧滄沨渢沩潙沪滬泞濘泪淚泶澩泷瀧泸瀘泺濼泻瀉泼潑泽澤泾涇洁潔洒灑洼窪浃浹浅淺浆漿浇澆浈湞浉溮浊濁测測浍澮济濟浏瀏浐滻浑渾浒滸浓濃浔潯浕濜涂塗涌湧涚涗涛濤涝澇涞淶涟漣涠潿涡渦涢溳涣渙涤滌润潤涧澗涨漲涩澀淀澱渊淵渌淥渍漬渎瀆渐漸渑澠渔漁渖瀋渗滲温溫游遊湾灣湿溼溁濚溃潰溅濺溆漵溇漊滗潷滚滾滞滯滟灩滠灄满滿滢瀅滤濾滥濫滦灤滨濱滩灘滪澦漤灠潆瀠潇瀟潋瀲潍濰潜潛潴瀦澛瀂澜瀾濑瀨濒瀕灏灝灭滅灯燈灵靈灶竈灾災灿燦炀煬炉爐炖燉炜煒炝熗点點炼煉炽熾烁爍烂爛烃烴烛燭烟煙烦煩烧燒烨燁烩燴烫燙烬燼热熱焕煥焖燜焘燾煴熅熏燻爱愛爷爺牍牘牦犛牵牽牺犧犊犢状狀犷獷犸獁犹猶狈狽狝獮狞獰独獨狭狹狮獅狯獪狰猙狱獄狲猻猃獫猎獵猕獼猡玀猪豬猫貓猬蝟献獻獭獺玑璣玙璵玚瑒玛瑪玮瑋环環现現玱瑲玺璽珐琺珑瓏珰璫珲琿琎璡琏璉琐瑣琼瓊瑶瑤瑷璦瑸璸璎瓔瓒瓚瓮甕瓯甌电電画畫畅暢畴疇疖癤疗療疟瘧疠癘疡瘍疬癧疭瘲疮瘡疯瘋疱皰疴痾痈癰痉痙痒癢痖瘂痨癆痪瘓痫癇痳痲痴癡瘅癉瘆瘮瘗瘞瘘瘻瘪癟瘫癱瘾癮瘿癭癞癩癣癬癫癲皂皁皑皚皱皺皲皸盏盞盐鹽监監盖蓋盗盜盘盤眍瞘眦眥眬矓睁睜睐睞睑瞼瞆瞶瞒瞞瞩矚矫矯矶磯矾礬矿礦砀碭码碼砖磚砗硨砚硯砜碸砺礪砻礱砾礫础礎硁硜硕碩硖硤硗磽硙磑硚礄确確硵磠硷礆碍礙碛磧碜磣碱鹼礼禮祃禡祎禕祢禰祯禎祷禱祸禍禀稟禄祿禅禪离離秃禿秆稈种種秘祕积積称稱秽穢秾穠稆穭税稅稣穌稳穩穑穡穞穭穷窮窃竊窍竅窎窵窑窯窜竄窝窩窥窺窦竇窭窶竖豎竞競笃篤笋筍笔筆笕筧笺箋笼籠笾籩筑築筚篳筛篩筜簹筝箏筹籌筼篔签籤筿篠简簡箓籙箦簀箧篋箨籜箩籮箪簞箫簫篑簣篓簍篮籃篯籛篱籬簖籪籁籟籴糴类類籼秈粜糶粝糲粤粵粪糞粮糧粽糉糁糝糇餱糍餈紧緊絷縶緼縕縆緪纟糹纠糾纡紆红紅纣紂纤纖纥紇约約级級纨紈纩纊纪紀纫紉纬緯纭紜纮紘纯純纰紕纱紗纲綱纳納纴紝纵縱纶綸纷紛纸紙纹紋纺紡纻紵纼紖纽紐纾紓线線绀紺绁紲绂紱练練组組绅紳细細织織终終绉縐绊絆绋紼绌絀绍紹绎繹经經绐紿绑綁绒絨结結绔絝绕繞绖絰绗絎绘繪给給绚絢绛絳络絡绝絕绞絞统統绠綆绡綃绢絹绣繡绤綌绥綏绦絛继繼绨綈绩績绪緒绫綾绬緓续續绮綺绯緋绰綽绱鞝绲緄绳繩维維绵綿绶綬绷繃绸綢绹綯绺綹绻綣综綜绽綻绾綰绿綠缀綴缁緇缂緙缃緗缄緘缅緬缆纜缇緹缈緲缉緝缊縕缋繢缌緦缍綞缎緞缏緶缐線缑緱缒縋缓緩缔締缕縷编編缗緡缘緣缙縉缚縛缛縟缜縝缝縫缞縗缟縞缠纏缡縭缢縊缣縑缤繽缥縹缦縵缧縲缨纓缩縮缪繆缫繅缬纈缭繚缮繕缯繒缰繮缱繾缲繰缳繯缴繳缵纘罂罌网網罗羅罚罰罢罷罴羆羁羈羟羥羡羨群羣翘翹翙翽翚翬耢耮耧耬耸聳耻恥聂聶聋聾职職聍聹联聯聩聵聪聰肃肅肠腸肤膚肮骯肴餚肾腎肿腫胀脹胁脅胆膽胜勝胧朧胨腖胪臚胫脛胶膠脉脈脍膾脏髒脐臍脑腦脓膿脔臠脚腳脱脫脶腡脸臉腊臘腌醃腘膕腭齶腻膩腼靦腽膃腾騰膑臏膻羶臜臢舆輿舣艤舰艦舱艙舻艫艰艱艳豔艺藝节節芈羋芗薌芜蕪芦蘆苁蓯苇葦苈藶苋莧苌萇苍蒼苎薴苏蘇苧薴苹蘋范範茎莖茏蘢茑蔦茔塋茕煢茧繭荆荊荐薦荙薘荚莢荛蕘荜蓽荝萴荞蕎荟薈荠薺荡蕩荣榮荤葷荥滎荦犖荧熒荨蕁荩藎荪蓀荫蔭荬蕒荭葒荮葤药藥莅蒞莱萊莲蓮莳蒔莴萵莶薟获獲莸蕕莹瑩莺鶯莼蓴萚蘀萝蘿萤螢营營萦縈萧蕭萨薩葱蔥蒀蒕蒇蕆蒉蕢蒋蔣蒌蔞蒏醟蓝藍蓟薊蓠蘺蓣蕷蓥鎣蓦驀蔂虆蔷薔蔹蘞蔺藺蔼藹蕰薀蕲蘄蕴蘊薮藪藓蘚藴蘊蘖櫱虏虜虑慮虚虛虫蟲虬虯虮蟣虱蝨虽雖虾蝦虿蠆蚀蝕蚁蟻蚂螞蚃蠁蚕蠶蚝蠔蚬蜆蛊蠱蛎蠣蛏蟶蛮蠻蛰蟄蛱蛺蛲蟯蛳螄蛴蠐蜕蛻蜗蝸蜡蠟蝇蠅蝈蟈蝉蟬蝎蠍蝼螻蝾蠑螀螿螨蟎蟏蠨衅釁衔銜补補衬襯衮袞袄襖袅嫋袆褘袜襪袭襲袯襏装裝裆襠裈褌裢褳裣襝裤褲裥襉褛褸褴襤襕襴见見观觀觃覎规規觅覓视視觇覘览覽觉覺觊覬觋覡觌覿觍覥觎覦觏覯觐覲觑覷觞觴触觸觯觶訚誾詟讋誉譽誊謄讠訁计計订訂讣訃认認讥譏讦訐讧訌讨討让讓讪訕讫訖讬託训訓议議讯訊记記讱訒讲講讳諱讴謳讵詎讶訝讷訥许許讹訛论論讻訩讼訟讽諷设設访訪诀訣证證诂詁诃訶评評诅詛识識诇詗诈詐诉訴诊診诋詆诌謅词詞诎詘诏詔诐詖译譯诒詒诓誆诔誄试試诖詿诗詩诘詰诙詼诚誠诛誅诜詵话話诞誕诟詬诠詮诡詭询詢诣詣诤諍该該详詳诧詫诨諢诩詡诪譸诫誡诬誣语語诮誚误誤诰誥诱誘诲誨诳誑说說诵誦诶誒请請诸諸诹諏诺諾读讀诼諑诽誹课課诿諉谀諛谁誰谂諗调調谄諂谅諒谆諄谇誶谈談谉讅谊誼谋謀谌諶谍諜谎謊谏諫谐諧谑謔谒謁谓謂谔諤谕諭谖諼谗讒谘諮谙諳谚諺谛諦谜謎谝諞谞諝谟謨谠讜谡謖谢謝谣謠谤謗谥諡谦謙谧謐谨謹谩謾谪謫谫譾谬謬谭譚谮譖谯譙谰讕谱譜谲譎谳讞谴譴谵譫谶讖豮豶贝貝贞貞负負贠貟贡貢财財责責贤賢败敗账賬货貨质質贩販贪貪贫貧贬貶购購贮貯贯貫贰貳贱賤贲賁贳貰贴貼贵貴贶貺贷貸贸貿费費贺賀贻貽贼賊贽贄贾賈贿賄赀貲赁賃赂賂赃贓资資赅賅赆贐赇賕赈賑赉賚赊賒赋賦赌賭赍齎赎贖赏賞赐賜赑贔赒賙赓賡赔賠赕賧赖賴赗賵赘贅赙賻赚賺赛賽赜賾赝贗赞贊赟贇赠贈赡贍赢贏赣贛赪赬赵趙赶趕趋趨趱趲趸躉跃躍跄蹌跖蹠跞躒践踐跶躂跷蹺跸蹕跹躚跻躋踊踴踌躊踪蹤踬躓踯躑蹑躡蹒蹣蹰躕蹿躥躏躪躜躦躯軀輼轀车車轧軋轨軌轩軒轪軑轫軔转轉轭軛轮輪软軟轰轟轱軲轲軻轳轤轴軸轵軹轶軼轷軤轸軫轹轢轺軺轻輕轼軾载載轾輊轿轎辀輈辁輇辂輅较較辄輒辅輔辆輛辇輦辈輩辉輝辊輥辋輞辌輬辍輟辎輜辏輳辐輻辑輯辒轀输輸辔轡辕轅辖轄辗輾辘轆辙轍辚轔辞辭辟闢辩辯辫辮边邊辽遼达達迁遷过過迈邁运運还還这這进進远遠违違连連迟遲迩邇迳逕迹跡适適选選逊遜递遞逦邐逻邏遗遺遥遙邓鄧邝鄺邬鄔邮郵邹鄒邺鄴邻鄰郁鬱郏郟郐鄶郑鄭郓鄆郦酈郧鄖郸鄲酂酇酝醞酦醱酱醬酽釅酾釃酿釀醖醞采採释釋里裏鉴鑑銮鑾錾鏨钅釒钆釓钇釔针針钉釘钊釗钋釙钌釕钍釷钎釺钏釧钐釤钑鈒钒釩钓釣钔鍆钕釹钖鍚钗釵钘鈃钙鈣钚鈈钛鈦钜鉅钝鈍钞鈔钟鍾钠鈉钡鋇钢鋼钣鈑钤鈐钥鑰钦欽钧鈞钨鎢钩鉤钪鈧钫鈁钬鈥钭鈄钮鈕钯鈀钰鈺钱錢钲鉦钳鉗钴鈷钵鉢钶鈳钷鉕钸鈽钹鈸钺鉞钻鑽钼鉬钽鉭钾鉀钿鈿铀鈾铁鐵铂鉑铃鈴铄鑠铅鉛铆鉚铇鉋铈鈰铉鉉铊鉈铋鉍铌鈮铍鈹铎鐸铏鉶铐銬铑銠铒鉺铓鋩铔錏铕銪铖鋮铗鋏铘鋣铙鐃铚銍铛鐺铜銅铝鋁铞銱铟銦铠鎧铡鍘铢銖铣銑铤鋌铥銩铦銛铧鏵铨銓铩鎩铪鉿铫銚铬鉻铭銘铮錚铯銫铰鉸铱銥铲鏟铳銃铴鐋铵銨银銀铷銣铸鑄铹鐒铺鋪铻鋙铼錸铽鋱链鏈铿鏗销銷锁鎖锂鋰锃鋥锄鋤锅鍋锆鋯锇鋨锈鏽锉銼锊鋝锋鋒锌鋅锍鋶锎鐦锏鐧锐銳锑銻锒鋃锓鋟锔鋦锕錒锖錆锗鍺锘鍩错錯锚錨锛錛锜錡锝鍀锞錁锟錕锠錩锡錫锢錮锣鑼锤錘锥錐锦錦锧鑕锨鍁锩錈锪鍃锫錇锬錟锭錠键鍵锯鋸锰錳锱錙锲鍥锳鍈锴鍇锵鏘锶鍶锷鍔锸鍤锹鍬锺鍾锻鍛锼鎪锽鍠锾鍰锿鎄镀鍍镁鎂镂鏤镃鎡镄鐨镅鎇镆鏌镇鎮镈鎛镉鎘镊鑷镋钂镌鐫镍鎳镎鎿镏鎦镐鎬镑鎊镒鎰镓鎵镔鑌镕鎔镖鏢镗鏜镘鏝镙鏍镚鏰镛鏞镜鏡镝鏑镞鏃镟鏇镠鏐镡鐔镢钁镣鐐镤鏷镥鑥镦鐓镧鑭镨鐠镩鑹镪鏹镫鐙镬鑊镭鐳镮鐶镯鐲镰鐮镱鐿镲鑔镳鑣镴鑞镵鑱镶鑲长長门門闩閂闪閃闫閆闬閈闭閉问問闯闖闰閏闱闈闲閒闳閎间間闵閔闶閌闷悶闸閘闹鬧闺閨闻聞闼闥闽閩闾閭闿闓阀閥阁閣阂閡阃閫阄鬮阅閱阆閬阇闍阈閾阉閹阊閶阋鬩阌閿阍閽阎閻阏閼阐闡阑闌阒闃阓闠阔闊阕闋阖闔阗闐阘闒阙闕阚闞阛闤队隊阳陽阴陰阵陣阶階际際陆陸陇隴陈陳陉陘陕陝陦隯陧隉陨隕险險随隨隐隱隶隸隽雋难難雇僱雏雛雠讎雳靂雾霧霁霽霉黴霡霢霭靄靓靚靔靝静靜靥靨鞑韃鞒鞽鞯韉鞲韝韦韋韧韌韨韍韩韓韪韙韫韞韬韜韵韻页頁顶頂顷頃顸頇项項顺順须須顼頊顽頑顾顧顿頓颀頎颁頒颂頌颃頏预預颅顱领領颇頗颈頸颉頡颊頰颋頲颌頜颍潁颎熲颏頦颐頤频頻颒頮颓頹颔頷颕頴颖穎颗顆题題颙顒颚顎颛顓颜顏额額颞顳颟顢颠顛颡顙颢顥颣纇颤顫颥顬颦顰颧顴风風飏颺飐颭飑颮飒颯飓颶飔颸飕颼飖颻飗飀飘飄飙飆飚飈飞飛飨饗餍饜饣飠饤飣饥飢饦飥饧餳饨飩饩餼饪飪饫飫饬飭饭飯饮飲饯餞饰飾饱飽饲飼饳飿饴飴饵餌饶饒饷餉饸餄饹餎饺餃饻餏饼餅饽餑饾餖饿餓馀餘馁餒馂餕馃餜馄餛馅餡馆館馇餷馈饋馉餶馊餿馋饞馌饁馍饃馎餺馏餾馐饈馑饉馒饅馓饊馔饌馕饢马馬驭馭驮馱驯馴驰馳驱驅驲馹驳駁驴驢驵駔驶駛驷駟驸駙驹駒驺騶驻駐驼駝驽駑驾駕驿驛骀駘骁驍骂罵骃駰骄驕骅驊骆駱骇駭骈駢骉驫骊驪骋騁验驗骍騂骎駸骏駿骐騏骑騎骒騍骓騅骔騌骕驌骖驂骗騙骘騭骙騤骚騷骛騖骜驁骝騮骞騫骟騸骠驃骡騾骢驄骣驏骤驟骥驥骦驦骧驤髅髏髋髖髌髕鬓鬢鬶鬹魇魘魉魎鱼魚鱽魛鱾魢鱿魷鲀魨鲁魯鲂魴鲃䰾鲄魺鲅鮁鲆鮃鲇鮎鲈鱸鲉鮋鲊鮓鲋鮒鲌鮊鲍鮑鲎鱟鲏鮍鲐鮐鲑鮭鲒鮚鲓鮳鲔鮪鲕鮞鲖鮦鲗鰂鲘鮜鲙鱠鲚鱭鲛鮫鲜鮮鲝鮺鲞鯗鲟鱘鲠鯁鲡鱺鲢鰱鲣鰹鲤鯉鲥鰣鲦鰷鲧鯀鲨鯊鲩鯇鲪鮶鲫鯽鲬鯒鲭鯖鲮鯪鲯鯕鲰鯫鲱鯡鲲鯤鲳鯧鲴鯝鲵鯢鲶鯰鲷鯛鲸鯨鲹鰺鲺鯴鲻鯔鲼鱝鲽鰈鲾鰏鲿鱨鳀鯷鳁鰮鳂鰃鳃鰓鳄鱷鳅鰍鳆鰒鳇鰉鳈鰁鳉鱂鳊鯿鳋鰠鳌鰲鳍鰭鳎鰨鳏鰥鳐鰩鳑鰟鳒鰜鳓鰳鳔鰾鳕鱈鳖鱉鳗鰻鳘鰵鳙鱅鳚䲁鳛鰼鳜鱖鳝鱔鳞鱗鳟鱒鳠鱯鳡鱤鳢鱧鳣鱣鳤䲘鸟鳥鸠鳩鸡雞鸢鳶鸣鳴鸤鳲鸥鷗鸦鴉鸧鶬鸨鴇鸩鴆鸪鴣鸫鶇鸬鸕鸭鴨鸮鴞鸯鴦鸰鴒鸱鴟鸲鴝鸳鴛鸴鷽鸵鴕鸶鷥鸷鷙鸸鴯鸹鴰鸺鵂鸻鴴鸼鵃鸽鴿鸾鸞鸿鴻鹀鵐鹁鵓鹂鸝鹃鵑鹄鵠鹅鵝鹆鵒鹇鷳鹈鵜鹉鵡鹊鵲鹋鶓鹌鵪鹍鵾鹎鵯鹏鵬鹐鵮鹑鶉鹒鶊鹓鵷鹔鷫鹕鶘鹖鶡鹗鶚鹘鶻鹙鶖鹚鷀鹛鶥鹜鶩鹝鷊鹞鷂鹟鶲鹠鶹鹡鶺鹢鷁鹣鶼鹤鶴鹥鷖鹦鸚鹧鷓鹨鷚鹩鷯鹪鷦鹫鷲鹬鷸鹭鷺鹮䴉鹯鸇鹰鷹鹱鸌鹲鸏鹳鸛鹴鸘鹾鹺麦麥麸麩麹麴麺麪麽麼黄黃黉黌黡黶黩黷黪黲黾黽鼋黿鼌鼂鼍鼉鼗鞀鼹鼴齐齊齑齏齿齒龀齔龁齕龂齗龃齟龄齡龅齙龆齠龇齜龈齦龉齬龊齪龋齲龌齷龙龍龚龔龛龕龟龜鿎䃮鿏䥑鿒鿓鿔鎶鿭鉨";
+var ZH_T2S_PAIRS = "「“」”『‘』’㑯㑔㑳㑇㑶㐹㒺罔㓂寇㓨刾㕁却㕑厨㕘参㕥以㘚㘎㘭坳㜄㚯㜏㛣㝛宿㝠冥㠀岛㠏㟆㠯以㠶帆㡌帽㢘廉㤙恩㥦惬㥮㤘㨗捷㨪晃㨿据㩗携㩜㨫㩦携㩳㧐㩵擜㪚散㪟敦㬉暖㬪叠㯭橹㱃饮㳒法㴱深㼝碗㽞留㿜瘪䁻䀥䃮鿎䈰筲䊀糊䊷䌶䋙䌺䋚䌻䋹䌿䋻䌾䍦䍠䎱䎬䗬蜂䘏恤䘑脉䘚卒䙡䙌䛐词䛡话䜀䜧䝔獾䝼䞍䠀蹚䠶射䥇䦂䥑鿏䥥镰䥱䥾䦛䦶䦟䦷䬃飒䭾驮䯀䯅䰟魂䰾鲃䱷䲣䱽䲝䲁鳚䲘鳤䳘鹅䴉鹮䶊衄丟丢丣卯並并乗乘乹干乾干亁干亂乱亙亘亝斋亞亚亱夜亷廉亾亡佇伫佈布佔占併并來来侖仑侶侣侷局俁俣係系俔伣俠侠俥伡俬私俻备倀伥倆俩倈俫倉仓個个倐倏們们倖幸倣仿倫伦倲㑈倸睬偉伟偑㐽側侧偵侦偽伪傌㐷傑杰傖伧傘伞備备傚效傢家傭佣傯偬傳传傴伛債债傷伤傾倾僂偻僅仅僉佥僊仙働动僑侨僕仆僞伪僥侥僨偾僱雇價价儀仪儁俊儂侬億亿儈侩儉俭儌侥儎傤儐傧儔俦儕侪儘尽償偿優优儲储儷俪儸㑩儺傩儻傥儼俨兇凶兌兑兎兔兒儿兗兖兠兜內内兩两冄冉冊册冐冒冑胄冪幂冺泯凈净凍冻凜凛凢凡凱凯凴凭別别刦劫刧劫刪删刼劫剄刭則则剉锉剋克剎刹剏创剗刬剙创剛刚剝剥剮剐剳札剴剀創创剷铲剹戮劃划劄札劇剧劉刘劊刽劌刿劍剑劏㓥劑剂劒剑劚㔉効效勁劲勅敕勌倦動动務务勛勋勝胜勞劳勢势勦剿勩勚勱劢勳勋勵励勸劝勻匀匟炕匭匦匯汇匱匮匲奁匳奁區区協协卹恤卻却卽即厀膝厙厍厠厕厤历厭厌厰厂厲厉厴厣參参叄叁叢丛吒咤吚咿吳吴吶呐呂吕呌叫呪咒咊和咼呙員员哶咩唄呗唕唣唘启唚吣唸念啎忤問问啑喋啓启啗啖啞哑啟启啢唡啣衔喎㖞喚唤喪丧喫吃喬乔單单喲哟嗁啼嗆呛嗇啬嗊唝嗎吗嗚呜嗩唢嗶哔嘆叹嘍喽嘑呼嘓啯嘔呕嘖啧嘗尝嘜唛嘠嘎嘩哗嘮唠嘯啸嘰叽嘵哓嘷嗥嘸呒嘽啴噁恶噉啖噓嘘噚㖊噝咝噠哒噥哝噦哕噯嗳噲哙噴喷噸吨噹当嚀咛嚇吓嚌哜嚐尝嚕噜嚙啮嚥咽嚦呖嚨咙嚮向嚲亸嚳喾嚴严嚶嘤囀啭囁嗫囂嚣囅冁囈呓囉啰囌苏囑嘱囓啮囙因囪囱圅函圇囵國国圍围園园圓圆圖图團团坿附垜垛垻坝埡垭埰采執执堅坚堊垩堖垴堝埚堯尧報报場场塊块塋茔塏垲塒埘塗涂塚冢塟葬塢坞塤埙塲场塵尘塹堑墊垫墖塔墜坠墮堕墰坛墳坟墶垯墻墙墾垦壇坛壋垱壎埙壓压壘垒壙圹壚垆壜坛壞坏壟垄壠垅壢坜壩坝壪塆壯壮壺壶壻婿壼壸壽寿夘卯夠够夢梦夥伙夾夹奐奂奧奥奩奁奪夺奬奖奮奋奼姹妝妆妬妒妳你妷侄姉姊姍姗姙妊姦奸姪侄姸妍娛娱婁娄婣姻婦妇婬淫婭娅媍妇媧娲媯妫媰㛀媼媪媽妈媿愧嫋袅嫗妪嫰嫩嫵妩嫺娴嫻娴嫿婳嬀妫嬃媭嬈娆嬋婵嬌娇嬙嫱嬝袅嬡嫒嬤嬷嬪嫔嬭奶嬰婴嬸婶嬾懒孃娘孋㛤孌娈孫孙學学孼孽孿孪宂冗宮宫寀采寃冤寑寝寢寝實实寧宁審审寫写寬宽寳宝寵宠寶宝尅克將将專专尋寻對对導导尒尔尙尚尟鲜尠鲜尷尴屆届屍尸屓屃屛屏屜屉屢屡層层屨屦屬属屭屃岅坂岡冈峝峒峯峰峴岘島岛峽峡崍崃崑昆崗岗崙仑崢峥崬岽嵐岚嵗岁嵾㟥嶁嵝嶃崭嶄崭嶇岖嶔嵚嶗崂嶠峤嶢峣嶧峄嶨峃嶮崄嶸嵘嶺岭嶼屿嶽岳巋岿巒峦巔巅巖岩巰巯巵卮巹卺帀匝帋纸帥帅師师帬裙帳帐帶带幀帧幃帏幇帮幑徽幓㡎幗帼幘帻幙幕幚帮幟帜幣币幫帮幬帱幹干幾几庫库庻庶庽寓廁厕廂厢廄厩廈厦廎庼廐厩廕荫廚厨廝厮廟庙廠厂廡庑廢废廣广廩廪廬庐廳厅廵巡廹迫廻回弒弑弔吊弳弪張张強强彆别彈弹彌弥彎弯彔录彙汇彞彝彠彟彥彦彫雕彲彨彿佛徃往後后徑径從从徠徕徧遍復复徵征徹彻怱匆怳恍恆恒恠怪恡吝恥耻悅悦悞悮悤匆悵怅悶闷悽凄惏婪惡恶惥恿惱恼惲恽惷蠢惻恻愛爱愜惬愨悫愴怆愷恺愽博愾忾慄栗態态慍愠慘惨慙惭慚惭慟恸慣惯慤悫慪怄慫怂慮虑慳悭慴慑慶庆慺㥪慼戚慽戚慾欲憂忧憇憩憊惫憍㤭憐怜憑凭憒愦憖慭憚惮憤愤憫悯憮怃憲宪憶忆懇恳應应懌怿懍懔懞蒙懟怼懣懑懤㤽懧㤖懨恹懲惩懶懒懷怀懸悬懺忏懼惧懾慑戀恋戇戆戔戋戞戛戧戗戩戬戰战戱戯戲戏戶户戹厄扞捍抝拗拋抛拚拼挩捝挱挲挵弄挾挟捄救捨舍捫扪捱挨捲卷掃扫掄抡掆㧏掗挜掙挣掛挂採采掽碰揀拣揑捏揚扬換换揫揪揮挥揯搄揷插揹背搆构搇揿搉榷損损搖摇搗捣搤扼搥捶搨拓搯掏搵揾搶抢搾榨摃扛摑掴摜掼摟搂摯挚摳抠摶抟摺折摻掺撈捞撏挦撐撑撓挠撝㧑撟挢撡操撣掸撥拨撦扯撫抚撲扑撳揿撻挞撾挝撿捡擁拥擄掳擇择擊击擋挡擓㧟擔担擕携據据擠挤擣捣擥㧛擧举擬拟擯摈擰拧擱搁擲掷擴扩擷撷擺摆擻擞擼撸擽㧰擾扰攄摅攆撵攏拢攔拦攖撄攙搀攛撺攜携攝摄攢攒攣挛攤摊攩挡攪搅攬揽攷考敂叩敍叙敎教敓敚敗败敘叙敵敌數数敺驱斂敛斃毙斆敩斕斓斬斩斷断於于旂旗旣既旤祸旹时旾春昇升昬昏時时晉晋晝昼暈晕暉晖暘旸暢畅暫暂暱昵曄晔曆历曇昙曉晓曏向曖暧曠旷曡叠曨昽曬晒書书會会朞期朢望朧胧朮术朶朵東东杴锨枱台枴拐柵栅柺拐査查栁柳栞刊栢柏栰筏桒桑桮杯桺柳桿杆梔栀梘枧條条梟枭梲棁棄弃棊棋棖枨棗枣棟栋棡㭎棧栈棲栖棶梾椏桠椗碇椲㭏椶棕椷缄椾笺楊杨楓枫楥楦楨桢業业極极榘矩榦干榪杩榮荣榲榅榿桤構构槍枪槓杠槕桌槤梿槧椠槨椁槮椮槳桨槶椢槼椝樁桩樂乐樅枞樑梁樓楼標标樞枢樢㭤樣样樧榝樫㭴樳桪樸朴樹树樺桦樿椫橈桡橋桥橜橛機机橢椭橫横檁檩檉柽檔档檜桧檟槚檢检檣樯檮梼檯台檳槟檸柠檻槛櫃柜櫈凳櫓橹櫚榈櫛栉櫝椟櫞橼櫟栎櫥橱櫧槠櫨栌櫪枥櫫橥櫬榇櫱蘖櫳栊櫸榉櫻樱欄栏欅榉權权欏椤欒栾欖榄欝郁欞棂欵款欽钦歎叹歐欧歛敛歟欤歡欢歲岁歴历歷历歸归歿殁殀夭殘残殞殒殤殇殨㱮殫殚殭僵殮殓殯殡殰㱩殲歼殺杀殻壳殼壳毀毁毆殴毧绒毬球毿毵氂牦氈毡氊毡氌氇氣气氫氢氬氩氳氲氷冰氾泛汎泛汙污汚污決决沒没沖冲況况泝溯洩泄洶汹浹浃涇泾涖莅涗涚涼凉淒凄淚泪淛浙淥渌淨净淩凌淪沦淵渊淶涞淺浅渖沈渙涣減减渢沨渦涡測测渾浑湊凑湞浈湧涌湯汤湼涅溈沩準准溝沟溫温溮浉溳涢溼湿滄沧滅灭滌涤滎荥滙汇滛淫滬沪滯滞滲渗滷卤滸浒滻浐滾滚滿满漁渔漊溇漚沤漢汉漣涟漬渍漲涨漵溆漸渐漿浆潁颍潄漱潑泼潔洁潙沩潚㴋潛潜潤润潯浔潰溃潷滗潿涠澀涩澁涩澆浇澇涝澐沄澗涧澠渑澤泽澦滪澩泶澮浍澱淀澾㳠濁浊濃浓濄㳡濇涩濕湿濘泞濚溁濛蒙濜浕濟济濤涛濧㳔濫滥濰潍濱滨濶阔濺溅濼泺濾滤瀂澛瀅滢瀆渎瀇㲿瀉泻瀋沈瀏浏瀕濒瀘泸瀝沥瀟潇瀠潆瀦潴瀧泷瀨濑瀰弥瀲潋瀾澜灃沣灄滠灋法灑洒灕漓灘滩灝灏灠漤灡㳕灣湾灤滦灧滟灩滟災灾為为烏乌烖灾烴烃無无煉炼煑煮煒炜煗暖煙烟煢茕煥焕煩烦煬炀煱㶽熅煴熈熙熒荧熗炝熱热熲颎熾炽燁烨燄焰燈灯燉炖燒烧燙烫燜焖營营燦灿燬毁燭烛燴烩燶㶶燻熏燼烬燾焘爍烁爐炉爗烨爛烂爭争爲为爺爷爾尔牀床牆墙牋笺牎窗牐闸牓榜牕窗牘牍牠它牴抵牽牵犖荦犛牦犢犊犧牺狀状狥徇狹狭狽狈猂悍猙狰猨猿猶犹猻狲獁犸獃呆獄狱獅狮獎奖獘毙獧狷獨独獪狯獫猃獮狝獰狞獱㺍獲获獵猎獷犷獸兽獺獭獻献獼猕玀猡玅妙現现琖盏琱雕琺珐琿珲瑇玳瑋玮瑒玚瑣琐瑤瑶瑩莹瑪玛瑯琅瑲玱璉琏璡琎璢瑠璣玑璦瑷璫珰璯㻅環环璵玙璸瑸璽玺璿璇瓊琼瓏珑瓔璎瓚瓒甌瓯甎砖甕瓮甖罂甞尝產产産产甦苏甯宁畂亩畆亩畝亩畢毕畧略畫画畮亩異异畱留畵画當当疇畴疊叠疎疏疘肛疿痱痐蛔痙痉痠酸痲痳痺痹痾疴瘂痖瘉愈瘋疯瘍疡瘓痪瘖喑瘞瘗瘡疮瘧疟瘮瘆瘲疭瘺瘘瘻瘘療疗癄憔癅瘤癆痨癇痫癈废癉瘅癒愈癘疠癟瘪癡痴癢痒癤疖癥症癧疬癩癞癬癣癭瘿癮瘾癰痈癱瘫癲癫發发皁皂皐皋皚皑皜皓皰疱皷鼓皸皲皺皱盃杯盇盍盌碗盜盗盞盏盡尽監监盤盘盧卢盪荡眎视眞真眡视眥眦眾众睏困睜睁睞睐睠眷睪睾瞇眯瞖翳瞘眍瞜䁖瞞瞒瞭了瞶瞆瞼睑矁瞅矇蒙矓眬矙瞰矚瞩矯矫砲炮硃朱硜硁硤硖硨砗硯砚碕埼碩硕碪砧碭砀碸砜確确碼码碽䂵磑硙磚砖磟碌磠硵磣碜磧碛磯矶磽硗磾䃅礄硚礆硷礎础礙碍礦矿礪砺礫砾礬矾礱砻祕秘祘算祿禄禍祸禎祯禕祎禡祃禦御禪禅禮礼禰祢禱祷禿秃秈籼秊年秌秋秖只稅税稈秆稉粳稏䅉稜棱稟禀稬糯稭秸種种稱称稾稿穀谷穇䅟穌稣積积穎颖穠秾穡穑穢秽穤糯穨颓穩稳穫获穭穞穽阱窓窗窩窝窪洼窮穷窯窑窰窑窵窎窶窭窺窥窻窗竄窜竅窍竇窦竈灶竊窃竝并竢俟竪竖競竞筆笔筍笋筞策筧笕筩筒筯箸筴䇲箇个箋笺箏筝箒帚箠棰節节範范築筑篋箧篔筼篛箬篠筿篤笃篩筛篳筚簀箦簍篓簑蓑簒篡簞箪簡简簣篑簫箫簮簪簷檐簹筜簽签簾帘籃篮籌筹籐藤籔䉤籙箓籛篯籜箨籟籁籠笼籤签籩笾籪簖籬篱籮箩籲吁粃秕粧妆粵粤糉粽糝糁糞粪糧粮糰团糲粝糴籴糶粜糹纟糾纠紀纪紂纣約约紅红紆纡紇纥紈纨紉纫紋纹納纳紐纽紓纾純纯紕纰紖纼紗纱紘纮紙纸級级紛纷紜纭紝纴紡纺紥扎紬䌷紮扎細细紱绂紲绁紳绅紵纻紹绍紺绀紼绋紿绐絀绌終终絃弦組组絅䌹絆绊絎绗絏绁結结絕绝絛绦絝绔絞绞絡络絢绚給给絨绒絰绖統统絲丝絳绛絶绝絹绢綁绑綃绡綆绠綈绨綉绣綌绤綏绥綐䌼綑捆經经綜综綞缍綠绿綢绸綣绻綫线綬绶維维綯绹綰绾綱纲網网綳绷綴缀綵彩綸纶綹绺綺绮綻绽綽绰綾绫綿绵緄绲緇缁緊紧緋绯緐繁緑绿緒绪緓绬緔绱緗缃緘缄緙缂線线緜绵緝缉緞缎締缔緡缗緣缘緥褓緦缌編编緩缓緬缅緯纬緱缑緲缈練练緶缏緹缇緻致緼缊縈萦縉缙縊缢縋缒縐绉縑缣縕缊縗缞縛缚縝缜縞缟縟缛縣县縧绦縫缝縭缡縮缩縱纵縲缧縳䌸縴纤縵缦縶絷縷缕縹缥總总績绩繃绷繅缫繆缪繒缯織织繕缮繖伞繙翻繚缭繞绕繡绣繢缋繦襁繩绳繪绘繫系繭茧繮缰繯缳繰缲繳缴繸䍁繹绎繼继繽缤繾缱繿䍀纇颣纈缬纊纩續续纍累纏缠纓缨纔才纖纤纘缵纜缆缐线缽钵罃䓨罇樽罈坛罋瓮罌罂罎坛罰罚罵骂罷罢罸罚羅罗羆罴羈羁羋芈羗羌羢绒羣群羥羟羨羡義义羶膻翄翅習习翫玩翬翚翶翱翹翘翽翙耡锄耬耧耮耢聖圣聞闻聯联聰聪聲声聳耸聵聩聶聂職职聹聍聽听聾聋肅肃肎肯肐胳肧胚胷胸脃脆脅胁脇胁脈脉脗吻脛胫脣唇脩修脫脱脹胀腁胼腎肾腖胨腡脶腦脑腫肿腳脚腸肠膃腽膓肠膕腘膚肤膞䏝膠胶膩腻膽胆膾脍膿脓臈腊臉脸臋臀臍脐臏膑臕膘臘腊臙胭臚胪臝裸臟脏臠脔臢臜臥卧臨临臯皋臺台與与興兴舉举舊旧舖铺舘馆舩船艙舱艢樯艤舣艦舰艪橹艫舻艱艰艷艳芲花芻刍茘荔茲兹荊荆荳豆莊庄莖茎莢荚莧苋華华菴庵菸烟萇苌萊莱萬万萲萱萴荝萵莴葉叶葒荭葠参葤荮葦苇葯药葷荤蒐搜蒓莼蒔莳蒕蒀蒞莅蒼苍蓀荪蓆席蓋盖蓡参蓮莲蓯苁蓴莼蓽荜蔔卜蔕蒂蔘参蔞蒌蔣蒋蔥葱蔦茑蔭荫蕁荨蕆蒇蕎荞蕒荬蕓芸蕕莸蕘荛蕚萼蕢蒉蕩荡蕪芜蕭萧蕷蓣蕿萱薀蕰薈荟薊蓟薌芗薑姜薔蔷薘荙薟莶薦荐薩萨薳䓕薴苧薵䓓薹苔薺荠藍蓝藎荩藝艺藥药藪薮藭䓖藴蕴藶苈藹蔼藺蔺藼萱蘀萚蘄蕲蘆芦蘇苏蘊蕴蘋苹蘐萱蘓苏蘚藓蘞蔹蘢茏蘤花蘭兰蘺蓠蘿萝虆蔂處处虛虚虜虏號号虧亏虯虬蚘蛔蛕蛔蛺蛱蛻蜕蜆蚬蜋螂蜖蛔蜨蝶蝕蚀蝟猬蝦虾蝨虱蝯猿蝱虻蝸蜗螄蛳螎融螞蚂螡蚊螢萤螮䗖螻蝼螿螀蟁蚊蟄蛰蟇蟆蟈蝈蟎螨蟣虮蟬蝉蟯蛲蟲虫蟶蛏蟻蚁蠁蚃蠅蝇蠆虿蠍蝎蠏蟹蠐蛴蠑蝾蠒茧蠔蚝蠟蜡蠣蛎蠨蟏蠭蜂蠱蛊蠶蚕蠻蛮衂衄衆众衇脉衊蔑術术衕同衚胡衛卫衝冲衞卫衺邪袞衮袟帙袵衽裊袅裌袷裏里補补裝装裠裙裡里製制複复褌裈褘袆褭袅褲裤褳裢褸褛褻亵襃褒襇裥襉裥襍杂襏袯襖袄襝裣襠裆襤褴襪袜襬摆襯衬襲袭襴襕覇霸覈核覊羁見见覎觃規规覓觅覔觅視视覘觇覡觋覥觍覦觎覩睹親亲覬觊覯觏覲觐覷觑覺觉覽览覿觌觀观觝抵觴觞觶觯觸触訁讠訂订訃讣計计訊讯訌讧討讨訐讦訒讱訓训訕讪訖讫託托記记訛讹訝讶訟讼訢䜣訣诀訥讷訩讻訪访設设許许訴诉訶诃診诊註注証证詁诂詆诋詎讵詐诈詒诒詔诏評评詖诐詗诇詘诎詛诅詞词詠咏詡诩詢询詣诣試试詩诗詫诧詬诟詭诡詮诠詰诘話话該该詳详詵诜詶酬詼诙詿诖誄诔誅诛誆诓誇夸誌志認认誑诳誒诶誕诞誖悖誘诱誚诮語语誠诚誡诫誣诬誤误誥诰誦诵誨诲說说説说誰谁課课誶谇誹诽誼谊誾訚調调諂谄諄谆談谈諉诿請请諍诤諏诹諑诼諒谅論论諗谂諛谀諜谍諝谞諞谝諡谥諢诨諤谔諦谛諧谐諫谏諭谕諮咨諱讳諳谙諶谌諷讽諸诸諺谚諼谖諾诺謀谋謁谒謂谓謄誊謅诌謊谎謌歌謎谜謐谧謔谑謖谡謗谤謙谦謚谥講讲謝谢謠谣謡谣謨谟謫谪謬谬謭谫謳讴謹谨謾谩譁哗證证譌讹譎谲譏讥譔撰譖谮識识譙谯譚谭譜谱譟噪譫谵譭毁譯译議议譴谴護护譸诪譼䛓譽誉譾谫讀读讁谪讅谉變变讋詟讌䜩讎雠讐雠讒谗讓让讕谰讖谶讚赞讜谠讞谳讬托谘咨豈岂豎竖豐丰豓艳豔艳豬猪豶豮貍狸貓猫貙䝙貛獾貝贝貞贞貟贠負负財财貢贡貧贫貨货販贩貪贪貫贯責责貯贮貰贳貲赀貳贰貴贵貶贬買买貸贷貺贶費费貼贴貽贻貿贸賀贺賁贲賂赂賃赁賄贿賅赅資资賈贾賉恤賊贼賑赈賒赊賓宾賕赇賙赒賚赉賛赞賜赐賞赏賠赔賡赓賢贤賣卖賤贱賦赋賧赕質质賫赍賬账賭赌賰䞐賴赖賵赗賷赍賺赚賻赙購购賽赛賾赜贄贽贅赘贇赟贈赠贊赞贋赝贍赡贏赢贐赆贓赃贔赑贖赎贗赝贛赣贜赃赬赪趂趁趕赶趙赵趨趋趲趱跡迹跥跺踁胫踐践踫碰踰逾踴踊蹌跄蹏蹄蹕跸蹟迹蹠跖蹣蹒蹤踪蹧糟蹵蹴蹺跷躂跶躉趸躊踌躋跻躍跃躎䟢躑踯躒跞躓踬躕蹰躚跹躡蹑躥蹿躦躜躪躏躭耽躳躬躶裸軀躯車车軋轧軌轨軍军軑轪軒轩軔轫軛轭軟软軤轷軫轸軲轱軸轴軹轵軺轺軻轲軼轶軾轼較较輅辂輇辁輈辀載载輊轾輒辄輓挽輔辅輕轻輙辄輛辆輜辎輝辉輞辋輟辍輥辊輦辇輩辈輪轮輬辌輭软輯辑輳辏輸输輻辐輼辒輾辗輿舆轀辒轂毂轄辖轅辕轆辘轉转轍辙轎轿轔辚轟轰轡辔轢轹轤轳辠罪辢辣辤辞辦办辭辞辮辫辯辩農农辳农迴回迻移逈迥逕迳這这連连逥回逩奔逬迸週周進进遉侦遊游運运過过達达違违遙遥遜逊遞递遠远遡溯適适遯遁遲迟遶绕遷迁選选遺遗遼辽邁迈還还邇迩邊边邏逻邐逦郟郏郵邮鄆郓鄉乡鄒邹鄔邬鄖郧鄧邓鄭郑鄰邻鄲郸鄴邺鄶郐鄺邝酇酂酈郦酖鸩酧酬醃腌醆盏醕醇醖酝醜丑醞酝醟蒏醣糖醫医醬酱醯酰醱酦醻酬醼宴釀酿釁衅釃酾釅酽釋释釐厘釒钅釓钆釔钇釕钌釗钊釘钉釙钋針针釣钓釤钐釦扣釧钏釩钒釬焊釵钗釷钍釹钕釺钎釾䥺鈀钯鈁钫鈃钘鈄钭鈅钥鈈钚鈉钠鈍钝鈎钩鈐钤鈑钣鈒钑鈔钞鈕钮鈞钧鈡钟鈣钙鈥钬鈦钛鈧钪鈮铌鈰铈鈳钶鈴铃鈷钴鈸钹鈹铍鈺钰鈽钸鈾铀鈿钿鉀钾鉄铁鉅巨鉆钻鉈铊鉉铉鉋铇鉍铋鉑铂鉕钷鉗钳鉚铆鉛铅鉞钺鉢钵鉤钩鉦钲鉨鿭鉬钼鉭钽鉳锫鉶铏鉸铰鉺铒鉻铬鉿铪銀银銃铳銅铜銍铚銑铣銓铨銖铢銘铭銚铫銛铦銜衔銠铑銣铷銥铱銦铟銨铵銩铥銪铕銫铯銬铐銱铞銲焊銳锐銷销銹锈銻锑銼锉鋁铝鋃锒鋅锌鋇钡鋌铤鋏铗鋒锋鋙铻鋝锊鋟锓鋣铘鋤锄鋥锃鋦锔鋨锇鋩铓鋪铺鋭锐鋮铖鋯锆鋰锂鋱铽鋶锍鋸锯鋼钢錁锞錄录錆锖錇锫錈锩錏铔錐锥錒锕錕锟錘锤錙锱錚铮錛锛錟锬錠锭錡锜錢钱錦锦錨锚錩锠錫锡錮锢錯错録录錳锰錶表錸铼錼镎鍀锝鍁锨鍃锪鍅钫鍆钔鍇锴鍈锳鍊炼鍋锅鍍镀鍔锷鍘铡鍚钖鍛锻鍠锽鍤锸鍥锲鍩锘鍫锹鍬锹鍰锾鍳鉴鍵键鍶锶鍺锗鍼针鍾钟鎂镁鎄锿鎇镅鎊镑鎌镰鎔镕鎖锁鎗枪鎘镉鎚锤鎛镈鎡镃鎢钨鎣蓥鎦镏鎧铠鎩铩鎪锼鎬镐鎭镇鎮镇鎰镒鎲镋鎳镍鎵镓鎶鿔鎸镌鎻锁鎿镎鏃镞鏇旋鏈链鏌镆鏍镙鏐镠鏑镝鏗铿鏘锵鏜镗鏝镘鏞镛鏟铲鏡镜鏢镖鏤镂鏨錾鏰镚鏵铧鏷镤鏹镪鏺䥽鏽锈鐃铙鐋铴鐐镣鐒铹鐓镦鐔镡鐘钟鐙镫鐝镢鐠镨鐥䦅鐦锎鐧锏鐨镄鐫镌鐮镰鐯䦃鐲镯鐳镭鐵铁鐶镮鐸铎鐺铛鐿镱鑄铸鑈鿭鑊镬鑌镔鑑鉴鑒鉴鑔镲鑕锧鑚钻鑛矿鑞镴鑠铄鑣镳鑤刨鑥镥鑭镧鑰钥鑱镵鑲镶鑵罐鑷镊鑹镩鑼锣鑽钻鑾銮鑿凿钁镢钂镋钜巨锺钟镟旋長长門门閂闩閃闪閆闫閈闬閉闭開开閌闶閎闳閏闰閑闲閒闲間间閔闵閘闸閙闹閡阂閣阁閤合閥阀閧哄閨闺閩闽閫阃閬阆閭闾閱阅閲阅閶阊閹阉閻阎閼阏閽阍閾阈閿阌闃阒闆板闇暗闈闱闊阔闋阕闌阑闍阇闐阗闒阘闓闿闔阖闕阙闖闯闚窥關关闞阚闠阓闡阐闢辟闤阛闥闼阨厄阬坑陗峭陘陉陜陕陝陕陞升陣阵陰阴陳陈陸陆陻堙陽阳陿狭隂阴隄堤隉陧隊队階阶隕陨隖坞際际隣邻隨随險险隯陦隱隐隴陇隷隶隸隶隻只雋隽雖虽雙双雛雏雜杂雞鸡離离難难雲云電电霑沾霢霡霧雾霽霁靂雳靄霭靆叇靈灵靉叆靚靓靜静靝靔靦腼靨靥靭韧靱韧鞀鼗鞏巩鞝绱鞦秋鞵鞋鞽鞒韁缰韃鞑韆千韈袜韉鞯韋韦韌韧韍韨韓韩韙韪韜韬韝鞲韞韫韤袜韮韭韻韵響响頁页頂顶頃顷項项順顺頇顸須须頊顼頌颂頎颀頏颃預预頑顽頒颁頓顿頗颇領领頜颌頟额頡颉頤颐頦颏頭头頮颒頰颊頲颋頴颕頷颔頸颈頹颓頻频頼赖頽颓顆颗顇悴顋腮題题額额顎颚顏颜顒颙顓颛顔颜願愿顙颡顛颠類类顢颟顥颢顦憔顧顾顫颤顬颥顯显顰颦顱颅顳颞顴颧風风颭飐颮飑颯飒颱台颳刮颶飓颸飔颺飏颻飖颼飕飀飗飃飘飄飘飆飙飈飚飛飞飜翻飠饣飢饥飣饤飤饲飥饦飩饨飪饪飫饫飭饬飯饭飱飧飲饮飴饴飼饲飽饱飾饰飿饳餁饪餃饺餄饸餅饼餈糍餉饷養养餌饵餎饹餏饻餑饽餒馁餓饿餕馂餖饾餘余餚肴餛馄餜馃餞饯餡馅館馆餬糊餱糇餳饧餵喂餶馉餷馇餹糖餺馎餻糕餼饩餽馈餾馏餿馊饁馌饃馍饅馒饈馐饉馑饊馓饋馈饌馔饍膳饑饥饒饶饗飨饜餍饝馍饞馋饢馕馀余馬马馭驭馮冯馱驮馳驰馴驯馹驲駁驳駈驱駐驻駑驽駒驹駔驵駕驾駘骀駙驸駛驶駝驼駟驷駡骂駢骈駭骇駰骃駱骆駸骎駿骏騁骋騂骍騅骓騌骔騍骒騎骑騏骐騐验騖骛騙骗騣鬃騤骙騧䯄騫骞騭骘騮骝騰腾騶驺騷骚騸骟騾骡驀蓦驁骜驂骖驃骠驄骢驅驱驊骅驌骕驍骁驏骣驕骄驗验驘骡驚惊驛驿驟骤驢驴驤骧驥骥驦骦驪骊驫骉骯肮骽腿骾鲠髈膀髏髅髒脏體体髕髌髖髋髥髯髮发鬀剃鬆松鬉鬃鬍胡鬚须鬢鬓鬥斗鬦斗鬧闹鬨哄鬩阋鬪斗鬮阄鬰郁鬱郁鬹鬶魎魉魘魇魚鱼魛鱽魢鱾魨鲀魯鲁魴鲂魷鱿魺鲄鮁鲅鮃鲆鮊鲌鮋鲉鮍鲏鮎鲇鮐鲐鮑鲍鮒鲋鮓鲊鮚鲒鮜鲘鮝鲞鮞鲕鮣䲟鮦鲖鮪鲔鮫鲛鮭鲑鮮鲜鮳鲓鮶鲪鮺鲝鯀鲧鯁鲠鯇鲩鯉鲤鯊鲨鯒鲬鯔鲻鯕鲯鯖鲭鯗鲞鯛鲷鯝鲴鯡鲱鯢鲵鯤鲲鯧鲳鯨鲸鯪鲮鯫鲰鯰鲶鯴鲺鯷鳀鯽鲫鯿鳊鰁鳈鰂鲗鰃鳂鰆䲠鰈鲽鰉鳇鰌䲡鰍鳅鰏鲾鰐鳄鰒鳆鰓鳃鰛鳁鰜鳒鰟鳑鰠鳋鰣鲥鰥鳏鰧䲢鰨鳎鰩鳐鰭鳍鰮鳁鰱鲢鰲鳌鰳鳓鰵鳘鰷鲦鰹鲣鰺鲹鰻鳗鰼鳛鰾鳔鱂鳉鱅鳙鱈鳕鱉鳖鱒鳟鱔鳝鱖鳜鱗鳞鱘鲟鱝鲼鱟鲎鱠鲙鱣鳣鱤鳡鱧鳢鱨鲿鱭鲚鱯鳠鱷鳄鱸鲈鱺鲡鳥鸟鳧凫鳩鸠鳬凫鳲鸤鳳凤鳴鸣鳶鸢鳾䴓鴆鸩鴇鸨鴈雁鴉鸦鴒鸰鴕鸵鴛鸳鴝鸲鴞鸮鴟鸱鴣鸪鴦鸯鴨鸭鴯鸸鴰鸹鴴鸻鴷䴕鴻鸿鴿鸽鵁䴔鵂鸺鵃鸼鵐鹀鵑鹃鵒鹆鵓鹁鵜鹈鵝鹅鵞鹅鵠鹄鵡鹉鵪鹌鵬鹏鵮鹐鵯鹎鵰雕鵲鹊鵶鸦鵷鹓鵾鹍鶄䴖鶇鸫鶉鹑鶊鹒鶓鹋鶖鹙鶘鹕鶚鹗鶡鹖鶥鹛鶩鹜鶪䴗鶬鸧鶯莺鶲鹟鶴鹤鶹鹠鶺鹡鶻鹘鶼鹣鶿鹚鷀鹚鷁鹢鷂鹞鷄鸡鷈䴘鷉䴘鷊鹝鷓鹧鷖鹥鷗鸥鷙鸷鷚鹨鷥鸶鷦鹪鷫鹔鷯鹩鷰燕鷲鹫鷳鹇鷴鹇鷸鹬鷹鹰鷺鹭鷽鸴鸂㶉鸇鹯鸊䴙鸌鹱鸎莺鸏鹲鸕鸬鸘鹴鸚鹦鸛鹳鸝鹂鸞鸾鹵卤鹹咸鹺鹾鹻碱鹼碱鹽盐麗丽麥麦麩麸麪面麫面麯曲麴曲麵面麹曲麺面麼么麽么黃黄黌黉點点黨党黲黪黴霉黶黡黷黩黽黾黿鼋鼂鼌鼃蛙鼇鳌鼈鳖鼉鼍鼕冬鼴鼹齊齐齋斋齎赍齏齑齒齿齔龀齕龁齗龂齙龅齜龇齟龃齠龆齡龄齣出齦龈齧啮齪龊齬龉齲龋齶腭齷龌龍龙龎厐龐庞龑䶮龔龚龕龛龜龟鿁䜤鿐䲤鿓鿒｢“｣”";
+function zhPairMap(pairs) {
+  var m = {}, i;
+  for (i = 0; i + 1 < pairs.length; i += 2) m[pairs[i]] = pairs[i + 1];
+  return m;
+}
+var ZH_S2T = zhPairMap(ZH_S2T_PAIRS);
+var ZH_T2S = zhPairMap(ZH_T2S_PAIRS);
+/* phrase exceptions where char-by-char would pick the wrong reading
+   （头发 not 頭發， 干杯 not 幹杯， 皇后 stays 皇后…) */
+var ZH_S2T_PHRASES = {
+  "头发": "頭髮", "发型": "髮型", "干杯": "乾杯", "干燥": "乾燥", "干活": "幹活",
+  "干净": "乾淨", "干什么": "幹什麼", "干部": "幹部", "干劲": "幹勁", "饼干": "餅乾",
+  "树干": "樹幹", "干扰": "干擾", "干涉": "干涉", "皇后": "皇后", "里面": "裡面",
+  "钟表": "鐘錶", "手表": "手錶", "面条": "麵條", "面包": "麵包", "台湾": "臺灣",
+  "台风": "颱風", "柜台": "櫃檯", "放松": "放鬆", "轻松": "輕鬆", "一只": "一隻",
+  "几只": "幾隻", "凭借": "憑藉", "了解": "瞭解", "哪里": "哪裡", "这里": "這裡",
+  "那里": "那裡", "心里": "心裡", "夜里": "夜裡", "梦里": "夢裡", "眼里": "眼裡",
+  "手里": "手裡", "怀里": "懷裡", "借口": "藉口", "关系": "關係", "联系": "聯繫",
+  "系统": "系統", "舞台": "舞台", "松树": "松樹", "表面": "表面", "后面": "後面",
+  "云彩": "雲彩", "干脆": "乾脆", "干枯": "乾枯", "干旱": "乾旱", "干裂": "乾裂",
+  "只好": "只好", "只有": "只有", "只要": "只要", "只是": "只是"
+};
+var ZH_T2S_PHRASES = {
+  "頭髮": "头发", "髮型": "发型", "乾杯": "干杯", "乾燥": "干燥", "幹活": "干活",
+  "乾淨": "干净", "幹什麼": "干什么", "幹部": "干部", "幹勁": "干劲", "餅乾": "饼干",
+  "樹幹": "树干", "干擾": "干扰", "皇后": "皇后", "裡面": "里面", "鐘錶": "钟表",
+  "手錶": "手表", "麵條": "面条", "麵包": "面包", "臺灣": "台湾", "颱風": "台风",
+  "櫃檯": "柜台", "放鬆": "放松", "輕鬆": "轻松", "一隻": "一只", "幾隻": "几只",
+  "憑藉": "凭借", "瞭解": "了解", "哪裡": "哪里", "這裡": "这里", "那裡": "那里",
+  "心裡": "心里", "夜裡": "夜里", "夢裡": "梦里", "眼裡": "眼里", "手裡": "手里",
+  "懷裡": "怀里", "藉口": "借口", "關係": "关系", "聯繫": "联系", "系統": "系统",
+  "乾脆": "干脆", "乾枯": "干枯", "乾旱": "干旱", "乾裂": "干裂"
+};
+function zhConvert(text, dir) {
+  var s = String(text == null ? "" : text);
+  if (!s) return s;
+  var phrases = dir === "t2s" ? ZH_T2S_PHRASES : ZH_S2T_PHRASES;
+  var map = dir === "t2s" ? ZH_T2S : ZH_S2T;
+  var out = "", i = 0, len, sub;
+  while (i < s.length) {
+    var hit = null;
+    for (len = Math.min(4, s.length - i); len >= 2; len--) {
+      sub = s.substr(i, len);
+      if (Object.prototype.hasOwnProperty.call(phrases, sub)) { hit = phrases[sub]; break; }
+    }
+    if (hit !== null) { out += hit; i += len; continue; }
+    out += map[s[i]] || s[i];
+    i++;
+  }
+  return out;
+}
+/* only Chinese text converts: kana / hangul lines are foreign
+   originals and must never be touched */
+function zhConvertible(text) {
+  var s = String(text || "");
+  return /[\u4e00-\u9fff]/.test(s) && !/[\u3040-\u30ff\uac00-\ud7af]/.test(s);
+}
+
+/* ---------- 界面简体 / 繁體切換 ---------- */
+var uiLang = "hans";
+try { if (localStorage.getItem("ttml-ui-lang") === "hant") uiLang = "hant"; } catch (e) {}
+var uiOrigText = new Map();   // text node -> original simplified text
+var uiOrigAttr = new Map();   // element -> {attr: original}
+var uiApplying = false;
+var UI_EXCLUDE_SEL = "#pvBody,#lineList,#codeView,#songMeta,#fileName,#fileSwitch," +
+  "#audioName,#audioNowLine,#overwriteFailList,#pvTitle,#pvArtist,[data-no-i18n],script,style";
+function uiExcluded(node) {
+  var el = node.nodeType === 1 ? node : node.parentElement;
+  return !el || !!(el.closest && el.closest(UI_EXCLUDE_SEL));
+}
+function uiConvertNode(node) {
+  if (node.nodeType === 3) {
+    if (!/[\u4e00-\u9fff]/.test(node.nodeValue || "")) return;
+    if (uiExcluded(node)) return;
+    if (!uiOrigText.has(node)) uiOrigText.set(node, node.nodeValue);
+    var conv = zhConvert(uiOrigText.get(node), "s2t");
+    if (node.nodeValue !== conv) node.nodeValue = conv;
+    return;
+  }
+  if (node.nodeType !== 1 || uiExcluded(node)) return;
+  ["placeholder", "title", "aria-label"].forEach(function (attr) {
+    var v = node.getAttribute && node.getAttribute(attr);
+    if (!v || !/[\u4e00-\u9fff]/.test(v)) return;
+    var rec = uiOrigAttr.get(node);
+    if (!rec) { rec = {}; uiOrigAttr.set(node, rec); }
+    if (!(attr in rec)) rec[attr] = v;
+    var conv = zhConvert(rec[attr], "s2t");
+    if (v !== conv) node.setAttribute(attr, conv);
+  });
+  Array.prototype.forEach.call(node.childNodes, uiConvertNode);
+}
+function uiApplyHant(root) {
+  uiApplying = true;
+  try { uiConvertNode(root || document.body); } finally { uiApplying = false; }
+}
+function uiRestoreHans() {
+  uiApplying = true;
+  try {
+    uiOrigText.forEach(function (orig, node) {
+      if (node.isConnected && node.nodeValue !== orig) node.nodeValue = orig;
+    });
+    uiOrigText.clear();
+    uiOrigAttr.forEach(function (rec, el) {
+      if (!el.isConnected) return;
+      Object.keys(rec).forEach(function (attr) { el.setAttribute(attr, rec[attr]); });
+    });
+    uiOrigAttr.clear();
+  } finally { uiApplying = false; }
+}
+var uiObserver = null;
+function uiWatchDynamic() {
+  if (uiObserver || !window.MutationObserver) return;
+  uiObserver = new MutationObserver(function (muts) {
+    if (uiApplying || uiLang !== "hant") return;
+    uiApplying = true;
+    try {
+      muts.forEach(function (m) {
+        if (m.type === "characterData") {
+          /* JS just wrote fresh simplified text: that becomes the
+             new original, then show it converted */
+          if (!uiExcluded(m.target)) uiOrigText.set(m.target, m.target.nodeValue);
+          uiConvertNode(m.target);
+        } else if (m.type === "attributes") {
+          var rec = uiOrigAttr.get(m.target);
+          if (rec) delete rec[m.attributeName];
+          uiConvertNode(m.target);
+        } else {
+          Array.prototype.forEach.call(m.addedNodes, uiConvertNode);
+        }
+      });
+    } finally { uiApplying = false; }
+  });
+  uiObserver.observe(document.body, {
+    childList: true, subtree: true, characterData: true,
+    attributes: true, attributeFilter: ["placeholder", "title", "aria-label"]
+  });
+}
+function setUiLang(lang) {
+  uiLang = lang === "hant" ? "hant" : "hans";
+  try { localStorage.setItem("ttml-ui-lang", uiLang); } catch (e) {}
+  document.documentElement.lang = uiLang === "hant" ? "zh-Hant" : "zh-Hans";
+  var btn = $("uiLangBtn");
+  if (btn) btn.textContent = uiLang === "hant" ? "简体" : "繁體";
+  if (uiLang === "hant") { uiApplyHant(); uiWatchDynamic(); }
+  else uiRestoreHans();
+}
+(function initUiLang() {
+  var btn = $("uiLangBtn");
+  if (btn) btn.addEventListener("click", function () {
+    setUiLang(uiLang === "hant" ? "hans" : "hant");
+  });
+  if (uiLang === "hant") setUiLang("hant");
+  else if (btn) btn.textContent = "繁體";
+})();
+
+/* ---------- 歌词简繁互转 ---------- */
+var zhUndoSnapshot = null;
+function zhSliceInto(units, converted) {
+  /* length-preserving conversion: slice the converted whole back
+     over the timed units so phrase choices stay consistent */
+  var total = units.reduce(function (n, u) { return n + String(u.text || "").length; }, 0);
+  var pos = 0;
+  units.forEach(function (u) {
+    var t = String(u.text || "");
+    u.text = total === converted.length ? converted.substr(pos, t.length) : zhConvert(t, u._zhDir);
+    pos += t.length;
+    if (u.segs) zhSliceInto(u.segs, u.text);
+  });
+}
+function convertLyricsZh(dir) {
+  if (isAnyTaskRunning()) { toast("批量任务运行中，请稍候"); return; }
+  var file = state.files[state.active];
+  if (!file || !file.model) { setOverwriteStatus("先载入一份 TTML 文件。", "err"); return; }
+  var snap = file.model.lines.map(function (l) {
+    return JSON.parse(JSON.stringify({
+      mainText: l.mainText, editedMain: l.editedMain, segments: l.segments,
+      timedSpans: l.timedSpans, bg: l.bg, bgTimed: l.bgTimed,
+      translation: l.translation, bgTranslation: l.bgTranslation,
+      extraTrans: l.extraTrans, transLang: l.transLang,
+      bgTransLang: l.bgTransLang, zhMain: l.zhMain || null, zhBg: l.zhBg || null,
+      zhTouched: !!l.zhTouched
+    }));
+  });
+  var changedLines = 0, changedChars = 0;
+  function convField(line, key) {
+    var v = line[key];
+    if (typeof v !== "string" || !zhConvertible(v)) return false;
+    var c = zhConvert(v, dir);
+    if (c === v) return false;
+    line[key] = c;
+    for (var i = 0; i < v.length; i++) if (v[i] !== c[i]) changedChars++;
+    return true;
+  }
+  file.model.lines.forEach(function (line) {
+    var touched = false;
+    var mainSrc = line.editedMain !== null && line.editedMain !== undefined
+      ? line.editedMain : line.mainText;
+    if (zhConvertible(mainSrc)) {
+      var cm = zhConvert(mainSrc, dir);
+      if (cm !== mainSrc) {
+        touched = true;
+        for (var i = 0; i < mainSrc.length; i++) if (mainSrc[i] !== cm[i]) changedChars++;
+        if (line.editedMain !== null && line.editedMain !== undefined) {
+          line.editedMain = cm;
+        } else {
+          line.mainText = cm;
+          line.zhMain = cm;
+          (line.timedSpans || []).forEach(function (u) { u._zhDir = dir; });
+          zhSliceInto(line.timedSpans || [], cm);
+          (line.segments || []).forEach(function (u) { u._zhDir = dir; });
+          zhSliceInto(line.segments || [], cm);
+        }
+      }
+    }
+    if (zhConvertible(line.bg)) {
+      var cb = zhConvert(line.bg, dir);
+      if (cb !== line.bg) {
+        touched = true;
+        line.bg = cb;
+        line.zhBg = cb;
+        (line.bgTimed || []).forEach(function (u) { u._zhDir = dir; });
+        zhSliceInto(line.bgTimed || [], cb);
+      }
+    }
+    if (convField(line, "translation")) touched = true;
+    if (convField(line, "bgTranslation")) touched = true;
+    (line.extraTrans || []).forEach(function (t, ti) {
+      if (typeof t === "string" && zhConvertible(t)) {
+        var c = zhConvert(t, dir);
+        if (c !== t) { line.extraTrans[ti] = c; touched = true; }
+      }
+    });
+    if (touched) {
+      changedLines++;
+      line.zhTouched = true;
+      var wantTag = dir === "s2t" ? "zh-Hant" : "zh-Hans";
+      if (line.transLang && /^zh/i.test(line.transLang)) line.transLang = wantTag;
+      if (line.bgTransLang && /^zh/i.test(line.bgTransLang)) line.bgTransLang = wantTag;
+    }
+  });
+  if (!changedLines) {
+    toast(dir === "s2t" ? "没有可转的简体中文" : "没有可转的繁体中文");
+    return;
+  }
+  zhUndoSnapshot = { file: file, lines: snap };
+  var tagInput = $("transLang");
+  if (tagInput && /^zh/i.test(tagInput.value)) {
+    tagInput.value = dir === "s2t" ? "zh-Hant" : "zh-Hans";
+  }
+  var undoBtn = $("zhUndoBtn");
+  if (undoBtn) undoBtn.hidden = false;
+  renderAll();
+  setOverwriteStatus("已" + (dir === "s2t" ? "简转繁" : "繁转简") + "：" +
+    changedLines + " 行、" + changedChars + " 个字。外文原文没动，点「撤销简繁转换」能还原。", "ok");
+  toast(dir === "s2t" ? "已转繁体" : "已转简体");
+}
+function undoLyricsZh() {
+  if (!zhUndoSnapshot) return;
+  var file = zhUndoSnapshot.file;
+  zhUndoSnapshot.lines.forEach(function (s, i) {
+    var l = file.model.lines[i];
+    if (!l) return;
+    l.mainText = s.mainText; l.editedMain = s.editedMain;
+    l.segments = s.segments; l.timedSpans = s.timedSpans;
+    l.bg = s.bg; l.bgTimed = s.bgTimed;
+    l.translation = s.translation; l.bgTranslation = s.bgTranslation;
+    l.extraTrans = s.extraTrans; l.transLang = s.transLang;
+    l.bgTransLang = s.bgTransLang; l.zhMain = s.zhMain; l.zhBg = s.zhBg; l.zhTouched = s.zhTouched;
+  });
+  zhUndoSnapshot = null;
+  var undoBtn = $("zhUndoBtn");
+  if (undoBtn) undoBtn.hidden = true;
+  renderAll();
+  setOverwriteStatus("已撤销简繁转换。", "ok");
+  toast("已撤销简繁转换");
+}
+(function bindZhButtons() {
+  var s2t = $("zhS2tBtn"), t2s = $("zhT2sBtn"), undo = $("zhUndoBtn");
+  if (s2t) s2t.addEventListener("click", function () { convertLyricsZh("s2t"); });
+  if (t2s) t2s.addEventListener("click", function () { convertLyricsZh("t2s"); });
+  if (undo) undo.addEventListener("click", undoLyricsZh);
+})();
 
 /* ================= init ================= */
 /* embedded on load: #ttml=<base64> decodes a TTML carried in the link itself */
