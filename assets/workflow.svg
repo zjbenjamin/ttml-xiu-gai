@@ -1,4 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="280" viewBox="0 0 1200 280" role="img" aria-label="TTML 修改工作流程">
+  <style>
+.step-card{animation:stepCard 7.2s ease-in-out infinite}.step-glow{opacity:0;animation:stepGlow 7.2s ease-in-out infinite}.step-dot{transform-box:fill-box;transform-origin:center;animation:stepDot 7.2s ease-in-out infinite}.s2 .step-card,.s2 .step-glow,.s2 .step-dot{animation-delay:1.8s}.s3 .step-card,.s3 .step-glow,.s3 .step-dot{animation-delay:3.6s}.s4 .step-card,.s4 .step-glow,.s4 .step-dot{animation-delay:5.4s}.arrow{stroke-dasharray:5 7;animation:arrowFlow 7.2s linear infinite}.a2{animation-delay:1.8s}.a3{animation-delay:3.6s}.progress{transform-box:fill-box;transform-origin:left center;animation:progressFill 7.2s ease-in-out infinite}.progress-dot{animation:progressDot 7.2s ease-in-out infinite}
+@keyframes stepCard{0%,19%{stroke-opacity:.95;stroke-width:2.4}25%,100%{stroke-opacity:.35;stroke-width:1}}@keyframes stepGlow{0%,19%{opacity:.16}25%,100%{opacity:0}}@keyframes stepDot{0%,19%{transform:scale(1.14)}25%,100%{transform:scale(1)}}@keyframes arrowFlow{0%{stroke-dashoffset:24;opacity:.45}12%,24%{opacity:1}32%,100%{stroke-dashoffset:-24;opacity:.45}}@keyframes progressFill{0%{transform:scaleX(.015);opacity:1}82%,91%{transform:scaleX(1);opacity:1}96%{transform:scaleX(1);opacity:0}97%{transform:scaleX(.015);opacity:0}100%{transform:scaleX(.015);opacity:1}}@keyframes progressDot{0%{transform:translateX(0);opacity:1}82%,91%{transform:translateX(1128px);opacity:1}96%{transform:translateX(1128px);opacity:0}97%{transform:translateX(0);opacity:0}100%{transform:translateX(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.step-card,.step-glow,.step-dot,.arrow,.progress,.progress-dot{animation:none!important}.step-glow{opacity:0}.arrow{stroke-dasharray:none;opacity:1}.progress{transform:none;opacity:1}.progress-dot{display:none}}
+  </style>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#101827"/><stop offset="1" stop-color="#241b45"/></linearGradient>
     <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#e879f9"/></linearGradient>
@@ -8,34 +13,35 @@
   <rect width="1200" height="280" rx="24" fill="url(#bg)"/>
   <rect x="1" y="1" width="1198" height="278" rx="23" fill="none" stroke="#fff" stroke-opacity=".16"/>
   <g stroke="#818cf8" stroke-width="3" stroke-linecap="round">
-    <path d="M282 140h34" marker-end="url(#arr)"/><path d="M572 140h34" marker-end="url(#arr)"/><path d="M862 140h34" marker-end="url(#arr)"/>
+    <path class="arrow a1" d="M282 140h34" marker-end="url(#arr)"/><path class="arrow a2" d="M572 140h34" marker-end="url(#arr)"/><path class="arrow a3" d="M862 140h34" marker-end="url(#arr)"/>
   </g>
   <g font-family="'MiSans','PingFang SC','Microsoft YaHei',sans-serif">
-    <g>
-      <rect x="36" y="52" width="246" height="176" rx="22" fill="url(#glass)" stroke="#7dd3fc" stroke-opacity=".35"/>
-      <circle cx="76" cy="92" r="19" fill="#0ea5e9"/><text x="76" y="99" text-anchor="middle" font-size="19" font-weight="800" fill="#fff">1</text>
+    <g class="step s1">
+      <rect class="step-card" x="36" y="52" width="246" height="176" rx="22" fill="url(#glass)" stroke="#7dd3fc" stroke-opacity=".35"/><rect class="step-glow" x="36" y="52" width="246" height="176" rx="22" fill="#38bdf8"/>
+      <circle class="step-dot" cx="76" cy="92" r="19" fill="#0ea5e9"/><text x="76" y="99" text-anchor="middle" font-size="19" font-weight="800" fill="#fff">1</text>
       <text x="108" y="100" font-size="25" font-weight="750" fill="#f8fafc">载入</text>
       <text x="60" y="148" font-size="18" fill="#cbd5e1">TTML / 粘贴代码</text><text x="60" y="180" font-size="18" fill="#94a3b8">歌曲自动识别载入</text>
     </g>
-    <g>
-      <rect x="326" y="52" width="246" height="176" rx="22" fill="url(#glass)" stroke="#a5b4fc" stroke-opacity=".35"/>
-      <circle cx="366" cy="92" r="19" fill="#6366f1"/><text x="366" y="99" text-anchor="middle" font-size="19" font-weight="800" fill="#fff">2</text>
+    <g class="step s2">
+      <rect class="step-card" x="326" y="52" width="246" height="176" rx="22" fill="url(#glass)" stroke="#a5b4fc" stroke-opacity=".35"/><rect class="step-glow" x="326" y="52" width="246" height="176" rx="22" fill="#818cf8"/>
+      <circle class="step-dot" cx="366" cy="92" r="19" fill="#6366f1"/><text x="366" y="99" text-anchor="middle" font-size="19" font-weight="800" fill="#fff">2</text>
       <text x="398" y="100" font-size="25" font-weight="750" fill="#f8fafc">处理</text>
       <text x="350" y="148" font-size="18" fill="#cbd5e1">注音分词 · 翻译</text><text x="350" y="180" font-size="18" fill="#94a3b8">点击覆盖 · 可撤销</text>
     </g>
-    <g>
-      <rect x="616" y="52" width="246" height="176" rx="22" fill="url(#glass)" stroke="#f0abfc" stroke-opacity=".35"/>
-      <circle cx="656" cy="92" r="19" fill="#c026d3"/><text x="656" y="99" text-anchor="middle" font-size="19" font-weight="800" fill="#fff">3</text>
+    <g class="step s3">
+      <rect class="step-card" x="616" y="52" width="246" height="176" rx="22" fill="url(#glass)" stroke="#f0abfc" stroke-opacity=".35"/><rect class="step-glow" x="616" y="52" width="246" height="176" rx="22" fill="#e879f9"/>
+      <circle class="step-dot" cx="656" cy="92" r="19" fill="#c026d3"/><text x="656" y="99" text-anchor="middle" font-size="19" font-weight="800" fill="#fff">3</text>
       <text x="688" y="100" font-size="25" font-weight="750" fill="#f8fafc">预览</text>
       <text x="640" y="148" font-size="18" fill="#cbd5e1">歌词板实时渲染</text><text x="640" y="180" font-size="18" fill="#94a3b8">V1 / V2 左右对唱</text>
     </g>
-    <g>
-      <rect x="906" y="52" width="258" height="176" rx="22" fill="url(#glass)" stroke="#6ee7b7" stroke-opacity=".35"/>
-      <circle cx="946" cy="92" r="19" fill="#059669"/><text x="946" y="99" text-anchor="middle" font-size="19" font-weight="800" fill="#fff">4</text>
+    <g class="step s4">
+      <rect class="step-card" x="906" y="52" width="258" height="176" rx="22" fill="url(#glass)" stroke="#6ee7b7" stroke-opacity=".35"/><rect class="step-glow" x="906" y="52" width="258" height="176" rx="22" fill="#34d399"/>
+      <circle class="step-dot" cx="946" cy="92" r="19" fill="#059669"/><text x="946" y="99" text-anchor="middle" font-size="19" font-weight="800" fill="#fff">4</text>
       <text x="978" y="100" font-size="25" font-weight="750" fill="#f8fafc">导出</text>
       <text x="930" y="148" font-size="18" fill="#cbd5e1">下载处理后的 TTML</text><text x="930" y="180" font-size="18" fill="#94a3b8">或直嵌 MP3 / FLAC</text>
     </g>
   </g>
   <rect x="36" y="246" width="1128" height="5" rx="2.5" fill="#fff" opacity=".1"/>
-  <rect x="36" y="246" width="1128" height="5" rx="2.5" fill="url(#accent)"/>
+  <rect class="progress" x="36" y="246" width="1128" height="5" rx="2.5" fill="url(#accent)"/>
+  <circle class="progress-dot" cx="36" cy="248.5" r="5" fill="#f0abfc"/>
 </svg>
