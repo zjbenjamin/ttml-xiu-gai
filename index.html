@@ -235,6 +235,21 @@
       .chip.hot { background: var(--warn-soft); color: var(--warn); }
       .chip.good { background: var(--accent-soft); color: var(--accent); }
       .filebar .spacer { flex: 1; }
+      .filebar-toggle {
+        flex: none; min-height: 36px; padding: 6px 14px; margin-left: auto;
+        font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+        color: var(--accent); background: var(--bg-sink);
+        border: 1px solid var(--line); border-radius: 999px;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .filebar-toggle:active { transform: scale(.96); }
+      /* shrunk: one compact strip — truncated filename + expand */
+      .filebar.mini { flex-wrap: nowrap; padding-top: 5px; padding-bottom: 5px; }
+      .filebar.mini .fname {
+        flex: 1 1 auto; min-width: 0; white-space: nowrap;
+        overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal;
+      }
+      .filebar.mini .chip, .filebar.mini select, .filebar.mini .spacer { display: none; }
 
       .grid {
         display: grid; gap: 12px; margin-top: 12px;
@@ -1927,6 +1942,7 @@
           <span class="chip" id="chipTrans" hidden>含翻译</span>
           <span class="spacer"></span>
           <span class="chip" id="chipSize">0 KB</span>
+          <button class="filebar-toggle" id="filebarToggle" type="button" aria-expanded="true" aria-label="缩小顶部文件信息卡">缩小</button>
         </div>
 
         <div class="panel audio-panel" id="audioPanel">
@@ -2349,7 +2365,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v13";
+var APP_VERSION = "v14";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -9712,7 +9728,8 @@ function syncLlmTierActive() {
    plaintext. */
 var llmVaultState = "none"; /* "none" | "locked" (legacy password config) | "unlocked" (key in memory) */
 var llmMemoryKey = "";
-var llmMemoryKeyProvider = ""; /* which provider the restored key belongs to */
+var llmMemoryKeyProvider = "";
+var llmKeyRevealedFromMemory = false; /* input currently shows the restored key in plain text */ /* which provider the restored key belongs to */
 var llmAutoSaved = false;      /* a config is stored on this device */
 var llmAutoRestored = false;   /* current config came from auto-restore */
 var llmAutoDegraded = false;   /* stored without the key (no crypto/IDB) */
@@ -10255,7 +10272,8 @@ async function saveAutoConfig() {
      without typing that provider's key, the memory key still
      belongs to the old provider — saving now would store A's key
      as B's config. */
-  if (!typed && llmMemoryKey && llmMemoryKeyProvider && llmMemoryKeyProvider !== provider) {
+  var typedIsRestored = llmKeyRevealedFromMemory && typed && typed === llmMemoryKey;
+  if ((!typed || typedIsRestored) && llmMemoryKey && llmMemoryKeyProvider && llmMemoryKeyProvider !== provider) {
     return false;
   }
   var cfg = currentLlmConfig();
@@ -10318,6 +10336,7 @@ function applyLlmConfig(cfg) {
   var keyEl = $("llmKey");
   keyEl.value = "";
   keyEl.type = "password";
+  llmKeyRevealedFromMemory = false;
   $("llmKeyToggle").textContent = "显示";
   llmMemoryKey = cfg.key || "";
   llmMemoryKeyProvider = cfg.key ? cfg.provider : "";
@@ -10468,6 +10487,7 @@ function revertLlmFieldsToDefaults() {
   var keyEl = $("llmKey");
   keyEl.value = "";
   keyEl.type = "password";
+  llmKeyRevealedFromMemory = false;
   $("llmKeyToggle").textContent = "显示";
   $("transMode").value = "auto";
   if ($("optPolish")) $("optPolish").checked = true;
@@ -10518,8 +10538,10 @@ function disconnectLlm() {
     if (prov.value === "custom") { $("llmBase").focus(); }
     renderLlmTiers();
     var keyEl2 = $("llmKey");
+    var typed2 = keyEl2 ? keyEl2.value.trim() : "";
+    var typed2IsRestored = llmKeyRevealedFromMemory && typed2 && typed2 === llmMemoryKey;
     if (llmMemoryKey && llmMemoryKeyProvider && llmMemoryKeyProvider !== prov.value &&
-        !(keyEl2 && keyEl2.value.trim())) {
+        (!typed2 || typed2IsRestored)) {
       setLlmStatus("注意：已自动恢复的 Key 是" +
         (LLM_PROVIDER_NAMES[llmMemoryKeyProvider] || llmMemoryKeyProvider) +
         "的，当前选的是" + (LLM_PROVIDER_NAMES[prov.value] || prov.value) +
@@ -10537,14 +10559,27 @@ function disconnectLlm() {
   var tog = $("llmKeyToggle");
   if (tog) tog.addEventListener("click", function () {
     var k = $("llmKey");
-    if (!k.value && llmMemoryKey) {
-      /* a restored key is never revealed or refilled into the input */
-      setLlmStatus("已恢复的 Key 不显示；要换 Key 直接在框里输入新的。");
+    if (k.type === "text") {
+      /* hide: an unchanged restored key goes back to the empty
+         masked input; an edited value stays as the new typed key */
+      if (llmKeyRevealedFromMemory && k.value.trim() === llmMemoryKey) k.value = "";
+      llmKeyRevealedFromMemory = false;
+      k.type = "password";
+      tog.textContent = "显示";
+      syncVaultUI();
+      scheduleAutoSave();
       return;
     }
-    var show = k.type === "password";
-    k.type = show ? "text" : "password";
-    tog.textContent = show ? "隐藏" : "显示";
+    var effective = k.value.trim() || llmMemoryKey;
+    if (!effective) { setLlmStatus("还没有 API Key，先填入或等自动恢复。"); return; }
+    if (!k.value.trim()) {
+      /* reveal the restored key in place; no input event is fired,
+         so autosave is not triggered by merely looking at it */
+      k.value = llmMemoryKey;
+      llmKeyRevealedFromMemory = true;
+    }
+    k.type = "text";
+    tog.textContent = "隐藏";
   });
   ["llmKey", "llmBase", "llmModel"].forEach(function (id) {
     var el = $(id);
@@ -14255,6 +14290,27 @@ window.addEventListener("scroll", function () {
   pasteMini.ticking = true;
   requestAnimationFrame(pasteScrollCheck);
 }, { passive: true });
+/* Top file-info card shrink/expand: mini keeps one compact strip
+   (truncated filename + expand button) so the sticky card stops
+   covering content on phones. Chips/select stay in the DOM, only
+   hidden, so no data is lost; preference is remembered locally. */
+(function () {
+  var bar = document.querySelector(".filebar");
+  var btn = $("filebarToggle");
+  if (!bar || !btn) return;
+  function applyMini(on) {
+    bar.classList.toggle("mini", on);
+    btn.textContent = on ? "展开" : "缩小";
+    btn.setAttribute("aria-expanded", on ? "false" : "true");
+    btn.setAttribute("aria-label", on ? "展开顶部文件信息卡" : "缩小顶部文件信息卡");
+  }
+  try { if (window.localStorage.getItem("ttml-filebar-mini") === "1") applyMini(true); } catch (e) {}
+  btn.addEventListener("click", function () {
+    var on = !bar.classList.contains("mini");
+    applyMini(on);
+    try { window.localStorage.setItem("ttml-filebar-mini", on ? "1" : "0"); } catch (e) {}
+  });
+})();
 $("pasteMiniBtn").addEventListener("click", function (e) {
   e.stopPropagation();
   pasteExpand(true);
