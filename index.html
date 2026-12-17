@@ -2577,7 +2577,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.0.3";
+var APP_VERSION = "v2.0.4";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -16233,9 +16233,11 @@ async function ghListFiles() {
       list.appendChild(row);
     });
     setGhStatus("找到 " + items.length + " 个 TTML，点「预览」在歌词板看样式，「下载文件」或「发行版下载」直接存到本地，或「载入编辑」进编辑区。无需登录。", "ok");
+    return items;
   } catch (err) {
     setGhStatus(err.message || "列目录失败。", "err");
   } finally { btn.disabled = false; }
+  return [];
 }
 
 /* ---- 贡献歌词歌词板预览（只读） ----
@@ -17312,6 +17314,20 @@ async function ghFinishLogin(accessToken) {
   });
   var listBtn = $("ghListBtn");
   if (listBtn) listBtn.addEventListener("click", ghListFiles);
+  /* ?preview=<歌词文件名>：从歌词仓库「预览歌词」按钮直达，
+     自动展开贡献板块、列歌词并歌词板预览该歌（只读）。 */
+  try {
+    var pvName = new URLSearchParams(location.search).get("preview");
+    if (pvName) {
+      setGhPanelOpen(true);
+      ghListFiles().then(function (items) {
+        var hit = (items || []).filter(function (it) { return it.name === pvName; })[0] ||
+          (items || []).filter(function (it) { return it.name.replace(/\.ttml$/i, "") === pvName.replace(/\.ttml$/i, ""); })[0];
+        if (hit) ghPreviewFile(hit, null);
+        else setGhStatus("仓库里没找到「" + pvName + "」，看看列表里选一首预览。", "err");
+      });
+    }
+  } catch (e) { /* 参数解析失败不影响正常使用 */ }
   var saveBtn = $("ghSaveBtn");
   if (saveBtn) saveBtn.addEventListener("click", ghSaveToRepo);
   var undoBtn = $("ghUndoBtn");
