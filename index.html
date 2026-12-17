@@ -2024,13 +2024,13 @@
               <span class="t-hint">登录后即可一键贡献，只申请公开仓库权限（public_repo），不用建令牌。</span>
             </div>
             <div class="gh-device" id="ghDeviceBox" hidden>
-              <div class="t-hint">在 GitHub 页面输入这个代码完成授权：</div>
+              <div class="t-hint">已打开 GitHub 授权页，点授权即可（代码已预填，不用手输）。授权后切回本页，登录会自动完成，不用刷新：</div>
               <div class="gh-device-code" id="ghDeviceCode"></div>
               <div class="gh-actions" style="justify-content:center;">
                 <a class="btn small primary" id="ghDeviceLink" href="https://github.com/login/device" target="_blank" rel="noopener noreferrer">打开 GitHub 授权</a>
                 <button class="btn small ghost" id="ghDeviceCancel" type="button">取消登录</button>
               </div>
-              <div class="t-hint" id="ghDeviceHint" style="margin-top:6px;">等待授权中…</div>
+              <div class="t-hint" id="ghDeviceHint" style="margin-top:6px;">等待授权中…授权后切回本页，登录会自动完成。</div>
             </div>
             <details class="gh-advanced" id="ghAdvanced">
               <summary>高级设置：改用访问令牌</summary>
@@ -2527,7 +2527,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v36";
+var APP_VERSION = "v37";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -16516,31 +16516,62 @@ function ghCorsFallback() {
 }
 async function ghDeviceLogin() {
   setGhPanelOpen(true);
+  /* Open the tab synchronously on click so popup blockers allow it;
+     we navigate it once the device code arrives. */
+  var authWin = null;
+  try { authWin = window.open("", "_blank"); } catch (e) { authWin = null; }
+  if (authWin) {
+    try {
+      authWin.document.write("<title>正在打开 GitHub 授权…</title><p style=\"font-family:sans-serif;padding:24px;\">正在申请登录代码，马上跳到 GitHub 授权页…</p>");
+      authWin.document.close();
+    } catch (e) { /* about:blank write may fail in some browsers */ }
+  }
   setGhStatus("正在向 GitHub 申请登录代码…");
   var data;
   try {
     data = await ghLoginFetch("/login/device/code", {
       client_id: GH_OAUTH_CLIENT_ID, scope: "public_repo"
     });
-  } catch (e) { ghCorsFallback(); return; }
+  } catch (e) {
+    if (authWin) { try { authWin.close(); } catch (e2) {} }
+    ghCorsFallback(); return;
+  }
   if (!data.device_code || !data.user_code) {
+    if (authWin) { try { authWin.close(); } catch (e2) {} }
     setGhStatus("申请登录代码失败" + (data.error_description ? "：" + data.error_description : "，稍后再试。"), "err");
     return;
   }
+  /* Prefer the complete URI: the code is prefilled, no manual typing. */
+  var authUrl = data.verification_uri_complete || data.verification_uri || "https://github.com/login/device";
   var box = $("ghDeviceBox");
   if (box) box.hidden = false;
   if ($("ghDeviceCode")) $("ghDeviceCode").textContent = data.user_code;
   var link = $("ghDeviceLink");
-  if (link) link.href = data.verification_uri_complete || data.verification_uri || "https://github.com/login/device";
-  if ($("ghDeviceHint")) $("ghDeviceHint").textContent = "等待授权中…代码约 " + Math.round((data.expires_in || 900) / 60) + " 分钟内有效。";
-  setGhStatus("");
+  if (link) link.href = authUrl;
+  if ($("ghDeviceHint")) $("ghDeviceHint").textContent = "等待授权中…授权后切回本页，登录会自动完成，不用刷新。代码约 " + Math.round((data.expires_in || 900) / 60) + " 分钟内有效。";
+  if (authWin && !authWin.closed) {
+    try { authWin.location.href = authUrl; } catch (e) { authWin = null; }
+  }
+  if (!authWin) {
+    setGhStatus("浏览器拦下了自动打开授权页，点下方「打开 GitHub 授权」手动打开，授权后切回本页即可。", "err");
+  } else {
+    setGhStatus("");
+  }
   var interval = Math.max(5, data.interval || 5);
   var deadline = Date.now() + (data.expires_in || 900) * 1000;
-  var poll = { timer: null, deviceCode: data.device_code, interval: interval, deadline: deadline };
+  var poll = { timer: null, deviceCode: data.device_code, interval: interval, deadline: deadline, busy: false, lastPollAt: 0, step: null };
   ghDevicePoll = poll;
-  var step = async function () {
+  var schedule = function (ms) {
     if (ghDevicePoll !== poll) return;
+    clearTimeout(poll.timer);
+    poll.timer = setTimeout(poll.step, ms);
+  };
+  poll.schedule = schedule;
+  poll.step = async function () {
+    if (ghDevicePoll !== poll || poll.busy) return;
     if (Date.now() > poll.deadline) { ghDeviceStop("登录代码已过期，重新点「用 GitHub 登录」再来一次。", "err"); return; }
+    poll.busy = true;
+    poll.lastPollAt = Date.now();
     var tok;
     try {
       tok = await ghLoginFetch("/login/oauth/access_token", {
@@ -16548,7 +16579,12 @@ async function ghDeviceLogin() {
         device_code: poll.deviceCode,
         grant_type: "urn:ietf:params:oauth:grant-type:device_code"
       });
-    } catch (e) { if (ghDevicePoll === poll) ghCorsFallback(); return; }
+    } catch (e) {
+      poll.busy = false;
+      if (ghDevicePoll === poll) ghCorsFallback();
+      return;
+    }
+    poll.busy = false;
     if (ghDevicePoll !== poll) return;
     if (tok.access_token) {
       ghDeviceStop("");
@@ -16566,10 +16602,27 @@ async function ghDeviceLogin() {
     } else if (tok.error) {
       ghDeviceStop("GitHub 登录失败：" + (tok.error_description || tok.error), "err"); return;
     }
-    poll.timer = setTimeout(step, poll.interval * 1000);
+    schedule(poll.interval * 1000);
   };
-  poll.timer = setTimeout(step, interval * 1000);
+  schedule(interval * 1000);
 }
+/* Background tabs get their timers throttled, so the moment the user
+   comes back from the GitHub authorization tab, poll right away
+   (still respecting the interval since the last request). */
+function ghDeviceResumePoll() {
+  var poll = ghDevicePoll;
+  if (!poll || poll.busy || !poll.step) return;
+  if (document.visibilityState && document.visibilityState !== "visible") return;
+  var wait = poll.interval * 1000 - (Date.now() - poll.lastPollAt);
+  if (wait <= 0) {
+    clearTimeout(poll.timer);
+    poll.step();
+  } else if (poll.schedule) {
+    poll.schedule(wait);
+  }
+}
+document.addEventListener("visibilitychange", ghDeviceResumePoll);
+window.addEventListener("focus", ghDeviceResumePoll);
 async function ghFinishLogin(accessToken) {
   ghMemoryToken = accessToken;
   var tok = $("ghToken"); if (tok) tok.value = "";
