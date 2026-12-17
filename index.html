@@ -1167,43 +1167,38 @@
       .gh-file .gh-fsize { font-size: 12px; color: var(--ink-2); flex: none; }
       .gh-file .gh-factions { display: flex; flex-wrap: wrap; gap: 8px; }
       .gh-file .gh-factions .btn { flex: none; }
-      /* 贡献歌词歌词板预览：只读浮层，复用 pv-line 渲染（注音在上、
-         译文在下、V1 左 V2 右合唱居中、背景歌词样式），不进编辑区 */
-      .gh-pv { margin-top: 10px; border-radius: 18px; overflow: hidden;
-        width: 100%; max-width: 100%; box-sizing: border-box; position: relative; isolation: isolate;
-        background: linear-gradient(160deg, #1b2436, #101623 60%, #0b0f1a);
-        border: 1px solid rgba(255,255,255,.14); color: #fff; }
-      .gh-pv[hidden] { display: none; }
-      .gh-pv-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 14px 8px; box-sizing: border-box; }
-      .gh-pv-head b { flex: 1 1 180px; min-width: 0; font-size: 15px; line-height: 1.45; overflow-wrap: break-word; word-break: normal; }
-      .gh-pv-head .gh-pv-note { font-size: 11.5px; color: rgba(255,255,255,.55); flex: none; }
-      .gh-pv-head .btn { flex: none; }
-      .gh-pv-body { display: flex; flex-direction: column; gap: 8px; height: min(72dvh, 680px); max-height: 72dvh; overflow-y: auto; overflow-x: hidden;
-        overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 8px 14px 16px; box-sizing: border-box; }
-      /* 预览层隔离：不用播放态的放大/动画/逐字填充，避免卡片重叠与灰字 */
-      .gh-pv-body .pv-line { cursor: default; position: relative; flex: none; width: auto; box-sizing: border-box;
-        margin: 0; padding: 10px 12px 11px; transform: none; animation: none; opacity: 1; contain: none;
-        background: none; box-shadow: none; border: none; }
-      .gh-pv-body .pv-line::before { display: none; }
-      .gh-pv-body .pv-line.voice-left { margin-right: 10%; }
-      .gh-pv-body .pv-line.voice-right { margin-left: 10%; }
-      .gh-pv-body .pv-line.voice-center { margin-left: 5%; margin-right: 5%; }
-      .gh-pv-body .pv-line .pv-main { color: rgba(255,255,255,.94); font-size: 19px; line-height: 1.55; overflow-wrap: break-word; word-break: normal; }
-      .gh-pv-body .pv-line .kw, .gh-pv-body .pv-line .pv-bg .kw { background: none; -webkit-background-clip: initial; background-clip: initial;
-        color: inherit; -webkit-text-fill-color: currentColor; transform: none; filter: none; animation: none; }
-      .gh-pv-body .pv-line .pv-roman { color: rgba(255,255,255,.68); overflow-wrap: break-word; }
-      .gh-pv-body .pv-line .pv-tr { color: rgba(255,255,255,.82); overflow-wrap: break-word; }
-      .gh-pv-body .pv-line .pv-bg { color: rgba(246,195,217,.92); overflow-wrap: break-word; }
-      .gh-pv-body .pv-status { margin-bottom: 6px; }
-      .gh-pv-body .pv-chip { backdrop-filter: none; -webkit-backdrop-filter: none; }
-      @media (max-width: 760px) {
-        .gh-pv-head .gh-pv-note { display: none; }
-        .gh-pv-body { padding: 6px 10px 14px; height: min(72dvh, 680px); max-height: 72dvh; }
-        .gh-pv-body .pv-line.voice-left { margin-right: 6%; }
-        .gh-pv-body .pv-line.voice-right { margin-left: 6%; }
-        .gh-pv-body .pv-line.voice-center { margin-left: 2%; margin-right: 2%; }
-        .gh-pv-body .pv-line .pv-main { font-size: 18px; }
-      }
+      /* 贡献歌词预览：独立实色样式，不复用播放态 pv-line */
+      .gh-pv { margin-top:10px; width:100%; max-width:100%; box-sizing:border-box; overflow:hidden;
+        border-radius:18px; border:1px solid #2a3550; background:#0d1322; color:#fff; position:relative; z-index:2; }
+      .gh-pv[hidden]{display:none!important}
+      .gh-pv-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;
+        padding:12px 14px;background:#131c30;border-bottom:1px solid #263354;box-sizing:border-box}
+      .gh-pv-head b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+        font-size:15px;line-height:1.4;color:#fff}
+      .gh-pv-head .gh-pv-note{display:none}
+      .gh-pv-head .btn{flex:none;color:#fff;border-color:#43527a;background:#1c2947}
+      .gh-pv-body{display:block;height:min(68dvh,640px);max-height:68dvh;overflow-y:auto;overflow-x:hidden;
+        overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 14px 18px;
+        box-sizing:border-box;background:#0d1322;color:#fff}
+      .ghx-line{display:block;box-sizing:border-box;max-width:94%;margin:0 0 10px;padding:10px 12px;
+        border-radius:14px;background:#16203a;color:#fff;overflow:hidden}
+      .ghx-line.voice-left{margin-right:auto;text-align:left}
+      .ghx-line.voice-right{margin-left:auto;text-align:right}
+      .ghx-line.voice-center{margin-left:auto;margin-right:auto;text-align:center}
+      .ghx-status{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:7px}
+      .ghx-line.voice-right .ghx-status{justify-content:flex-end}
+      .ghx-line.voice-center .ghx-status{justify-content:center}
+      .ghx-chip{display:inline-block;padding:2px 8px;border-radius:999px;background:#243356;color:#cfe0ff;
+        font-size:11px;line-height:1.5}
+      .ghx-main{color:#fff;font-size:19px;font-weight:700;line-height:1.55;overflow-wrap:break-word}
+      .ghx-roman{color:#b9c8e8;font-size:12px;line-height:1.5;margin-bottom:4px;overflow-wrap:break-word}
+      .ghx-tr{color:#dbe6ff;font-size:14px;line-height:1.55;margin-top:6px;overflow-wrap:break-word}
+      .ghx-bg{color:#f3c6dc;font-size:14px;line-height:1.55;margin-top:5px;overflow-wrap:break-word}
+      .ghx-line *{color:inherit;-webkit-text-fill-color:currentColor;background:none!important;
+        transform:none!important;animation:none!important;filter:none!important;opacity:1!important}
+      .ghx-line ruby rt,.ghx-line .rw-rt{color:#b9c8e8;font-size:10.5px}
+      @media (max-width:760px){.gh-pv-body{padding:10px;height:min(68dvh,640px)}
+        .ghx-line{max-width:97%}.ghx-main{font-size:18px}}
       @media (max-width: 560px) { .gh-grid { grid-template-columns: 1fr; } }
       .audio-card {
         background: var(--bg-sink); border: 1px solid var(--line); border-radius: 14px;
@@ -2587,7 +2582,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.0.7";
+var APP_VERSION = "v2.0.8";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -16268,40 +16263,40 @@ function ghRenderPreviewBoard(model, name) {
     else mainHTML = segmentsHTML(line.segments, false);
     var voiceSide = voiceInfo.sideOf(line);
     var pvSkip = romanSkipReason(line);
-    var h = '<div class="pv-line active' + (voiceSide ? " voice-" + voiceSide : "") +
+    var h = '<div class="ghx-line' + (voiceSide ? " voice-" + voiceSide : "") +
       (voiceSide === "right" ? " agent-alt" : "") +
       (pvSkip ? " is-meta" : "") + '">';
     var zhMetaPv = isChineseMetaLine(line);
     var hasTr = !zhMetaPv && !!((line.translation && String(line.translation).trim()) ||
                    (line.bgTranslation && String(line.bgTranslation).trim()));
     var hasRom = !!((line.roman && String(line.roman).trim()) || line.hasRuby);
-    var st = '<div class="pv-status">';
+    var st = '<div class="ghx-status">';
     if ((voiceInfo.duet && voiceSide) || line._singerName || line._bgSingerName) {
-      st += '<span class="pv-chip agent">声部 ' + esc(voiceInfo.labelOf(line)) + "</span>";
+      st += '<span class="ghx-chip agent">声部 ' + esc(voiceInfo.labelOf(line)) + "</span>";
     }
     st += zhMetaPv
-      ? '<span class="pv-chip">中文创作者信息 · 不翻译</span>'
-      : '<span class="pv-chip ' + (hasTr ? "ok" : "no") + '">' + (hasTr ? "有译文" : "无译文") + "</span>";
+      ? '<span class="ghx-chip">中文创作者信息 · 不翻译</span>'
+      : '<span class="ghx-chip ' + (hasTr ? "ok" : "no") + '">' + (hasTr ? "有译文" : "无译文") + "</span>";
     if (pvSkip) {
-      st += '<span class="pv-chip">' +
+      st += '<span class="ghx-chip">' +
         (pvSkip === "title" ? "歌名 · 不注音" : "创作者信息 · 不注音") + "</span>";
     } else {
       var pvDet = detectRomanLang(line);
-      st += '<span class="pv-chip ' + (hasRom ? "ok" : "no") + '">' +
+      st += '<span class="ghx-chip ' + (hasRom ? "ok" : "no") + '">' +
         (hasRom ? "有" + (pvDet.lang ? romanLangName(pvDet.lang) : "") + "注音"
                 : (pvDet.lang ? "无" + romanLangName(pvDet.lang) + "注音" : "方言未识别")) + "</span>";
     }
-    if (line.bg !== null) st += '<span class="pv-chip bgc">含背景歌词</span>';
+    if (line.bg !== null) st += '<span class="ghx-chip bgc">含背景歌词</span>';
     st += "</div>";
     h += st;
     var jaPairsPv = (line.editedMain === null && line.timedSpans.length && line.timedCover) ? jaRubyGroups(line) : null;
     if (line.roman && !jaPairsPv && !isCreditLine(line)) {
       var romEditedPv = line.romanOrig !== null && line.romanOrig !== undefined &&
         String(line.roman) !== String(line.romanOrig);
-      h += '<div class="pv-roman">' + (line.romanTimedCover && !romEditedPv ? pvRomanHTML(line)
+      h += '<div class="ghx-roman">' + (line.romanTimedCover && !romEditedPv ? pvRomanHTML(line)
         : esc(spacedRomanText(line) || line.roman)) + "</div>";
     }
-    h += '<div class="pv-main">' + mainHTML + "</div>";
+    h += '<div class="ghx-main">' + mainHTML + "</div>";
     if (line.bg !== null) {
       var bgHTML;
       if (line.bgTimed && line.bgTimed.length && line.bgTimedCover) {
@@ -16315,10 +16310,10 @@ function ghRenderPreviewBoard(model, name) {
           bgHTML += pvKw(esc(String(u.text || "").trim()), pvT(u.begin), pvT(u.end));
         });
       } else bgHTML = esc(line.bg);
-      h += '<div class="pv-bg"><span class="pv-bg-tag">背景</span>' + bgHTML + "</div>";
+      h += '<div class="ghx-bg"><span class="ghx-chip">背景</span>' + bgHTML + "</div>";
     }
-    if (!zhMetaPv && line.bgTranslation) h += '<div class="pv-tr">' + esc(line.bgTranslation) + "</div>";
-    if (!zhMetaPv && line.translation) h += '<div class="pv-tr">' + esc(line.translation) + "</div>";
+    if (!zhMetaPv && line.bgTranslation) h += '<div class="ghx-tr">' + esc(line.bgTranslation) + "</div>";
+    if (!zhMetaPv && line.translation) h += '<div class="ghx-tr">' + esc(line.translation) + "</div>";
     h += "</div>";
     html += h;
   });
