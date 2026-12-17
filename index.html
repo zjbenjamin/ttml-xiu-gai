@@ -1193,9 +1193,10 @@
       .import-deck #embedStatus { max-width: none; margin: 10px 0 0; text-align: left; }
       .import-deck .alert { margin-top: 10px; }
       .gh-repo { margin-top: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; background: var(--bg-raise); }
-      .gh-repo-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-      .gh-repo-head b { font-size: 14px; }
-      .gh-repo-head .t-hint { flex: 1; min-width: 140px; }
+      .gh-repo-head { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 4px 10px; }
+      .gh-repo-head b { font-size: 14px; text-align: left; }
+      .gh-repo-head .t-hint { grid-column: 1 / -1; text-align: left; line-height: 1.55; }
+      .gh-repo-head #ghToggle { justify-self: end; }
       .gh-repo-body { margin-top: 8px; }
       .gh-repo-body[hidden] { display: none; }
       .gh-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
@@ -1211,9 +1212,10 @@
       .gh-files { margin-top: 8px; display: grid; gap: 6px; }
       .gh-login { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
       .gh-login .gh-avatar { width: 30px; height: 30px; border-radius: 50%; }
-      .gh-device { margin-top: 10px; text-align: center; }
+      .gh-device { margin-top: 10px; text-align: left; }
       .gh-device[hidden] { display: none; }
-      .gh-device-code { font-size: 30px; font-weight: 800; letter-spacing: 3px; font-family: ui-monospace, monospace; margin: 6px 0; overflow-wrap: anywhere; }
+      .gh-device-code { font-size: 13px; font-weight: 600; letter-spacing: 1px; font-family: ui-monospace, monospace; margin: 4px 0; opacity: .75; overflow-wrap: anywhere; }
+      .gh-device .gh-actions { justify-content: flex-start; }
       .gh-advanced { margin-top: 10px; }
       .gh-advanced summary { cursor: pointer; font-size: 13px; color: var(--ink-2); }
       .gh-file { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
@@ -3149,24 +3151,24 @@
         <div class="gh-repo" id="ghRepoPanel">
           <div class="gh-repo-head">
             <b>一键贡献 · GitHub 仓库</b>
-            <span class="t-hint">将生成的歌词贡献至仓库并自动发布为发行版（注明来源），或下载、载入仓库中的贡献歌词。公开仓库无需登录即可直接下载文件。</span>
+            <span class="t-hint">贡献到仓库自动发发行版；也可下载、载入贡献歌词。</span>
             <button class="btn small" id="ghToggle" type="button" aria-expanded="false">展开</button>
           </div>
           <div class="gh-repo-body" id="ghRepoBody" hidden>
-<p class="t-hint" style="margin:0;">当前绑定仓库：<a id="ghBoundRepoLink" href="https://github.com/zjbenjamin/ttml-lyrics" target="_blank" rel="noopener noreferrer"><b id="ghBoundRepo">zjbenjamin/ttml-lyrics</b></a>（main 分支），贡献和载入都走这个仓库。<span id="ghBoundRepoNote"></span></p>
+<p class="t-hint" style="margin:0;">仓库：<a id="ghBoundRepoLink" href="https://github.com/zjbenjamin/ttml-lyrics" target="_blank" rel="noopener noreferrer"><b id="ghBoundRepo">zjbenjamin/ttml-lyrics</b></a>（main）<span id="ghBoundRepoNote"></span></p>
             <div class="gh-login" id="ghLoginRow">
-              <span class="t-hint">未登录：点页面右上角「GitHub 登录」，登录后即可一键贡献，只申请公开仓库权限（public_repo），不用建令牌。</span>
+              <span class="t-hint">未登录：点右上角「GitHub 登录」。</span>
             </div>
             <div class="gh-device" id="ghDeviceBox" hidden>
-              <div class="t-hint">已打开 GitHub 授权页，点授权即可（代码已预填，不用手输）。授权后切回本页，登录会自动完成，不用刷新：</div>
+              <div class="t-hint">已打开授权页，点授权即可（代码已预填）。</div>
               <div class="gh-device-code" id="ghDeviceCode"></div>
-              <div class="gh-actions" style="justify-content:center;">
-                <a class="btn small primary" id="ghDeviceLink" href="https://github.com/login/device" target="_blank" rel="noopener noreferrer">打开 GitHub 授权</a>
-                <button class="btn small" id="ghDeviceCopy" type="button">复制代码</button>
+              <div class="gh-actions">
+                <a class="btn small primary" id="ghDeviceLink" href="https://github.com/login/device" target="_blank" rel="noopener noreferrer">打开授权页</a>
                 <button class="btn small" id="ghDeviceCheck" type="button">我已授权</button>
-                <button class="btn small ghost" id="ghDeviceCancel" type="button">取消登录</button>
+                <button class="btn small ghost" id="ghDeviceCopy" type="button">复制代码</button>
+                <button class="btn small ghost" id="ghDeviceCancel" type="button">取消</button>
               </div>
-              <div class="t-hint" id="ghDeviceHint" style="margin-top:6px;">等待授权中…授权后切回本页，登录会自动完成。</div>
+              <div class="t-hint" id="ghDeviceHint" style="margin-top:6px;">等待授权…切回本页自动完成。</div>
             </div>
             <details class="gh-advanced" id="ghAdvanced">
               <summary>高级设置：改用访问令牌</summary>
@@ -3174,7 +3176,7 @@
                 <div class="field"><label for="ghToken">访问令牌（一键贡献时需要）</label><input id="ghToken" class="mono" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…（公开仓库载入可不填）" /></div>
                 <button class="btn small" id="ghTokenToggle" type="button">显示</button>
               </div>
-              <p class="t-hint" style="margin:6px 0 0;">令牌用自己账号的 fine-grained PAT（GitHub 设置 → Developer settings → Fine-grained tokens）。仓库主：只选目标仓库、给 Contents 读写即可直写并自动发布发行版。别人贡献：先在 GitHub fork 这个仓库，再建令牌选自己的 fork，给 Contents 与 Pull requests 读写，点「一键贡献」会自动提 PR 等仓库主审核；令牌选 All repositories 时工具可自动 fork，只选单个仓库的，fork 后要重建令牌把 fork 选上。登录凭据和令牌都和大模型 Key 一样加密存在这台设备，不会写进歌词文件；「清除已保存」会一并清掉。</p>
+              <p class="t-hint" style="margin:6px 0 0;">fine-grained PAT：仓库主选目标仓库给 Contents 读写；别人 fork 后给 Contents 与 Pull requests 读写，贡献自动提 PR。凭据加密存在本机。</p>
             </details>
             <div class="gh-actions">
               <button class="btn small primary" id="ghListBtn" type="button">查看贡献歌词</button>
@@ -3679,7 +3681,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.3.6";
+var APP_VERSION = "v2.3.7";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 /* Fork 绑定：工具被 fork 后部署到 owner.github.io/<tool-repo>/ 时，
    一键贡献自动改绑 fork 者自己的 owner/ttml-lyrics；原站与本地/
@@ -5218,6 +5220,50 @@ function romanBodyUnits(line) {
   }
   return effectiveBodyUnits(line);
 }
+/* 拉丁词不注音：英语等拉丁字母词本身可读，韩英 / 日英混排只注
+   非拉丁的目标语言词。生成、显示、导出共用这一道清理：纯拉丁
+   正文段的注音一律清空；混在同一正文段里的拉丁词，把注音里
+   原样抄来的那个词去掉，只留目标语言读音。旧文件自带的英语
+   注音也在这里被清掉，不再显示 / 导出。 */
+function romanPartClean(bodyText, part) {
+  if (!segNeedsRoman(bodyText)) return "";
+  var out = String(part || "").trim();
+  if (!out) return "";
+  var latinWords = String(bodyText || "").match(/[A-Za-z][A-Za-z'’-]*/g) || [];
+  if (latinWords.length) {
+    var drop = {};
+    latinWords.forEach(function (w) {
+      drop[w.toLowerCase().replace(/['’-]/g, "")] = true;
+    });
+    out = out.split(/\s+/).filter(function (tok) {
+      return !drop[tok.toLowerCase().replace(/[^a-z]/g, "")];
+    }).join(" ");
+  }
+  return out.trim();
+}
+function cleanRomanParts(parts, body) {
+  if (!parts || !body || parts.length !== body.length) return parts;
+  return parts.map(function (x, i) { return romanPartClean(body[i].text, x); });
+}
+/* 整行平注音里去掉原样抄来的拉丁词（Think fast 等），只留
+   目标语言读音；正文里没有拉丁词时原样返回（苗语 RPA 不受影响） */
+function stripLatinCopiesFromRoman(roman, mainText) {
+  var latinWords = String(mainText || "").match(/[A-Za-z][A-Za-z'’-]*/g) || [];
+  if (!latinWords.length) return String(roman || "").trim();
+  var drop = {};
+  latinWords.forEach(function (w) {
+    drop[w.toLowerCase().replace(/['’-]/g, "")] = true;
+  });
+  return String(roman || "").trim().split(/\s+/).filter(function (tok) {
+    return tok && !drop[tok.toLowerCase().replace(/[^a-z]/g, "")];
+  }).join(" ");
+}
+/* 一行注音里还剩多少需要注音的正文段没注上（拉丁段不算） */
+function romanPartEmptyOk(bodyText, lang) {
+  return !segNeedsRoman(bodyText) ||
+    (lang === "hmn" && miaoHanCount(bodyText) > 0 &&
+     miaoEffectiveSyllables(bodyText) === 0);
+}
 function romanTimeEq(a, b) {
   var x = parseTime(a), y = parseTime(b);
   return x !== null && y !== null && Math.abs(x - y) < 0.0005;
@@ -5245,7 +5291,9 @@ function romanAlignInfo(line) {
     bodyCount: body.length, romanCount: timed.length,
     exact: exact, cross: cross, missing: missing, empty: empty,
     aligned: body.length > 0 && timed.length === body.length &&
-      exact === body.length && cross === 0 && empty === 0
+      cross === 0 && body.every(function (u, bi) {
+        return !segNeedsRoman(u.text) || bodyHit[bi];
+      })
   };
 }
 /* Fold a Japanese romanization stream for splitting: macrons
@@ -5810,7 +5858,10 @@ function splitRomanToBodySpans(line, romanText, romanTimed) {
   var roman = romanText !== undefined ? String(romanText || "")
     : String(line.roman || "");
   if (!body.length || !roman.trim()) return null;
-  if (body.length === 1) return [roman.trim()];
+  roman = stripLatinCopiesFromRoman(roman,
+    body.map(function (u) { return u.text; }).join(" "));
+  if (!roman) return body.map(function () { return ""; });
+  if (body.length === 1) return [romanPartClean(body[0].text, roman.trim())];
   var timed = romanTimed !== undefined ? (romanTimed || []) : (line.romanTimed || []);
   var edited = line.romanOrig !== null && line.romanOrig !== undefined &&
     String(line.roman || "") !== String(line.romanOrig);
@@ -5832,13 +5883,14 @@ function splitRomanToBodySpans(line, romanText, romanTimed) {
   if (lang === "hmn") {
     var miaoBodyParts = miaoPartsForUnits(roman, body);
     if (miaoBodyParts) {
+      miaoBodyParts = cleanRomanParts(miaoBodyParts, body);
       line._romanSplitCache = { key: cacheKey, parts: miaoBodyParts };
       return miaoBodyParts;
     }
   }
   /* already 1:1 with the body: keep the authored parts verbatim */
   if (timed.length === body.length && timed.every(function (t, i) {
-    return String(t.text || "").trim() &&
+    return (String(t.text || "").trim() || !segNeedsRoman(body[i].text)) &&
       romanTimeEq(t.begin, body[i].begin) && romanTimeEq(t.end, body[i].end);
   })) {
     result = timed.map(function (t) { return String(t.text).trim(); });
@@ -5875,7 +5927,7 @@ function splitRomanToBodySpans(line, romanText, romanTimed) {
     var cursor = 0, okT = true;
     for (var ti = 0; ti < timed.length && okT; ti++) {
       var t = timed[ti], rb = parseTime(t.begin), re = parseTime(t.end);
-      if (rb === null || re === null || !String(t.text || "").trim()) { okT = false; break; }
+      if (rb === null || re === null) { okT = false; break; }
       var subset = [];
       body.forEach(function (u, ui) {
         var bb = parseTime(u.begin), be = parseTime(u.end);
@@ -5884,13 +5936,17 @@ function splitRomanToBodySpans(line, romanText, romanTimed) {
       if (!subset.length || subset[0] !== cursor ||
           subset[subset.length - 1] !== cursor + subset.length - 1) { okT = false; break; }
       var subUnits = subset.map(function (ui) { return body[ui]; });
-      var subParts = splitRomanGroup(String(t.text).trim(), subUnits, line, lang,
-        subUnits.map(function (u) { return u.text; }).join(""));
+      var subParts = String(t.text || "").trim()
+        ? splitRomanGroup(String(t.text).trim(), subUnits, line, lang,
+            subUnits.map(function (u) { return u.text; }).join(""))
+        : subUnits.map(function () { return ""; });
       if (!subParts) { okT = false; break; }
       subset.forEach(function (ui, k) { parts[ui] = subParts[k]; });
       cursor += subset.length;
     }
-    if (okT && cursor === body.length && parts.every(function (x) { return !!x; })) {
+    if (okT && cursor === body.length && parts.every(function (x, xi) {
+      return !!x || !segNeedsRoman(body[xi].text);
+    })) {
       result = parts;
     }
   }
@@ -5955,6 +6011,7 @@ function splitRomanToBodySpans(line, romanText, romanTimed) {
     result = splitRomanGroup(roman, body, line, lang,
       body.map(function (u) { return u.text; }).join(""));
   }
+  result = cleanRomanParts(result, body);
   line._romanSplitCache = { key: cacheKey, parts: result };
   return result;
 }
@@ -6330,7 +6387,8 @@ function jaRubyGroups(line) {
         }
       }
       return { text: u.text, begin: u.begin, end: u.end,
-        spanStart: i, spanCount: 1, roman: roman,
+        spanStart: i, spanCount: 1,
+        roman: roman ? (romanPartClean(u.text, roman) || null) : null,
         spaceBefore: spanSpaceBefore(line, i) };
     });
     return sparse.some(function (g) { return !!g.roman; }) ? sparse : null;
@@ -6416,6 +6474,8 @@ function spacedRomanText(line) {
       resegmentMiaoRoman(out, miaoHanCount(line.mainText));
     if (miaoSyllDisp) return miaoSyllDisp.join(" ");
   }
+  out = stripLatinCopiesFromRoman(out, line.mainText || "");
+  if (!out) return out;
   var words = String(line.mainText || "").trim().split(/\s+/)
     .filter(function (w) { return w !== ""; });
   var toks = out.split(/\s+/).filter(function (t) { return t !== ""; });
@@ -6687,6 +6747,36 @@ function buildModel(doc, fileName) {
     var spaced = spacedRomanText(l);
     if (spaced && spaced !== l.roman) { l.roman = spaced; l.romanOrig = spaced; }
   });
+  /* 旧注音清理：英语等拉丁词上方抄来的注音载入即清，编辑框 /
+     歌词板 / 导出看到的都是清过的；只注韩语等目标语言词。
+     romanOrig 同步移动，清理不算手改；导出时头部条目会因与
+     原条目不一致被重写成清过的形状。 */
+  lines.forEach(function (l) {
+    if (!l.roman || !String(l.roman).trim()) return;
+    var bodyU = romanBodyUnits(l);
+    if (!bodyU.length) {
+      if (!romanCandidate(l.mainText || "")) {
+        l.roman = ""; l.romanOrig = ""; l.romanRaw = "";
+        l.romanTimed = []; l.romanTimedRaw = null; l.romanTimedCover = false;
+      }
+      return;
+    }
+    var partsC = splitRomanToBodySpans(l);
+    if (!partsC) return;
+    var cleaned = partsC.filter(function (x) { return !!x; }).join(" ");
+    if (cleaned === String(l.roman).trim()) return;
+    l.roman = cleaned;
+    l.romanOrig = cleaned;
+    l.romanRaw = cleaned;
+    l.romanTimed = bodyU.map(function (u, i) {
+      return { text: partsC[i] || "", begin: u.begin, end: u.end };
+    });
+    l.romanTimedRaw = l.romanTimed.map(function (t) {
+      return { text: t.text, begin: t.begin, end: t.end };
+    });
+    l.romanTimedCover = true;
+    l._romanSplitCache = null;
+  });
   /* head agent definitions （声部）: id -> {type, name}. Display
      only — export keeps the file's own agent data untouched. */
   var agents = {};
@@ -6854,9 +6944,9 @@ function jaHeadSegments(line) {
   var segLang = detectRomanLang(line).lang;
   if (parts.some(function (x, i) {
     return !String(x || "").trim() &&
-      !(segLang === "hmn" && miaoHanCount(bodyUnits[i].text) > 0 &&
-        miaoEffectiveSyllables(bodyUnits[i].text) === 0);
+      !romanPartEmptyOk(bodyUnits[i].text, segLang);
   })) return null;
+  if (!parts.some(function (x) { return !!String(x || "").trim(); })) return null;
   return {
     segs: bodyUnits.map(function (u, i) {
       return { text: String(parts[i]).trim(), begin: u.begin, end: u.end };
@@ -6878,13 +6968,19 @@ function fillHeadRomanText(doc, textEl, line) {
   }
   while (textEl.firstChild) textEl.removeChild(textEl.firstChild);
   if (!data) {
+    /* 纯拉丁行 / 注音全是拉丁抄写：不写任何注音 */
+    if (!romanCandidate(line.mainText || "")) {
+      textEl.textContent = "";
+      return true;
+    }
     var flat = String(line.roman || "");
     if (romanToneStripApplies(fillLang) && !jyutToneOn()) flat = stripJyutTones(flat);
     textEl.textContent = flat;
     return false;
   }
   data.segs.forEach(function (s, i) {
-    if (data.gaps[i]) textEl.appendChild(doc.createTextNode(data.gaps[i]));
+    if (!String(s.text || "").trim()) return; /* 拉丁段不写注音 span */
+    if (data.gaps[i] && textEl.firstChild) textEl.appendChild(doc.createTextNode(data.gaps[i]));
     /* same namespace as the <text> entry: no redundant
        xmlns="…ttml" redeclared on every 注音 span */
     var sp = doc.createElementNS(textEl.namespaceURI || ITUNES_NS, "span");
@@ -7062,13 +7158,23 @@ function normalizeHeadRomanEntries(doc, model, ps) {
         if (flat && flat !== t.textContent) t.textContent = flat;
         return;
       }
+      var bodyForEntry = hit && hit.line ? romanBodyUnits(hit.line) : [];
       var parts = spans.map(function (sp) {
         return {
           text: String(sp.textContent || "").replace(/\s+/g, " ").trim(),
           begin: sp.getAttribute("begin") || "",
           end: sp.getAttribute("end") || ""
         };
-      }).filter(function (x) { return x.text !== ""; });
+      }).filter(function (x) {
+        if (x.text === "") return false;
+        /* 与拉丁正文段对齐的旧注音 span 导出时删除 */
+        for (var bi = 0; bi < bodyForEntry.length; bi++) {
+          if (x.begin === bodyForEntry[bi].begin &&
+              x.end === bodyForEntry[bi].end &&
+              !segNeedsRoman(bodyForEntry[bi].text)) return false;
+        }
+        return true;
+      });
       while (t.firstChild) t.removeChild(t.firstChild);
       parts.forEach(function (part, pi) {
         if (pi > 0) t.appendChild(doc.createTextNode(" "));
@@ -10883,7 +10989,9 @@ function repairValidateStagedRoman(staged, model) {
                 body.map(function (u) { return u.text; }).join(""));
             }
           }
-          if (!split || split.some(function (x) { return !String(x || "").trim(); })) {
+          if (!split || split.some(function (x, xi) {
+            return !String(x || "").trim() && segNeedsRoman(body[xi].text);
+          })) {
             bad.push({ i: item.i, msg: "注音分段与正文对不齐，自动重切仍失败，旧注音保留" });
             return;
           }
@@ -11887,9 +11995,10 @@ function pvRomanHTML(line) {
   var gaps = line.romanGaps || [];
   var out = "";
   line.romanTimed.forEach(function (u, ui) {
+    if (!String(u.text || "").trim()) return; /* 拉丁段无注音 */
     /* 注音词间永远有空格：源文件 span 间没空格、或空格藏在
        span 内部，都在这里恢复成词间间隔 */
-    if (ui > 0) {
+    if (out) {
       if (gaps[ui] && !/^\s+$/.test(gaps[ui])) out += esc(gaps[ui]);
       else out += " ";
     }
@@ -16133,7 +16242,7 @@ function buildSegResult(units, parts, line, lang) {
       }
       else if (segNeedsRoman(g.text)) missing.push(g.text);
       else subUnits.forEach(function (u, k) {
-        timedParts[g.spanStart + k] = String(u.text || "").trim();
+        timedParts[g.spanStart + k] = ""; /* 拉丁词不注音 */
       });
       return;
     }
@@ -16141,8 +16250,11 @@ function buildSegResult(units, parts, line, lang) {
     if (!sub) { missing.push(g.text); return; }
     sub.forEach(function (x, k) {
       var at = g.spanStart + k;
-      /* 子词共用一个正文段：逐词注音以空格拼回该段，不互相覆盖 */
-      if (g.subWord && timedParts[at]) timedParts[at] += " " + x;
+      x = romanPartClean(subUnits[k].text, x);
+      /* 子词共用一个正文段：逐词注音以空格拼回该段，不互相覆盖；
+         拉丁子词清掉后不留空占位 */
+      if (g.subWord && timedParts[at] && x) timedParts[at] += " " + x;
+      else if (g.subWord && timedParts[at] && !x) { /* keep */ }
       else timedParts[at] = x;
     });
   });
@@ -18554,6 +18666,49 @@ var GH_LOGIN_PROXY = {
   ]
 };
 var ghDevicePoll = null;
+/* 预取设备码：页面打开就先向代理申请好，点「GitHub 登录」时
+   直接跳 GitHub 授权页（verification_uri_complete 已预填代码，
+   免输设备码），不用先开空白页等。代码过期前自动刷新；
+   预取失败不打扰，点按钮时再现申请。注：GitHub 设备流授权后
+   不会自动跳回本站（代理只转发两端点、拿不到回调），所以授权
+   页开新标签、本站保留编辑状态，切回本页自动完成登录。 */
+var ghPrefetch = null; /* {data, expiresAt} */
+var ghPrefetchPromise = null;
+function ghAuthUrlOf(data) {
+  if (!data) return "https://github.com/login/device";
+  if (data.verification_uri_complete) return data.verification_uri_complete;
+  var base = data.verification_uri || "https://github.com/login/device";
+  if (data.user_code) {
+    return base + (base.indexOf("?") >= 0 ? "&" : "?") +
+      "user_code=" + encodeURIComponent(data.user_code);
+  }
+  return base;
+}
+function ghPrefetchDeviceCode() {
+  if (ghMemoryToken || ghDevicePoll) return null;
+  if (ghPrefetch && ghPrefetch.expiresAt - Date.now() > 90000) {
+    return Promise.resolve(ghPrefetch.data);
+  }
+  if (ghPrefetchPromise) return ghPrefetchPromise;
+  ghPrefetchPromise = ghLoginFetch("/login/device/code", {
+    client_id: GH_OAUTH_CLIENT_ID, scope: "public_repo"
+  }, 15000).then(function (data) {
+    ghPrefetchPromise = null;
+    if (data && data.device_code && data.user_code) {
+      ghPrefetch = {
+        data: data,
+        expiresAt: Date.now() + (Number(data.expires_in) || 900) * 1000
+      };
+      /* 过期前一分钟悄悄刷新，点按钮时永远有现成的 */
+      setTimeout(function () {
+        if (!ghMemoryToken && !ghDevicePoll) ghPrefetchDeviceCode();
+      }, Math.max(30000, (Number(data.expires_in) || 900) * 1000 - 90000));
+      return data;
+    }
+    return null;
+  }).catch(function () { ghPrefetchPromise = null; return null; });
+  return ghPrefetchPromise;
+}
 function syncGhLoginUI() {
   var GH_TOP_ICON = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>';
   var hasTypedToken = !!($("ghToken") && $("ghToken").value.trim());
@@ -18614,8 +18769,8 @@ function syncGhLoginUI() {
     var hint = document.createElement("span");
     hint.className = "t-hint";
     hint.textContent = loggedIn
-      ? ("已登录 GitHub" + (ghAuthUser ? ("：" + ghAuthUser) : "") + "，可以一键贡献了（右上角点头像可退出登录）。")
-      : "未登录：点页面右上角「GitHub 登录」，登录后即可一键贡献，只申请公开仓库权限（public_repo），不用建令牌。";
+      ? ("已登录" + (ghAuthUser ? ("：" + ghAuthUser) : "") + "，可一键贡献。")
+      : "未登录：点右上角「GitHub 登录」。";
     row.appendChild(hint);
   }
 }
@@ -18719,16 +18874,25 @@ async function ghDeviceLogin() {
   try { authWin = window.open("", "_blank"); } catch (e) { authWin = null; }
   if (authWin) {
     try {
-      authWin.document.write('<title>正在打开 GitHub 授权…</title><p style="font-family:sans-serif;padding:24px;">正在申请登录代码，马上跳到 GitHub 授权页…</p>');
+      authWin.document.write('<title>正在打开 GitHub 授权…</title><p style="font-family:sans-serif;padding:24px;">正在跳到 GitHub 授权页，代码已预填，不用手输…</p>');
       authWin.document.close();
     } catch (e) { /* about:blank write may fail in some browsers */ }
   }
-  setGhStatus("正在向 GitHub 申请登录代码…");
-  var data;
+  setGhStatus("正在打开 GitHub 授权页…");
+  var data = null;
+  if (ghPrefetch && ghPrefetch.expiresAt - Date.now() > 60000) {
+    data = ghPrefetch.data;
+    ghPrefetch = null;
+  } else if (ghPrefetchPromise) {
+    data = await ghPrefetchPromise;
+    if (data) ghPrefetch = null;
+  }
   try {
-    data = await ghLoginFetch("/login/device/code", {
-      client_id: GH_OAUTH_CLIENT_ID, scope: "public_repo"
-    }, 15000);
+    if (!data) {
+      data = await ghLoginFetch("/login/device/code", {
+        client_id: GH_OAUTH_CLIENT_ID, scope: "public_repo"
+      }, 15000);
+    }
   } catch (e) {
     if (authWin) { try { authWin.close(); } catch (e2) {} }
     ghCorsFallback(e && e.httpStatus ? ("代理返回 HTTP " + e.httpStatus) : "网络超时或代理不可达");
@@ -18739,8 +18903,8 @@ async function ghDeviceLogin() {
     setGhStatus("申请登录代码失败" + (data.error_description ? "：" + data.error_description : (data.error ? "：" + data.error : "，稍后再试。")), "err");
     return;
   }
-  /* Prefer the complete URI: the code is prefilled, no manual typing. */
-  var authUrl = data.verification_uri_complete || data.verification_uri || "https://github.com/login/device";
+  /* 直达授权页：complete URI 已预填代码，免输设备码 */
+  var authUrl = ghAuthUrlOf(data);
   var box = $("ghDeviceBox");
   if (box) {
     box.hidden = false;
@@ -18753,7 +18917,7 @@ async function ghDeviceLogin() {
     navigator.clipboard.writeText(data.user_code).catch(function () {});
   }
   if ($("ghDeviceHint")) {
-    $("ghDeviceHint").textContent = "等待授权中…（已尝试复制代码）授权后切回本页会自动完成，也可点上方「我已授权」。代码约 " + Math.round((data.expires_in || 900) / 60) + " 分钟内有效。";
+    $("ghDeviceHint").textContent = "等待授权…切回本页自动完成（代码约 " + Math.round((data.expires_in || 900) / 60) + " 分钟有效）。";
   }
   if (authWin && !authWin.closed) {
     try { authWin.location.href = authUrl; } catch (e) { authWin = null; }
@@ -18820,7 +18984,7 @@ async function ghDeviceLogin() {
     }
     if (tok.error === "authorization_pending") {
       if ($("ghDeviceHint")) {
-        $("ghDeviceHint").textContent = "等待授权中…授权后切回本页会自动完成，也可点上方「我已授权」。";
+        $("ghDeviceHint").textContent = "等待授权…切回本页自动完成。";
       }
     } else if (tok.error === "slow_down") {
       poll.interval = Math.max(poll.interval + 5, Number(tok.interval) || 0);
@@ -18878,6 +19042,7 @@ async function ghFinishLogin(accessToken) {
     setGhPanelOpen($("ghRepoBody").hidden);
   });
   syncGhLoginUI();
+  ghPrefetchDeviceCode();
   if ($("ghDeviceCancel")) $("ghDeviceCancel").addEventListener("click", function () { ghDeviceStop("已取消 GitHub 登录。"); });
   if ($("ghDeviceCopy")) $("ghDeviceCopy").addEventListener("click", function () {
     var code = $("ghDeviceCode") ? $("ghDeviceCode").textContent.trim() : "";
