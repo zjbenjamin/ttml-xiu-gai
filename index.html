@@ -3144,7 +3144,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.2.2";
+var APP_VERSION = "v2.2.3";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -17272,14 +17272,65 @@ async function ghDownloadFile(item, btn) {
     setGhStatus(err.message || "下载失败。", "err");
   } finally { if (btn) { btn.disabled = false; btn.textContent = "下载文件"; } }
 }
-function ghSaveFileName(file) {
-  var title = "";
+function ghCleanFilePart(raw) {
+  return String(raw || "")
+    .replace(/[（(][^）)]*ttml[^）)]*[）)]/gi, " ")
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ")
+    .replace(/\s+/g, " ").replace(/^[\s.\-–—]+|[\s.\-–—]+$/g, "").trim();
+}
+function ghArtistFromCreditLines(file) {
+  var lines = (file && file.model && file.model.lines) || [];
+  for (var i = 0; i < Math.min(lines.length, 16); i++) {
+    var text = "";
+    try { text = lineSrcText(lines[i]); } catch (e) {}
+    var m = String(text || "").match(/^(?:演唱|歌手|艺人|表演者|主唱|原唱|artist|singer|performed\s+by|vocals?)\s*[:：]\s*(.+)$/i);
+    if (m && ghCleanFilePart(m[1])) return ghCleanFilePart(m[1]);
+  }
+  return "";
+}
+function ghSongIdentity(file) {
+  var audioTitle = "", audioArtist = "";
   try {
-    if (typeof audioState !== "undefined" && audioState.meta && audioState.meta.title) title = audioState.meta.title;
+    if (typeof audioState !== "undefined" && audioState.meta) {
+      audioTitle = ghCleanFilePart(audioState.meta.title);
+      audioArtist = ghCleanFilePart(audioState.meta.artist || audioState.meta.albumArtist);
+    }
   } catch (e) {}
-  if (!title) title = String(file.name || "").replace(/\.(ttml|xml|lrc|txt)$/i, "").replace(/-已处理$/, "");
-  title = String(title).replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim() || "歌词";
-  return title + ".ttml";
+  var docTitle = "";
+  try {
+    if (file && file.baseDoc) {
+      var titles = allByLocalName(file.baseDoc, "title");
+      if (titles.length) docTitle = ghCleanFilePart(titles[0].textContent);
+    }
+  } catch (e) {}
+  var fileBase = ghCleanFilePart(String((file && file.name) || "")
+    .replace(/\.(ttml|xml|lrc|txt)$/i, "").replace(/[-_ ]已处理$/, ""));
+  if (/^(剪贴板歌词|粘贴的歌词|嵌入的歌词|内嵌歌词)$/i.test(fileBase)) fileBase = "";
+  var parsedFile = fileBase ? ghParseSongName(fileBase) : { title: "", artist: "" };
+  var parsedAudio = audioTitle ? ghParseSongName(audioTitle) : { title: "", artist: "" };
+  var title = parsedAudio.title || docTitle || parsedFile.title || fileBase;
+  /* A filename in 歌手 - 歌名 order: if one side is the known
+     title, the other side is the artist. */
+  var fileArtist = "";
+  if (parsedFile.title && parsedFile.artist) {
+    if (ghNormKey(parsedFile.artist) === ghNormKey(title) &&
+        ghNormKey(parsedFile.title) !== ghNormKey(title)) {
+      fileArtist = parsedFile.title;
+    } else if (ghNormKey(parsedFile.title) === ghNormKey(title) ||
+               title === parsedFile.title) {
+      fileArtist = parsedFile.artist;
+    }
+  }
+  var artist = audioArtist || parsedAudio.artist ||
+    ghArtistFromCreditLines(file) || fileArtist;
+  title = ghCleanFilePart(title) || "歌词";
+  artist = ghCleanFilePart(artist);
+  if (artist && ghNormKey(artist) === ghNormKey(title)) artist = "";
+  return { title: title, artist: artist };
+}
+function ghSaveFileName(file) {
+  var id = ghSongIdentity(file);
+  return id.title + (id.artist ? " - " + id.artist : "") + ".ttml";
 }
 function ghStatusLinks(msg, links) {
   var el = $("ghStatus");
@@ -17314,11 +17365,13 @@ function ghStatusLink(msg, url, linkText) {
    repo file link). An existing release for the same song is reused:
    its asset is replaced instead of creating a duplicate release. */
 function ghSongMeta(name) {
-  var title = String(name || "").replace(/\.ttml$/i, "");
-  var artist = "";
+  var parsed = ghParseSongName(name);
+  var title = ghCleanFilePart(parsed.title) || "歌词";
+  var artist = ghCleanFilePart(parsed.artist);
   try {
-    if (typeof audioState !== "undefined" && audioState.meta && audioState.meta.artist) {
-      artist = audioState.meta.artist;
+    if (!artist && typeof audioState !== "undefined" && audioState.meta &&
+        (audioState.meta.artist || audioState.meta.albumArtist)) {
+      artist = ghCleanFilePart(audioState.meta.artist || audioState.meta.albumArtist);
     }
   } catch (e) {}
   return { title: title, artist: artist };
@@ -17448,8 +17501,7 @@ async function ghPublishRelease(gh, parts, path, text, name) {
         }) || existing;
     } catch (e) { /* keep the existing release as-is */ }
     var oldAssets = (existing.assets || []).filter(function (a) {
-      return a && (a.name === name || a.label === name ||
-        a.name === ghSafeAssetName(name));
+      return a && (/\.ttml$/i.test(a.name || "") || /\.ttml$/i.test(a.label || ""));
     });
     for (var j = 0; j < oldAssets.length; j++) {
       await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) + "/" +
@@ -17532,8 +17584,8 @@ async function ghFindOpenPr(gh, parts, login, title) {
    contribute/* branch there, and open a PR for the owner to
    review and merge. Reuses an existing fork and an existing open
    PR for the same song instead of duplicating them. */
-async function ghContributeViaPr(gh, parts, path, text, name, directErr) {
-  var title = name.replace(/\.ttml$/i, "");
+async function ghContributeViaPr(gh, parts, path, text, name, directErr, replaceOldName) {
+  var title = ghSongMeta(name).title;
   var prTitle = "贡献歌词：" + title;
   setGhStatus("这个令牌没有目标仓库的写权限，改为 fork 后提 PR …");
   var me;
@@ -17562,6 +17614,8 @@ async function ghContributeViaPr(gh, parts, path, text, name, directErr) {
           method: "PATCH",
           body: { body: "由 TTML 修改生成，一键贡献。\n\n歌名：" + meta0.title +
             (meta0.artist ? "\n艺人：" + meta0.artist : "") + "\n文件：" + path +
+            (replaceOldName ? "\n\n仓库旧文件「" + replaceOldName + "」与本文件同歌，合并后请删除旧文件，保留「歌名 - 歌手」命名。" : "") +
+            (replaceOldName ? "\n\n仓库旧文件「" + replaceOldName + "」与本文件同歌，合并后请删除旧文件，保留「歌名 - 歌手」命名。" : "") +
             "\n\n来源：贡献者 @" + login + "。合并后将自动发布发行版" +
             "（仓库已配自动发布），发行版附件即本歌词文件，并注明来源。" },
           action: "更新 PR 说明"
@@ -17654,12 +17708,7 @@ async function ghContributeViaPr(gh, parts, path, text, name, directErr) {
       "令牌要选自己的 fork 并给 Contents 读写；只选了单个仓库的，fork 后重建令牌把 fork 选上。");
   }
 
-  var artist = "";
-  try {
-    if (typeof audioState !== "undefined" && audioState.meta && audioState.meta.artist) {
-      artist = audioState.meta.artist;
-    }
-  } catch (e) {}
+  var artist = ghSongMeta(name).artist;
   setGhStatus("正在向 " + gh.repo + " 开 PR …");
   try {
     var pr = await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) + "/" +
@@ -17705,15 +17754,7 @@ function ghParseSongName(name) {
   return { title: base, artist: "" };
 }
 function ghCurrentSongMeta(name) {
-  var parsed = ghParseSongName(name);
-  var meta = ghSongMeta(name);
-  var title = "";
-  try {
-    if (typeof audioState !== "undefined" && audioState.meta && audioState.meta.title) {
-      title = audioState.meta.title;
-    }
-  } catch (e) {}
-  return { title: title || parsed.title, artist: meta.artist || parsed.artist };
+  return ghSongMeta(name);
 }
 async function ghCheckDuplicate(gh, parts, name, text) {
   var data = await ghApi(gh, ghContentsPath(parts, gh.dir) +
@@ -17732,7 +17773,10 @@ async function ghCheckDuplicate(gh, parts, name, text) {
     var p = ghParseSongName(it.name);
     if (curTitle && curArtist && ghNormKey(p.title) === curTitle &&
         ghNormKey(p.artist) === curArtist) {
-      dup = it; reason = "同歌名+艺人"; break;
+      dup = it; reason = "同歌名+歌手"; break;
+    }
+    if (curTitle && curArtist && ghNormKey(p.title) === curTitle && !ghNormKey(p.artist)) {
+      dup = it; reason = "同歌名（旧文件名缺歌手）"; break;
     }
   }
   if (!dup) return null;
@@ -17743,6 +17787,16 @@ async function ghCheckDuplicate(gh, parts, name, text) {
       String(text).replace(/\r\n/g, "\n");
   } catch (e) { /* unreadable existing file: still warn as duplicate */ }
   return { item: dup, reason: reason, identical: identical };
+}
+async function ghDeleteRepoFile(gh, parts, item) {
+  var cur = await ghApi(gh, ghContentsPath(parts, item.path) +
+    "?ref=" + encodeURIComponent(gh.branch), { action: "查旧文件" });
+  if (!cur || !cur.sha) return;
+  await ghApi(gh, ghContentsPath(parts, item.path), {
+    method: "DELETE",
+    body: { message: "删除旧命名歌词 " + item.name, sha: cur.sha, branch: gh.branch },
+    action: "删旧命名文件"
+  });
 }
 async function ghSaveToRepo() {
   scheduleLineEditRefresh.flush();
@@ -17761,23 +17815,24 @@ async function ghSaveToRepo() {
     var text = buildExport(file, options()).text;
     setGhStatus("正在查仓库里有没有同一首歌 …");
     var dup = await ghCheckDuplicate(gh, parts, name, text);
-    if (dup && dup.identical) {
+    var replaceOld = null;
+    if (dup && dup.identical && dup.item.name === name) {
       setGhStatus("仓库里已有完全相同的内容：「" + dup.item.name + "」，无需重复贡献。", "ok");
       toast("内容相同，无需重复贡献");
       return;
     }
     if (dup) {
+      var renameNote = dup.item.name !== name
+        ? "\n\n将改用「歌名 - 歌手」命名：「" + name + "」，旧文件随后删除。"
+        : "";
       var overwrite = window.confirm(
-        "仓库里已有这首歌（" + dup.reason + "）：\n「" + dup.item.name + "」\n\n" +
-        "点「确定」覆盖更新已有文件，点「取消」放弃本次贡献。");
+        "仓库里已有这首歌（" + dup.reason + "）：\n「" + dup.item.name + "」" + renameNote + "\n\n" +
+        "点「确定」覆盖更新，点「取消」放弃本次贡献。");
       if (!overwrite) {
         setGhStatus("已取消贡献，仓库里的「" + dup.item.name + "」保持不变。");
         return;
       }
-      /* Update the existing file in place, whichever path follows
-         (owner direct-write or fork/PR). */
-      name = dup.item.name;
-      path = dup.item.path;
+      if (dup.item.name !== name) replaceOld = dup.item;
       setGhStatus("正在覆盖更新 " + path + " …");
     }
     var out = null, directErr = null;
@@ -17788,6 +17843,10 @@ async function ghSaveToRepo() {
       else throw e;
     }
     if (out) {
+      if (replaceOld) {
+        try { await ghDeleteRepoFile(gh, parts, replaceOld); }
+        catch (e) { /* new canonical file is in; old cleanup is best-effort */ }
+      }
       setGhStatus("已贡献至仓库，正在发布发行版 …");
       try {
         var rel = await ghPublishRelease(gh, parts, path, text, name);
@@ -17805,7 +17864,7 @@ async function ghSaveToRepo() {
         toast("已贡献至 GitHub 仓库");
       }
     } else {
-      var res = await ghContributeViaPr(gh, parts, path, text, name, directErr);
+      var res = await ghContributeViaPr(gh, parts, path, text, name, directErr, replaceOld && replaceOld.name);
       ghStatusLink(res.reused
         ? "已更新已有 PR，等待仓库主审核合并。"
         : "已提交贡献 PR，等待仓库主审核合并。", res.prUrl, "查看 PR");
