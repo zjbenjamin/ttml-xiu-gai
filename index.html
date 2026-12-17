@@ -1142,6 +1142,27 @@
       .import-deck .dz-btns { justify-content: flex-start; }
       .import-deck #embedStatus { max-width: none; margin: 10px 0 0; text-align: left; }
       .import-deck .alert { margin-top: 10px; }
+      .gh-repo { margin-top: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; background: var(--bg-raise); }
+      .gh-repo-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .gh-repo-head b { font-size: 14px; }
+      .gh-repo-head .t-hint { flex: 1; min-width: 140px; }
+      .gh-repo-body { margin-top: 8px; }
+      .gh-repo-body[hidden] { display: none; }
+      .gh-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+      .gh-grid .field label { font-size: 12px; color: var(--ink-2); display: block; margin-bottom: 5px; }
+      .gh-grid .field input { width: 100%; box-sizing: border-box; }
+      .gh-grid .field.wide { grid-column: 1 / -1; }
+      .gh-keyrow { display: flex; gap: 8px; align-items: flex-end; }
+      .gh-keyrow .field { flex: 1; min-width: 0; }
+      .gh-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+      .gh-status { font-size: 13px; margin-top: 8px; overflow-wrap: anywhere; }
+      .gh-status.err { color: var(--err, #c0392b); }
+      .gh-status.ok { color: var(--ok, #1e7d32); }
+      .gh-files { margin-top: 8px; display: grid; gap: 6px; }
+      .gh-file { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+      .gh-file .gh-fname { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; font-weight: 600; }
+      .gh-file .gh-fsize { font-size: 12px; color: var(--ink-2); flex: none; }
+      @media (max-width: 560px) { .gh-grid { grid-template-columns: 1fr; } }
       .audio-card {
         background: var(--bg-sink); border: 1px solid var(--line); border-radius: 14px;
         padding: 14px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
@@ -1983,6 +2004,31 @@
             </div>
           </div>
         </div>
+        <div class="gh-repo" id="ghRepoPanel">
+          <div class="gh-repo-head">
+            <b>共享歌词 · GitHub 仓库</b>
+            <span class="t-hint">将生成的歌词共享至仓库，或载入仓库中的共享歌词。公开仓库无需令牌即可载入。</span>
+            <button class="btn small" id="ghToggle" type="button" aria-expanded="false">展开</button>
+          </div>
+          <div class="gh-repo-body" id="ghRepoBody" hidden>
+            <div class="gh-grid">
+              <div class="field wide"><label for="ghRepo">仓库（owner/repo）</label><input id="ghRepo" class="mono" type="text" autocomplete="off" spellcheck="false" placeholder="例如 zjbenjamin/lyrics" /></div>
+              <div class="field"><label for="ghBranch">分支</label><input id="ghBranch" class="mono" type="text" autocomplete="off" spellcheck="false" value="main" /></div>
+              <div class="field"><label for="ghDir">目录（留空为根目录）</label><input id="ghDir" class="mono" type="text" autocomplete="off" spellcheck="false" placeholder="lyrics" /></div>
+            </div>
+            <div class="gh-keyrow" style="margin-top:8px;">
+              <div class="field"><label for="ghToken">访问令牌（共享歌词时需要）</label><input id="ghToken" class="mono" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…（公开仓库载入可不填）" /></div>
+              <button class="btn small" id="ghTokenToggle" type="button">显示</button>
+            </div>
+            <p class="t-hint" style="margin:6px 0 0;">令牌用 fine-grained PAT 就够：GitHub 设置 → Developer settings → Fine-grained tokens，只选这一个仓库，权限只给 Contents 读写。令牌和大模型 Key 一样加密存在这台设备，不会写进歌词文件；「清除已保存」会一并清掉。</p>
+            <div class="gh-actions">
+              <button class="btn small primary" id="ghListBtn" type="button">载入共享歌词</button>
+              <button class="btn small ghost" id="ghUndoBtn" type="button" hidden>撤销载入</button>
+            </div>
+            <div class="gh-status" id="ghStatus" role="status"></div>
+            <div class="gh-files" id="ghFileList"></div>
+          </div>
+        </div>
         <div class="trans-status" id="embedStatus" role="status"></div>
         <div class="alert err" id="errBox" role="alert"></div>
         <div class="alert ok" id="okBox" role="status"></div>
@@ -2451,6 +2497,7 @@
         <span class="summary" id="actionSummary">还没载入文件</span>
         <button class="btn" id="copyBtn" type="button">复制代码</button>
         <button class="btn" id="downloadAllBtn" type="button" hidden>下载全部</button>
+        <button class="btn primary" id="ghSaveBtn" type="button">共享歌词</button>
         <button class="btn primary" id="downloadBtn" type="button">下载 TTML</button>
       </div>
     </div>
@@ -2461,7 +2508,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v32";
+var APP_VERSION = "v33";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -11854,16 +11901,38 @@ function normalizeLlmConfig(raw, requireKey) {
     model: migrateRetiredModel(provider, String(raw.model || "").trim()),
     key: String(raw.key || "").trim(),
     mode: raw.mode === "llm" ? "llm" : (raw.mode === "free" ? "free" : "auto"),
-    polish: raw.polish !== false
+    polish: raw.polish !== false,
+    github: normalizeGithubConfig(raw.github)
   };
   if (requireKey && (!cfg.key || !cfg.base || !cfg.model)) return null;
   return cfg;
+}
+function normalizeGithubConfig(raw) {
+  raw = (raw && typeof raw === "object") ? raw : {};
+  return {
+    repo: String(raw.repo || "").trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/^\/+|\/+$/g, ""),
+    branch: String(raw.branch || "main").trim() || "main",
+    dir: String(raw.dir || "").trim().replace(/^\/+|\/+$/g, ""),
+    token: String(raw.token || "").trim()
+  };
+}
+var ghMemoryToken = "";
+var ghTokenRevealedFromMemory = false;
+function currentGithubConfig() {
+  var typed = $("ghToken") ? $("ghToken").value.trim() : "";
+  return normalizeGithubConfig({
+    repo: $("ghRepo") ? $("ghRepo").value : "",
+    branch: $("ghBranch") ? $("ghBranch").value : "main",
+    dir: $("ghDir") ? $("ghDir").value : "",
+    token: typed || ghMemoryToken || ""
+  });
 }
 function currentLlmConfig() {
   var c = llmConfig();
   return normalizeLlmConfig({
     provider: c.provider, base: c.base, model: c.model, key: c.key,
-    mode: c.mode, polish: !!($("optPolish") && $("optPolish").checked)
+    mode: c.mode, polish: !!($("optPolish") && $("optPolish").checked),
+    github: currentGithubConfig()
   }, false);
 }
 function setVaultMsg(msg, kind) {
@@ -11968,7 +12037,7 @@ async function saveAutoConfig() {
   var storedWithKey = false;
   try {
     var envelope = null;
-    if (cfg.key && deviceCryptoReady()) {
+    if ((cfg.key || cfg.github.token) && deviceCryptoReady()) {
       try {
         var deviceKey = await getDeviceKey(true);
         var iv = window.crypto.getRandomValues(new Uint8Array(12));
@@ -11986,13 +12055,15 @@ async function saveAutoConfig() {
     if (!envelope) {
       var plain = {
         provider: cfg.provider, base: cfg.base, model: cfg.model,
-        mode: cfg.mode, polish: cfg.polish
+        mode: cfg.mode, polish: cfg.polish,
+        github: { repo: cfg.github.repo, branch: cfg.github.branch, dir: cfg.github.dir }
       };
-      envelope = JSON.stringify({ v: 1, plain: plain, keyOmitted: !!cfg.key });
+      envelope = JSON.stringify({ v: 1, plain: plain, keyOmitted: !!(cfg.key || cfg.github.token) });
     }
     window.localStorage.setItem(DEVICE_STORAGE_KEY, envelope);
     llmAutoSaved = true;
-    llmAutoDegraded = !!cfg.key && !storedWithKey;
+    llmAutoDegraded = !!(cfg.key || cfg.github.token) && !storedWithKey;
+    ghMemoryToken = cfg.github.token || "";
     if (cfg.key) {
       llmMemoryKey = cfg.key;
       llmMemoryKeyProvider = cfg.provider;
@@ -12025,12 +12096,36 @@ function applyLlmConfig(cfg) {
   $("llmKeyToggle").textContent = "显示";
   llmMemoryKey = cfg.key || "";
   llmMemoryKeyProvider = cfg.key ? cfg.provider : "";
+  applyGithubConfig(cfg.github);
   llmVaultState = cfg.key ? "unlocked" : "none";
   renderLlmTiers();
   resetLlmConn();
   syncTransModeUI();
   syncEngineBadge();
   syncVaultUI();
+}
+function applyGithubConfig(gh) {
+  gh = normalizeGithubConfig(gh);
+  if ($("ghRepo")) $("ghRepo").value = gh.repo;
+  if ($("ghBranch")) $("ghBranch").value = gh.branch;
+  if ($("ghDir")) $("ghDir").value = gh.dir;
+  var tok = $("ghToken");
+  if (tok) {
+    tok.value = "";
+    tok.type = "password";
+    tok.placeholder = gh.token ? "•••••••• 已自动恢复（不显示）" : "github_pat_…（公开仓库载入可不填）";
+  }
+  ghTokenRevealedFromMemory = false;
+  if ($("ghTokenToggle")) $("ghTokenToggle").textContent = "显示";
+  ghMemoryToken = gh.token || "";
+  if (gh.repo) setGhPanelOpen(true);
+}
+function setGhPanelOpen(open) {
+  var body = $("ghRepoBody"), tog = $("ghToggle");
+  if (!body || !tog) return;
+  body.hidden = !open;
+  tog.textContent = open ? "收起" : "展开";
+  tog.setAttribute("aria-expanded", open ? "true" : "false");
 }
 function readLegacyEnvelope() {
   var raw = null;
@@ -12176,6 +12271,10 @@ function revertLlmFieldsToDefaults() {
   $("llmKeyToggle").textContent = "显示";
   $("transMode").value = "auto";
   if ($("optPolish")) $("optPolish").checked = true;
+  applyGithubConfig(null);
+  setGhPanelOpen(false);
+  if ($("ghFileList")) $("ghFileList").innerHTML = "";
+  setGhStatus("");
   renderLlmTiers();
   syncTransModeUI();
   syncEngineBadge();
@@ -15911,6 +16010,259 @@ function fallbackCopy(text) {
   try { document.execCommand("copy"); } catch (e) {}
   ta.remove();
 }
+
+
+/* ================= GitHub repo sync =================
+   Save the generated TTML into the user's repo and load .ttml
+   files back out of it, via the Contents REST API
+   (api.github.com allows browser CORS). Public repos list/load
+   with no token; saving needs a fine-grained PAT with Contents
+   read/write on that one repo. The token rides in the same
+   device-encrypted auto-memory envelope as the LLM key. */
+function setGhStatus(msg, kind) {
+  var el = $("ghStatus");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.className = "gh-status" + (kind ? " " + kind : "");
+}
+function ghRepoParts(gh) {
+  var m = String(gh.repo || "").match(/^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/);
+  return m ? { owner: m[1], repo: m[2] } : null;
+}
+function ghEncodePath(path) {
+  return String(path || "").split("/").filter(Boolean).map(encodeURIComponent).join("/");
+}
+function ghError(status, action) {
+  var msg;
+  if (status === 401) msg = "令牌无效或已过期，重新生成一个 fine-grained PAT 再填。";
+  else if (status === 403) msg = "没权限：令牌要选这个仓库并给 Contents 读写（公开仓库载入不用令牌）。";
+  else if (status === 404) msg = "找不到仓库、分支或目录，检查 owner/repo、分支名和目录；私有仓库没填令牌也会这样。";
+  else if (status === 409 || status === 422) msg = "仓库里文件刚被改过（冲突），再点一次重试。";
+  else msg = action + "失败（HTTP " + status + "），稍后再试。";
+  var e = new Error(msg); e.status = status; return e;
+}
+async function ghApi(gh, path, opts) {
+  opts = opts || {};
+  var headers = { "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
+  if (gh.token) headers["Authorization"] = "Bearer " + gh.token;
+  if (opts.body) headers["Content-Type"] = "application/json";
+  var res;
+  try {
+    res = await fetch("https://api.github.com" + path, {
+      method: opts.method || "GET", headers: headers,
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    });
+  } catch (e) {
+    throw new Error("连不上 GitHub，检查网络后再试。");
+  }
+  if (!res.ok) throw ghError(res.status, opts.action || "请求");
+  return res.status === 204 ? null : res.json();
+}
+function ghContentsPath(parts, path) {
+  return "/repos/" + encodeURIComponent(parts.owner) + "/" +
+    encodeURIComponent(parts.repo) + "/contents" +
+    (path ? "/" + ghEncodePath(path) : "");
+}
+function b64ToUtf8(b64) {
+  var bin = atob(String(b64 || "").replace(/\s/g, ""));
+  var bytes = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+function utf8ToB64(text) {
+  var bytes = new TextEncoder().encode(text), bin = "";
+  for (var i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}
+var ghLoadBackup = null;
+async function ghFetchFileText(gh, parts, item) {
+  var data = await ghApi(gh, ghContentsPath(parts, item.path) +
+    "?ref=" + encodeURIComponent(gh.branch), { action: "读取文件" });
+  if (data && data.content) return b64ToUtf8(data.content);
+  if (data && data.download_url) {
+    var res = await fetch(data.download_url);
+    if (!res.ok) throw ghError(res.status, "下载文件");
+    return res.text();
+  }
+  throw new Error("这个文件读不到内容（可能太大了）。");
+}
+async function ghListFiles() {
+  var gh = currentGithubConfig(), parts = ghRepoParts(gh);
+  if (!parts) { setGhStatus("先填仓库，格式 owner/repo。", "err"); return; }
+  var btn = $("ghListBtn"); btn.disabled = true;
+  setGhStatus("正在列 " + gh.repo + " …");
+  try {
+    var data = await ghApi(gh, ghContentsPath(parts, gh.dir) +
+      "?ref=" + encodeURIComponent(gh.branch), { action: "列目录" });
+    var items = (Array.isArray(data) ? data : [data]).filter(function (it) {
+      return it && it.type === "file" && /\.ttml$/i.test(it.name || "");
+    });
+    var list = $("ghFileList");
+    list.innerHTML = "";
+    if (!items.length) {
+      setGhStatus("这个目录里没有 .ttml 文件" + (gh.dir ? "（目录 " + gh.dir + "）" : "") + "。请先共享一份至仓库，或更换目录。", "err");
+      return;
+    }
+    items.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    items.forEach(function (item) {
+      var row = document.createElement("div"); row.className = "gh-file";
+      var name = document.createElement("span"); name.className = "gh-fname";
+      name.textContent = item.name;
+      var size = document.createElement("span"); size.className = "gh-fsize";
+      size.textContent = Math.max(1, Math.round((item.size || 0) / 1024)) + " KB";
+      var load = document.createElement("button");
+      load.type = "button"; load.className = "btn small primary"; load.textContent = "载入";
+      load.addEventListener("click", function () { ghLoadFile(item, load); });
+      var dl = document.createElement("button");
+      dl.type = "button"; dl.className = "btn small ghost"; dl.textContent = "下载";
+      dl.addEventListener("click", function () { ghDownloadFile(item, dl); });
+      row.appendChild(name); row.appendChild(size); row.appendChild(load); row.appendChild(dl);
+      list.appendChild(row);
+    });
+    setGhStatus("找到 " + items.length + " 个 TTML，点「载入」进编辑区。", "ok");
+  } catch (err) {
+    setGhStatus(err.message || "列目录失败。", "err");
+  } finally { btn.disabled = false; }
+}
+async function ghLoadFile(item, btn) {
+  var gh = currentGithubConfig(), parts = ghRepoParts(gh);
+  if (!parts) { setGhStatus("先填仓库，格式 owner/repo。", "err"); return; }
+  if (btn) btn.disabled = true;
+  setGhStatus("正在载入 " + item.name + " …");
+  try {
+    var text = await ghFetchFileText(gh, parts, item);
+    var backup = { files: state.files.slice(), active: state.active };
+    if (loadTextInto(item.name, text)) {
+      ghLoadBackup = backup;
+      $("ghUndoBtn").hidden = false;
+      setGhStatus("已载入「" + item.name + "」，上一份保留着，点「撤销载入」可恢复。", "ok");
+      toast("已从 GitHub 载入 " + item.name);
+    } else {
+      setGhStatus("「" + item.name + "」载入失败，看上面的提示。", "err");
+    }
+  } catch (err) {
+    setGhStatus(err.message || "载入失败。", "err");
+  } finally { if (btn) btn.disabled = false; }
+}
+async function ghDownloadFile(item, btn) {
+  var gh = currentGithubConfig(), parts = ghRepoParts(gh);
+  if (!parts) { setGhStatus("先填仓库，格式 owner/repo。", "err"); return; }
+  if (btn) btn.disabled = true;
+  try {
+    var text = await ghFetchFileText(gh, parts, item);
+    downloadText(item.name, text);
+    setGhStatus("已下载 " + item.name + "。", "ok");
+  } catch (err) {
+    setGhStatus(err.message || "下载失败。", "err");
+  } finally { if (btn) btn.disabled = false; }
+}
+function ghSaveFileName(file) {
+  var title = "";
+  try {
+    if (typeof audioState !== "undefined" && audioState.meta && audioState.meta.title) title = audioState.meta.title;
+  } catch (e) {}
+  if (!title) title = String(file.name || "").replace(/\.(ttml|xml|lrc|txt)$/i, "").replace(/-已处理$/, "");
+  title = String(title).replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim() || "歌词";
+  return title + ".ttml";
+}
+async function ghSaveToRepo() {
+  scheduleLineEditRefresh.flush();
+  var file = state.files[state.active];
+  if (!file) { toast("先载入一份歌词"); return; }
+  if (!guardExport(file)) return;
+  var gh = currentGithubConfig(), parts = ghRepoParts(gh);
+  setGhPanelOpen(true);
+  if (!parts) { setGhStatus("先在上面填仓库，格式 owner/repo。", "err"); $("ghRepo").focus(); return; }
+  if (!gh.token) { setGhStatus("共享歌词需要令牌：填 fine-grained PAT（只选这个仓库，Contents 读写）。", "err"); $("ghToken").focus(); return; }
+  var btn = $("ghSaveBtn"); btn.disabled = true;
+  var name = ghSaveFileName(file);
+  var path = (gh.dir ? gh.dir + "/" : "") + name;
+  btn.textContent = "共享中…"; setGhStatus("正在共享 " + path + " 到 " + gh.repo + " …");
+  try {
+    var text = buildExport(file, options()).text;
+    var put = async function () {
+      var sha = null;
+      try {
+        var cur = await ghApi(gh, ghContentsPath(parts, path) +
+          "?ref=" + encodeURIComponent(gh.branch), { action: "查已有文件" });
+        if (cur && cur.sha) sha = cur.sha;
+      } catch (e) { if (!e || e.status !== 404) throw e; }
+      var body = {
+        message: (sha ? "更新歌词 " : "添加歌词 ") + name,
+        content: utf8ToB64(text), branch: gh.branch
+      };
+      if (sha) body.sha = sha;
+      return ghApi(gh, ghContentsPath(parts, path),
+        { method: "PUT", body: body, action: "存文件" });
+    };
+    var out;
+    try { out = await put(); }
+    catch (e) {
+      if (e && (e.status === 409 || e.status === 422)) out = await put();
+      else throw e;
+    }
+    var url = out && out.content && out.content.html_url;
+    var el = $("ghStatus");
+    el.className = "gh-status ok";
+    el.textContent = "已共享至仓库：" + path + "。";
+    if (url) {
+      var a = document.createElement("a");
+      a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.textContent = "在 GitHub 打开";
+      el.appendChild(document.createTextNode(" "));
+      el.appendChild(a);
+    }
+    toast("已共享至 GitHub 仓库");
+  } catch (err) {
+    setGhStatus(err.message || "存文件失败。", "err");
+  } finally { btn.disabled = false; btn.textContent = "共享歌词"; }
+}
+(function () {
+  var tog = $("ghToggle");
+  if (tog) tog.addEventListener("click", function () {
+    setGhPanelOpen($("ghRepoBody").hidden);
+  });
+  ["ghRepo", "ghBranch", "ghDir", "ghToken"].forEach(function (id) {
+    var el = $(id);
+    if (el) el.addEventListener("input", scheduleAutoSave);
+  });
+  var tt = $("ghTokenToggle");
+  if (tt) tt.addEventListener("click", function () {
+    var k = $("ghToken");
+    if (k.type === "text") {
+      if (ghTokenRevealedFromMemory && k.value.trim() === ghMemoryToken) k.value = "";
+      ghTokenRevealedFromMemory = false;
+      k.type = "password"; tt.textContent = "显示";
+      scheduleAutoSave();
+      return;
+    }
+    var effective = k.value.trim() || ghMemoryToken;
+    if (!effective) { setGhStatus("还没填令牌，先填一下。", "err"); return; }
+    if (!k.value.trim()) { k.value = ghMemoryToken; ghTokenRevealedFromMemory = true; }
+    k.type = "text"; tt.textContent = "隐藏";
+  });
+  var listBtn = $("ghListBtn");
+  if (listBtn) listBtn.addEventListener("click", ghListFiles);
+  var saveBtn = $("ghSaveBtn");
+  if (saveBtn) saveBtn.addEventListener("click", ghSaveToRepo);
+  var undoBtn = $("ghUndoBtn");
+  if (undoBtn) undoBtn.addEventListener("click", function () {
+    if (!ghLoadBackup) return;
+    state.files = ghLoadBackup.files;
+    state.active = ghLoadBackup.active;
+    ghLoadBackup = null;
+    undoBtn.hidden = true;
+    if (!state.files.length) {
+      $("workspace").hidden = true;
+      $("actionbar").hidden = true;
+    } else {
+      renderAll();
+    }
+    setGhStatus("已撤销载入，恢复上一份。", "ok");
+  });
+})();
 
 /* ================= embed into song ================= */
 /* File-free paths that stay: pasting TTML code anywhere on the page
