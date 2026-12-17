@@ -2542,6 +2542,47 @@
         .pv-line, .pv-line.active { transform: none; transition-duration: .01s; }
         .pv-line .kw, .pv-line .kw.long.on { animation: none; transition: none; }
       }
+
+      /* ---- 歌词动态流畅化 v2.2.5：减小每一步的幅度、拉长缓动，
+         让逐字填充/行切换/滚动都连续滑过去，不再一格一格跳 ---- */
+      .pv-line {
+        transition: opacity .9s cubic-bezier(.25,.8,.25,1),
+                    transform 1s cubic-bezier(.22,1,.36,1),
+                    color .55s ease;
+      }
+      #previewPanel.is-playing .pv-line[data-dist="1"] { opacity: .96; transform: scale(.993); }
+      #previewPanel.is-playing .pv-line[data-dist="2"] { opacity: .90; transform: scale(.989); }
+      #previewPanel.is-playing .pv-line[data-dist="3"] { opacity: .85; transform: scale(.986); }
+      #previewPanel.is-playing .pv-line[data-dist="far"] { opacity: .79; transform: scale(.983); }
+      #previewPanel.is-playing .pv-line.done[data-dist] { opacity: .80; }
+      .pv-line.done { opacity: .82; }
+      .pv-line.active,
+      .pv-line.voice-left.active,
+      .pv-line.voice-right.active,
+      .pv-line.voice-center.active { opacity: 1; transform: scale(1.018); }
+      .pv-line .pv-main, .pv-line .pv-roman, .pv-line .pv-tr, .pv-line .pv-bg,
+      .pv-line .pv-main ruby rt, .pv-line .pv-main .rw-rt {
+        transition: color .7s cubic-bezier(.25,.8,.25,1), text-shadow .8s ease, opacity .7s ease;
+      }
+      /* --p 由 JS 每帧连续推进（音频时钟已插值），CSS 只留一帧的
+         线性衔接兜底帧率抖动，不再用长 transition 反复重启造成顿挫 */
+      .pv-line .kw {
+        transition: --p .032s linear, filter .45s cubic-bezier(.25,.8,.25,1),
+                    transform .5s cubic-bezier(.22,1,.36,1);
+      }
+      .pv-line .kw.on { filter: drop-shadow(0 0 5px rgba(255,255,255,.38)); }
+      .pv-line .pv-bg .kw {
+        transition: --p .032s linear, color .45s ease,
+                    transform .55s cubic-bezier(.22,1,.36,1),
+                    filter .5s cubic-bezier(.25,.8,.25,1);
+      }
+      .pv-line .pv-bg .kw.on { transform: scale(1.025); }
+      .pv-inter { transition: opacity .5s ease, transform .5s cubic-bezier(.22,1,.36,1); }
+      @media (prefers-reduced-motion: reduce) {
+        .pv-line, .pv-line.active, .pv-line .kw, .pv-line .pv-bg .kw, .pv-inter {
+          transition-duration: .01s; transform: none;
+        }
+      }
     </style>
   </head>
   <body>
@@ -3144,7 +3185,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.2.4";
+var APP_VERSION = "v2.2.5";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 /* Fork 绑定：工具被 fork 后部署到 owner.github.io/<tool-repo>/ 时，
    一键贡献自动改绑 fork 者自己的 owner/ttml-lyrics；原站与本地/
@@ -9002,21 +9043,21 @@ function scrollPreviewToLine(el, force) {
   function step(ts) {
     if (pvScrollAnim !== anim) return;
     if (!anim.last) anim.last = ts;
-    var dt = Math.min(0.033, (ts - anim.last) / 1000);
+    var dt = Math.min(0.05, (ts - anim.last) / 1000);
     anim.last = ts;
     if (dt <= 0) { anim.raf = requestAnimationFrame(step); return; }
     /* smoother spring: softer stiffness + near-critical damping
        (140 / 28) with substeps so a long jump glides instead of
        snapping, and velocity clamped so retargets never lurch */
     var x = body.scrollTop;
-    var steps = 3, sdt = dt / steps, s;
+    var steps = 4, sdt = dt / steps, s;
     for (s = 0; s < steps; s++) {
-      var accel = (anim.target - x) * 118 - anim.vel * 24;
+      var accel = (anim.target - x) * 82 - anim.vel * 18.2;
       anim.vel += accel * sdt;
-      if (anim.vel > 1250) anim.vel = 1250; else if (anim.vel < -1250) anim.vel = -1250;
+      if (anim.vel > 980) anim.vel = 980; else if (anim.vel < -980) anim.vel = -980;
       x += anim.vel * sdt;
     }
-    if (Math.abs(anim.target - x) < 0.5 && Math.abs(anim.vel) < 10) {
+    if (Math.abs(anim.target - x) < 0.35 && Math.abs(anim.vel) < 6) {
       body.scrollTop = anim.target;
       pvScrollAnim = null;
       return;
@@ -9111,7 +9152,7 @@ function setPlayIcon(playing) {
    begin / end passes, filling background-vocal lines the same way on
    their own timings, and scrolling line by line. When a song file is
    loaded, the same renderer is driven by the audio clock instead. */
-var pvState = { demoT: 0, demoPlaying: false, rate: 1, raf: 0, lastTs: 0, duration: 0, lastActive: -2, lastActives: [], lastActivesKey: "", manualFocus: -1, lastFocus: -2, scrubbing: false, lastInter: null, lastTransportSec: -1, lastPlaying: null, lastFill: "" };
+var pvState = { demoT: 0, demoPlaying: false, rate: 1, raf: 0, lastTs: 0, duration: 0, lastActive: -2, lastActives: [], lastActivesKey: "", manualFocus: -1, lastFocus: -2, scrubbing: false, lastInter: null, lastTransportSec: -1, lastPlaying: null, lastFill: "", smoothT: -1, smoothTs: 0 };
 /* DOM caches rebuilt by renderPreview(): applyPvTime runs at 60fps,
    so it must never querySelectorAll the whole board per frame. */
 var pvCache = { lines: [], kwByLine: {}, inters: [], editorLines: [], timedLines: [], timedSig: "" };
@@ -9150,8 +9191,8 @@ function setKwFill(scopeEl, t) {
       var p = c.e > c.b ? (t - c.b) / (c.e - c.b) : (t >= c.b ? 1 : 0);
       p = p < 0 ? 0 : (p > 1 ? 1 : p);
       /* skip no-op writes: most words sit at 0% or 100% most of the time */
-      if (Math.abs(p - c.lastP) >= 0.002 || (p === 0 && c.lastP !== 0) || (p === 1 && c.lastP !== 1)) {
-        c.el.style.setProperty("--p", (p * 100).toFixed(1) + "%");
+      if (Math.abs(p - c.lastP) >= 0.0005 || (p === 0 && c.lastP !== 0) || (p === 1 && c.lastP !== 1)) {
+        c.el.style.setProperty("--p", (p * 100).toFixed(2) + "%");
         c.lastP = p;
       }
       var on = t >= c.b && t < c.e;
@@ -9167,7 +9208,7 @@ function setKwFill(scopeEl, t) {
     if (!isFinite(b) || !isFinite(e)) continue;
     pp = e > b ? (t - b) / (e - b) : (t >= b ? 1 : 0);
     pp = pp < 0 ? 0 : (pp > 1 ? 1 : pp);
-    kw.style.setProperty("--p", (pp * 100).toFixed(1) + "%");
+    kw.style.setProperty("--p", (pp * 100).toFixed(2) + "%");
     kw.classList.toggle("on", t >= b && t < e);
     kw.classList.toggle("done", t >= e);
   }
@@ -9279,7 +9320,7 @@ function applyPvTime(t, scroll, forceAll) {
     var remain = parseFloat(iEl.getAttribute("data-e")) - t;
     iEl.classList.add("show");
     iEl.style.setProperty("--ip", Math.min(1, Math.max(0, ip)).toFixed(3));
-    iEl.style.transform = remain < 1 ? "scale(" + Math.max(0.35, remain).toFixed(2) + ")" : "";
+    iEl.style.transform = remain < 1 ? "scale(" + (0.35 + 0.65 * remain * remain * (3 - 2 * remain)).toFixed(3) + ")" : "";
     iEl.style.opacity = remain < 1 ? Math.max(0, remain).toFixed(2) : "";
     if (scroll && pvState.lastInter !== iEl) scrollPreviewToLine(iEl);
     pvState.lastInter = iEl;
@@ -9327,7 +9368,22 @@ function pvTick(ts) {
       return;
     }
   }
-  applyPvTime(pvNow(), true, false);
+  /* 音频时钟插值：currentTime 在不少手机浏览器上是粗粒度跳变的，
+     直接拿它驱动逐字填充会一格一格。播放中用帧间隔连续推进，
+     与真实时钟偏差过大（seek/卡顿）时才平滑校准回去。 */
+  var clockT = pvNow();
+  if (audioPlaying) {
+    var rate = audioEl().playbackRate || 1;
+    if (pvState.smoothT < 0 || !pvState.smoothTs || Math.abs(clockT - pvState.smoothT) > 0.35) {
+      pvState.smoothT = clockT;
+    } else {
+      pvState.smoothT += Math.min(0.05, Math.max(0, (ts - pvState.smoothTs) / 1000)) * rate;
+      pvState.smoothT += (clockT - pvState.smoothT) * 0.08;
+    }
+    pvState.smoothTs = ts;
+    clockT = pvState.smoothT;
+  } else { pvState.smoothT = -1; pvState.smoothTs = 0; }
+  applyPvTime(clockT, true, false);
   pvState.raf = requestAnimationFrame(pvTick);
 }
 function pvStartLoop() {
