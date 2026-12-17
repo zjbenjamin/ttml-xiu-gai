@@ -1169,6 +1169,25 @@
       .gh-file { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
       .gh-file .gh-fname { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; font-weight: 600; }
       .gh-file .gh-fsize { font-size: 12px; color: var(--ink-2); flex: none; }
+      /* 贡献歌词歌词板预览：只读浮层，复用 pv-line 渲染（注音在上、
+         译文在下、V1 左 V2 右合唱居中、背景歌词样式），不进编辑区 */
+      .gh-pv { margin-top: 10px; border-radius: 18px; overflow: hidden;
+        background: linear-gradient(160deg, #1b2436, #101623 60%, #0b0f1a);
+        border: 1px solid rgba(255,255,255,.14); color: #fff; }
+      .gh-pv[hidden] { display: none; }
+      .gh-pv-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px 4px; }
+      .gh-pv-head b { flex: 1; min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
+      .gh-pv-head .gh-pv-note { font-size: 11.5px; color: rgba(255,255,255,.55); flex: none; }
+      .gh-pv-body { max-height: 62vh; overflow-y: auto; padding: 8px 16px 18px; }
+      .gh-pv-body .pv-line { cursor: default; margin-left: 0; margin-right: 0; }
+      .gh-pv-body .pv-line.voice-left { margin-right: 14%; }
+      .gh-pv-body .pv-line.voice-right { margin-left: 14%; }
+      .gh-pv-body .pv-line.voice-center { margin-left: 7%; margin-right: 7%; }
+      @media (max-width: 760px) {
+        .gh-pv-body .pv-line.voice-left { margin-right: 9%; }
+        .gh-pv-body .pv-line.voice-right { margin-left: 9%; }
+        .gh-pv-body .pv-line.voice-center { margin-left: 4%; margin-right: 4%; }
+      }
       @media (max-width: 560px) { .gh-grid { grid-template-columns: 1fr; } }
       .audio-card {
         background: var(--bg-sink); border: 1px solid var(--line); border-radius: 14px;
@@ -2064,6 +2083,14 @@
             </div>
             <div class="gh-status" id="ghStatus" role="status"></div>
             <div class="gh-files" id="ghFileList"></div>
+            <div class="gh-pv" id="ghPreview" hidden>
+              <div class="gh-pv-head">
+                <b id="ghPreviewTitle">歌词板预览</b>
+                <span class="gh-pv-note">只预览，不改编辑区</span>
+                <button class="btn small ghost" id="ghPreviewClose" type="button">关闭预览</button>
+              </div>
+              <div class="gh-pv-body" id="ghPreviewBody"></div>
+            </div>
           </div>
         </div>
         <div class="trans-status" id="embedStatus" role="status"></div>
@@ -2545,7 +2572,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v40";
+var APP_VERSION = "v41";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -16174,6 +16201,10 @@ async function ghListFiles() {
       name.textContent = item.name;
       var size = document.createElement("span"); size.className = "gh-fsize";
       size.textContent = Math.max(1, Math.round((item.size || 0) / 1024)) + " KB";
+      var pv = document.createElement("button");
+      pv.type = "button"; pv.className = "btn small"; pv.textContent = "预览";
+      pv.title = "在歌词板里预览 " + item.name + "（只看，不载入编辑区）";
+      pv.addEventListener("click", function () { ghPreviewFile(item, pv); });
       var dl = document.createElement("button");
       dl.type = "button"; dl.className = "btn small primary"; dl.textContent = "下载文件";
       dl.title = "直接下载 " + item.name + " 到本地";
@@ -16181,7 +16212,7 @@ async function ghListFiles() {
       var load = document.createElement("button");
       load.type = "button"; load.className = "btn small ghost"; load.textContent = "载入编辑";
       load.addEventListener("click", function () { ghLoadFile(item, load); });
-      row.appendChild(name); row.appendChild(size); row.appendChild(dl);
+      row.appendChild(name); row.appendChild(size); row.appendChild(pv); row.appendChild(dl);
       if (releaseAssets[item.name]) {
         var relDl = document.createElement("a");
         relDl.className = "btn small"; relDl.textContent = "发行版下载";
@@ -16192,11 +16223,116 @@ async function ghListFiles() {
       row.appendChild(load);
       list.appendChild(row);
     });
-    setGhStatus("找到 " + items.length + " 个 TTML，点「下载文件」或「发行版下载」直接存到本地，或「载入编辑」进编辑区。无需登录。", "ok");
+    setGhStatus("找到 " + items.length + " 个 TTML，点「预览」在歌词板看样式，「下载文件」或「发行版下载」直接存到本地，或「载入编辑」进编辑区。无需登录。", "ok");
   } catch (err) {
     setGhStatus(err.message || "列目录失败。", "err");
   } finally { btn.disabled = false; }
 }
+
+/* ---- 贡献歌词歌词板预览（只读） ----
+   Fetch + parse the contributed TTML and render it on a standalone
+   lyric board (same pv-line rendering as the editor board: 注音在上、
+   译文在下、V1 左 V2 右合唱居中、背景歌词样式). Nothing touches
+   state.files / the editor — closing returns to the list as-is.
+   Public repo: preview works without login. */
+function ghRenderPreviewBoard(model, name) {
+  var opts = { ruby: false, roman: false, trans: false, bg: false };
+  var voiceInfo = voiceInfoForModel(model);
+  var html = "";
+  model.lines.forEach(function (line, i) {
+    var mainHTML;
+    if (line.editedMain !== null) mainHTML = esc(line.editedMain);
+    else if (line.timedSpans.length && line.timedCover) mainHTML = pvUnitsHTML(line, opts);
+    else if (!line.hasRuby && line.begin && line.end) mainHTML = pvFallbackHTML(line);
+    else mainHTML = segmentsHTML(line.segments, false);
+    var voiceSide = voiceInfo.sideOf(line);
+    var pvSkip = romanSkipReason(line);
+    var h = '<div class="pv-line active' + (voiceSide ? " voice-" + voiceSide : "") +
+      (voiceSide === "right" ? " agent-alt" : "") +
+      (pvSkip ? " is-meta" : "") + '">';
+    var zhMetaPv = isChineseMetaLine(line);
+    var hasTr = !zhMetaPv && !!((line.translation && String(line.translation).trim()) ||
+                   (line.bgTranslation && String(line.bgTranslation).trim()));
+    var hasRom = !!((line.roman && String(line.roman).trim()) || line.hasRuby);
+    var st = '<div class="pv-status">';
+    if ((voiceInfo.duet && voiceSide) || line._singerName || line._bgSingerName) {
+      st += '<span class="pv-chip agent">声部 ' + esc(voiceInfo.labelOf(line)) + "</span>";
+    }
+    st += zhMetaPv
+      ? '<span class="pv-chip">中文创作者信息 · 不翻译</span>'
+      : '<span class="pv-chip ' + (hasTr ? "ok" : "no") + '">' + (hasTr ? "有译文" : "无译文") + "</span>";
+    if (pvSkip) {
+      st += '<span class="pv-chip">' +
+        (pvSkip === "title" ? "歌名 · 不注音" : "创作者信息 · 不注音") + "</span>";
+    } else {
+      var pvDet = detectRomanLang(line);
+      st += '<span class="pv-chip ' + (hasRom ? "ok" : "no") + '">' +
+        (hasRom ? "有" + (pvDet.lang ? romanLangName(pvDet.lang) : "") + "注音"
+                : (pvDet.lang ? "无" + romanLangName(pvDet.lang) + "注音" : "方言未识别")) + "</span>";
+    }
+    if (line.bg !== null) st += '<span class="pv-chip bgc">含背景歌词</span>';
+    st += "</div>";
+    h += st;
+    var jaPairsPv = (line.editedMain === null && line.timedSpans.length && line.timedCover) ? jaRubyGroups(line) : null;
+    if (line.roman && !jaPairsPv && !isCreditLine(line)) {
+      var romEditedPv = line.romanOrig !== null && line.romanOrig !== undefined &&
+        String(line.roman) !== String(line.romanOrig);
+      h += '<div class="pv-roman">' + (line.romanTimedCover && !romEditedPv ? pvRomanHTML(line)
+        : esc(spacedRomanText(line) || line.roman)) + "</div>";
+    }
+    h += '<div class="pv-main">' + mainHTML + "</div>";
+    if (line.bg !== null) {
+      var bgHTML;
+      if (line.bgTimed && line.bgTimed.length && line.bgTimedCover) {
+        var bgGaps = line.bgGaps || [];
+        bgHTML = "";
+        line.bgTimed.forEach(function (u, ui) {
+          if (bgGaps[ui] && !/^\s+$/.test(bgGaps[ui])) bgHTML += esc(bgGaps[ui]);
+          else if (ui > 0 && (/\s/.test(bgGaps[ui] || "") ||
+              /\s$/.test(line.bgTimed[ui - 1].text || "") ||
+              /^\s/.test(u.text || ""))) bgHTML += " ";
+          bgHTML += pvKw(esc(String(u.text || "").trim()), pvT(u.begin), pvT(u.end));
+        });
+      } else bgHTML = esc(line.bg);
+      h += '<div class="pv-bg"><span class="pv-bg-tag">背景</span>' + bgHTML + "</div>";
+    }
+    if (!zhMetaPv && line.bgTranslation) h += '<div class="pv-tr">' + esc(line.bgTranslation) + "</div>";
+    if (!zhMetaPv && line.translation) h += '<div class="pv-tr">' + esc(line.translation) + "</div>";
+    h += "</div>";
+    html += h;
+  });
+  return html;
+}
+async function ghPreviewFile(item, btn) {
+  var gh = currentGithubConfig(), parts = ghRepoParts(gh);
+  if (!parts) { setGhStatus("贡献仓库固定为 zjbenjamin/ttml-lyrics。", "err"); return; }
+  if (btn) { btn.disabled = true; btn.textContent = "预览中…"; }
+  setGhStatus("正在打开歌词板预览 " + item.name + " …");
+  try {
+    var text = await ghFetchFileText(gh, parts, item);
+    var parsed = parseXML(text);
+    if (parsed.error) throw new Error("这份歌词解析失败：" + parsed.error);
+    var model = buildModel(parsed.doc, item.name);
+    if (!model.lines.length) throw new Error("这份歌词里没有歌词行。");
+    $("ghPreviewTitle").textContent = item.name.replace(/\.ttml$/i, "") + " · 歌词板预览";
+    $("ghPreviewBody").innerHTML = ghRenderPreviewBoard(model, item.name);
+    $("ghPreviewBody").scrollTop = 0;
+    $("ghPreview").hidden = false;
+    $("ghPreview").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    setGhStatus("正在预览「" + item.name + "」（" + model.lines.length + " 行），只看样式，不会改编辑区；关掉预览回列表。", "ok");
+  } catch (err) {
+    setGhStatus(err.message || "预览失败。", "err");
+  } finally { if (btn) { btn.disabled = false; btn.textContent = "预览"; } }
+}
+(function bindGhPreviewClose() {
+  var btn = $("ghPreviewClose");
+  if (btn) btn.addEventListener("click", function () {
+    $("ghPreview").hidden = true;
+    $("ghPreviewBody").innerHTML = "";
+    var list = $("ghFileList");
+    if (list) list.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+})();
 async function ghLoadFile(item, btn) {
   var gh = currentGithubConfig(), parts = ghRepoParts(gh);
   if (!parts) { setGhStatus("贡献仓库固定为 zjbenjamin/ttml-lyrics。", "err"); return; }
