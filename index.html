@@ -2946,6 +2946,69 @@
         #previewPanel .pv-line,#previewPanel .pv-line.active{transform:none;transition-duration:.01s !important}
         #previewPanel.is-playing .pv-cover{transform:none}
       }
+
+      /* ---- v2.3.5：去灰雾，深色毛玻璃高对比 ----
+         灰蒙蒙来自白色半透明层叠在浅色内容上：面板/工具栏/
+         底栏改深色半透明底，backdrop 压暗不提亮，文字纯白，
+         占位与未选中态提高对比，不再像雾面。 */
+      :root{--bg-raise:rgba(23,24,28,.78);--bg-sink:rgba(10,11,14,.62);
+        --glass-1:rgba(255,255,255,.065);--glass-2:rgba(255,255,255,.018);
+        --glass-rim:rgba(255,255,255,.16);--ink:#ffffff;
+        --ink-2:rgba(255,255,255,.80);--ink-3:rgba(255,255,255,.62);
+        --glass-filter:blur(20px) saturate(1.05) brightness(.82)}
+      .panel,.steps,.import-deck,.intro-panel,.filebar,.operator,.gh-repo-bar,
+      .audio-card,.translate-box,.llm-box,.overwrite-gate,.line,.gh-file,.toast,.gh-top-menu{
+        background:linear-gradient(155deg,rgba(255,255,255,.065),rgba(255,255,255,.018) 55%,rgba(255,255,255,0) 90%),
+          rgba(20,21,25,.82) !important;
+        border-color:rgba(255,255,255,.16) !important;color:#fff;
+        backdrop-filter:blur(20px) saturate(1.05) brightness(.82) !important;
+        -webkit-backdrop-filter:blur(20px) saturate(1.05) brightness(.82) !important}
+      .ed-toolbar{
+        background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015)),
+          rgba(18,19,23,.88) !important;
+        border-bottom-color:rgba(255,255,255,.16) !important;color:#fff;
+        backdrop-filter:blur(18px) saturate(1.05) brightness(.80) !important;
+        -webkit-backdrop-filter:blur(18px) saturate(1.05) brightness(.80) !important}
+      .ed-toolbar .search{
+        background:rgba(8,9,12,.72) !important;
+        border-color:rgba(255,255,255,.20) !important;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.08) !important;color:#fff}
+      .ed-toolbar .search svg{color:rgba(255,255,255,.88)}
+      .ed-toolbar .search input{color:#fff !important}
+      .ed-toolbar .search input::placeholder{color:rgba(255,255,255,.66) !important;opacity:1}
+      .ed-toolbar .search:focus-within{border-color:rgba(147,167,216,.85) !important;
+        box-shadow:0 0 0 3px rgba(147,167,216,.28) !important}
+      .seg{background:rgba(8,9,12,.72) !important;
+        border-color:rgba(255,255,255,.20) !important;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.08) !important}
+      .seg button{background:transparent !important;color:rgba(255,255,255,.84) !important;font-weight:700}
+      .seg button.on{background:#f5f5f7 !important;color:#101114 !important;font-weight:800;
+        box-shadow:0 4px 12px -5px rgba(0,0,0,.75),inset 0 1px 0 #fff !important}
+      .actionbar{
+        background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02)),
+          rgba(16,17,21,.86) !important;
+        border-color:rgba(255,255,255,.18) !important;color:#fff;
+        box-shadow:0 24px 48px -18px rgba(0,0,0,.88),inset 0 1px 0 rgba(255,255,255,.16) !important;
+        backdrop-filter:blur(22px) saturate(1.05) brightness(.78) !important;
+        -webkit-backdrop-filter:blur(22px) saturate(1.05) brightness(.78) !important}
+      .actionbar .inner{background:transparent !important;background-image:none !important;
+        border:none !important;box-shadow:none !important;
+        backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+      .actionbar .summary{color:rgba(255,255,255,.82)}
+      .actionbar .summary b{color:#fff}
+      .actionbar .btn{background:rgba(255,255,255,.10) !important;color:#fff !important;
+        border-color:rgba(255,255,255,.22) !important;font-weight:750;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 18px -10px rgba(0,0,0,.85) !important;
+        backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+      .actionbar .btn.primary{background:linear-gradient(180deg,#b7c6e6,#8298c6) !important;
+        color:#0d1017 !important;border-color:rgba(255,255,255,.30) !important;font-weight:800}
+      .dropzone,.pastebox textarea,select,input[type="text"],input[type="search"],
+      input[type="url"],input[type="password"],textarea{
+        background:rgba(10,11,14,.68) !important;color:#fff !important;
+        border-color:rgba(255,255,255,.18) !important;
+        backdrop-filter:blur(14px) saturate(1.05) brightness(.82) !important;
+        -webkit-backdrop-filter:blur(14px) saturate(1.05) brightness(.82) !important}
+      input::placeholder,textarea::placeholder{color:rgba(255,255,255,.62) !important;opacity:1}
     </style>
   </head>
   <body>
@@ -3548,7 +3611,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.3.4";
+var APP_VERSION = "v2.3.5";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 /* Fork 绑定：工具被 fork 后部署到 owner.github.io/<tool-repo>/ 时，
    一键贡献自动改绑 fork 者自己的 owner/ttml-lyrics；原站与本地/
