@@ -2757,6 +2757,44 @@
         backdrop-filter:blur(14px) saturate(1.15) !important;-webkit-backdrop-filter:blur(14px) saturate(1.15) !important}
       .ghx-line,.ghx-line.voice-right{background:rgba(255,255,255,.045) !important;backdrop-filter:blur(12px) !important;-webkit-backdrop-filter:blur(12px) !important}
       @media (prefers-reduced-motion:reduce){body::before{animation:none}.btn{transition:none}}
+      /* ---- v2.2.9：歌词板恢复防闪实色版，页面其余保留毛玻璃 ----
+         歌词板（播放板+贡献预览板）实色克制：无 backdrop 毛玻璃、
+         无玻璃渐变/高光、背景层不漂移，播放时不被玻璃重绘干扰；
+         板外面板/按钮/背景仍是 v2.2.8 动态深色毛玻璃。 */
+      #previewPanel{background:#101114 !important;background-image:none !important;
+        border:1px solid rgba(255,255,255,.10) !important;box-shadow:none !important;
+        backdrop-filter:none !important;-webkit-backdrop-filter:none !important;animation:none !important}
+      #previewPanel .pv-art{filter:blur(46px) saturate(.35) brightness(.55) !important;opacity:.5;
+        animation:none !important;will-change:auto !important}
+      #previewPanel .pv-shade{background:#101114 !important;background-image:none !important;box-shadow:none !important}
+      #previewPanel .song-meta{background:#141518 !important;background-image:none !important;
+        border:1px solid rgba(255,255,255,.09) !important;box-shadow:none !important;
+        backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+      #previewPanel.immersive .song-meta{background:transparent !important;border:none !important}
+      #previewPanel .pv-deck{background:#141518 !important;background-image:none !important;
+        box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+      #previewPanel .pv-cover,#previewPanel .song-meta .sm-cover{background:#232429 !important;
+        background-image:none !important;box-shadow:none !important}
+      #previewPanel .pv-play{background:#232429 !important;background-image:none !important;
+        box-shadow:none !important;border-color:rgba(255,255,255,.14) !important}
+      #previewPanel .btn,#previewPanel .chip,#previewPanel .sm-toggle{
+        backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+      #previewPanel .btn:hover{transform:none}
+      /* 防闪渲染重申：合成层只给当前行，--p 每帧直写不叠过渡，长音光晕静态 */
+      .pv-line{will-change:auto;backface-visibility:hidden}
+      .pv-line.active{will-change:transform,opacity}
+      .pv-line .kw{transition:filter .3s ease}
+      .pv-line .kw.long.on,.pv-line .pv-bg .kw.long.on{animation:none;
+        filter:drop-shadow(0 0 5px rgba(255,255,255,.42))}
+      .gh-pv-board,.gh-pv{background:#101114 !important;background-image:none !important;
+        border-color:rgba(255,255,255,.10) !important;box-shadow:none !important;
+        backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+      .ghx-line,.ghx-line.voice-right{background:#17181c !important;background-image:none !important;
+        border-color:rgba(255,255,255,.08) !important;box-shadow:none !important;
+        backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+      .gh-pv-head .btn{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+      .gh-pv-head .btn:hover{transform:none}
+      @media (prefers-reduced-motion:reduce){.pv-line.active{will-change:auto}}
     </style>
   </head>
   <body>
@@ -3359,7 +3397,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.2.8";
+var APP_VERSION = "v2.2.9";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 /* Fork 绑定：工具被 fork 后部署到 owner.github.io/<tool-repo>/ 时，
    一键贡献自动改绑 fork 者自己的 owner/ttml-lyrics；原站与本地/
