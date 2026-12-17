@@ -2572,7 +2572,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v41";
+var APP_VERSION = "v42";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -16456,12 +16456,25 @@ function ghReleaseBody(gh, parts, path, name, contributor) {
     "仓库文件：" + fileUrl + "\n" +
     "附件即歌词文件 " + name + "，可直接下载。";
 }
+function ghSafeAssetName(name) {
+  /* GitHub sanitizes non-ASCII asset names (情蛊… -> -.TTML.ttml),
+     so upload under an ASCII-safe name and keep the original
+     filename as the asset label, which is what GitHub displays. */
+  var safe = String(name || "").replace(/[^A-Za-z0-9._-]+/g, "-")
+    .replace(/-+/g, "-").replace(/^[-.]+/, "");
+  safe = safe.replace(/-+(\.ttml)$/i, "$1");
+  if (!/\.ttml$/i.test(safe)) safe = (safe || "lyrics") + ".ttml";
+  if (/^(ttml)?\.ttml$/i.test(safe)) safe = "lyrics.ttml";
+  return safe;
+}
 async function ghUploadReleaseAsset(gh, parts, releaseId, name, text) {
   var res;
   try {
     res = await fetch("https://uploads.github.com/repos/" +
       encodeURIComponent(parts.owner) + "/" + encodeURIComponent(parts.repo) +
-      "/releases/" + releaseId + "/assets?name=" + encodeURIComponent(name), {
+      "/releases/" + releaseId + "/assets?name=" +
+      encodeURIComponent(ghSafeAssetName(name)) +
+      "&label=" + encodeURIComponent(name), {
         method: "POST",
         headers: {
           "Accept": "application/vnd.github+json",
@@ -16493,7 +16506,7 @@ async function ghPublishRelease(gh, parts, path, text, name) {
   var existing = null;
   for (var i = 0; i < rels.length; i++) {
     var rel = rels[i];
-    var hasAsset = (rel.assets || []).some(function (a) { return a && a.name === name; });
+    var hasAsset = (rel.assets || []).some(function (a) { return a && (a.name === name || a.label === name || a.name === ghSafeAssetName(name)); });
     if (hasAsset || rel.name === meta.title) { existing = rel; break; }
   }
   var reused = !!existing;
@@ -16508,7 +16521,8 @@ async function ghPublishRelease(gh, parts, path, text, name) {
         }) || existing;
     } catch (e) { /* keep the existing release as-is */ }
     var oldAssets = (existing.assets || []).filter(function (a) {
-      return a && a.name === name;
+      return a && (a.name === name || a.label === name ||
+        a.name === ghSafeAssetName(name));
     });
     for (var j = 0; j < oldAssets.length; j++) {
       await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) + "/" +
