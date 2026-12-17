@@ -2020,7 +2020,7 @@
               <div class="field"><label for="ghToken">访问令牌（一键贡献时需要）</label><input id="ghToken" class="mono" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…（公开仓库载入可不填）" /></div>
               <button class="btn small" id="ghTokenToggle" type="button">显示</button>
             </div>
-            <p class="t-hint" style="margin:6px 0 0;">令牌用 fine-grained PAT 就够：GitHub 设置 → Developer settings → Fine-grained tokens，只选这一个仓库，权限只给 Contents 读写。令牌和大模型 Key 一样加密存在这台设备，不会写进歌词文件；「清除已保存」会一并清掉。</p>
+            <p class="t-hint" style="margin:6px 0 0;">令牌用自己账号的 fine-grained PAT（GitHub 设置 → Developer settings → Fine-grained tokens）。仓库主：只选目标仓库、给 Contents 读写即可直写。别人贡献：先在 GitHub fork 这个仓库，再建令牌选自己的 fork，给 Contents 与 Pull requests 读写，点「一键贡献」会自动提 PR 等仓库主审核；令牌选 All repositories 时工具可自动 fork，只选单个仓库的，fork 后要重建令牌把 fork 选上。令牌和大模型 Key 一样加密存在这台设备，不会写进歌词文件；「清除已保存」会一并清掉。</p>
             <div class="gh-actions">
               <button class="btn small primary" id="ghListBtn" type="button">载入贡献歌词</button>
               <button class="btn small ghost" id="ghUndoBtn" type="button" hidden>撤销载入</button>
@@ -2508,7 +2508,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v34";
+var APP_VERSION = "v35";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -16169,6 +16169,205 @@ function ghSaveFileName(file) {
   title = String(title).replace(/[\\/:*?"<>|]/g, " ").replace(/\s+/g, " ").trim() || "歌词";
   return title + ".ttml";
 }
+function ghStatusLink(msg, url, linkText) {
+  var el = $("ghStatus");
+  el.className = "gh-status ok";
+  el.textContent = msg;
+  if (url) {
+    var a = document.createElement("a");
+    a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.textContent = linkText || "在 GitHub 打开";
+    el.appendChild(document.createTextNode(" "));
+    el.appendChild(a);
+  }
+}
+async function ghPutFile(gh, parts, path, text, branch, name) {
+  var put = async function () {
+    var sha = null;
+    try {
+      var cur = await ghApi(gh, ghContentsPath(parts, path) +
+        "?ref=" + encodeURIComponent(branch), { action: "查已有文件" });
+      if (cur && cur.sha) sha = cur.sha;
+    } catch (e) { if (!e || e.status !== 404) throw e; }
+    var body = {
+      message: (sha ? "更新歌词 " : "添加歌词 ") + name,
+      content: utf8ToB64(text), branch: branch
+    };
+    if (sha) body.sha = sha;
+    return ghApi(gh, ghContentsPath(parts, path),
+      { method: "PUT", body: body, action: "存文件" });
+  };
+  try { return await put(); }
+  catch (e) {
+    if (e && (e.status === 409 || e.status === 422)) return put();
+    throw e;
+  }
+}
+function ghStepError(step, e, hint) {
+  var err = new Error(step + "失败：" + ((e && e.message) || "未知错误") + (hint || ""));
+  err.status = e && e.status;
+  return err;
+}
+async function ghFindOpenPr(gh, parts, login, title) {
+  try {
+    var prs = await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) + "/" +
+      encodeURIComponent(parts.repo) + "/pulls?state=open&per_page=100",
+      { action: "查已有 PR" });
+    if (!Array.isArray(prs)) return null;
+    for (var i = 0; i < prs.length; i++) {
+      var pr = prs[i];
+      var headLogin = pr && pr.head && pr.head.user && pr.head.user.login;
+      if (pr && pr.title === title &&
+          String(headLogin || "").toLowerCase() === login.toLowerCase()) return pr;
+    }
+  } catch (e) { /* listing is best-effort; PR creation 422 is handled too */ }
+  return null;
+}
+/* Contributor flow for people without write access to the target
+   repo: fork it into their own account, commit the lyrics on a
+   contribute/* branch there, and open a PR for the owner to
+   review and merge. Reuses an existing fork and an existing open
+   PR for the same song instead of duplicating them. */
+async function ghContributeViaPr(gh, parts, path, text, name, directErr) {
+  var title = name.replace(/\.ttml$/i, "");
+  var prTitle = "贡献歌词：" + title;
+  setGhStatus("这个令牌没有目标仓库的写权限，改为 fork 后提 PR …");
+  var me;
+  try { me = await ghApi(gh, "/user", { action: "查当前账号" }); }
+  catch (e) { throw ghStepError("查当前账号", e, "令牌要能读自己的账号信息。"); }
+  var login = me && me.login;
+  if (!login) throw new Error("查不到令牌对应的 GitHub 账号，换一个令牌再试。");
+  if (login.toLowerCase() === parts.owner.toLowerCase()) throw directErr;
+
+  var existingPr = await ghFindOpenPr(gh, parts, login, prTitle);
+  if (existingPr && existingPr.head && existingPr.head.repo &&
+      existingPr.head.repo.full_name && existingPr.head.ref) {
+    var ep = existingPr.head.repo.full_name.split("/");
+    setGhStatus("已有同名 PR，正在更新它 …");
+    try {
+      await ghPutFile(gh, { owner: ep[0], repo: ep[1] }, path, text,
+        existingPr.head.ref, name);
+    } catch (e) {
+      throw ghStepError("更新已有 PR 的歌词文件", e,
+        "令牌要选自己的 fork 并给 Contents 读写。");
+    }
+    return { prUrl: existingPr.html_url, reused: true };
+  }
+
+  var forkParts = { owner: login, repo: parts.repo };
+  var fork = null;
+  try {
+    fork = await ghApi(gh, "/repos/" + encodeURIComponent(login) + "/" +
+      encodeURIComponent(parts.repo), { action: "查已有 fork" });
+  } catch (e) { if (!e || e.status !== 404) throw ghStepError("fork", e); }
+  if (fork) {
+    var parent = fork.parent && fork.parent.full_name;
+    if (!fork.fork || String(parent || "").toLowerCase() !==
+        (parts.owner + "/" + parts.repo).toLowerCase()) {
+      throw new Error("fork 失败：你账号下已有同名仓库 " + login + "/" + parts.repo +
+        "，但它不是这个仓库的 fork。改名或删掉它，或手动 fork 后再试。");
+    }
+    if (fork.full_name) {
+      var fp = fork.full_name.split("/");
+      forkParts = { owner: fp[0], repo: fp[1] };
+    }
+  } else {
+    setGhStatus("正在 fork " + gh.repo + " 到 " + login + " …");
+    try {
+      var created = await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) +
+        "/" + encodeURIComponent(parts.repo) + "/forks",
+        { method: "POST", body: {}, action: "fork" });
+      if (created && created.full_name) {
+        var cp = created.full_name.split("/");
+        forkParts = { owner: cp[0], repo: cp[1] };
+      }
+    } catch (e) {
+      throw ghStepError("fork", e,
+        "可以先在 GitHub 网页手动 fork 这个仓库，再回来点一键贡献。");
+    }
+    /* Forking is async on GitHub's side; wait until it answers. */
+    for (var tries = 0; tries < 6; tries++) {
+      try {
+        await ghApi(gh, "/repos/" + encodeURIComponent(forkParts.owner) + "/" +
+          encodeURIComponent(forkParts.repo), { action: "等 fork 就绪" });
+        break;
+      } catch (e) {
+        if (tries === 5) throw ghStepError("fork", e, "fork 还没就绪，过一会儿再点一键贡献。");
+        await new Promise(function (r) { setTimeout(r, 1500); });
+      }
+    }
+  }
+
+  var slug = title.replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^-+|-+$/g, "") || "lyrics";
+  var stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14);
+  var branch = "contribute/" + slug + "-" + stamp;
+  setGhStatus("正在 fork 里建分支 " + branch + " …");
+  var baseSha = null;
+  try {
+    var ref = await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) + "/" +
+      encodeURIComponent(parts.repo) + "/git/ref/heads/" +
+      encodeURIComponent(gh.branch), { action: "查目标分支" });
+    baseSha = ref && ref.object && ref.object.sha;
+  } catch (e) { /* fall back to the fork's own branch below */ }
+  if (!baseSha) {
+    try {
+      var fref = await ghApi(gh, "/repos/" + encodeURIComponent(forkParts.owner) +
+        "/" + encodeURIComponent(forkParts.repo) + "/git/ref/heads/" +
+        encodeURIComponent(gh.branch), { action: "查 fork 分支" });
+      baseSha = fref && fref.object && fref.object.sha;
+    } catch (e) { throw ghStepError("建分支", e, "检查分支名 " + gh.branch + " 是否存在。"); }
+  }
+  try {
+    await ghApi(gh, "/repos/" + encodeURIComponent(forkParts.owner) + "/" +
+      encodeURIComponent(forkParts.repo) + "/git/refs",
+      { method: "POST", body: { ref: "refs/heads/" + branch, sha: baseSha },
+        action: "建分支" });
+  } catch (e) {
+    if (!e || e.status !== 422) {
+      throw ghStepError("建分支", e,
+        "令牌要选自己的 fork 并给 Contents 读写；只选了单个仓库的，fork 后重建令牌把 fork 选上。");
+    }
+    /* 422: branch already exists, reuse it. */
+  }
+
+  setGhStatus("正在把歌词提交到 fork 分支 …");
+  try {
+    await ghPutFile(gh, forkParts, path, text, branch, name);
+  } catch (e) {
+    throw ghStepError("提交歌词到 fork", e,
+      "令牌要选自己的 fork 并给 Contents 读写；只选了单个仓库的，fork 后重建令牌把 fork 选上。");
+  }
+
+  var artist = "";
+  try {
+    if (typeof audioState !== "undefined" && audioState.meta && audioState.meta.artist) {
+      artist = audioState.meta.artist;
+    }
+  } catch (e) {}
+  setGhStatus("正在向 " + gh.repo + " 开 PR …");
+  try {
+    var pr = await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) + "/" +
+      encodeURIComponent(parts.repo) + "/pulls", {
+        method: "POST",
+        body: {
+          title: prTitle,
+          head: login + ":" + branch,
+          base: gh.branch,
+          body: "由 TTML 修改生成，一键贡献。\n\n歌名：" + title +
+            (artist ? "\n艺人：" + artist : "") + "\n文件：" + path
+        },
+        action: "开 PR"
+      });
+    return { prUrl: pr && pr.html_url, reused: false };
+  } catch (e) {
+    if (e && e.status === 422) {
+      var again = await ghFindOpenPr(gh, parts, login, prTitle);
+      if (again) return { prUrl: again.html_url, reused: true };
+    }
+    throw ghStepError("开 PR", e,
+      "令牌还要给 Pull requests 读写；歌词已提交到你的 fork 分支 " + branch + "，也可以手动开 PR。");
+  }
+}
 async function ghSaveToRepo() {
   scheduleLineEditRefresh.flush();
   var file = state.files[state.active];
@@ -16177,46 +16376,31 @@ async function ghSaveToRepo() {
   var gh = currentGithubConfig(), parts = ghRepoParts(gh);
   setGhPanelOpen(true);
   if (!parts) { setGhStatus("先在上面填仓库，格式 owner/repo。", "err"); $("ghRepo").focus(); return; }
-  if (!gh.token) { setGhStatus("一键贡献需要令牌：填 fine-grained PAT（只选这个仓库，Contents 读写）。", "err"); $("ghToken").focus(); return; }
+  if (!gh.token) { setGhStatus("一键贡献需要令牌：填自己账号的 fine-grained PAT（仓库主选目标仓库，别人选自己的 fork，Contents 与 Pull requests 读写）。", "err"); $("ghToken").focus(); return; }
   var btn = $("ghSaveBtn"); btn.disabled = true;
   var name = ghSaveFileName(file);
   var path = (gh.dir ? gh.dir + "/" : "") + name;
   btn.textContent = "贡献中…"; setGhStatus("正在贡献 " + path + " 到 " + gh.repo + " …");
   try {
     var text = buildExport(file, options()).text;
-    var put = async function () {
-      var sha = null;
-      try {
-        var cur = await ghApi(gh, ghContentsPath(parts, path) +
-          "?ref=" + encodeURIComponent(gh.branch), { action: "查已有文件" });
-        if (cur && cur.sha) sha = cur.sha;
-      } catch (e) { if (!e || e.status !== 404) throw e; }
-      var body = {
-        message: (sha ? "更新歌词 " : "添加歌词 ") + name,
-        content: utf8ToB64(text), branch: gh.branch
-      };
-      if (sha) body.sha = sha;
-      return ghApi(gh, ghContentsPath(parts, path),
-        { method: "PUT", body: body, action: "存文件" });
-    };
-    var out;
-    try { out = await put(); }
-    catch (e) {
-      if (e && (e.status === 409 || e.status === 422)) out = await put();
+    var out = null, directErr = null;
+    try {
+      out = await ghPutFile(gh, parts, path, text, gh.branch, name);
+    } catch (e) {
+      if (e && (e.status === 403 || e.status === 404)) directErr = e;
       else throw e;
     }
-    var url = out && out.content && out.content.html_url;
-    var el = $("ghStatus");
-    el.className = "gh-status ok";
-    el.textContent = "已贡献至仓库：" + path + "。";
-    if (url) {
-      var a = document.createElement("a");
-      a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
-      a.textContent = "在 GitHub 打开";
-      el.appendChild(document.createTextNode(" "));
-      el.appendChild(a);
+    if (out) {
+      ghStatusLink("已贡献至仓库：" + path + "。",
+        out.content && out.content.html_url, "在 GitHub 打开");
+      toast("已贡献至 GitHub 仓库");
+    } else {
+      var res = await ghContributeViaPr(gh, parts, path, text, name, directErr);
+      ghStatusLink(res.reused
+        ? "已更新已有 PR，等待仓库主审核合并。"
+        : "已提交贡献 PR，等待仓库主审核合并。", res.prUrl, "查看 PR");
+      toast("已提交贡献 PR");
     }
-    toast("已贡献至 GitHub 仓库");
   } catch (err) {
     setGhStatus(err.message || "存文件失败。", "err");
   } finally { btn.disabled = false; btn.textContent = "一键贡献"; }
