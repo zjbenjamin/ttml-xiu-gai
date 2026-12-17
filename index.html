@@ -2304,7 +2304,7 @@
         to { filter: drop-shadow(0 0 10px rgba(var(--pv-accent),.68)) brightness(1.15); }
       }
       .pv-line .pv-main ruby rt, .pv-line .pv-main .rw-rt {
-        color: rgba(var(--pv-accent),.88); font-weight: 600; letter-spacing: .08em;
+        color: rgba(211,221,242,.95); font-weight: 600; letter-spacing: .08em;
         text-shadow: 0 1px 8px rgba(0,0,0,.45);
         transition: color .3s ease-out;
       }
@@ -2333,7 +2333,7 @@
         border-color: rgba(var(--pv-accent),.26);
       }
       .pv-chip.warn { background: rgba(255,255,255,.09); color: rgba(255,255,255,.8); border-color: rgba(255,255,255,.18); }
-      .pv-line .pv-roman { color: rgba(var(--pv-accent),.82); font-size: 10.5px; letter-spacing: .16em; margin-bottom: 7px; }
+      .pv-line .pv-roman { color: rgba(211,221,242,.92); font-size: 10.5px; letter-spacing: .16em; margin-bottom: 7px; }
       .pv-line.active .pv-roman { color: #c3cfe9; }
       .pv-line .pv-roman .kw { color: rgba(var(--pv-accent),.82); }
       .pv-line .pv-roman .kw.done, .pv-line .pv-roman .kw.on { color: #ffffff; }
@@ -2430,18 +2430,18 @@
       }
       /* 行：只做透明度与整体缩放的柔和过渡，无入场上浮、无过冲 */
       .pv-line {
-        opacity: .58; transform: scale(.985);
+        opacity: .80; transform: scale(.985);
         transition: opacity .65s ease, transform .75s cubic-bezier(.22,1,.36,1);
       }
       .pv-line.voice-left { transform-origin: 0 50%; }
       .pv-line.voice-right { transform-origin: 100% 50%; }
       .pv-line.voice-center { transform-origin: 50% 50%; }
-      #previewPanel.is-playing .pv-line[data-dist="1"] { opacity: .82; transform: scale(.99); }
-      #previewPanel.is-playing .pv-line[data-dist="2"] { opacity: .68; transform: scale(.985); }
-      #previewPanel.is-playing .pv-line[data-dist="3"] { opacity: .58; transform: scale(.982); }
-      #previewPanel.is-playing .pv-line[data-dist="far"] { opacity: .48; transform: scale(.98); }
-      #previewPanel.is-playing .pv-line.done[data-dist] { opacity: .52; }
-      .pv-line.done { opacity: .55; }
+      #previewPanel.is-playing .pv-line[data-dist="1"] { opacity: .94; transform: scale(.99); }
+      #previewPanel.is-playing .pv-line[data-dist="2"] { opacity: .86; transform: scale(.985); }
+      #previewPanel.is-playing .pv-line[data-dist="3"] { opacity: .78; transform: scale(.982); }
+      #previewPanel.is-playing .pv-line[data-dist="far"] { opacity: .70; transform: scale(.98); }
+      #previewPanel.is-playing .pv-line.done[data-dist] { opacity: .72; }
+      .pv-line.done { opacity: .74; }
       .pv-line.active,
       .pv-line.voice-left.active,
       .pv-line.voice-right.active,
@@ -2458,14 +2458,15 @@
         transform: none;
         color: transparent; -webkit-text-fill-color: transparent;
         background-image: linear-gradient(90deg,
-          #ffffff calc(var(--p) - 6%),
-          rgba(255,255,255,.46) calc(var(--p) + 22%));
+          #ffffff max(calc(var(--p) - 10%), 0%),
+          rgba(255,255,255,.84) max(var(--p), 0%));
         -webkit-background-clip: text; background-clip: text;
         transition: --p .07s linear;
         text-shadow: none;
       }
       .pv-line.active .kw { color: transparent; }
       .pv-line .kw.done, .pv-line .kw.on { color: transparent; transform: none; text-shadow: none; }
+      .pv-line .kw.on { filter: drop-shadow(0 0 6px rgba(255,255,255,.45)); }
       /* 长音只轻轻呼吸光晕，幅度很小，不跳字 */
       .pv-line .kw.long.on {
         transform: none; filter: none;
@@ -2477,22 +2478,27 @@
       }
       .pv-line .pv-roman .kw {
         background-image: linear-gradient(90deg,
-          #ffffff calc(var(--p) - 6%),
-          rgba(var(--pv-accent),.55) calc(var(--p) + 22%));
+          #ffffff max(calc(var(--p) - 10%), 0%),
+          rgba(211,221,242,.92) max(var(--p), 0%));
       }
       /* 背景歌词不用 background-clip:text 渐变填充：手机上会失效成
          白/灰方块遮住文字。改实色逐字点亮，未唱清楚、已唱纯白 */
       .pv-line .pv-bg .kw {
         background: none; background-image: none;
         -webkit-background-clip: border-box; background-clip: border-box;
-        color: rgba(195,207,233,.86); -webkit-text-fill-color: currentColor;
-        transition: color .12s ease-out;
+        color: color-mix(in srgb, #ffffff var(--p), rgba(211,221,242,.92));
+        -webkit-text-fill-color: currentColor;
+        transition: --p .07s linear, transform .18s ease-out, filter .18s ease-out;
       }
-      .pv-line.active .pv-bg .kw { color: rgba(219,228,245,.92); }
+      .pv-line.active .pv-bg .kw { color: color-mix(in srgb, #ffffff var(--p), rgba(219,228,245,.95)); }
       .pv-line .pv-bg .kw.done, .pv-line .pv-bg .kw.on {
         color: #ffffff; -webkit-text-fill-color: currentColor;
         background: none; background-image: none;
         text-shadow: 0 0 14px rgba(var(--pv-accent),.45);
+      }
+      .pv-line .pv-bg .kw.on {
+        transform: scale(1.05);
+        filter: drop-shadow(0 0 6px rgba(var(--pv-accent),.55)) brightness(1.08);
       }
       .pv-line .pv-bg .kw.long.on { filter: none; animation-name: pvLongBreath; }
       @supports not ((-webkit-background-clip: text) or (background-clip: text)) {
@@ -3104,7 +3110,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.1.8";
+var APP_VERSION = "v2.1.9";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -11427,7 +11433,9 @@ function renderPreview(opts) {
               /^\s/.test(u.text || ""))) bgHTML += " ";
           bgHTML += pvTextKwHTML(String(u.text || "").trim(), pvT(u.begin), pvT(u.end));
         });
-      } else bgHTML = esc(line.bg);
+      } else bgHTML = (line.begin && line.end)
+        ? pvTextKwHTML(String(line.bg || ""), pvT(line.begin), pvT(line.end))
+        : esc(line.bg);
       h += '<div class="pv-bg"><span class="pv-bg-tag">背景</span>' + bgHTML + "</div>";
     }
     if (!zhMetaPv && !opts.bg && !opts.trans && boardTr.bg) h += '<div class="pv-tr">' + esc(boardTr.bg) + "</div>";
