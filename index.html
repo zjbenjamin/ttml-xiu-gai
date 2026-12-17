@@ -807,6 +807,18 @@
       .pv-play:hover { background: rgba(255,255,255,.20); }
       .pv-play svg { width: 30px; height: 30px; display: block; margin-left: 1px; }
       .pv-play:active { transform: scale(.93); }
+
+      /* v2.1.8 speed capsule */
+      .pv-rate-wrap{position:relative}
+      .pv-rate-btn{min-width:76px;min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.10);color:#fff;font:600 15px MiSans,system-ui,sans-serif;backdrop-filter:blur(14px);cursor:pointer;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+      .pv-rate-btn:active{transform:scale(.97)}
+      .pv-rate-btn .chev{font-size:11px;opacity:.7;transition:transform .2s}
+      .pv-rate-wrap.open .chev{transform:rotate(180deg)}
+      .pv-rate-menu{position:absolute;left:0;bottom:calc(100% + 10px);min-width:132px;padding:6px;border-radius:18px;background:rgba(28,28,32,.96);border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 44px rgba(0,0,0,.5);display:none;z-index:60}
+      .pv-rate-wrap.open .pv-rate-menu{display:block}
+      .pv-rate-opt{display:flex;width:100%;align-items:center;justify-content:space-between;min-height:44px;padding:10px 14px;border:0;border-radius:12px;background:transparent;color:rgba(255,255,255,.88);font:600 15px MiSans,system-ui,sans-serif;cursor:pointer;text-align:left}
+      .pv-rate-opt.on{background:rgba(147,167,216,.28);color:#fff}
+      .pv-rate-opt.on::after{content:"✓";color:#c7d4f5;font-weight:700}
       .pv-bottomrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 6px; }
       .pv-deck select {
         font: inherit; font-size: 12px; font-weight: 600; color: #f2f2f5; min-height: 34px;
@@ -2990,13 +3002,17 @@
                 </button>
               </div>
               <div class="pv-bottomrow">
-                <select id="pvRate" aria-label="预览速度">
-                  <option value="0.5">0.5×</option>
-                  <option value="0.75">0.75×</option>
-                  <option value="1" selected>1×</option>
-                  <option value="1.5">1.5×</option>
-                  <option value="2">2×</option>
-                </select>
+                <div class="pv-rate-wrap" id="pvRateWrap">
+                  <button type="button" class="pv-rate-btn" id="pvRateBtn" aria-haspopup="menu" aria-expanded="false" aria-label="播放速度"><span id="pvRateLabel">1×</span><span class="chev">▾</span></button>
+                  <div class="pv-rate-menu" role="menu" aria-label="选择播放速度">
+                    <button type="button" class="pv-rate-opt" data-rate="0.5" role="menuitemradio" aria-checked="false">0.5×</button>
+                    <button type="button" class="pv-rate-opt" data-rate="0.75" role="menuitemradio" aria-checked="false">0.75×</button>
+                    <button type="button" class="pv-rate-opt on" data-rate="1" role="menuitemradio" aria-checked="true">1×</button>
+                    <button type="button" class="pv-rate-opt" data-rate="1.25" role="menuitemradio" aria-checked="false">1.25×</button>
+                    <button type="button" class="pv-rate-opt" data-rate="1.5" role="menuitemradio" aria-checked="false">1.5×</button>
+                    <button type="button" class="pv-rate-opt" data-rate="2" role="menuitemradio" aria-checked="false">2×</button>
+                  </div>
+                </div>
                 <button class="pv-imm" id="pvImmBtn" type="button" aria-label="进入沉浸模式" hidden style="display:none">沉浸</button>
               </div>
             </div>
@@ -3088,7 +3104,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.1.7";
+var APP_VERSION = "v2.1.8";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -16639,17 +16655,19 @@ $("pvSeek").addEventListener("input", function () {
     applyPvTime(v, false, true);
   }
 });
-$("pvRate").addEventListener("change", function () {
-  var v = parseFloat(this.value) || 1;
-  pvState.rate = v;
-  if (pvUseAudio()) {
-    audioEl().playbackRate = v;
-    var sel = $("audioRate"), i;
-    for (i = 0; i < sel.options.length; i++) {
-      if (parseFloat(sel.options[i].value) === v) sel.value = sel.options[i].value;
-    }
+(function(){
+  var wrap=$("pvRateWrap"),btn=$("pvRateBtn"),label=$("pvRateLabel");
+  function setRate(v){
+    pvState.rate=v; label.textContent=(v===1?"1":String(v))+"×";
+    wrap.querySelectorAll(".pv-rate-opt").forEach(function(o){var on=parseFloat(o.dataset.rate)===v;o.classList.toggle("on",on);o.setAttribute("aria-checked",on?"true":"false");});
+    if(pvUseAudio()){audioEl().playbackRate=v;var sel=$("audioRate");for(var i=0;i<sel.options.length;i++)if(parseFloat(sel.options[i].value)===v)sel.value=sel.options[i].value;}
   }
-});
+  window.__setPvRate=setRate;
+  btn.addEventListener("click",function(e){e.stopPropagation();var open=wrap.classList.toggle("open");btn.setAttribute("aria-expanded",open?"true":"false");});
+  wrap.querySelectorAll(".pv-rate-opt").forEach(function(o){o.addEventListener("click",function(){setRate(parseFloat(o.dataset.rate)||1);wrap.classList.remove("open");btn.setAttribute("aria-expanded","false");});});
+  document.addEventListener("click",function(e){if(!wrap.contains(e.target)){wrap.classList.remove("open");btn.setAttribute("aria-expanded","false");}});
+  $("audioRate").addEventListener("change",function(){setRate(parseFloat(this.value)||1);});
+})();
 /* ---- immersive mode: PORTRAIT only ----
    The preview panel takes over the screen as a vertical lyric stage —
    never landscape. Three layers keep it portrait:
