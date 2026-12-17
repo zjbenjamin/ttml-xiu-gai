@@ -3009,6 +3009,74 @@
         backdrop-filter:blur(14px) saturate(1.05) brightness(.82) !important;
         -webkit-backdrop-filter:blur(14px) saturate(1.05) brightness(.82) !important}
       input::placeholder,textarea::placeholder{color:rgba(255,255,255,.62) !important;opacity:1}
+
+      /* ---- v2.3.6：登录浮层不重叠 / 注音译文白色 / 全局一致逐字动画 ---- */
+      html{scroll-behavior:smooth}
+      .gh-repo-bar{position:relative;z-index:80;overflow:visible}
+      header.top .brand-row{position:relative;z-index:1}
+      .gh-top-login{position:relative;z-index:90}
+      .gh-top-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:200;
+        min-width:168px;max-width:min(260px,calc(100vw - 32px));box-sizing:border-box;
+        background:rgba(18,19,23,.97) !important;background-image:none !important;
+        border:1px solid rgba(255,255,255,.18) !important;border-radius:14px;
+        box-shadow:0 24px 48px -12px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.14) !important;
+        backdrop-filter:blur(20px) brightness(.85) !important;
+        -webkit-backdrop-filter:blur(20px) brightness(.85) !important;
+        opacity:0;transform:translateY(-4px) scale(.98);transform-origin:top right;
+        transition:opacity .22s cubic-bezier(.22,1,.36,1),transform .22s cubic-bezier(.22,1,.36,1)}
+      .gh-top-menu:not([hidden]){opacity:1;transform:none}
+      /* 打开时浮层入流占位，把标题往下推，绝不与标题重叠 */
+      .gh-repo-bar:has(.gh-top-menu:not([hidden])) .gh-top-login{
+        flex:1 1 100%;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+      .gh-repo-bar:has(.gh-top-menu:not([hidden])) .gh-top-menu{
+        position:static;flex:1 1 100%;max-width:none;order:2}
+      .gh-top-menu .gh-top-who{color:#fff !important}
+      @media (max-width:640px){
+        .gh-repo-bar{row-gap:8px}
+        .gh-top-login{margin-left:auto}
+        .gh-top-menu{right:0}
+      }
+      /* 网页过渡流畅：只过渡合成/颜色属性，不动画布局 */
+      .btn,.chip,.preset,.ui-lang-btn,.gh-top-btn,.filebar-toggle,.seg button{
+        transition:background-color .3s cubic-bezier(.22,1,.36,1),
+          border-color .3s cubic-bezier(.22,1,.36,1),
+          color .3s cubic-bezier(.22,1,.36,1),
+          box-shadow .35s cubic-bezier(.22,1,.36,1),
+          transform .3s cubic-bezier(.22,1,.36,1) !important}
+      .panel,.steps,.import-deck,.gh-repo-bar,.gh-file,.line{
+        transition:border-color .35s cubic-bezier(.22,1,.36,1),
+          box-shadow .4s cubic-bezier(.22,1,.36,1),
+          opacity .4s cubic-bezier(.22,1,.36,1) !important}
+      /* 注音、翻译一律白色（播放板 + 贡献预览） */
+      #previewPanel .pv-line .pv-tr,#previewPanel .pv-line .pv-roman,
+      #previewPanel .pv-line .pv-main ruby rt,#previewPanel .pv-line .pv-main .rw-rt,
+      .ghx-tr,.ghx-roman,.ghx-line ruby rt,.ghx-line .rw-rt{color:#ffffff !important}
+      /* V1/V2/v1000合唱/背景：同一逐字填充逻辑与视觉
+         --p 由同一 setKwFill 按各自 begin/end 每帧直写；
+         未唱白色 58% → 已唱纯白羽化扫过，背景不再近白无变化 */
+      #previewPanel .pv-line .kw,
+      #previewPanel .pv-line .pv-roman .kw,
+      #previewPanel .pv-line .pv-bg .kw{
+        color:transparent !important;-webkit-text-fill-color:transparent !important;
+        background-image:linear-gradient(90deg,#ffffff max(calc(var(--p,0%) - 10%),0%),
+          rgba(255,255,255,.58) max(var(--p,0%),0%)) !important;
+        -webkit-background-clip:text !important;background-clip:text !important;
+        transform:none !important;filter:none !important;transition:none !important;
+        text-shadow:none}
+      #previewPanel .pv-line .kw.on,#previewPanel .pv-line .pv-bg .kw.on{
+        text-shadow:0 0 14px rgba(255,255,255,.45)}
+      #previewPanel .pv-line .kw.done,#previewPanel .pv-line .pv-bg .kw.done{
+        text-shadow:0 0 10px rgba(255,255,255,.22)}
+      #previewPanel .pv-line .pv-bg{color:#ffffff !important}
+      @supports not ((-webkit-background-clip:text) or (background-clip:text)){
+        #previewPanel .pv-line .kw,#previewPanel .pv-line .pv-bg .kw{
+          color:color-mix(in srgb,#ffffff var(--p,0%),rgba(255,255,255,.58)) !important;
+          -webkit-text-fill-color:currentColor !important;background:none !important}
+      }
+      @media (prefers-reduced-motion:reduce){
+        html{scroll-behavior:auto}
+        .btn,.chip,.preset,.ui-lang-btn,.gh-top-btn,.gh-top-menu{transition-duration:.01s !important}
+      }
     </style>
   </head>
   <body>
@@ -3611,7 +3679,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.3.5";
+var APP_VERSION = "v2.3.6";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 /* Fork 绑定：工具被 fork 后部署到 owner.github.io/<tool-repo>/ 时，
    一键贡献自动改绑 fork 者自己的 owner/ttml-lyrics；原站与本地/
