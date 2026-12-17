@@ -2161,6 +2161,247 @@
         .pv-art { animation: none; }
         .pv-line { transition-duration: .01s; }
       }
+
+      /* ---- 歌词动画与配色 v2.1.5：克制高级。深灰黑底 + 白字，
+         单一柔和强调色（雾蓝 #93a7d8），去掉多彩光晕乱撞；
+         逐字平滑点亮轻上浮、行切换弹簧过渡、背景光晕缓慢流动。
+         多行并行、对唱双亮、当前行不加框、译文注音不变。 ---- */
+      #previewPanel {
+        --pv-accent: 147,167,216;
+        background: linear-gradient(175deg, #17181c 0%, #101114 48%, #0a0a0c 100%);
+        border-radius: 32px;
+        box-shadow: 0 34px 76px -26px rgba(0,0,0,.82), 0 14px 38px -18px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.28), inset 0 -1px 0 rgba(255,255,255,.05);
+      }
+      .pv-art {
+        background:
+          radial-gradient(72% 52% at 50% -8%, rgba(var(--pv-accent),.20), transparent 66%),
+          radial-gradient(64% 48% at 88% 108%, rgba(var(--pv-accent),.10), transparent 68%),
+          linear-gradient(175deg, #1b1c20 0%, #111214 52%, #0a0a0c 100%);
+        filter: blur(14px) saturate(.82);
+        animation-duration: 72s;
+      }
+      @keyframes pvDrift {
+        from { transform: translate3d(-6px,-4px,0) scale(1.10); }
+        50% { transform: translate3d(4px,3px,0) scale(1.13); }
+        to { transform: translate3d(8px,7px,0) scale(1.11); }
+      }
+      .pv-shade {
+        background:
+          radial-gradient(84% 30% at 50% -8%, rgba(255,255,255,.10), transparent 64%),
+          linear-gradient(180deg, rgba(8,8,10,.10) 0%, rgba(8,8,10,.26) 38%, rgba(8,8,10,.52) 76%, rgba(8,8,10,.72) 100%);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -44px 64px rgba(0,0,0,.34);
+      }
+      /* 单色雾光缓慢流动：只动 transform/opacity，播放时才跑 */
+      .pv-shade::before {
+        content:""; position:absolute; inset:-18% -12%; pointer-events:none;
+        background: radial-gradient(46% 34% at 50% 42%, rgba(var(--pv-accent),.16), transparent 70%);
+        opacity:.55; transform: translate3d(-4%,-2%,0) scale(1);
+        animation: pvAura 26s ease-in-out infinite alternate;
+        animation-play-state: paused; will-change: transform, opacity;
+      }
+      #previewPanel.is-playing .pv-shade::before { animation-play-state: running; }
+      @keyframes pvAura {
+        from { transform: translate3d(-5%,-3%,0) scale(1); opacity:.42; }
+        50% { transform: translate3d(2%,2%,0) scale(1.08); opacity:.62; }
+        to { transform: translate3d(6%,5%,0) scale(1.03); opacity:.48; }
+      }
+      .pv-cover {
+        background: linear-gradient(150deg, #2b2e36 0%, #1c1e24 58%, #141519 100%);
+        box-shadow: 0 14px 28px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(255,255,255,.10);
+        transition: transform .6s cubic-bezier(.22,1.2,.36,1);
+      }
+      .pv-cover svg { color: rgba(255,255,255,.92); }
+      #previewPanel.is-playing .pv-cover { transform: scale(1.045); }
+      .pv-meta b { letter-spacing: .002em; }
+      .pv-meta span { color: rgba(255,255,255,.58); }
+      #previewPanel .song-meta {
+        background: linear-gradient(160deg, rgba(255,255,255,.085), rgba(255,255,255,.035) 62%);
+        border-color: rgba(255,255,255,.11);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 12px 26px -16px rgba(0,0,0,.6);
+      }
+      .pv-body {
+        padding: 24px 26px 44px; scroll-padding-block: 38%;
+        -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 46px, #000 calc(100% - 52px), transparent 100%);
+        mask-image: linear-gradient(180deg, transparent 0, #000 46px, #000 calc(100% - 52px), transparent 100%);
+      }
+      /* 行切换弹簧：只动 transform/opacity，手机合成器友好 */
+      .pv-line {
+        padding: 12px 16px 14px; margin: 4px -8px; border-radius: 20px; opacity: .94;
+        transition: opacity .5s ease-out, transform .62s cubic-bezier(.22,1.32,.36,1), color .3s ease-out;
+        will-change: transform;
+      }
+      #previewPanel.is-playing .pv-line[data-dist="1"] { opacity: .97; transform: scale(.994); }
+      #previewPanel.is-playing .pv-line[data-dist="2"] { opacity: .92; transform: scale(.988); }
+      #previewPanel.is-playing .pv-line[data-dist="3"] { opacity: .88; transform: scale(.982); }
+      #previewPanel.is-playing .pv-line[data-dist="far"] { opacity: .82; transform: scale(.976); }
+      #previewPanel.is-playing .pv-line.done[data-dist] { opacity: .82; }
+      .pv-line.done { opacity: .84; }
+      /* 当前行：单色柔光晕染，不加框、无边框无卡片阴影 */
+      .pv-line.active,
+      .pv-line.voice-left.active,
+      .pv-line.voice-right.active,
+      .pv-line.voice-center.active {
+        opacity: 1; transform: translateY(-1px) scale(1.014);
+        background: radial-gradient(112% 148% at 50% 50%, rgba(255,255,255,.085) 0%, rgba(var(--pv-accent),.055) 48%, transparent 74%);
+        border: none; box-shadow: none;
+      }
+      .pv-line.voice-left.active { background: radial-gradient(112% 148% at 16% 50%, rgba(255,255,255,.09) 0%, rgba(var(--pv-accent),.05) 50%, transparent 76%); }
+      .pv-line.voice-right.active { background: radial-gradient(112% 148% at 84% 50%, rgba(255,255,255,.09) 0%, rgba(var(--pv-accent),.05) 50%, transparent 76%); }
+      /* 入场上浮：active 类切换时自动重播，译文/背景/标签错峰 */
+      .pv-line.active .pv-main { animation: pvLineIn .58s cubic-bezier(.22,1.28,.36,1) both; }
+      .pv-line.active .pv-roman { animation: pvLineIn .58s cubic-bezier(.22,1.28,.36,1) both; }
+      .pv-line.active .pv-tr, .pv-line.active .pv-bg { animation: pvLineIn .62s cubic-bezier(.22,1.28,.36,1) .05s both; }
+      .pv-line.active .pv-status { animation: pvLineIn .5s cubic-bezier(.22,1.28,.36,1) both; }
+      @keyframes pvLineIn {
+        from { opacity: .55; transform: translateY(7px) scale(.988); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      .pv-line .pv-main {
+        color: rgba(255,255,255,.88); font-size: 22px; font-weight: 740;
+        line-height: 1.62; letter-spacing: .008em;
+        text-shadow: 0 1px 12px rgba(0,0,0,.42);
+      }
+      .pv-line.active .pv-main {
+        color: #ffffff;
+        text-shadow: 0 2px 20px rgba(0,0,0,.42), 0 0 28px rgba(255,255,255,.20), 0 0 58px rgba(var(--pv-accent),.16);
+      }
+      /* 逐字平滑点亮：颜色/光晕渐变 + 轻微上浮缩放，唱完落定 */
+      .pv-line .kw {
+        color: rgba(255,255,255,.80);
+        transition: color .22s ease-out, text-shadow .3s ease-out, transform .42s cubic-bezier(.22,1.4,.36,1);
+      }
+      .pv-line.active .kw { color: rgba(255,255,255,.86); }
+      .pv-line .kw.done {
+        color: #ffffff; transform: translateY(-.012em) scale(1.012);
+        text-shadow: 0 0 14px rgba(255,255,255,.30), 0 0 34px rgba(var(--pv-accent),.14);
+      }
+      .pv-line .kw.on {
+        color: #ffffff; transform: translateY(-.055em) scale(1.062);
+        text-shadow: 0 0 18px rgba(255,255,255,.58), 0 0 42px rgba(var(--pv-accent),.30);
+      }
+      .pv-line .kw.long.on {
+        transform: translateY(-.065em) scale(1.085);
+        filter: drop-shadow(0 0 8px rgba(255,255,255,.55)) brightness(1.12);
+      }
+      @keyframes pvLongPulse {
+        from { filter: drop-shadow(0 0 5px rgba(255,255,255,.45)) brightness(1.07); }
+        to { filter: drop-shadow(0 0 11px rgba(255,255,255,.72)) brightness(1.17); }
+      }
+      @keyframes pvLongPulseBg {
+        from { filter: drop-shadow(0 0 5px rgba(var(--pv-accent),.45)) brightness(1.06); }
+        to { filter: drop-shadow(0 0 10px rgba(var(--pv-accent),.68)) brightness(1.15); }
+      }
+      .pv-line .pv-main ruby rt, .pv-line .pv-main .rw-rt {
+        color: rgba(var(--pv-accent),.88); font-weight: 600; letter-spacing: .08em;
+        text-shadow: 0 1px 8px rgba(0,0,0,.45);
+        transition: color .3s ease-out;
+      }
+      .pv-line.active .pv-main ruby rt, .pv-line.active .pv-main .rw-rt {
+        color: #c3cfe9; text-shadow: 0 0 11px rgba(var(--pv-accent),.42);
+      }
+      .pv-line .pv-main .rw { margin-right: 5px; }
+      /* 标签更精致：单色玻璃小胶囊，去掉逐颗 backdrop-filter 省电 */
+      .pv-status { gap: 6px; margin-bottom: 9px; }
+      .pv-chip {
+        font-size: 9.5px; font-weight: 700; letter-spacing: .07em;
+        padding: 3px 8px; line-height: 1.25;
+        background: linear-gradient(180deg, rgba(255,255,255,.11), rgba(255,255,255,.05));
+        color: rgba(255,255,255,.62); border: 1px solid rgba(255,255,255,.11);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.16);
+        backdrop-filter: none; -webkit-backdrop-filter: none;
+      }
+      .pv-chip.agent, .pv-line.agent-alt .pv-chip.agent {
+        background: linear-gradient(180deg, rgba(var(--pv-accent),.26), rgba(var(--pv-accent),.14));
+        color: #d3ddf2; border-color: rgba(var(--pv-accent),.34);
+      }
+      .pv-chip.ok { background: rgba(255,255,255,.09); color: rgba(255,255,255,.78); border-color: rgba(255,255,255,.16); }
+      .pv-chip.no { background: rgba(255,255,255,.04); color: rgba(255,255,255,.36); border-color: rgba(255,255,255,.07); box-shadow: none; }
+      .pv-chip.bgc, .pv-bg-tag {
+        background: rgba(var(--pv-accent),.14); color: #c3cfe9;
+        border-color: rgba(var(--pv-accent),.26);
+      }
+      .pv-chip.warn { background: rgba(255,255,255,.09); color: rgba(255,255,255,.8); border-color: rgba(255,255,255,.18); }
+      .pv-line .pv-roman { color: rgba(var(--pv-accent),.82); font-size: 10.5px; letter-spacing: .16em; margin-bottom: 7px; }
+      .pv-line.active .pv-roman { color: #c3cfe9; }
+      .pv-line .pv-roman .kw { color: rgba(var(--pv-accent),.82); }
+      .pv-line .pv-roman .kw.done, .pv-line .pv-roman .kw.on { color: #ffffff; }
+      .pv-line .pv-tr { color: rgba(255,255,255,.80); font-size: 14.5px; font-weight: 520; line-height: 1.66; margin-top: 8px; letter-spacing: .012em; }
+      .pv-line.active .pv-tr { color: rgba(255,255,255,.96); text-shadow: 0 0 16px rgba(255,255,255,.12); }
+      .pv-line .pv-bg { color: rgba(195,207,233,.86); font-size: 15px; margin-top: 7px; line-height: 1.66; }
+      .pv-line.active .pv-bg { color: #dbe4f5; text-shadow: 0 0 16px rgba(var(--pv-accent),.26); }
+      .pv-line .pv-bg .kw { color: rgba(195,207,233,.86); }
+      .pv-line .pv-bg .kw.done, .pv-line .pv-bg .kw.on { color: #ffffff; }
+      .pv-line .pv-bg .kw.long.on { filter: drop-shadow(0 0 8px rgba(var(--pv-accent),.55)) brightness(1.11); }
+      .pv-inter i { background: #fff; box-shadow: 0 0 12px rgba(255,255,255,.42), 0 0 26px rgba(var(--pv-accent),.24); }
+      .pv-deck {
+        background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02) 42%, rgba(0,0,0,.38));
+        border-top-color: rgba(255,255,255,.11);
+        backdrop-filter: blur(18px) saturate(1.15); -webkit-backdrop-filter: blur(18px) saturate(1.15);
+      }
+      .pv-play {
+        background: radial-gradient(120% 120% at 30% 20%, rgba(255,255,255,.26), rgba(255,255,255,.09) 58%), rgba(255,255,255,.10);
+        box-shadow: 0 12px 28px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.28);
+        transition: transform .18s cubic-bezier(.22,1.4,.36,1), background .18s ease-out;
+      }
+      /* 贡献歌词预览板同配色：深灰黑 + 白字 + 单一雾蓝 */
+      .gh-pv {
+        --pv-accent: 147,167,216;
+        border-color: rgba(255,255,255,.13); border-radius: 24px;
+        background:
+          radial-gradient(76% 48% at 50% -10%, rgba(var(--pv-accent),.16), transparent 66%),
+          linear-gradient(175deg, #191a1e 0%, #111214 52%, #0b0b0d 100%);
+        box-shadow: 0 24px 52px -18px rgba(0,0,0,.62), inset 0 1px 0 rgba(255,255,255,.18);
+      }
+      .gh-pv-head { background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,0)); border-bottom-color: rgba(255,255,255,.10); }
+      .gh-pv-body {
+        padding: 18px 16px 28px;
+        -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 34px, #000 calc(100% - 40px), transparent 100%);
+        mask-image: linear-gradient(180deg, transparent 0, #000 34px, #000 calc(100% - 40px), transparent 100%);
+        scrollbar-color: rgba(255,255,255,.20) transparent;
+      }
+      .gh-pv-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,.20); }
+      .ghx-line {
+        margin: 0 0 13px; padding: 14px 16px; border-radius: 19px;
+        background: linear-gradient(165deg, rgba(255,255,255,.075), rgba(255,255,255,.032) 62%);
+        border: 1px solid rgba(255,255,255,.10);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.11), 0 12px 26px -18px rgba(0,0,0,.62);
+        transition: transform .45s cubic-bezier(.22,1.28,.36,1), background .3s ease-out;
+      }
+      .ghx-line.voice-right, .ghx-line.voice-center {
+        background: linear-gradient(165deg, rgba(var(--pv-accent),.13), rgba(255,255,255,.032) 64%);
+      }
+      .ghx-status { gap: 6px; margin-bottom: 9px; }
+      .ghx-chip {
+        padding: 3px 8px; font-size: 9.5px; letter-spacing: .06em;
+        background: linear-gradient(180deg, rgba(255,255,255,.11), rgba(255,255,255,.05));
+        border-color: rgba(255,255,255,.11); color: rgba(255,255,255,.68);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.15);
+      }
+      .ghx-chip.agent { background: rgba(var(--pv-accent),.20); color: #d3ddf2; border-color: rgba(var(--pv-accent),.30); }
+      .ghx-chip.ok { background: rgba(255,255,255,.08); color: rgba(255,255,255,.8); }
+      .ghx-chip.no { background: rgba(255,255,255,.04); color: rgba(255,255,255,.4); }
+      .ghx-chip.bgc { background: rgba(var(--pv-accent),.14); color: #c3cfe9; }
+      .ghx-main { font-size: 20px; font-weight: 740; line-height: 1.68; letter-spacing: .008em; text-shadow: 0 1px 12px rgba(0,0,0,.42); }
+      .ghx-line ruby rt, .ghx-line .rw-rt { color: rgba(var(--pv-accent),.9); font-weight: 600; letter-spacing: .08em; }
+      .ghx-roman { color: rgba(var(--pv-accent),.86); letter-spacing: .14em; font-size: 10.5px; margin-bottom: 7px; }
+      .ghx-tr { color: rgba(255,255,255,.84); line-height: 1.68; margin-top: 8px; }
+      .ghx-bg { color: rgba(195,207,233,.9); line-height: 1.68; margin-top: 8px; }
+      @media (max-width: 760px) {
+        .pv-body { padding: 20px 20px 40px; }
+        .pv-line { padding: 11px 13px 13px; margin: 3px -6px; }
+        .pv-line .pv-main { font-size: 21px; line-height: 1.60; }
+        .gh-pv-body { padding: 15px 12px 24px; }
+        .ghx-line { padding: 13px 14px; }
+        .ghx-main { font-size: 19px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .pv-art, .pv-shade::before { animation: none; }
+        .pv-line, .pv-line .kw, .pv-cover, .ghx-line { transition-duration: .01s; }
+        .pv-line.active, .pv-line .kw.on, .pv-line .kw.done, .pv-line .kw.long.on { transform: none; }
+        .pv-line.active .pv-main, .pv-line.active .pv-roman,
+        .pv-line.active .pv-tr, .pv-line.active .pv-bg,
+        .pv-line.active .pv-status { animation: none; }
+      }
     </style>
   </head>
   <body>
@@ -2758,7 +2999,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.1.4";
+var APP_VERSION = "v2.1.5";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -8544,11 +8785,11 @@ function scrollPreviewToLine(el, force) {
        (140 / 28) with substeps so a long jump glides instead of
        snapping, and velocity clamped so retargets never lurch */
     var x = body.scrollTop;
-    var steps = 2, sdt = dt / steps, s;
+    var steps = 3, sdt = dt / steps, s;
     for (s = 0; s < steps; s++) {
-      var accel = (anim.target - x) * 180 - anim.vel * 30;
+      var accel = (anim.target - x) * 165 - anim.vel * 24;
       anim.vel += accel * sdt;
-      if (anim.vel > 1800) anim.vel = 1800; else if (anim.vel < -1800) anim.vel = -1800;
+      if (anim.vel > 1600) anim.vel = 1600; else if (anim.vel < -1600) anim.vel = -1600;
       x += anim.vel * sdt;
     }
     if (Math.abs(anim.target - x) < 0.5 && Math.abs(anim.vel) < 10) {
