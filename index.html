@@ -1168,37 +1168,50 @@
       .gh-file .gh-factions { display: flex; flex-wrap: wrap; gap: 8px; }
       .gh-file .gh-factions .btn { flex: none; }
       /* 贡献歌词预览：独立实色样式，不复用播放态 pv-line */
-      .gh-pv { margin-top:10px; width:100%; max-width:100%; box-sizing:border-box; overflow:hidden;
-        border-radius:18px; border:1px solid #2a3550; background:#0d1322; color:#fff; position:relative; z-index:2; }
+      .gh-file.is-previewing{border-color:#7c8cff;box-shadow:0 10px 28px rgba(64,84,180,.16)}
+      .gh-file .btn.is-active{background:linear-gradient(135deg,#4f46e5,#7c3aed);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(99,82,255,.32)}
+      .gh-pv{margin:2px 0 4px;width:100%;max-width:100%;box-sizing:border-box;overflow:hidden;
+        border-radius:20px;border:1px solid #303d63;background:radial-gradient(120% 90% at 50% 0%,#1a2748 0%,#0d1322 58%);color:#fff;position:relative;z-index:2;box-shadow:0 18px 42px rgba(8,12,28,.32)}
       .gh-pv[hidden]{display:none!important}
       .gh-pv-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;
-        padding:12px 14px;background:#131c30;border-bottom:1px solid #263354;box-sizing:border-box}
+        padding:13px 15px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0));border-bottom:1px solid rgba(148,170,255,.18);box-sizing:border-box}
       .gh-pv-head b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-        font-size:15px;line-height:1.4;color:#fff}
+        font-size:15px;line-height:1.4;color:#fff;letter-spacing:.01em}
       .gh-pv-head .gh-pv-note{display:none}
-      .gh-pv-head .btn{flex:none;color:#fff;border-color:#43527a;background:#1c2947}
+      .gh-pv-head .btn{flex:none;color:#e6ecff;border-color:rgba(148,170,255,.35);background:rgba(255,255,255,.07);backdrop-filter:blur(8px)}
       .gh-pv-body{display:block;height:min(68dvh,640px);max-height:68dvh;overflow-y:auto;overflow-x:hidden;
-        overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 14px 18px;
-        box-sizing:border-box;background:#0d1322;color:#fff}
-      .ghx-line{display:block;box-sizing:border-box;max-width:94%;margin:0 0 10px;padding:10px 12px;
-        border-radius:14px;background:#16203a;color:#fff;overflow:hidden}
-      .ghx-line.voice-left{margin-right:auto;text-align:left}
-      .ghx-line.voice-right{margin-left:auto;text-align:right}
+        overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px 14px 20px;
+        box-sizing:border-box;background:transparent;color:#fff;scrollbar-width:thin;scrollbar-color:#46598c transparent}
+      .gh-pv-body::-webkit-scrollbar{width:6px}
+      .gh-pv-body::-webkit-scrollbar-thumb{background:#46598c;border-radius:999px}
+      .gh-pv-body::-webkit-scrollbar-track{background:transparent}
+      .ghx-line{display:block;box-sizing:border-box;max-width:92%;margin:0 0 12px;padding:12px 14px;
+        border-radius:16px;background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.035));border:1px solid rgba(148,170,255,.14);color:#fff;overflow:hidden;box-shadow:0 8px 22px rgba(0,0,0,.18)}
+      .ghx-line.voice-left{margin-right:auto;text-align:left;border-bottom-left-radius:6px}
+      .ghx-line.voice-right{margin-left:auto;text-align:right;border-bottom-right-radius:6px;background:linear-gradient(160deg,rgba(124,92,255,.20),rgba(255,255,255,.04))}
       .ghx-line.voice-center{margin-left:auto;margin-right:auto;text-align:center}
-      .ghx-status{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:7px}
+      .ghx-status{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
       .ghx-line.voice-right .ghx-status{justify-content:flex-end}
       .ghx-line.voice-center .ghx-status{justify-content:center}
-      .ghx-chip{display:inline-block;padding:2px 8px;border-radius:999px;background:#243356;color:#cfe0ff;
+      .ghx-chip{display:inline-block;padding:2px 8px;border-radius:999px;background:rgba(96,125,205,.24);border:1px solid rgba(148,170,255,.20);color:#d7e3ff;
         font-size:11px;line-height:1.5}
-      .ghx-main{color:#fff;font-size:19px;font-weight:700;line-height:1.55;overflow-wrap:break-word}
-      .ghx-roman{color:#b9c8e8;font-size:12px;line-height:1.5;margin-bottom:4px;overflow-wrap:break-word}
-      .ghx-tr{color:#dbe6ff;font-size:14px;line-height:1.55;margin-top:6px;overflow-wrap:break-word}
-      .ghx-bg{color:#f3c6dc;font-size:14px;line-height:1.55;margin-top:5px;overflow-wrap:break-word}
+      .ghx-chip.agent{background:rgba(56,189,248,.18);color:#bfe9ff}
+      .ghx-chip.ok{background:rgba(52,211,153,.16);color:#bbf7d0}
+      .ghx-chip.no{background:rgba(255,255,255,.07);color:#aebadd}
+      .ghx-chip.bgc{background:rgba(244,114,182,.16);color:#fbcfe8}
+      .ghx-main{color:#fff;font-size:19px;font-weight:700;line-height:1.6;overflow-wrap:break-word;letter-spacing:.01em}
+      .ghx-main ruby{display:inline-flex;flex-direction:column-reverse;align-items:center;vertical-align:bottom;margin:0 1px}
+      .ghx-roman{color:#b9c8e8;font-size:12px;line-height:1.55;margin-bottom:5px;overflow-wrap:break-word;letter-spacing:.02em}
+      .ghx-line.voice-right .ghx-roman{text-align:right}
+      .ghx-line.voice-center .ghx-roman{text-align:center}
+      .ghx-tr{color:#dbe6ff;font-size:14px;line-height:1.6;margin-top:7px;overflow-wrap:break-word}
+      .ghx-bg{color:#f3c6dc;font-size:14px;line-height:1.6;margin-top:7px;overflow-wrap:break-word}
+      .ghx-bg .ghx-chip{margin-right:6px;vertical-align:1px}
       .ghx-line *{color:inherit;-webkit-text-fill-color:currentColor;background:none!important;
         transform:none!important;animation:none!important;filter:none!important;opacity:1!important}
-      .ghx-line ruby rt,.ghx-line .rw-rt{color:#b9c8e8;font-size:10.5px}
-      @media (max-width:760px){.gh-pv-body{padding:10px;height:min(68dvh,640px)}
-        .ghx-line{max-width:97%}.ghx-main{font-size:18px}}
+      .ghx-line ruby rt,.ghx-line .rw-rt{color:#b9c8e8;font-size:10.5px;line-height:1.35;text-align:center}
+      @media (max-width:760px){.gh-pv-body{padding:11px 10px 16px;height:min(68dvh,640px)}
+        .ghx-line{max-width:96%;padding:11px 12px}.ghx-main{font-size:18px}}
       @media (max-width: 560px) { .gh-grid { grid-template-columns: 1fr; } }
       .audio-card {
         background: var(--bg-sink); border: 1px solid var(--line); border-radius: 14px;
@@ -2582,7 +2595,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.0.8";
+var APP_VERSION = "v2.0.9";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -16183,6 +16196,7 @@ async function ghListFiles() {
       return it && it.type === "file" && /\.ttml$/i.test(it.name || "");
     });
     var list = $("ghFileList");
+    ghClosePreview(false);
     list.innerHTML = "";
     if (!items.length) {
       setGhStatus("这个目录里没有 .ttml 文件" + (gh.dir ? "（目录 " + gh.dir + "）" : "") + "。请先贡献一份至仓库，或更换目录。", "err");
@@ -16206,7 +16220,7 @@ async function ghListFiles() {
       });
     } catch (e) { /* no release links this time */ }
     items.forEach(function (item) {
-      var row = document.createElement("div"); row.className = "gh-file";
+      var row = document.createElement("div"); row.className = "gh-file"; row.dataset.ghName = item.name; row.dataset.ghPath = item.path || item.name;
       var name = document.createElement("span"); name.className = "gh-fname";
       name.textContent = item.name;
       var size = document.createElement("span"); size.className = "gh-fsize";
@@ -16214,7 +16228,7 @@ async function ghListFiles() {
       var pv = document.createElement("button");
       pv.type = "button"; pv.className = "btn small"; pv.textContent = "预览";
       pv.title = "在歌词板里预览 " + item.name + "（只看，不载入编辑区）";
-      pv.addEventListener("click", function () { ghPreviewFile(item, pv); });
+      pv.setAttribute("aria-expanded", "false"); pv.addEventListener("click", function () { ghPreviewFile(item, pv, row); });
       var dl = document.createElement("button");
       dl.type = "button"; dl.className = "btn small primary"; dl.textContent = "下载文件";
       dl.title = "直接下载 " + item.name + " 到本地";
@@ -16319,9 +16333,47 @@ function ghRenderPreviewBoard(model, name) {
   });
   return html;
 }
-async function ghPreviewFile(item, btn) {
+var ghPreviewState = { key: null, btn: null, row: null };
+function ghPreviewKey(item) { return (item && (item.path || item.name)) || ""; }
+function ghClosePreview(restoreFocus) {
+  var pv = $("ghPreview");
+  if (pv) {
+    pv.hidden = true;
+    /* Re-home before list re-render so innerHTML="" cannot delete it. */
+    var list = $("ghFileList");
+    if (list && pv.parentNode === list && list.parentNode) {
+      list.parentNode.insertBefore(pv, list.nextSibling);
+    }
+  }
+  var body = $("ghPreviewBody");
+  if (body) body.innerHTML = "";
+  if (ghPreviewState.btn) {
+    ghPreviewState.btn.classList.remove("is-active");
+    ghPreviewState.btn.setAttribute("aria-expanded", "false");
+    ghPreviewState.btn.textContent = "预览";
+    if (restoreFocus) ghPreviewState.btn.focus();
+  }
+  if (ghPreviewState.row) ghPreviewState.row.classList.remove("is-previewing");
+  ghPreviewState = { key: null, btn: null, row: null };
+}
+async function ghPreviewFile(item, btn, row) {
+  var key = ghPreviewKey(item);
+  /* Toggle: same song again closes; another song switches. */
+  if (ghPreviewState.key === key && !$("ghPreview").hidden) {
+    ghClosePreview(false);
+    setGhStatus("已关闭预览。", "ok");
+    return;
+  }
   var gh = currentGithubConfig(), parts = ghRepoParts(gh);
   if (!parts) { setGhStatus("贡献仓库固定为 zjbenjamin/ttml-lyrics。", "err"); return; }
+  if (!row && btn) row = btn.closest(".gh-file");
+  if (!row) {
+    var rows = document.querySelectorAll("#ghFileList .gh-file");
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].dataset.ghPath === key || rows[i].dataset.ghName === item.name) { row = rows[i]; break; }
+    }
+  }
+  if (!btn && row) btn = row.querySelector(".gh-factions .btn");
   if (btn) { btn.disabled = true; btn.textContent = "预览中…"; }
   setGhStatus("正在打开歌词板预览 " + item.name + " …");
   try {
@@ -16330,23 +16382,27 @@ async function ghPreviewFile(item, btn) {
     if (parsed.error) throw new Error("这份歌词解析失败：" + parsed.error);
     var model = buildModel(parsed.doc, item.name);
     if (!model.lines.length) throw new Error("这份歌词里没有歌词行。");
+    ghClosePreview(false);
     $("ghPreviewTitle").textContent = item.name.replace(/\.ttml$/i, "") + " · 歌词板预览";
     $("ghPreviewBody").innerHTML = ghRenderPreviewBoard(model, item.name);
     $("ghPreviewBody").scrollTop = 0;
+    /* Preview board sits directly below its song file card. */
+    if (row && row.parentNode) row.parentNode.insertBefore($("ghPreview"), row.nextSibling);
     $("ghPreview").hidden = false;
+    ghPreviewState = { key: key, btn: btn || null, row: row || null };
+    if (btn) { btn.classList.add("is-active"); btn.setAttribute("aria-expanded", "true"); btn.textContent = "关闭预览"; }
+    if (row) row.classList.add("is-previewing");
     $("ghPreview").scrollIntoView({ behavior: "smooth", block: "nearest" });
-    setGhStatus("正在预览「" + item.name + "」（" + model.lines.length + " 行），只看样式，不会改编辑区；关掉预览回列表。", "ok");
+    setGhStatus("正在预览「" + item.name + "」（" + model.lines.length + " 行），再点一次「关闭预览」收起；只看样式，不会改编辑区。", "ok");
   } catch (err) {
     setGhStatus(err.message || "预览失败。", "err");
-  } finally { if (btn) { btn.disabled = false; btn.textContent = "预览"; } }
+  } finally { if (btn) btn.disabled = false; }
 }
 (function bindGhPreviewClose() {
   var btn = $("ghPreviewClose");
   if (btn) btn.addEventListener("click", function () {
-    $("ghPreview").hidden = true;
-    $("ghPreviewBody").innerHTML = "";
-    var list = $("ghFileList");
-    if (list) list.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    ghClosePreview(true);
+    setGhStatus("已关闭预览。", "ok");
   });
 })();
 async function ghLoadFile(item, btn) {
