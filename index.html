@@ -2838,6 +2838,114 @@
       header.top .brand-row h1{margin:0}
       header.top .brand-logo{flex:none;width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
       @media (max-width:640px){header.top .brand-logo{width:40px;height:40px}}
+
+      /* ---- v2.3.4：Apple Music 歌词板 + 防闪不回退 ----
+         毛玻璃不是纯黑：封面图静态重模糊+去饱和压暗做晕染底
+         （无封面时雾蓝微光），半透明深色罩保字可读，元数据卡/
+         底栏半透明毛玻璃。防闪关键是这些层全部静止：背景不漂移、
+         不动画 filter/backdrop，合成器只栅格化一次；动起来的
+         只有当前行缩放、行透明度、逐字填充和滚动弹簧。
+         当前行柔和放大只在进/出当前行时过渡（相邻行不缩放），
+         避免整板行缩放重栅格化；逐字 --p 由插值时钟每帧直写，
+         不叠 CSS transition、不带 filter 光晕动画。 */
+      #previewPanel{background:#141519 !important;background-image:none !important;
+        border:1px solid rgba(255,255,255,.12) !important;
+        box-shadow:0 34px 76px -26px rgba(0,0,0,.82),inset 0 1px 0 rgba(255,255,255,.20) !important;
+        isolation:isolate}
+      #previewPanel .pv-art{display:block !important;opacity:1;
+        background-image:var(--pv-cover),
+          radial-gradient(76% 54% at 50% -8%,rgba(var(--pv-accent),.34),transparent 68%),
+          radial-gradient(64% 50% at 90% 110%,rgba(var(--pv-accent),.18),transparent 70%),
+          linear-gradient(175deg,#23242a 0%,#17181d 52%,#101114 100%) !important;
+        background-size:cover,auto,auto,auto;background-position:center;
+        filter:blur(46px) saturate(.95) brightness(.72) !important;
+        transform:scale(1.18);animation:none !important;will-change:auto !important;
+        contain:strict}
+      #previewPanel .pv-shade{
+        background:linear-gradient(180deg,rgba(10,10,13,.20) 0%,rgba(10,10,13,.34) 38%,
+          rgba(10,10,13,.52) 76%,rgba(10,10,13,.68) 100%) !important;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.14) !important}
+      #previewPanel .pv-shade::before{display:none !important;content:none !important}
+      #previewPanel .song-meta,#previewPanel .pv-deck{
+        background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.04) 62%) !important;
+        border-color:rgba(255,255,255,.13) !important;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.16) !important;
+        backdrop-filter:blur(18px) saturate(1.2) !important;
+        -webkit-backdrop-filter:blur(18px) saturate(1.2) !important}
+      #previewPanel.immersive .song-meta{background:transparent !important;border:none !important;
+        box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+      #previewPanel .pv-cover,#previewPanel .song-meta .sm-cover{
+        background:linear-gradient(150deg,#2b2e36,#17181d) !important;
+        box-shadow:0 14px 28px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.22) !important;
+        transition:transform .6s cubic-bezier(.22,1,.36,1)}
+      #previewPanel.is-playing .pv-cover{transform:scale(1.045)}
+      #previewPanel .pv-play{
+        background:radial-gradient(120% 120% at 30% 20%,rgba(255,255,255,.28),rgba(255,255,255,.10) 58%) !important;
+        box-shadow:0 12px 28px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.30) !important;
+        backdrop-filter:blur(12px) !important;-webkit-backdrop-filter:blur(12px) !important}
+      /* 行：透明度分层 + 当前行柔和放大，无框、无入场动画 */
+      #previewPanel .pv-body{-webkit-mask-image:none !important;mask-image:none !important;
+        contain:layout paint}
+      #previewPanel .pv-line{opacity:.78;transform:scale(.99);will-change:auto !important;
+        backface-visibility:hidden;
+        transition:opacity .65s cubic-bezier(.25,.8,.25,1),
+                   transform .75s cubic-bezier(.22,1,.36,1) !important}
+      #previewPanel.is-playing .pv-line[data-dist="1"]{opacity:.94;transform:scale(.99)}
+      #previewPanel.is-playing .pv-line[data-dist="2"]{opacity:.87;transform:scale(.99)}
+      #previewPanel.is-playing .pv-line[data-dist="3"]{opacity:.80;transform:scale(.99)}
+      #previewPanel.is-playing .pv-line[data-dist="far"]{opacity:.72;transform:scale(.99)}
+      #previewPanel .pv-line.done{opacity:.74}
+      #previewPanel.is-playing .pv-line.done[data-dist]{opacity:.74}
+      #previewPanel .pv-line.active{opacity:1;transform:scale(1.018);
+        will-change:transform,opacity !important;background:none !important;
+        border:none !important;box-shadow:none !important}
+      #previewPanel .pv-line .pv-main{color:rgba(255,255,255,.88);
+        text-shadow:0 1px 12px rgba(0,0,0,.45);transition:color .45s ease !important}
+      #previewPanel .pv-line.active .pv-main{color:#fff;
+        text-shadow:0 2px 20px rgba(0,0,0,.45),0 0 28px rgba(255,255,255,.18)}
+      #previewPanel .pv-line .pv-tr,#previewPanel .pv-line .pv-bg,
+      #previewPanel .pv-line .pv-roman{transition:color .45s ease !important}
+      /* 逐字平滑填充：白光羽化扫过，字不动；--p 每帧直写无过渡 */
+      #previewPanel .pv-line .kw{transform:none !important;filter:none !important;
+        transition:none !important;color:transparent;-webkit-text-fill-color:transparent;
+        background-image:linear-gradient(90deg,#ffffff max(calc(var(--p) - 10%),0%),
+          rgba(255,255,255,.84) max(var(--p),0%));
+        -webkit-background-clip:text;background-clip:text;text-shadow:none}
+      #previewPanel .pv-line .pv-roman .kw{
+        background-image:linear-gradient(90deg,#ffffff max(calc(var(--p) - 10%),0%),
+          rgba(211,221,242,.92) max(var(--p),0%))}
+      #previewPanel .pv-line .kw.on,#previewPanel .pv-line .kw.done,
+      #previewPanel .pv-line .kw.long.on{filter:none !important;animation:none !important;
+        transform:none !important}
+      #previewPanel .pv-line .kw.long.on{text-shadow:0 0 12px rgba(255,255,255,.35)}
+      /* 背景歌词实色逐字点亮（background-clip 渐变在手机上会成方块） */
+      #previewPanel .pv-line .pv-bg .kw{background:none;background-image:none;
+        -webkit-background-clip:border-box;background-clip:border-box;
+        color:color-mix(in srgb,#ffffff var(--p),rgba(211,221,242,.92));
+        -webkit-text-fill-color:currentColor;transform:none !important;
+        filter:none !important;transition:none !important}
+      #previewPanel .pv-line .pv-bg .kw.done,#previewPanel .pv-line .pv-bg .kw.on{
+        color:#fff;-webkit-text-fill-color:currentColor;
+        text-shadow:0 0 12px rgba(var(--pv-accent),.40)}
+      @supports not ((-webkit-background-clip:text) or (background-clip:text)){
+        #previewPanel .pv-line .kw{color:rgba(255,255,255,.72);
+          -webkit-text-fill-color:currentColor;background:none}
+        #previewPanel .pv-line .kw.done,#previewPanel .pv-line .kw.on{color:#fff}
+      }
+      /* 贡献预览板同款晕染毛玻璃（静态，无播放动画） */
+      .gh-pv-board,.gh-pv{
+        background:radial-gradient(76% 48% at 50% -10%,rgba(147,167,216,.20),transparent 68%),
+          linear-gradient(175deg,#1d1e24 0%,#141519 54%,#101114 100%) !important;
+        border-color:rgba(255,255,255,.12) !important;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.16) !important}
+      .ghx-line,.ghx-line.voice-right{
+        background:linear-gradient(165deg,rgba(255,255,255,.08),rgba(255,255,255,.035) 62%) !important;
+        border-color:rgba(255,255,255,.10) !important;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.12) !important}
+      @media (prefers-reduced-motion:reduce){
+        #previewPanel .pv-line,#previewPanel .pv-line.active{transform:none;transition-duration:.01s !important}
+        #previewPanel.is-playing .pv-cover{transform:none}
+      }
     </style>
   </head>
   <body>
@@ -3440,7 +3548,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.3.3";
+var APP_VERSION = "v2.3.4";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 /* Fork 绑定：工具被 fork 后部署到 owner.github.io/<tool-repo>/ 时，
    一键贡献自动改绑 fork 者自己的 owner/ttml-lyrics；原站与本地/
@@ -9245,6 +9353,17 @@ function lineTimingInfo(t) {
 function clearNowHighlight() {
   Array.prototype.forEach.call(document.querySelectorAll(".pv-line.active"), function (n) { n.classList.remove("active"); });
   Array.prototype.forEach.call(document.querySelectorAll(".line.now"), function (n) { n.classList.remove("now"); });
+  /* 缓存必须与 DOM 同步：只摘类名不重置缓存，下一次 applyPvTime
+     会以为当前行没变、不再补回 active，高亮就此消失 */
+  pvCache.lineMeta.forEach(function (m) { m.active = false; });
+  pvCache.editorMeta.forEach(function (m) { m.now = false; });
+  pvState.lastActive = -2; pvState.lastActives = []; pvState.lastActivesKey = "";
+  pvState.lastFocus = -2; pvState.lastPlaying = null; pvState.lastInter = null;
+  pvState.smoothT = -1; pvState.smoothTs = 0;
+  var panel = $("previewPanel");
+  if (panel) panel.classList.remove("is-playing");
+  if (document.body) document.body.classList.remove("pv-playing");
+  cancelPvScroll();
 }
 /* AMLL-style spring auto-scroll: the lyric list is pulled toward the
    active line (resting at ~42% of the visible height, with lines before and after visible) by a damped
@@ -9378,6 +9497,9 @@ function seekAudioTo(sec, play) {
   var a = audioEl();
   if (!audioState.loaded || !isFinite(sec)) return;
   try { a.currentTime = Math.max(0, sec); } catch (e) { return; }
+  /* seek 后插值时钟必须重置，否则下一帧 rAF 还拿旧位置推进，
+     逐字填充先回跳再追赶，看起来就是闪一下 */
+  pvState.smoothT = -1; pvState.smoothTs = 0;
   updateAudioTimeUI();
   syncAudioHighlight(false);
   if (play) {
@@ -9507,7 +9629,8 @@ function pvLineEl(idx) {
 function applyPvTime(t, scroll, forceAll) {
   /* rAF 与 timeupdate 双驱动会用粗粒度旧时钟回打一帧造成闪烁：
      同一时刻/倒退小步的重复调用直接跳过（seek 走 forceAll） */
-  if (!forceAll && pvState.lastApplyT >= 0 && Math.abs(t - pvState.lastApplyT) < 0.0005) return;
+  if (!forceAll && pvState.lastApplyT >= 0 &&
+      (Math.abs(t - pvState.lastApplyT) < 0.0005 || t < pvState.lastApplyT - 0.02)) return;
   pvState.lastApplyT = t;
   var info = lineTimingInfo(t);
   var idx = -1;
@@ -11888,6 +12011,7 @@ function renderPreview(opts) {
   pvState.lastFocus = -2;
   if (pvState.manualFocus >= model.lines.length) pvState.manualFocus = -1;
   pvState.lastTransportSec = -1;
+  pvState.lastInter = null;
   pvState.lastApplyT = -1; pvState.lastSeekVal = -1;
   rebuildPvCache();
   applyPvTime(pvNow(), false, true);
@@ -17011,6 +17135,8 @@ $("pvBody").addEventListener("click", function (e) {
   var file = state.files[state.active];
   var b = file && file.model && file.model.lines[idx] ? parseTime(file.model.lines[idx].begin) : null;
   if (b === null) { setActiveLine(idx, true); return; }
+  /* pointerdown 已记了手动滚动冷却，点行跳播要清掉才能滚到该行 */
+  pvUserScrollUntil = 0;
   pvState.demoT = b;
   applyPvTime(b, true, true);
   if (!pvState.demoPlaying) { pvState.demoPlaying = true; setPvIcon(true); pvStartLoop(); }
@@ -17135,6 +17261,7 @@ $("pvSeek").addEventListener("input", function () {
   if (!isFinite(v)) return;
   if (pvUseAudio()) {
     try { audioEl().currentTime = v; } catch (err) {}
+    pvState.smoothT = -1; pvState.smoothTs = 0;
     applyPvTime(v, false, true);
   } else {
     pvState.demoT = v;
