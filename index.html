@@ -2670,6 +2670,62 @@
       @media (prefers-reduced-motion: reduce) {
         .pv-line.active { will-change: auto; }
       }
+
+      /* ---- v2.2.7：中性深灰黑，去彩色光晕/高光 ---- */
+      :root{
+        --bg:#0c0c0e; --bg-raise:#17181c; --bg-raise-solid:#17181c; --bg-sink:#101114;
+        --ink:#f5f5f7; --ink-2:rgba(245,245,247,.68); --ink-3:rgba(245,245,247,.44);
+        --line:rgba(255,255,255,.09); --accent:#93a7d8; --accent-2:#93a7d8;
+        --accent-soft:rgba(147,167,216,.14); --shadow:none;
+        --glass-1:#1c1d21; --glass-2:#17181c; --glass-hi:transparent;
+        --glass-rim:rgba(255,255,255,.09); --glass-shadow:none; --glass-filter:none;
+        --sheen:none;
+      }
+      html,body{background:#0c0c0e !important;color:#f5f5f7}
+      body::before,body::after{display:none !important;content:none !important}
+      .panel,.steps,.import-deck,.intro-panel,.filebar,.operator,.gh-repo-bar,
+      .audio-card,.translate-box,.llm-box,.song-meta,.overwrite-gate,.line,
+      .gh-file,.actionbar .inner,.toast,.gh-top-menu{
+        background:#17181c !important;background-image:none !important;
+        border:1px solid rgba(255,255,255,.09) !important;
+        box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+        animation:none !important;
+      }
+      .dropzone,.pastebox textarea,select,input[type="text"],input[type="search"],
+      input[type="url"],input[type="password"],textarea{
+        background:#101114 !important;background-image:none !important;
+        border-color:rgba(255,255,255,.12) !important;box-shadow:none !important;color:#f5f5f7;
+      }
+      .dropzone{border-style:dashed}
+      .dropzone:hover{border-color:rgba(147,167,216,.55) !important;box-shadow:none !important}
+      .dz-icon,.feat-ic,.step .n{
+        background:#1c1d21 !important;background-image:none !important;
+        border:1px solid rgba(255,255,255,.10) !important;box-shadow:none !important;color:#93a7d8 !important;
+      }
+      header.top h1 .thin{background:none !important;-webkit-background-clip:initial;background-clip:initial;color:#93a7d8}
+      .btn,.comp-overwrite,.chip,.preset,.filebar-toggle,.ui-lang-btn,.gh-top-btn{
+        background:#1c1d21 !important;background-image:none !important;color:#f5f5f7 !important;
+        border:1px solid rgba(255,255,255,.12) !important;box-shadow:none !important;
+        backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+      }
+      .btn:hover,.comp-overwrite:hover:not(:disabled){background:#232429 !important;filter:none}
+      .btn.primary,.comp-overwrite{background:#93a7d8 !important;color:#10131c !important;border-color:transparent !important}
+      .btn.primary:hover{background:#a5b6de !important}
+      .btn.ghost{background:transparent !important;border-color:transparent !important}
+      #previewPanel{background:#101114 !important;border:1px solid rgba(255,255,255,.10) !important;box-shadow:none !important}
+      .pv-art{filter:blur(46px) saturate(.35) brightness(.55) !important;opacity:.5}
+      .pv-shade{background:#101114 !important;background-image:none !important;box-shadow:none !important}
+      .pv-cover,.song-meta .sm-cover{background:#232429 !important;background-image:none !important;box-shadow:none !important}
+      .pv-deck{background:#141518 !important;background-image:none !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+      .pv-play{background:#232429 !important;background-image:none !important;box-shadow:none !important;border-color:rgba(255,255,255,.14) !important}
+      .gh-pv-board{background:#101114 !important;background-image:none !important;border-color:rgba(255,255,255,.10) !important;box-shadow:none !important}
+      .ghx-line,.ghx-line.voice-right{background:#17181c !important;background-image:none !important;border-color:rgba(255,255,255,.08) !important;box-shadow:none !important}
+      .gh-file .btn.is-active{background:#93a7d8 !important;background-image:none !important;color:#10131c !important;box-shadow:none !important}
+      .badge.voice-left,.badge.voice-right,.pv-chip,.ghx-chip{
+        background:rgba(255,255,255,.07) !important;color:rgba(245,245,247,.75) !important;border-color:rgba(255,255,255,.10) !important;
+      }
+      .pv-bg,.pv-bg .kw,.ghx-bg{color:rgba(147,167,216,.88) !important}
+      .pv-bg .kw.done,.pv-bg .kw.on{color:#c3cfe9 !important}
     </style>
   </head>
   <body>
@@ -3272,7 +3328,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.2.6";
+var APP_VERSION = "v2.2.7";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 /* Fork 绑定：工具被 fork 后部署到 owner.github.io/<tool-repo>/ 时，
    一键贡献自动改绑 fork 者自己的 owner/ttml-lyrics；原站与本地/
