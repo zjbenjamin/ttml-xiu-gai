@@ -2468,10 +2468,19 @@
           #ffffff calc(var(--p) - 6%),
           rgba(var(--pv-accent),.55) calc(var(--p) + 22%));
       }
+      /* 背景歌词不用 background-clip:text 渐变填充：手机上会失效成
+         白/灰方块遮住文字。改实色逐字点亮，未唱清楚、已唱纯白 */
       .pv-line .pv-bg .kw {
-        background-image: linear-gradient(90deg,
-          #ffffff calc(var(--p) - 6%),
-          rgba(195,207,233,.52) calc(var(--p) + 22%));
+        background: none; background-image: none;
+        -webkit-background-clip: border-box; background-clip: border-box;
+        color: rgba(195,207,233,.86); -webkit-text-fill-color: currentColor;
+        transition: color .12s ease-out;
+      }
+      .pv-line.active .pv-bg .kw { color: rgba(219,228,245,.92); }
+      .pv-line .pv-bg .kw.done, .pv-line .pv-bg .kw.on {
+        color: #ffffff; -webkit-text-fill-color: currentColor;
+        background: none; background-image: none;
+        text-shadow: 0 0 14px rgba(var(--pv-accent),.45);
       }
       .pv-line .pv-bg .kw.long.on { filter: none; animation-name: pvLongBreath; }
       @supports not ((-webkit-background-clip: text) or (background-clip: text)) {
@@ -2988,7 +2997,7 @@
                   <option value="1.5">1.5×</option>
                   <option value="2">2×</option>
                 </select>
-                <button class="pv-imm" id="pvImmBtn" type="button" aria-label="进入沉浸模式">沉浸</button>
+                <button class="pv-imm" id="pvImmBtn" type="button" aria-label="进入沉浸模式" hidden style="display:none">沉浸</button>
               </div>
             </div>
           </aside>
@@ -3079,7 +3088,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.1.6";
+var APP_VERSION = "v2.1.7";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
