@@ -1166,9 +1166,12 @@
       .gh-device-code { font-size: 30px; font-weight: 800; letter-spacing: 3px; font-family: ui-monospace, monospace; margin: 6px 0; overflow-wrap: anywhere; }
       .gh-advanced { margin-top: 10px; }
       .gh-advanced summary { cursor: pointer; font-size: 13px; color: var(--ink-2); }
-      .gh-file { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
-      .gh-file .gh-fname { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; font-weight: 600; }
+      .gh-file { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+      .gh-file .gh-fhead { display: flex; align-items: baseline; gap: 8px; }
+      .gh-file .gh-fname { flex: 1; min-width: 0; overflow-wrap: break-word; word-break: normal; font-size: 14px; font-weight: 600; line-height: 1.45; }
       .gh-file .gh-fsize { font-size: 12px; color: var(--ink-2); flex: none; }
+      .gh-file .gh-factions { display: flex; flex-wrap: wrap; gap: 8px; }
+      .gh-file .gh-factions .btn { flex: none; }
       /* 贡献歌词歌词板预览：只读浮层，复用 pv-line 渲染（注音在上、
          译文在下、V1 左 V2 右合唱居中、背景歌词样式），不进编辑区 */
       .gh-pv { margin-top: 10px; border-radius: 18px; overflow: hidden;
@@ -2574,7 +2577,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.0.1";
+var APP_VERSION = "v2.0.2";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -16214,15 +16217,19 @@ async function ghListFiles() {
       var load = document.createElement("button");
       load.type = "button"; load.className = "btn small ghost"; load.textContent = "载入编辑";
       load.addEventListener("click", function () { ghLoadFile(item, load); });
-      row.appendChild(name); row.appendChild(size); row.appendChild(pv); row.appendChild(dl);
+      var head = document.createElement("div"); head.className = "gh-fhead";
+      head.appendChild(name); head.appendChild(size);
+      var actions = document.createElement("div"); actions.className = "gh-factions";
+      actions.appendChild(pv); actions.appendChild(dl);
       if (releaseAssets[item.name]) {
         var relDl = document.createElement("a");
         relDl.className = "btn small"; relDl.textContent = "发行版下载";
         relDl.href = releaseAssets[item.name];
         relDl.title = "从发行版直接下载 " + item.name;
-        row.appendChild(relDl);
+        actions.appendChild(relDl);
       }
-      row.appendChild(load);
+      actions.appendChild(load);
+      row.appendChild(head); row.appendChild(actions);
       list.appendChild(row);
     });
     setGhStatus("找到 " + items.length + " 个 TTML，点「预览」在歌词板看样式，「下载文件」或「发行版下载」直接存到本地，或「载入编辑」进编辑区。无需登录。", "ok");
