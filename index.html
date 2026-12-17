@@ -1965,7 +1965,16 @@
 
       /* 歌词板隐藏状态芯片（纯净预览 / 沉浸模式） */
       #previewPanel.pv-clean .pv-status,
-      #previewPanel.immersive .pv-status { display: none; }
+      #previewPanel.pv-clean .pv-bg-tag,
+      #previewPanel.immersive .pv-status,
+      #previewPanel.immersive .pv-bg-tag { display: none; }
+      /* 贡献预览同享标签显隐偏好 */
+      .gh-pv.pv-clean .ghx-status,
+      .gh-pv.pv-clean .ghx-bg .ghx-chip { display: none; }
+      /* 标签显隐只藏标签，译文行永远保留（翻译开关单独控制） */
+      #previewPanel.pv-clean .pv-line .pv-tr,
+      #previewPanel.immersive .pv-line .pv-tr,
+      .gh-pv.pv-clean .ghx-line .ghx-tr { display: block; }
       #previewPanel.immersive .pv-quickbar,
       #previewPanel.immersive .pv-task { width: var(--stage-w); margin-inline: auto; box-sizing: border-box; }
 
@@ -2261,7 +2270,10 @@
               <div class="gh-pv-head">
                 <b id="ghPreviewTitle">歌词板预览</b>
                 <span class="gh-pv-note">只预览，不改编辑区</span>
-                <button class="btn small ghost" id="ghPreviewClose" type="button">关闭预览</button>
+                <span style="display:inline-flex;gap:6px;flex:none">
+                  <button class="btn small ghost" id="ghQChips" type="button" aria-pressed="true" title="显示 / 隐藏歌词板标签（声部、背景、有注音等）">🏷️ 标签</button>
+                  <button class="btn small ghost" id="ghPreviewClose" type="button">关闭预览</button>
+                </span>
               </div>
               <div class="gh-pv-body" id="ghPreviewBody"></div>
             </div>
@@ -2626,7 +2638,7 @@
               </div>
             </div>
             <div class="pv-quickbar" id="pvQuickbar" role="group" aria-label="歌词板快捷切换">
-              <button type="button" class="pv-qbtn on" id="pvQChips" title="切换每行顶部的状态小标签（纯净预览可关闭）">标签</button>
+              <button type="button" class="pv-qbtn on" id="pvQChips" aria-pressed="true" title="显示 / 隐藏歌词板标签（声部、背景、有注音等）">🏷️ 标签</button>
             </div>
             <div class="pv-body" id="pvBody"></div>
             <button type="button" class="pv-recenter" id="pvRecenterBtn" hidden>回到当前行</button>
@@ -2746,7 +2758,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.1.2";
+var APP_VERSION = "v2.1.4";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -5614,6 +5626,21 @@ function buildModel(doc, fileName) {
     var romanTimed = headRoman ? headRoman.timed : [];
     var romanUnitsText = romanTimed.map(function (u) { return u.text; }).join("");
     var transText = transEl ? transEl.textContent : (headTrans ? headTrans.text : null);
+    /* 头部多语言译文盒（<translations> 里同 key 的其他语言）：
+       主译文只取一盒，其余也要上歌词板，不能有译文却看不到 */
+    var headExtraTrans = [];
+    if (key && head.trans.__all && head.trans.__all[key]) {
+      var seenTr = {};
+      [transText, bgTransEl ? bgTransEl.textContent : null].forEach(function (t) {
+        var k2 = String(t || "").replace(/\s+/g, " ").trim();
+        if (k2) seenTr[k2] = true;
+      });
+      head.trans.__all[key].forEach(function (e) {
+        var t = String(e.text || "").trim();
+        var k2 = t.replace(/\s+/g, " ");
+        if (e !== headTrans && t && !seenTr[k2]) { seenTr[k2] = true; headExtraTrans.push(t); }
+      });
+    }
     return {
       agent: p.getAttribute("ttm:agent") || p.getAttribute("agent") || "",
       begin: p.getAttribute("begin") || "",
@@ -5640,6 +5667,7 @@ function buildModel(doc, fileName) {
       bgTranslation: bgTransEl ? stripWrapParens(bgTransEl.textContent) : null,
       bgTransLang: bgTransEl ? (bgTransEl.getAttribute("xml:lang") || "") : "",
       extraTrans: extraTransEls.map(function (el) { return el.textContent; }),
+      headExtraTrans: headExtraTrans,
       extraTransGone: false,
       bgTimed: bgTimed,
       bgGaps: bgGaps,
@@ -8410,6 +8438,12 @@ function getCachedTimedLines() {
   }
   timed.sort(function (x, y) { return x.b - y.b || x.i - y.i; });
   timed._ref = lines;
+  timed._maxDur = 0;
+  timed._byIdx = {};
+  for (i = 0; i < timed.length; i++) {
+    if (timed[i].e - timed[i].b > timed._maxDur) timed._maxDur = timed[i].e - timed[i].b;
+    timed._byIdx[timed[i].i] = timed[i];
+  }
   pvCache.timedLines = timed;
   pvCache.timedSig = sig;
   return timed;
@@ -8423,16 +8457,24 @@ function lineTimingInfo(t) {
     if (timed[mid].b <= t) { pos = mid; lo = mid + 1; }
     else hi = mid - 1;
   }
-  if (pos < 0) return { phase: "before", idx: timed[0].i, b: timed[0].b, e: timed[0].e };
-  /* 对唱重叠时优先高亮最新入场且仍在演唱的行 */
+  if (pos < 0) return { phase: "before", idx: timed[0].i, b: timed[0].b, e: timed[0].e, actives: [] };
+  /* 对唱并行：同一时刻两声部（甚至多行）时间重叠时全部算正在唱，
+     不能只认最新入场的一行，否则先入场的声部逐字痕迹会断掉。
+     actives 按入场先后排列；idx 仍取最新入场行（切行/对照用）。 */
+  var actives = [];
+  var maxDur = timed._maxDur || 30;
   for (var k = pos; k >= 0; k--) {
-    if (t >= timed[k].b && t < timed[k].e) {
-      return { phase: "in", idx: timed[k].i, b: timed[k].b, e: timed[k].e };
-    }
-    if (t - timed[k].b > 30) break;
+    if (t - timed[k].b > maxDur) break;
+    if (t >= timed[k].b && t < timed[k].e) actives.push(timed[k]);
+  }
+  if (actives.length) {
+    actives.reverse();
+    var last = actives[actives.length - 1];
+    return { phase: "in", idx: last.i, b: last.b, e: last.e, actives: actives };
   }
   var prev = timed[pos], nxt = timed[pos + 1] || null;
   return {
+    actives: [],
     phase: nxt ? "gap" : "after",
     idx: prev.i, b: prev.b, e: prev.e,
     nextIdx: nxt ? nxt.i : -1,
@@ -8538,7 +8580,9 @@ function updateAudioNowLine(t) {
   var txt = line ? (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText) : "";
   if (info.phase === "in") {
     var pct = info.e > info.b ? Math.round((t - info.b) / (info.e - info.b) * 100) : 100;
-    box.innerHTML = "正在唱 <b>L" + (info.idx + 1) + "</b>：" + esc(txt) +
+    var parallel = (info.actives && info.actives.length > 1)
+      ? "（对唱并行 " + info.actives.map(function (a) { return "L" + (a.i + 1); }).join(" + ") + " 同时唱）" : "";
+    box.innerHTML = "正在唱 <b>L" + (info.idx + 1) + "</b>：" + esc(txt) + parallel +
       '<br><span class="mono">TTML ' + formatTime(info.b) + " → " + formatTime(info.e) +
       " · 播放位置 " + formatTime(t) + "（行内 " + pct + "%）</span>" +
       " —— 开头对上 " + formatTime(info.b) + " 就说明时间轴没偏。";
@@ -8602,7 +8646,7 @@ function setPlayIcon(playing) {
    begin / end passes, filling background-vocal lines the same way on
    their own timings, and scrolling line by line. When a song file is
    loaded, the same renderer is driven by the audio clock instead. */
-var pvState = { demoT: 0, demoPlaying: false, rate: 1, raf: 0, lastTs: 0, duration: 0, lastActive: -2, manualFocus: -1, lastFocus: -2, scrubbing: false, lastInter: null, lastTransportSec: -1, lastPlaying: null, lastFill: "" };
+var pvState = { demoT: 0, demoPlaying: false, rate: 1, raf: 0, lastTs: 0, duration: 0, lastActive: -2, lastActives: [], lastActivesKey: "", manualFocus: -1, lastFocus: -2, scrubbing: false, lastInter: null, lastTransportSec: -1, lastPlaying: null, lastFill: "" };
 /* DOM caches rebuilt by renderPreview(): applyPvTime runs at 60fps,
    so it must never querySelectorAll the whole board per frame. */
 var pvCache = { lines: [], kwByLine: {}, inters: [], editorLines: [], timedLines: [], timedSig: "" };
@@ -8680,53 +8724,77 @@ function applyPvTime(t, scroll, forceAll) {
     else if (info.phase === "gap" && info.nextIdx >= 0) idx = info.nextIdx;
     else idx = info.idx;
   }
+  /* 对唱并行：actives 是此刻所有正在唱的行（两声部时间重叠时
+     两行都在内），active 高亮与逐字点亮对每一行都做；
+     gap 时 idx 指向下一行只作预备，不算正在唱。 */
+  var actives = (info && info.actives) ? info.actives : [];
+  var activeSet = {};
+  actives.forEach(function (a) { activeSet[a.i] = true; });
+  var activesKey = actives.map(function (a) { return a.i; }).join(",");
   var nodes = pvCache.lines.length ? pvCache.lines : Array.prototype.slice.call(document.querySelectorAll(".pv-line"));
-  var activeChanged = idx !== pvState.lastActive;
+  var activeChanged = idx !== pvState.lastActive || activesKey !== pvState.lastActivesKey;
   var pvPlaying = pvState.demoPlaying || (pvUseAudio() && !audioEl().paused);
   var playingChanged = pvPlaying !== pvState.lastPlaying;
   var panel = $("previewPanel");
   if (panel && playingChanged) panel.classList.toggle("is-playing", !!pvPlaying);
   pvState.lastPlaying = pvPlaying;
-  /* 多行展示：focus 只决定滚动定位与编辑区当前行，不隐藏其他行；
-     播放时跟当前行，未播放时跟手动选中行。播放中清掉手动选中，
-     暂停后不会跳回旧行。 */
+  /* 多行展示：focus 只决定滚动定位，不隐藏其他行。并行时定位
+     最先入场仍在唱的那行，后入场的另一声部在它下方同时可见；
+     未播放时跟手动选中行。播放中清掉手动选中。 */
   if (pvPlaying) pvState.manualFocus = -1;
   var focus = -1;
-  if (pvPlaying) focus = idx;
+  if (pvPlaying) focus = actives.length ? actives[0].i : idx;
   else if (pvState.manualFocus >= 0 && pvState.manualFocus < nodes.length) focus = pvState.manualFocus;
-  else focus = idx;
+  else focus = actives.length ? actives[0].i : idx;
   if (focus < 0 && nodes.length) focus = parseInt(nodes[0].getAttribute("data-pv"), 10);
   if (isNaN(focus)) focus = -1;
   var focusChanged = focus !== pvState.lastFocus;
   var i, li;
   if (activeChanged || focusChanged || playingChanged || forceAll) {
+    var timedAll = getCachedTimedLines();
+    var byIdx = (timedAll && timedAll._byIdx) || {};
     for (i = 0; i < nodes.length; i++) {
       li = parseInt(nodes[i].getAttribute("data-pv"), 10);
-      nodes[i].classList.toggle("active", li === idx);
-      nodes[i].classList.toggle("done", info ? (idx === -1 || li < idx) : false);
-      /* depth via data-dist (opacity/scale in CSS) — set only on
-         focus-line change, never per frame, and no filter writes */
-      var dist = focus >= 0 ? Math.abs(li - focus) : 0;
+      var isActive = !!activeSet[li];
+      nodes[i].classList.toggle("active", isActive);
+      /* done 只认本行真的唱完了（end 已过且不在并行集合里），
+         不再用 li<idx——对唱时先入场的行排在前面但还在唱 */
+      var tm = byIdx[li];
+      nodes[i].classList.toggle("done", !isActive && !!tm && t >= tm.e);
+      /* depth via data-dist：到最近一行正在唱（或 focus）的距离，
+         并行两行都不压暗 */
+      var dist = -1;
+      if (actives.length) {
+        actives.forEach(function (a) {
+          var d = Math.abs(li - a.i);
+          if (dist < 0 || d < dist) dist = d;
+        });
+      } else dist = focus >= 0 ? Math.abs(li - focus) : 0;
       var dv = dist === 0 ? "" : (dist === 1 ? "1" : (dist === 2 ? "2" : (dist === 3 ? "3" : "far")));
       if (nodes[i].getAttribute("data-dist") !== dv) {
         if (dv) nodes[i].setAttribute("data-dist", dv); else nodes[i].removeAttribute("data-dist");
       }
     }
     var ed = pvCache.editorLines.length ? pvCache.editorLines : document.querySelectorAll("#lineList .line");
-    var edIdx = pvPlaying ? idx : focus;
     Array.prototype.forEach.call(ed, function (n) {
-      n.classList.toggle("now", parseInt(n.getAttribute("data-i"), 10) === edIdx);
+      var di = parseInt(n.getAttribute("data-i"), 10);
+      n.classList.toggle("now", pvPlaying ? !!activeSet[di] : di === focus);
     });
   }
   if (forceAll) {
     for (i = 0; i < nodes.length; i++) setKwFill(nodes[i], t);
   } else {
-    if (pvState.lastActive >= 0 && pvState.lastActive !== idx) setKwFill(pvLineEl(pvState.lastActive), t);
-    if (idx >= 0) setKwFill(pvLineEl(idx), t);
-    /* also advance the upcoming line during a gap so its first
-       word is already primed when it lands */
-    if (info && info.phase === "gap" && info.nextIdx >= 0 && info.nextIdx !== idx) setKwFill(pvLineEl(info.nextIdx), t);
+    /* 每一行正在唱的都逐字推进；刚唱完离开集合的行补最后一帧，
+       保证整行点亮收尾；gap 下一行预备 */
+    var filled = {};
+    actives.forEach(function (a) { setKwFill(pvLineEl(a.i), t); filled[a.i] = true; });
+    (pvState.lastActives || []).forEach(function (pi) {
+      if (!filled[pi]) setKwFill(pvLineEl(pi), t);
+    });
+    if (info && info.phase === "gap" && info.nextIdx >= 0 && !filled[info.nextIdx]) setKwFill(pvLineEl(info.nextIdx), t);
   }
+  pvState.lastActives = actives.map(function (a) { return a.i; });
+  pvState.lastActivesKey = activesKey;
   pvState.lastActive = idx;
   pvState.lastFocus = focus;
   if (scroll && focus >= 0 && (activeChanged || focusChanged)) scrollPreviewToLine(pvLineEl(focus));
@@ -10815,6 +10883,31 @@ function voiceInfoForModel(model) {
   }
   return { duet: duet, sideOf: sideOf, labelOf: labelOf, personOrder: personOrder };
 }
+/* 歌词板译文集合：主译文 + 背景译文 + 行内多语言译文 +
+   头部多语言译文盒。播放歌词板与贡献预览共用，芯片计数与
+   译文行显示读同一集合，有译文就显示、不会误报「无译文」。 */
+function lineBoardTranslations(line) {
+  var out = { main: "", bg: "", extra: [] }, seen = {};
+  function take(t) {
+    var v = String(t || "").trim();
+    if (!v) return "";
+    var k = v.replace(/\s+/g, " ");
+    if (seen[k]) return "";
+    seen[k] = true;
+    return v;
+  }
+  out.main = take(line.translation);
+  out.bg = take(line.bgTranslation);
+  if (!line.extraTransGone) {
+    (line.extraTrans || []).forEach(function (t) { var v = take(t); if (v) out.extra.push(v); });
+    (line.headExtraTrans || []).forEach(function (t) { var v = take(t); if (v) out.extra.push(v); });
+  }
+  return out;
+}
+function lineHasBoardTranslation(line) {
+  var t = lineBoardTranslations(line);
+  return !!(t.main || t.bg || t.extra.length);
+}
 function renderPreview(opts) {
   var file = state.files[state.active];
   if (!file || !file.model) return;
@@ -10898,8 +10991,8 @@ function renderPreview(opts) {
        state is visible even while a component is switched off;
        duet lines carry their agent label, background lines a tag */
     var zhMetaPv = isChineseMetaLine(line);
-    var hasTr = !zhMetaPv && !!((line.translation && String(line.translation).trim()) ||
-                   (line.bgTranslation && String(line.bgTranslation).trim()));
+    var boardTr = lineBoardTranslations(line);
+    var hasTr = !zhMetaPv && !!(boardTr.main || boardTr.bg || boardTr.extra.length);
     var hasRom = !!((line.roman && String(line.roman).trim()) || line.hasRuby);
     var st = '<div class="pv-status">';
     if ((multiAgent && voiceSide) || line._singerName || line._bgSingerName) {
@@ -10933,6 +11026,7 @@ function renderPreview(opts) {
         : esc(spacedRomanText(line) || line.roman)) + "</div>";
     }
     h += '<div class="pv-main">' + mainHTML + "</div>";
+    if (!zhMetaPv && !opts.trans && boardTr.main) h += '<div class="pv-tr">' + esc(boardTr.main) + "</div>";
     if (!opts.bg && line.bg !== null) {
       var bgHTML;
       if (line.bgTimed && line.bgTimed.length && line.bgTimedCover) {
@@ -10948,14 +11042,18 @@ function renderPreview(opts) {
       } else bgHTML = esc(line.bg);
       h += '<div class="pv-bg"><span class="pv-bg-tag">背景</span>' + bgHTML + "</div>";
     }
-    if (!zhMetaPv && !opts.bg && !opts.trans && line.bgTranslation) h += '<div class="pv-tr">' + esc(line.bgTranslation) + "</div>";
-    if (!zhMetaPv && !opts.trans && line.translation) h += '<div class="pv-tr">' + esc(line.translation) + "</div>";
+    if (!zhMetaPv && !opts.bg && !opts.trans && boardTr.bg) h += '<div class="pv-tr">' + esc(boardTr.bg) + "</div>";
+    if (!zhMetaPv && !opts.trans) boardTr.extra.forEach(function (t) {
+      h += '<div class="pv-tr pv-tr-extra">' + esc(t) + "</div>";
+    });
     h += "</div>";
     html += h;
   });
   $("pvBody").classList.remove("pv-single");
   $("pvBody").innerHTML = html;
   pvState.lastActive = -2;
+  pvState.lastActives = [];
+  pvState.lastActivesKey = "";
   pvState.lastFocus = -2;
   if (pvState.manualFocus >= model.lines.length) pvState.manualFocus = -1;
   pvState.lastTransportSec = -1;
@@ -16117,18 +16215,37 @@ $("pvSeek").addEventListener("pointerdown", function () { pvState.scrubbing = tr
   $("pvSeek").addEventListener(ev, function () { pvState.scrubbing = false; });
 });
 window.addEventListener("pointerup", function () { if (pvState.scrubbing) pvState.scrubbing = false; });
-/* 歌词板快捷开关与回到当前行 */
+/* 歌词板快捷开关与回到当前行：🏷️ 标签 显示/隐藏（声部、背景、
+   有/无注音、有/无译文等全部标签），播放歌词板与贡献预览共用
+   一个偏好并记住选择 */
+function pvTagsHidden() {
+  try { return localStorage.getItem("ttml-pv-tags") === "hide"; } catch (e) { return false; }
+}
+function applyPvTags(hidden, announce) {
+  var panel = $("previewPanel");
+  if (panel) panel.classList.toggle("pv-clean", !!hidden);
+  var gh = $("ghPreview");
+  if (gh) gh.classList.toggle("pv-clean", !!hidden);
+  [["pvQChips", true], ["ghQChips", false]].forEach(function (pair) {
+    var btn = $(pair[0]);
+    if (!btn) return;
+    if (pair[1]) btn.classList.toggle("on", !hidden);
+    btn.setAttribute("aria-pressed", hidden ? "false" : "true");
+    btn.title = hidden ? "显示歌词板标签（声部、背景、有注音等）"
+                       : "隐藏歌词板标签（声部、背景、有注音等）";
+  });
+  try { localStorage.setItem("ttml-pv-tags", hidden ? "hide" : "show"); } catch (e) {}
+  if (announce) toast(hidden ? "歌词板标签已隐藏" : "歌词板标签已显示");
+}
 (function bindPvQuickbar() {
-  var qChips = $("pvQChips");
-  if (qChips) {
-    qChips.addEventListener("click", function () {
-      var panel = $("previewPanel");
-      if (!panel) return;
-      var clean = panel.classList.toggle("pv-clean");
-      qChips.classList.toggle("on", !clean);
-      toast(clean ? "歌词板已隐藏标签签（纯净预览）" : "歌词板已显示标签签");
+  applyPvTags(pvTagsHidden(), false);
+  ["pvQChips", "ghQChips"].forEach(function (id) {
+    var btn = $(id);
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      applyPvTags(!pvTagsHidden(), true);
     });
-  }
+  });
   var recenter = $("pvRecenterBtn");
   if (recenter) {
     recenter.addEventListener("click", function () {
@@ -16488,7 +16605,9 @@ async function ghListFiles() {
    state.files / the editor — closing returns to the list as-is.
    Public repo: preview works without login. */
 function ghRenderPreviewBoard(model, name) {
-  var opts = { ruby: false, roman: false, trans: false, bg: false };
+  /* 与播放歌词板一致：翻译开关关着时预览也不显示译文 */
+  var optTransEl = $("optTrans");
+  var opts = { ruby: false, roman: false, trans: !!(optTransEl && !optTransEl.checked), bg: false };
   var voiceInfo = voiceInfoForModel(model);
   var html = "";
   model.lines.forEach(function (line, i) {
@@ -16505,8 +16624,8 @@ function ghRenderPreviewBoard(model, name) {
       (voiceSide === "right" ? " agent-alt" : "") +
       (pvSkip ? " is-meta" : "") + '">';
     var zhMetaPv = isChineseMetaLine(line);
-    var hasTr = !zhMetaPv && !!((line.translation && String(line.translation).trim()) ||
-                   (line.bgTranslation && String(line.bgTranslation).trim()));
+    var boardTr = lineBoardTranslations(line);
+    var hasTr = !zhMetaPv && !!(boardTr.main || boardTr.bg || boardTr.extra.length);
     var hasRom = !!((line.roman && String(line.roman).trim()) || line.hasRuby);
     var st = '<div class="ghx-status">';
     if ((voiceInfo.duet && voiceSide) || line._singerName || line._bgSingerName) {
@@ -16535,6 +16654,7 @@ function ghRenderPreviewBoard(model, name) {
         : esc(spacedRomanText(line) || line.roman)) + "</div>";
     }
     h += '<div class="ghx-main">' + mainHTML + "</div>";
+    if (!zhMetaPv && !opts.trans && boardTr.main) h += '<div class="ghx-tr">' + esc(boardTr.main) + "</div>";
     if (line.bg !== null) {
       var bgHTML;
       if (line.bgTimed && line.bgTimed.length && line.bgTimedCover) {
@@ -16550,8 +16670,10 @@ function ghRenderPreviewBoard(model, name) {
       } else bgHTML = esc(line.bg);
       h += '<div class="ghx-bg"><span class="ghx-chip">背景</span>' + bgHTML + "</div>";
     }
-    if (!zhMetaPv && line.bgTranslation) h += '<div class="ghx-tr">' + esc(line.bgTranslation) + "</div>";
-    if (!zhMetaPv && line.translation) h += '<div class="ghx-tr">' + esc(line.translation) + "</div>";
+    if (!zhMetaPv && !opts.trans && boardTr.bg) h += '<div class="ghx-tr">' + esc(boardTr.bg) + "</div>";
+    if (!zhMetaPv && !opts.trans) boardTr.extra.forEach(function (t) {
+      h += '<div class="ghx-tr ghx-tr-extra">' + esc(t) + "</div>";
+    });
     h += "</div>";
     html += h;
   });
