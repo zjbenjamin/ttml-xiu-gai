@@ -1159,6 +1159,13 @@
       .gh-status.err { color: var(--err, #c0392b); }
       .gh-status.ok { color: var(--ok, #1e7d32); }
       .gh-files { margin-top: 8px; display: grid; gap: 6px; }
+      .gh-login { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+      .gh-login .gh-avatar { width: 30px; height: 30px; border-radius: 50%; }
+      .gh-device { margin-top: 10px; text-align: center; }
+      .gh-device[hidden] { display: none; }
+      .gh-device-code { font-size: 30px; font-weight: 800; letter-spacing: 3px; font-family: ui-monospace, monospace; margin: 6px 0; overflow-wrap: anywhere; }
+      .gh-advanced { margin-top: 10px; }
+      .gh-advanced summary { cursor: pointer; font-size: 13px; color: var(--ink-2); }
       .gh-file { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
       .gh-file .gh-fname { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; font-weight: 600; }
       .gh-file .gh-fsize { font-size: 12px; color: var(--ink-2); flex: none; }
@@ -2011,16 +2018,28 @@
             <button class="btn small" id="ghToggle" type="button" aria-expanded="false">展开</button>
           </div>
           <div class="gh-repo-body" id="ghRepoBody" hidden>
-            <div class="gh-grid">
-              <div class="field wide"><label for="ghRepo">仓库（owner/repo）</label><input id="ghRepo" class="mono" type="text" autocomplete="off" spellcheck="false" value="zjbenjamin/ttml-lyrics" placeholder="例如 zjbenjamin/ttml-lyrics" /></div>
-              <div class="field"><label for="ghBranch">分支</label><input id="ghBranch" class="mono" type="text" autocomplete="off" spellcheck="false" value="main" /></div>
-              <div class="field"><label for="ghDir">目录（留空为根目录）</label><input id="ghDir" class="mono" type="text" autocomplete="off" spellcheck="false" placeholder="lyrics" /></div>
+<p class="t-hint" style="margin:0;">贡献到 <b>zjbenjamin/ttml-lyrics</b>（main 分支），载入也从这个仓库。</p>
+            <div class="gh-login" id="ghLoginRow">
+              <button class="btn small primary" id="ghLoginBtn" type="button">用 GitHub 登录</button>
+              <span class="t-hint">登录后即可一键贡献，只申请公开仓库权限（public_repo），不用建令牌。</span>
             </div>
-            <div class="gh-keyrow" style="margin-top:8px;">
-              <div class="field"><label for="ghToken">访问令牌（一键贡献时需要）</label><input id="ghToken" class="mono" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…（公开仓库载入可不填）" /></div>
-              <button class="btn small" id="ghTokenToggle" type="button">显示</button>
+            <div class="gh-device" id="ghDeviceBox" hidden>
+              <div class="t-hint">在 GitHub 页面输入这个代码完成授权：</div>
+              <div class="gh-device-code" id="ghDeviceCode"></div>
+              <div class="gh-actions" style="justify-content:center;">
+                <a class="btn small primary" id="ghDeviceLink" href="https://github.com/login/device" target="_blank" rel="noopener noreferrer">打开 GitHub 授权</a>
+                <button class="btn small ghost" id="ghDeviceCancel" type="button">取消登录</button>
+              </div>
+              <div class="t-hint" id="ghDeviceHint" style="margin-top:6px;">等待授权中…</div>
             </div>
-            <p class="t-hint" style="margin:6px 0 0;">令牌用自己账号的 fine-grained PAT（GitHub 设置 → Developer settings → Fine-grained tokens）。仓库主：只选目标仓库、给 Contents 读写即可直写。别人贡献：先在 GitHub fork 这个仓库，再建令牌选自己的 fork，给 Contents 与 Pull requests 读写，点「一键贡献」会自动提 PR 等仓库主审核；令牌选 All repositories 时工具可自动 fork，只选单个仓库的，fork 后要重建令牌把 fork 选上。令牌和大模型 Key 一样加密存在这台设备，不会写进歌词文件；「清除已保存」会一并清掉。</p>
+            <details class="gh-advanced" id="ghAdvanced">
+              <summary>高级设置：改用访问令牌</summary>
+              <div class="gh-keyrow" style="margin-top:8px;">
+                <div class="field"><label for="ghToken">访问令牌（一键贡献时需要）</label><input id="ghToken" class="mono" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…（公开仓库载入可不填）" /></div>
+                <button class="btn small" id="ghTokenToggle" type="button">显示</button>
+              </div>
+              <p class="t-hint" style="margin:6px 0 0;">令牌用自己账号的 fine-grained PAT（GitHub 设置 → Developer settings → Fine-grained tokens）。仓库主：只选目标仓库、给 Contents 读写即可直写。别人贡献：先在 GitHub fork 这个仓库，再建令牌选自己的 fork，给 Contents 与 Pull requests 读写，点「一键贡献」会自动提 PR 等仓库主审核；令牌选 All repositories 时工具可自动 fork，只选单个仓库的，fork 后要重建令牌把 fork 选上。登录凭据和令牌都和大模型 Key 一样加密存在这台设备，不会写进歌词文件；「清除已保存」会一并清掉。</p>
+            </details>
             <div class="gh-actions">
               <button class="btn small primary" id="ghListBtn" type="button">载入贡献歌词</button>
               <button class="btn small ghost" id="ghUndoBtn" type="button" hidden>撤销载入</button>
@@ -2508,7 +2527,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v35";
+var APP_VERSION = "v36";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -11913,18 +11932,25 @@ function normalizeGithubConfig(raw) {
     repo: String(raw.repo || "").trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/^\/+|\/+$/g, ""),
     branch: String(raw.branch || "main").trim() || "main",
     dir: String(raw.dir || "").trim().replace(/^\/+|\/+$/g, ""),
-    token: String(raw.token || "").trim()
+    token: String(raw.token || "").trim(),
+    user: String(raw.user || "").trim(),
+    avatar: String(raw.avatar || "").trim()
   };
 }
 var ghMemoryToken = "";
+var ghAuthUser = "";
+var ghAuthAvatar = "";
 var ghTokenRevealedFromMemory = false;
 function currentGithubConfig() {
   var typed = $("ghToken") ? $("ghToken").value.trim() : "";
+  /* 贡献仓库固定，不让用户改。 */
   return normalizeGithubConfig({
-    repo: $("ghRepo") ? $("ghRepo").value : "",
-    branch: $("ghBranch") ? $("ghBranch").value : "main",
-    dir: $("ghDir") ? $("ghDir").value : "",
-    token: typed || ghMemoryToken || ""
+    repo: "zjbenjamin/ttml-lyrics",
+    branch: "main",
+    dir: "",
+    token: typed || ghMemoryToken,
+    user: ghAuthUser,
+    avatar: ghAuthAvatar
   });
 }
 function currentLlmConfig() {
@@ -12056,7 +12082,7 @@ async function saveAutoConfig() {
       var plain = {
         provider: cfg.provider, base: cfg.base, model: cfg.model,
         mode: cfg.mode, polish: cfg.polish,
-        github: { repo: cfg.github.repo, branch: cfg.github.branch, dir: cfg.github.dir }
+        github: { repo: cfg.github.repo, branch: cfg.github.branch, dir: cfg.github.dir, user: cfg.github.user, avatar: cfg.github.avatar }
       };
       envelope = JSON.stringify({ v: 1, plain: plain, keyOmitted: !!(cfg.key || cfg.github.token) });
     }
@@ -12108,9 +12134,6 @@ var DEFAULT_GITHUB_REPO = "zjbenjamin/ttml-lyrics";
 function applyGithubConfig(gh) {
   /* 没保存过配置（gh 为空）时预填默认歌词仓库；保存过的原样恢复，不覆盖。 */
   gh = normalizeGithubConfig(gh == null ? { repo: DEFAULT_GITHUB_REPO, branch: "main", dir: "" } : gh);
-  if ($("ghRepo")) $("ghRepo").value = gh.repo;
-  if ($("ghBranch")) $("ghBranch").value = gh.branch;
-  if ($("ghDir")) $("ghDir").value = gh.dir;
   var tok = $("ghToken");
   if (tok) {
     tok.value = "";
@@ -12120,6 +12143,9 @@ function applyGithubConfig(gh) {
   ghTokenRevealedFromMemory = false;
   if ($("ghTokenToggle")) $("ghTokenToggle").textContent = "显示";
   ghMemoryToken = gh.token || "";
+  ghAuthUser = gh.token ? (gh.user || "") : "";
+  ghAuthAvatar = gh.token ? (gh.avatar || "") : "";
+  syncGhLoginUI();
   if (gh.repo) setGhPanelOpen(true);
 }
 function setGhPanelOpen(open) {
@@ -16092,7 +16118,7 @@ async function ghFetchFileText(gh, parts, item) {
 }
 async function ghListFiles() {
   var gh = currentGithubConfig(), parts = ghRepoParts(gh);
-  if (!parts) { setGhStatus("先填仓库，格式 owner/repo。", "err"); return; }
+  if (!parts) { setGhStatus("贡献仓库固定为 zjbenjamin/ttml-lyrics。", "err"); return; }
   var btn = $("ghListBtn"); btn.disabled = true;
   setGhStatus("正在列 " + gh.repo + " …");
   try {
@@ -16130,7 +16156,7 @@ async function ghListFiles() {
 }
 async function ghLoadFile(item, btn) {
   var gh = currentGithubConfig(), parts = ghRepoParts(gh);
-  if (!parts) { setGhStatus("先填仓库，格式 owner/repo。", "err"); return; }
+  if (!parts) { setGhStatus("贡献仓库固定为 zjbenjamin/ttml-lyrics。", "err"); return; }
   if (btn) btn.disabled = true;
   setGhStatus("正在载入 " + item.name + " …");
   try {
@@ -16150,7 +16176,7 @@ async function ghLoadFile(item, btn) {
 }
 async function ghDownloadFile(item, btn) {
   var gh = currentGithubConfig(), parts = ghRepoParts(gh);
-  if (!parts) { setGhStatus("先填仓库，格式 owner/repo。", "err"); return; }
+  if (!parts) { setGhStatus("贡献仓库固定为 zjbenjamin/ttml-lyrics。", "err"); return; }
   if (btn) btn.disabled = true;
   try {
     var text = await ghFetchFileText(gh, parts, item);
@@ -16375,8 +16401,8 @@ async function ghSaveToRepo() {
   if (!guardExport(file)) return;
   var gh = currentGithubConfig(), parts = ghRepoParts(gh);
   setGhPanelOpen(true);
-  if (!parts) { setGhStatus("先在上面填仓库，格式 owner/repo。", "err"); $("ghRepo").focus(); return; }
-  if (!gh.token) { setGhStatus("一键贡献需要令牌：填自己账号的 fine-grained PAT（仓库主选目标仓库，别人选自己的 fork，Contents 与 Pull requests 读写）。", "err"); $("ghToken").focus(); return; }
+  if (!parts) { setGhStatus("贡献仓库固定为 zjbenjamin/ttml-lyrics。", "err"); return; }
+  if (!gh.token) { setGhStatus("一键贡献需要先登录：点「用 GitHub 登录」，或在高级设置里填访问令牌。", "err"); setGhPanelOpen(true); if ($("ghLoginBtn")) $("ghLoginBtn").focus(); return; }
   var btn = $("ghSaveBtn"); btn.disabled = true;
   var name = ghSaveFileName(file);
   var path = (gh.dir ? gh.dir + "/" : "") + name;
@@ -16410,7 +16436,157 @@ async function ghSaveToRepo() {
   if (tog) tog.addEventListener("click", function () {
     setGhPanelOpen($("ghRepoBody").hidden);
   });
-  ["ghRepo", "ghBranch", "ghDir", "ghToken"].forEach(function (id) {
+  syncGhLoginUI();
+  if ($("ghDeviceCancel")) $("ghDeviceCancel").addEventListener("click", function () { ghDeviceStop("已取消 GitHub 登录。"); });
+
+/* ---- GitHub Device Flow login ----
+   NOTE: github.com/login/* sends no CORS headers (verified 2026-12-17),
+   so the two device-flow calls go through our tiny Netlify proxy
+   (forward-only, stores nothing; verified live 2026-12-17). The
+   authorization page itself is still github.com/login/device. If the
+   proxy is unreachable we say so plainly and point to the token fallback. */
+var GH_OAUTH_CLIENT_ID = "Ov23livXCT6JVe2UOJDN";
+var GH_LOGIN_PROXY = {
+  "/login/device/code": "https://ttml-github-login.netlify.app/.netlify/functions/device-code",
+  "/login/oauth/access_token": "https://ttml-github-login.netlify.app/.netlify/functions/access-token"
+};
+var ghDevicePoll = null;
+function syncGhLoginUI() {
+  var row = $("ghLoginRow");
+  if (!row) return;
+  row.innerHTML = "";
+  if (ghAuthUser && (ghMemoryToken || ($("ghToken") && $("ghToken").value.trim()))) {
+    if (ghAuthAvatar) {
+      var img = document.createElement("img");
+      img.className = "gh-avatar"; img.src = ghAuthAvatar; img.alt = "";
+      row.appendChild(img);
+    }
+    var label = document.createElement("span");
+    label.textContent = "已登录：" + ghAuthUser;
+    label.style.fontWeight = "700";
+    row.appendChild(label);
+    var out = document.createElement("button");
+    out.className = "btn small ghost"; out.type = "button"; out.textContent = "退出登录";
+    out.addEventListener("click", ghLogout);
+    row.appendChild(out);
+  } else {
+    var btn = document.createElement("button");
+    btn.className = "btn small primary"; btn.type = "button"; btn.id = "ghLoginBtn";
+    btn.textContent = "用 GitHub 登录";
+    btn.addEventListener("click", ghDeviceLogin);
+    row.appendChild(btn);
+    var hint = document.createElement("span");
+    hint.className = "t-hint";
+    hint.textContent = "登录后即可一键贡献，只申请公开仓库权限（public_repo），不用建令牌。";
+    row.appendChild(hint);
+  }
+}
+function ghLogout() {
+  ghAuthUser = ""; ghAuthAvatar = ""; ghMemoryToken = "";
+  var tok = $("ghToken"); if (tok) { tok.value = ""; tok.placeholder = "github_pat_…（公开仓库载入可不填）"; }
+  syncGhLoginUI();
+  scheduleAutoSave();
+  setGhStatus("已退出 GitHub 登录。", "ok");
+}
+function ghDeviceStop(msg, kind) {
+  if (ghDevicePoll) { clearTimeout(ghDevicePoll.timer); ghDevicePoll = null; }
+  var box = $("ghDeviceBox"); if (box) box.hidden = true;
+  if (msg) setGhStatus(msg, kind || "");
+}
+async function ghLoginFetch(path, params) {
+  var res;
+  try {
+    res = await fetch(GH_LOGIN_PROXY[path], {
+      method: "POST",
+      headers: { "Accept": "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(params).toString()
+    });
+  } catch (e) {
+    var err = new Error("cors");
+    err.ghCors = true;
+    throw err;
+  }
+  var data = null;
+  try { data = await res.json(); } catch (e) { /* non-JSON */ }
+  return data || {};
+}
+function ghCorsFallback() {
+  ghDeviceStop("GitHub 登录代理连不上（网络或代理暂时不可用），这不是你账号的问题。稍后再试，或先在下方「高级设置」里填访问令牌贡献，效果一样。", "err");
+  var adv = $("ghAdvanced"); if (adv) adv.open = true;
+}
+async function ghDeviceLogin() {
+  setGhPanelOpen(true);
+  setGhStatus("正在向 GitHub 申请登录代码…");
+  var data;
+  try {
+    data = await ghLoginFetch("/login/device/code", {
+      client_id: GH_OAUTH_CLIENT_ID, scope: "public_repo"
+    });
+  } catch (e) { ghCorsFallback(); return; }
+  if (!data.device_code || !data.user_code) {
+    setGhStatus("申请登录代码失败" + (data.error_description ? "：" + data.error_description : "，稍后再试。"), "err");
+    return;
+  }
+  var box = $("ghDeviceBox");
+  if (box) box.hidden = false;
+  if ($("ghDeviceCode")) $("ghDeviceCode").textContent = data.user_code;
+  var link = $("ghDeviceLink");
+  if (link) link.href = data.verification_uri_complete || data.verification_uri || "https://github.com/login/device";
+  if ($("ghDeviceHint")) $("ghDeviceHint").textContent = "等待授权中…代码约 " + Math.round((data.expires_in || 900) / 60) + " 分钟内有效。";
+  setGhStatus("");
+  var interval = Math.max(5, data.interval || 5);
+  var deadline = Date.now() + (data.expires_in || 900) * 1000;
+  var poll = { timer: null, deviceCode: data.device_code, interval: interval, deadline: deadline };
+  ghDevicePoll = poll;
+  var step = async function () {
+    if (ghDevicePoll !== poll) return;
+    if (Date.now() > poll.deadline) { ghDeviceStop("登录代码已过期，重新点「用 GitHub 登录」再来一次。", "err"); return; }
+    var tok;
+    try {
+      tok = await ghLoginFetch("/login/oauth/access_token", {
+        client_id: GH_OAUTH_CLIENT_ID,
+        device_code: poll.deviceCode,
+        grant_type: "urn:ietf:params:oauth:grant-type:device_code"
+      });
+    } catch (e) { if (ghDevicePoll === poll) ghCorsFallback(); return; }
+    if (ghDevicePoll !== poll) return;
+    if (tok.access_token) {
+      ghDeviceStop("");
+      await ghFinishLogin(tok.access_token);
+      return;
+    }
+    if (tok.error === "authorization_pending") {
+      /* keep polling */
+    } else if (tok.error === "slow_down") {
+      poll.interval += 5;
+    } else if (tok.error === "expired_token") {
+      ghDeviceStop("登录代码已过期，重新点「用 GitHub 登录」再来一次。", "err"); return;
+    } else if (tok.error === "access_denied") {
+      ghDeviceStop("你取消了 GitHub 授权，没有登录。", "err"); return;
+    } else if (tok.error) {
+      ghDeviceStop("GitHub 登录失败：" + (tok.error_description || tok.error), "err"); return;
+    }
+    poll.timer = setTimeout(step, poll.interval * 1000);
+  };
+  poll.timer = setTimeout(step, interval * 1000);
+}
+async function ghFinishLogin(accessToken) {
+  ghMemoryToken = accessToken;
+  var tok = $("ghToken"); if (tok) tok.value = "";
+  try {
+    var me = await ghApi({ token: accessToken }, "/user");
+    ghAuthUser = me.login || "";
+    ghAuthAvatar = me.avatar_url || "";
+  } catch (e) {
+    ghAuthUser = ""; ghAuthAvatar = "";
+  }
+  syncGhLoginUI();
+  scheduleAutoSave();
+  setGhStatus(ghAuthUser ? ("已登录 GitHub：" + ghAuthUser + "，可以一键贡献了。") : "已登录 GitHub，可以一键贡献了。", "ok");
+  toast("GitHub 登录成功");
+}
+
+  ["ghToken"].forEach(function (id) {
     var el = $(id);
     if (el) el.addEventListener("input", scheduleAutoSave);
   });
