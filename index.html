@@ -2574,7 +2574,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.0.0";
+var APP_VERSION = "v2.0.1";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -16761,6 +16761,64 @@ async function ghContributeViaPr(gh, parts, path, text, name, directErr) {
       "令牌还要给 Pull requests 读写；歌词已提交到你的 fork 分支 " + branch + "，也可以手动开 PR。");
   }
 }
+/* ---- 贡献查重 ----
+   Before contributing (owner direct-write AND fork/PR alike), check
+   the repo's existing .ttml files: same filename, or same
+   title+artist after normalizing away spaces/punctuation/case,
+   counts as a duplicate. Identical content needs no re-contribute;
+   otherwise the user chooses overwrite-update or cancel. */
+function ghNormKey(s) {
+  return String(s || "").normalize("NFKC").toLowerCase()
+    .replace(/[\s\p{P}\p{S}]+/gu, "");
+}
+function ghParseSongName(name) {
+  var base = String(name || "").replace(/\.ttml$/i, "")
+    .replace(/[（(][^）)]*ttml[^）)]*[）)]/gi, "").trim();
+  var m = base.split(/\s+[-–—]\s+/);
+  if (m.length < 2) m = base.split(/\s*[-–—]\s*/);
+  if (m.length >= 2) return { title: m[0].trim(), artist: m.slice(1).join(" - ").trim() };
+  return { title: base, artist: "" };
+}
+function ghCurrentSongMeta(name) {
+  var parsed = ghParseSongName(name);
+  var meta = ghSongMeta(name);
+  var title = "";
+  try {
+    if (typeof audioState !== "undefined" && audioState.meta && audioState.meta.title) {
+      title = audioState.meta.title;
+    }
+  } catch (e) {}
+  return { title: title || parsed.title, artist: meta.artist || parsed.artist };
+}
+async function ghCheckDuplicate(gh, parts, name, text) {
+  var data = await ghApi(gh, ghContentsPath(parts, gh.dir) +
+    "?ref=" + encodeURIComponent(gh.branch), { action: "查重列目录" });
+  var items = (Array.isArray(data) ? data : [data]).filter(function (it) {
+    return it && it.type === "file" && /\.ttml$/i.test(it.name || "");
+  });
+  var cur = ghCurrentSongMeta(name);
+  var curTitle = ghNormKey(cur.title), curArtist = ghNormKey(cur.artist);
+  var dup = null, reason = "";
+  for (var i = 0; i < items.length; i++) {
+    var it = items[i];
+    if (it.name === name || ghNormKey(it.name) === ghNormKey(name)) {
+      dup = it; reason = "同文件名"; break;
+    }
+    var p = ghParseSongName(it.name);
+    if (curTitle && curArtist && ghNormKey(p.title) === curTitle &&
+        ghNormKey(p.artist) === curArtist) {
+      dup = it; reason = "同歌名+艺人"; break;
+    }
+  }
+  if (!dup) return null;
+  var identical = false;
+  try {
+    var oldText = await ghFetchFileText(gh, parts, dup);
+    identical = String(oldText).replace(/\r\n/g, "\n") ===
+      String(text).replace(/\r\n/g, "\n");
+  } catch (e) { /* unreadable existing file: still warn as duplicate */ }
+  return { item: dup, reason: reason, identical: identical };
+}
 async function ghSaveToRepo() {
   scheduleLineEditRefresh.flush();
   var file = state.files[state.active];
@@ -16776,6 +16834,27 @@ async function ghSaveToRepo() {
   btn.textContent = "贡献中…"; setGhStatus("正在贡献 " + path + " 到 " + gh.repo + " …");
   try {
     var text = buildExport(file, options()).text;
+    setGhStatus("正在查仓库里有没有同一首歌 …");
+    var dup = await ghCheckDuplicate(gh, parts, name, text);
+    if (dup && dup.identical) {
+      setGhStatus("仓库里已有完全相同的内容：「" + dup.item.name + "」，无需重复贡献。", "ok");
+      toast("内容相同，无需重复贡献");
+      return;
+    }
+    if (dup) {
+      var overwrite = window.confirm(
+        "仓库里已有这首歌（" + dup.reason + "）：\n「" + dup.item.name + "」\n\n" +
+        "点「确定」覆盖更新已有文件，点「取消」放弃本次贡献。");
+      if (!overwrite) {
+        setGhStatus("已取消贡献，仓库里的「" + dup.item.name + "」保持不变。");
+        return;
+      }
+      /* Update the existing file in place, whichever path follows
+         (owner direct-write or fork/PR). */
+      name = dup.item.name;
+      path = dup.item.path;
+      setGhStatus("正在覆盖更新 " + path + " …");
+    }
     var out = null, directErr = null;
     try {
       out = await ghPutFile(gh, parts, path, text, gh.branch, name);
