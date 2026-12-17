@@ -771,6 +771,25 @@
       #previewPanel.immersive .song-meta .sm-badge,
       #previewPanel.immersive .song-meta .sm-sub { display: none !important; }
       #previewPanel.immersive .song-meta .sm-cover { width: 40px; height: 40px; }
+      /* 元数据手动收起：默认只留封面+歌名+艺人，详情点展开 */
+      .song-meta .sm-toggle {
+        flex: none; appearance: none; font: inherit; font-size: 11.5px; font-weight: 600;
+        min-height: 28px; padding: 4px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+        color: rgba(255,255,255,.82); background: rgba(255,255,255,.10);
+        border: 1px solid rgba(255,255,255,.16);
+        transition: background .15s, color .15s, transform .12s;
+      }
+      .song-meta .sm-toggle:hover { background: rgba(255,255,255,.18); color: #fff; }
+      .song-meta .sm-toggle:active { transform: scale(.94); }
+      #previewPanel .song-meta.sm-collapsed { padding: 8px 12px; }
+      #previewPanel .song-meta.sm-collapsed .sm-cover { width: 36px; height: 36px; border-radius: 10px; }
+      #previewPanel .song-meta.sm-collapsed .sm-badge,
+      #previewPanel .song-meta.sm-collapsed .sm-grid,
+      #previewPanel .song-meta.sm-collapsed .sm-lyrics { display: none !important; }
+      #previewPanel .song-meta.sm-collapsed .sm-sub {
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      #previewPanel.immersive .song-meta .sm-toggle { display: none; }
       .pv-deck { position: relative; z-index: 1; padding: 12px 20px 17px; background: linear-gradient(180deg, rgba(255,255,255,.05) 0%, rgba(0,0,0,.26) 100%); border-top: 1px solid rgba(255,255,255,.10); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); }
       .pv-scrub { display: flex; align-items: center; gap: 10px; }
       .pv-t { font-size: 11px; font-weight: 600; letter-spacing: .02em; color: rgba(255,255,255,.62); font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 30px; }
@@ -1998,15 +2017,15 @@
       .pv-recenter {
         position: absolute; left: 50%; transform: translateX(-50%);
         bottom: 132px; z-index: 5;
-        appearance: none; font: inherit; font-size: 12px; font-weight: 700; min-height: 32px;
+        appearance: none; font: inherit; font-size: 12px; font-weight: 600; min-height: 32px;
         padding: 5px 14px; border-radius: 999px; cursor: pointer;
-        color: #fff; background: rgba(59, 91, 219, .88);
-        border: 1px solid rgba(255,255,255,.35);
-        box-shadow: 0 8px 20px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.35);
+        color: rgba(255,255,255,.92); background: rgba(28,30,36,.52);
+        border: 1px solid rgba(255,255,255,.18);
+        box-shadow: 0 6px 18px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.14);
         backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
         transition: transform .15s ease, opacity .18s ease;
       }
-      .pv-recenter:hover { background: rgba(76, 110, 245, .96); }
+      .pv-recenter:hover { background: rgba(48,51,60,.66); color: #fff; }
       .pv-recenter:active { transform: translateX(-50%) scale(.94); }
 
       /* 底部悬浮操作栏顶部细进度轨 */
@@ -2962,7 +2981,7 @@
               <span class="pv-meta"><b id="pvTitle">歌词预览</b><span id="pvArtist">TTML 歌词</span></span>
               <span class="pv-atmos" id="pvAtmos" hidden></span>
             </div>
-            <div class="song-meta" id="songMeta" hidden>
+            <div class="song-meta sm-collapsed" id="songMeta" hidden>
               <div class="sm-head">
                 <span class="sm-cover" id="smCover" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></span>
                 <span class="sm-main">
@@ -2970,6 +2989,7 @@
                   <span class="sm-sub" id="smSub" style="display:block">正在读文件里的歌曲信息，不上传</span>
                 </span>
                 <span class="sm-badge" id="smBadge" hidden>已识别</span>
+                <button type="button" class="sm-toggle" id="smToggleMeta" aria-expanded="false" title="展开歌曲详情（音质、年份、内嵌歌词等）">展开详情</button>
               </div>
               <div class="sm-grid" id="smGrid" hidden></div>
               <div class="sm-lyrics" id="smLyrics" hidden>
@@ -3110,7 +3130,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.1.9";
+var APP_VERSION = "v2.2.0";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -16633,6 +16653,31 @@ function applyPvTags(hidden, announce) {
   try { localStorage.setItem("ttml-pv-tags", hidden ? "hide" : "show"); } catch (e) {}
   if (announce) toast(hidden ? "歌词板标签已隐藏" : "歌词板标签已显示");
 }
+/* 元数据收起/展开：默认收起大部分（只留封面、歌名、艺人），
+   手动展开看音质/年份/内嵌歌词等详情，选择记住 */
+function songMetaCollapsed() {
+  try { return localStorage.getItem("ttml-song-meta") !== "expand"; } catch (e) { return true; }
+}
+function applySongMetaCollapsed(collapsed, announce) {
+  var box = $("songMeta");
+  if (box) box.classList.toggle("sm-collapsed", !!collapsed);
+  var btn = $("smToggleMeta");
+  if (btn) {
+    btn.textContent = collapsed ? "展开详情" : "收起详情";
+    btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    btn.title = collapsed ? "展开歌曲详情（音质、年份、内嵌歌词等）"
+                          : "收起歌曲详情，只留歌名艺人";
+  }
+  try { localStorage.setItem("ttml-song-meta", collapsed ? "collapse" : "expand"); } catch (e) {}
+  if (announce) toast(collapsed ? "歌曲详情已收起" : "歌曲详情已展开");
+}
+(function bindSongMetaToggle() {
+  applySongMetaCollapsed(songMetaCollapsed(), false);
+  var btn = $("smToggleMeta");
+  if (btn) btn.addEventListener("click", function () {
+    applySongMetaCollapsed(!songMetaCollapsed(), true);
+  });
+})();
 (function bindPvQuickbar() {
   applyPvTags(pvTagsHidden(), false);
   ["pvQChips", "ghQChips"].forEach(function (id) {
