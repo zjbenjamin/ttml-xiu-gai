@@ -1343,7 +1343,7 @@
       }
       header.top .sub { color: var(--ink-2); }
       .gh-repo-bar {
-        display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;
+        display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;
         font-size: 13px; color: var(--ink-2); max-width: 100%;
         background: linear-gradient(155deg, var(--glass-1), var(--glass-2) 60%, rgba(255,255,255,0) 92%), var(--bg-raise);
         border: 1px solid var(--glass-rim); border-radius: 999px; padding: 6px 14px 6px 10px;
@@ -1363,6 +1363,24 @@
 
       .ui-lang-btn { margin-left: auto; flex: none; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; color: var(--accent); background: var(--bg-sink); border: 1px solid var(--line); border-radius: 999px; padding: 5px 13px; min-height: 32px; transition: transform .18s var(--ease-out, ease), border-color .18s ease; }
       .ui-lang-btn:active { transform: scale(.96); }
+      /* GitHub login pinned to the top-right of the header bar */
+      .gh-top-login { position: relative; flex: none; }
+      .gh-top-btn { display: inline-flex; align-items: center; gap: 7px; font: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer; color: #fff; background: #161a22; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; padding: 5px 13px 5px 10px; min-height: 32px; transition: transform .18s var(--ease-out, ease), filter .18s ease; }
+      .gh-top-btn:hover { filter: brightness(1.25); }
+      .gh-top-btn:active { transform: scale(.96); }
+      .gh-top-btn svg { width: 16px; height: 16px; display: block; flex: none; }
+      .gh-top-btn .gh-top-avatar { width: 20px; height: 20px; border-radius: 50%; display: block; flex: none; }
+      .gh-top-btn .gh-top-name { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .gh-top-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; min-width: 150px; padding: 6px; border-radius: 14px; border: 1px solid var(--glass-rim); background: var(--bg-raise-solid); box-shadow: var(--shadow); }
+      .gh-top-menu[hidden] { display: none; }
+      .gh-top-menu .gh-top-who { padding: 6px 10px; font-size: 12px; color: var(--ink-2); overflow-wrap: anywhere; }
+      .gh-top-menu button { display: block; width: 100%; text-align: left; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; color: var(--danger); background: transparent; border: 0; border-radius: 9px; padding: 8px 10px; min-height: 36px; }
+      .gh-top-menu button:hover { background: var(--danger-soft); }
+      @media (max-width: 560px) {
+        .gh-repo-bar .gh-live { display: none; }
+        .gh-top-btn .gh-top-name { max-width: 72px; }
+        .gh-top-btn { padding: 5px 11px 5px 9px; }
+      }
       .merged-panel .merged-sec { margin-top: 18px; }
       .zh-btnrow { display: flex; gap: 8px; }
       .zh-btnrow .btn { flex: 1 1 0; justify-content: center; }
@@ -1957,6 +1975,7 @@
           <span class="gh-vis">Public</span>
           <span class="gh-live"><i aria-hidden="true"></i>GitHub Pages 已发布</span>
           <button type="button" class="ui-lang-btn" id="uiLangBtn" data-no-i18n aria-label="切换界面简体 / 繁體">繁體</button>
+          <span class="gh-top-login" id="ghTopLogin"><button type="button" class="gh-top-btn" id="ghTopLoginBtn" aria-label="用 GitHub 登录"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg><span>GitHub 登录</span></button></span>
         </div>
         <h1>TTML 修改 <span class="thin">/ 音译 · 原文 · 翻译</span></h1>
         <p class="sub">加注音、加翻译，改完导出 TTML。</p>
@@ -2020,8 +2039,7 @@
           <div class="gh-repo-body" id="ghRepoBody" hidden>
 <p class="t-hint" style="margin:0;">贡献到 <b>zjbenjamin/ttml-lyrics</b>（main 分支），载入也从这个仓库。</p>
             <div class="gh-login" id="ghLoginRow">
-              <button class="btn small primary" id="ghLoginBtn" type="button">用 GitHub 登录</button>
-              <span class="t-hint">登录后即可一键贡献，只申请公开仓库权限（public_repo），不用建令牌。</span>
+              <span class="t-hint">未登录：点页面右上角「GitHub 登录」，登录后即可一键贡献，只申请公开仓库权限（public_repo），不用建令牌。</span>
             </div>
             <div class="gh-device" id="ghDeviceBox" hidden>
               <div class="t-hint">已打开 GitHub 授权页，点授权即可（代码已预填，不用手输）。授权后切回本页，登录会自动完成，不用刷新：</div>
@@ -2527,7 +2545,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v39";
+var APP_VERSION = "v40";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -16599,7 +16617,7 @@ async function ghSaveToRepo() {
   var gh = currentGithubConfig(), parts = ghRepoParts(gh);
   setGhPanelOpen(true);
   if (!parts) { setGhStatus("贡献仓库固定为 zjbenjamin/ttml-lyrics。", "err"); return; }
-  if (!gh.token) { setGhStatus("一键贡献需要先登录：点「用 GitHub 登录」，或在高级设置里填访问令牌。", "err"); setGhPanelOpen(true); if ($("ghLoginBtn")) $("ghLoginBtn").focus(); return; }
+  if (!gh.token) { setGhStatus("一键贡献需要先登录：点页面右上角「GitHub 登录」，或在高级设置里填访问令牌。", "err"); setGhPanelOpen(true); if ($("ghTopLoginBtn")) $("ghTopLoginBtn").focus(); return; }
   var btn = $("ghSaveBtn"); btn.disabled = true;
   var name = ghSaveFileName(file);
   var path = (gh.dir ? gh.dir + "/" : "") + name;
@@ -16662,35 +16680,76 @@ var GH_LOGIN_PROXY = {
 };
 var ghDevicePoll = null;
 function syncGhLoginUI() {
-  var row = $("ghLoginRow");
-  if (!row) return;
-  row.innerHTML = "";
-  if (ghAuthUser && (ghMemoryToken || ($("ghToken") && $("ghToken").value.trim()))) {
-    if (ghAuthAvatar) {
-      var img = document.createElement("img");
-      img.className = "gh-avatar"; img.src = ghAuthAvatar; img.alt = "";
-      row.appendChild(img);
-    }
-    var label = document.createElement("span");
-    label.textContent = "已登录：" + ghAuthUser;
-    label.style.fontWeight = "700";
-    row.appendChild(label);
-    var out = document.createElement("button");
-    out.className = "btn small ghost"; out.type = "button"; out.textContent = "退出登录";
-    out.addEventListener("click", ghLogout);
-    row.appendChild(out);
-  } else {
+  var GH_TOP_ICON = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>';
+  var loggedIn = !!(ghAuthUser && (ghMemoryToken || ($("ghToken") && $("ghToken").value.trim())));
+  /* top-right capsule: the one and only login entry */
+  var top = $("ghTopLogin");
+  if (top) {
+    top.innerHTML = "";
     var btn = document.createElement("button");
-    btn.className = "btn small primary"; btn.type = "button"; btn.id = "ghLoginBtn";
-    btn.textContent = "用 GitHub 登录";
-    btn.addEventListener("click", ghDeviceLogin);
-    row.appendChild(btn);
+    btn.className = "gh-top-btn"; btn.type = "button"; btn.id = "ghTopLoginBtn";
+    if (loggedIn) {
+      btn.setAttribute("aria-haspopup", "menu");
+      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-label", "已登录 GitHub：" + ghAuthUser + "，点击退出登录");
+      if (ghAuthAvatar) {
+        var img = document.createElement("img");
+        img.className = "gh-top-avatar"; img.src = ghAuthAvatar; img.alt = "";
+        btn.appendChild(img);
+      } else {
+        btn.innerHTML = GH_TOP_ICON;
+      }
+      var name = document.createElement("span");
+      name.className = "gh-top-name"; name.setAttribute("data-no-i18n", "");
+      name.textContent = ghAuthUser;
+      btn.appendChild(name);
+      var menu = document.createElement("span");
+      menu.className = "gh-top-menu"; menu.hidden = true; menu.setAttribute("role", "menu");
+      var who = document.createElement("span");
+      who.className = "gh-top-who"; who.style.display = "block";
+      who.textContent = "已登录 GitHub";
+      menu.appendChild(who);
+      var out = document.createElement("button");
+      out.type = "button"; out.textContent = "退出登录";
+      out.addEventListener("click", function (e) { e.stopPropagation(); ghLogout(); });
+      menu.appendChild(out);
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        menu.hidden = !menu.hidden;
+        btn.setAttribute("aria-expanded", menu.hidden ? "false" : "true");
+      });
+      top.appendChild(btn);
+      top.appendChild(menu);
+    } else {
+      btn.setAttribute("aria-label", "用 GitHub 登录");
+      btn.innerHTML = GH_TOP_ICON;
+      var label = document.createElement("span");
+      label.textContent = "GitHub 登录";
+      btn.appendChild(label);
+      btn.addEventListener("click", ghDeviceLogin);
+      top.appendChild(btn);
+    }
+  }
+  /* contribute panel: status hint only, no second login button */
+  var row = $("ghLoginRow");
+  if (row) {
+    row.innerHTML = "";
     var hint = document.createElement("span");
     hint.className = "t-hint";
-    hint.textContent = "登录后即可一键贡献，只申请公开仓库权限（public_repo），不用建令牌。";
+    hint.textContent = loggedIn
+      ? "已登录 GitHub：" + ghAuthUser + "，可以一键贡献了（右上角点头像可退出登录）。"
+      : "未登录：点页面右上角「GitHub 登录」，登录后即可一键贡献，只申请公开仓库权限（public_repo），不用建令牌。";
     row.appendChild(hint);
   }
 }
+document.addEventListener("click", function () {
+  var menu = document.querySelector(".gh-top-menu");
+  if (menu && !menu.hidden) {
+    menu.hidden = true;
+    var b = $("ghTopLoginBtn");
+    if (b) b.setAttribute("aria-expanded", "false");
+  }
+});
 function ghLogout() {
   ghAuthUser = ""; ghAuthAvatar = ""; ghMemoryToken = "";
   var tok = $("ghToken"); if (tok) { tok.value = ""; tok.placeholder = "github_pat_…（公开仓库载入可不填）"; }
@@ -16779,7 +16838,7 @@ async function ghDeviceLogin() {
   poll.schedule = schedule;
   poll.step = async function () {
     if (ghDevicePoll !== poll || poll.busy) return;
-    if (Date.now() > poll.deadline) { ghDeviceStop("登录代码已过期，重新点「用 GitHub 登录」再来一次。", "err"); return; }
+    if (Date.now() > poll.deadline) { ghDeviceStop("登录代码已过期，重新点右上角「GitHub 登录」再来一次。", "err"); return; }
     poll.busy = true;
     poll.lastPollAt = Date.now();
     var tok;
@@ -16806,7 +16865,7 @@ async function ghDeviceLogin() {
     } else if (tok.error === "slow_down") {
       poll.interval += 5;
     } else if (tok.error === "expired_token") {
-      ghDeviceStop("登录代码已过期，重新点「用 GitHub 登录」再来一次。", "err"); return;
+      ghDeviceStop("登录代码已过期，重新点右上角「GitHub 登录」再来一次。", "err"); return;
     } else if (tok.error === "access_denied") {
       ghDeviceStop("你取消了 GitHub 授权，没有登录。", "err"); return;
     } else if (tok.error) {
