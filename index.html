@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="dark" />
     <link rel="icon" href="data:," />
     <title>TTML 修改 · 音译、原文、翻译三行对照</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/misans@4.1.0/lib/Normal/MiSans-Regular.min.css" />
@@ -518,7 +518,7 @@
       /* ---------- recognised song metadata ---------- */
       .song-meta { min-width: 0; max-width: 100%; margin-top: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: color-mix(in srgb, var(--bg-sink) 55%, var(--bg-raise)); }
       .song-meta .sm-head { display: flex; gap: 12px; align-items: center; }
-      .song-meta .sm-cover { flex: none; width: 64px; height: 64px; border-radius: 12px; overflow: hidden; background: linear-gradient(135deg, #6366f1, #ec4899 75%, #f59e0b); display: inline-flex; align-items: center; justify-content: center; color: #fff; box-shadow: 0 8px 18px -8px rgba(16,24,30,.45), inset 0 1px 0 rgba(255,255,255,.3); }
+      .song-meta .sm-cover { flex: none; width: 64px; height: 64px; border-radius: 12px; overflow: hidden; background: linear-gradient(135deg, #2b2e36, #46536e 75%, #93a7d8); display: inline-flex; align-items: center; justify-content: center; color: #fff; box-shadow: 0 8px 18px -8px rgba(16,24,30,.45), inset 0 1px 0 rgba(255,255,255,.3); }
       .song-meta .sm-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
       .song-meta .sm-cover svg { width: 28px; height: 28px; }
       .song-meta .sm-main { min-width: 0; flex: 1; }
@@ -694,7 +694,7 @@
       .pv-cover {
         flex: none; width: 54px; height: 54px; border-radius: 14px; color: #fff;
         display: inline-flex; align-items: center; justify-content: center;
-        background: linear-gradient(135deg, #6366f1 0%, #a855f7 38%, #ec4899 72%, #f59e0b 110%);
+        background: linear-gradient(135deg, #2b2e36 0%, #5b6b8c 38%, #46536e 72%, #93a7d8 110%);
         box-shadow: 0 12px 26px rgba(0,0,0,.45), 0 4px 14px rgba(168,85,247,.35), inset 0 1px 0 rgba(255,255,255,.32), inset 0 0 0 1px rgba(255,255,255,.14);
       }
       .pv-cover svg { width: 26px; height: 26px; display: block; filter: drop-shadow(0 1px 4px rgba(0,0,0,.28)); }
@@ -1331,8 +1331,8 @@
         --ink-2: #3d4a66;
         --ink-3: #5d6c8a;
         --line: rgba(38, 54, 96, .16);
-        --accent: #3b5bdb;
-        --accent-2: #7048e8;
+        --accent: #7d92c4;
+        --accent-2: #a9badd;
         --accent-ink: #ffffff;
         --accent-soft: rgba(59, 91, 219, .14);
         --warn: #92580a;
@@ -1434,7 +1434,7 @@
       header.top { padding-bottom: 0; border-bottom: none; }
       header.top h1 { letter-spacing: -.015em; line-height: 1.25; }
       header.top h1 .thin {
-        background: linear-gradient(92deg, var(--accent), var(--accent-2) 55%, #e64980);
+        background: linear-gradient(92deg, var(--accent), var(--accent-2) 55%, #93a7d8);
         -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 700;
       }
       header.top .sub { color: var(--ink-2); }
@@ -1548,7 +1548,7 @@
       .btn:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--glass-rim)); transform: translateY(-1px); }
       .btn:active { transform: scale(.96); }
       .btn.primary, .comp-overwrite {
-        background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,.08) 46%, rgba(255,255,255,0) 64%), linear-gradient(135deg, #4c6ef5, #3b5bdb 45%, #7048e8);
+        background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,.08) 46%, rgba(255,255,255,0) 64%), linear-gradient(135deg, #93a7d8, #7d92c4 45%, #a9badd);
         border: 1px solid rgba(255,255,255,.4); color: #fff;
         box-shadow: 0 10px 22px -10px rgba(59,91,219,.75), inset 0 1px 0 rgba(255,255,255,.6), inset 0 -10px 16px -10px rgba(255,255,255,.45);
       }
@@ -1582,7 +1582,7 @@
       .preset:hover, .fchip:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--glass-rim)); transform: translateY(-1px); }
       .preset:active, .fchip:active { transform: scale(.95); }
       .preset.on, .fchip.on {
-        background: linear-gradient(180deg, rgba(255,255,255,.4), rgba(255,255,255,.05) 50%, rgba(255,255,255,0) 66%), linear-gradient(135deg, #4c6ef5, #3b5bdb 50%, #7048e8);
+        background: linear-gradient(180deg, rgba(255,255,255,.4), rgba(255,255,255,.05) 50%, rgba(255,255,255,0) 66%), linear-gradient(135deg, #93a7d8, #7d92c4 50%, #a9badd);
         border-color: rgba(255,255,255,.4); color: #fff;
         box-shadow: 0 8px 18px -9px rgba(59,91,219,.8), inset 0 1px 0 rgba(255,255,255,.55);
       }
@@ -1631,7 +1631,7 @@
         box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 5px 12px -6px rgba(240,140,0,.8);
       }
       .opt input:checked {
-        background: linear-gradient(180deg, rgba(255,255,255,.45), rgba(255,255,255,.05) 52%, rgba(255,255,255,0) 68%), linear-gradient(135deg, #4c6ef5, #7048e8);
+        background: linear-gradient(180deg, rgba(255,255,255,.45), rgba(255,255,255,.05) 52%, rgba(255,255,255,0) 68%), linear-gradient(135deg, #93a7d8, #a9badd);
         border-color: rgba(255,255,255,.45);
         box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 5px 12px -6px rgba(59,91,219,.8);
       }
@@ -1677,7 +1677,7 @@
       .alert.err { background: var(--danger-soft); border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent); }
       .alert.ok { background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); }
       .trans-progress .bar { background: var(--bg-sink); box-shadow: inset 0 1px 3px rgba(31,45,92,.25); }
-      .trans-progress .bar i { background: linear-gradient(90deg, #4c6ef5, #9775fa, #e64980); box-shadow: inset 0 1px 0 rgba(255,255,255,.5); }
+      .trans-progress .bar i { background: linear-gradient(90deg, #93a7d8, #c3cfe9, #93a7d8); box-shadow: inset 0 1px 0 rgba(255,255,255,.5); }
 
       /* ---- editor line cards: layered glass, no per-card blur ---- */
       .line {
@@ -1700,7 +1700,7 @@
 
       /* ---- audio ---- */
       .audio-controls .playbtn {
-        background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,.06) 48%, rgba(255,255,255,0) 66%), linear-gradient(135deg, #4c6ef5, #7048e8);
+        background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,.06) 48%, rgba(255,255,255,0) 66%), linear-gradient(135deg, #93a7d8, #a9badd);
         color: #fff; border: 1px solid rgba(255,255,255,.4);
         box-shadow: 0 10px 22px -10px rgba(59,91,219,.8), inset 0 1px 0 rgba(255,255,255,.6);
         transition: transform .18s var(--ease-spring), filter .15s;
@@ -1717,7 +1717,7 @@
       .pastebox.mini { bottom: calc(112px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
       .pastebox.mini .paste-mini {
         color: #fff; border: 1px solid rgba(255,255,255,.45);
-        background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,.08) 48%, rgba(255,255,255,0) 66%), linear-gradient(135deg, #4c6ef5, #7048e8);
+        background: linear-gradient(180deg, rgba(255,255,255,.42), rgba(255,255,255,.08) 48%, rgba(255,255,255,0) 66%), linear-gradient(135deg, #93a7d8, #a9badd);
         box-shadow: 0 16px 34px -12px rgba(59,91,219,.8), inset 0 1px 0 rgba(255,255,255,.6), inset 0 -10px 16px -10px rgba(255,255,255,.45);
         backdrop-filter: blur(10px) saturate(1.6); -webkit-backdrop-filter: blur(10px) saturate(1.6);
         transition: transform .2s var(--ease-spring), filter .15s;
@@ -1828,7 +1828,7 @@
         --lg-blur: 18px;
         --lg-rim-shine: .9;
         --lg-glass-dispersion: 1;
-        --lg-fill: #3b5bdb;
+        --lg-fill: #7d92c4;
         --lg-on: #f08c00;
         --lg-off: rgba(38, 54, 96, .18);
         --lg-destructive: #c92a2a;
@@ -1944,7 +1944,7 @@
       .trans-progress .bar { height: 7px; border-radius: 999px; background: var(--bg-sink); overflow: hidden; position: relative; }
       .trans-progress .bar i {
         display: block; height: 100%; width: 0%; border-radius: 999px;
-        background: linear-gradient(90deg, #4c6ef5, #9775fa, #e64980);
+        background: linear-gradient(90deg, #93a7d8, #c3cfe9, #93a7d8);
         background-size: 200% 100%;
         transition: width .24s cubic-bezier(.22,1,.36,1), background .25s ease;
       }
@@ -2050,7 +2050,7 @@
       }
       .action-task-track i {
         display: block; height: 100%; width: 0%;
-        background: linear-gradient(90deg, #4c6ef5, #9775fa, #e64980);
+        background: linear-gradient(90deg, #93a7d8, #c3cfe9, #93a7d8);
         transition: width .24s cubic-bezier(.22,1,.36,1), opacity .25s ease;
       }
       .action-task-track.done i { background: linear-gradient(90deg, #2b8a3e, #40c057); }
@@ -2582,6 +2582,93 @@
         .pv-line, .pv-line.active, .pv-line .kw, .pv-line .pv-bg .kw, .pv-inter {
           transition-duration: .01s; transform: none;
         }
+      }
+
+      /* ---- v2.2.6：整体 UI 与歌词板同色 + 播放防闪 ----
+         深灰黑底、白字、单一雾蓝强调；不再随系统切回浅色，
+         页面与歌词板是一个整体。防闪：去掉全行 will-change
+         （每行一层合成层在手机上会闪/掉层），只给当前行；
+         --p 由 JS 每帧直写，不再叠 CSS transition 双重插值；
+         长音光晕改静态，不做 filter 动画重绘整字。 */
+      :root {
+        color-scheme: dark;
+        --bg: #0a0a0c;
+        --bg-raise: rgba(255,255,255,.055);
+        --bg-raise-solid: #17181c;
+        --bg-sink: rgba(255,255,255,.045);
+        --ink: #ffffff;
+        --ink-2: rgba(255,255,255,.72);
+        --ink-3: rgba(255,255,255,.48);
+        --line: rgba(255,255,255,.12);
+        --accent: #93a7d8;
+        --accent-2: #93a7d8;
+        --accent-ink: #10131c;
+        --accent-soft: rgba(147,167,216,.16);
+        --warn: #e8c07a;
+        --warn-soft: rgba(232,192,122,.14);
+        --danger: #f0a49c;
+        --danger-soft: rgba(240,164,156,.13);
+        --shadow: 0 18px 44px -22px rgba(0,0,0,.85), 0 4px 14px -8px rgba(0,0,0,.6);
+        --glass-1: rgba(255,255,255,.085);
+        --glass-2: rgba(255,255,255,.028);
+        --glass-hi: rgba(255,255,255,.22);
+        --glass-rim: rgba(255,255,255,.14);
+        --glass-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 -1px 0 rgba(255,255,255,.04);
+        --glass-filter: blur(18px) saturate(1.25);
+      }
+      html { background: #0a0a0c; }
+      body {
+        background:
+          radial-gradient(72% 42% at 50% -8%, rgba(147,167,216,.14), transparent 66%),
+          linear-gradient(175deg, #17181c 0%, #101114 48%, #0a0a0c 100%);
+        background-attachment: fixed;
+        color: #ffffff;
+      }
+      header.top h1 .thin {
+        background: linear-gradient(92deg, #ffffff, #93a7d8);
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+      .panel, .dropzone, .filebar, .actionbar .inner, .pastebox textarea,
+      select, input[type="text"], input[type="search"], input[type="url"],
+      input[type="password"], textarea {
+        background-color: rgba(255,255,255,.045);
+        color: #ffffff;
+        border-color: rgba(255,255,255,.12);
+      }
+      select option { background: #17181c; color: #ffffff; }
+      input::placeholder, textarea::placeholder { color: rgba(255,255,255,.38); }
+      .btn {
+        color: #ffffff;
+        background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.035));
+        border-color: rgba(255,255,255,.16);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 6px 18px -10px rgba(0,0,0,.8);
+      }
+      .btn.primary {
+        color: #10131c;
+        background: linear-gradient(180deg, #c3cfe9, #93a7d8);
+        border-color: rgba(255,255,255,.28);
+        box-shadow: 0 8px 22px -10px rgba(147,167,216,.55), inset 0 1px 0 rgba(255,255,255,.65);
+      }
+      .chip, .preset, .filebar-toggle { color: rgba(255,255,255,.78); }
+      .chip.good { color: #c3cfe9; }
+      a { color: #c3cfe9; }
+      /* 防闪：合成层只给正在动的那一行/背景层 */
+      .pv-line { will-change: auto; backface-visibility: hidden; }
+      .pv-line.active { will-change: transform, opacity; }
+      .pv-body { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+      .pv-line .kw {
+        transition: filter .3s ease;
+      }
+      .pv-line .pv-bg .kw {
+        transition: transform .35s cubic-bezier(.22,1,.36,1), filter .3s ease;
+      }
+      .pv-line .kw.long.on, .pv-line .pv-bg .kw.long.on {
+        animation: none;
+        filter: drop-shadow(0 0 5px rgba(255,255,255,.42));
+      }
+      .pv-art, .pv-shade::before { will-change: auto; }
+      @media (prefers-reduced-motion: reduce) {
+        .pv-line.active { will-change: auto; }
       }
     </style>
   </head>
@@ -3185,7 +3272,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.2.5";
+var APP_VERSION = "v2.2.6";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 /* Fork 绑定：工具被 fork 后部署到 owner.github.io/<tool-repo>/ 时，
    一键贡献自动改绑 fork 者自己的 owner/ttml-lyrics；原站与本地/
@@ -9038,7 +9125,7 @@ function scrollPreviewToLine(el, force) {
   }
   if (pvScrollAnim) { pvScrollAnim.target = target; return; }
   if (Math.abs(body.scrollTop - target) < 2) { body.scrollTop = target; return; }
-  var anim = { target: target, vel: 0, raf: 0, last: 0 };
+  var anim = { target: target, vel: 0, raf: 0, last: 0, x: body.scrollTop, written: body.scrollTop };
   pvScrollAnim = anim;
   function step(ts) {
     if (pvScrollAnim !== anim) return;
@@ -9049,7 +9136,7 @@ function scrollPreviewToLine(el, force) {
     /* smoother spring: softer stiffness + near-critical damping
        (140 / 28) with substeps so a long jump glides instead of
        snapping, and velocity clamped so retargets never lurch */
-    var x = body.scrollTop;
+    var x = anim.x;
     var steps = 4, sdt = dt / steps, s;
     for (s = 0; s < steps; s++) {
       var accel = (anim.target - x) * 82 - anim.vel * 18.2;
@@ -9057,12 +9144,16 @@ function scrollPreviewToLine(el, force) {
       if (anim.vel > 980) anim.vel = 980; else if (anim.vel < -980) anim.vel = -980;
       x += anim.vel * sdt;
     }
+    anim.x = x;
     if (Math.abs(anim.target - x) < 0.35 && Math.abs(anim.vel) < 6) {
-      body.scrollTop = anim.target;
+      if (Math.abs(anim.written - anim.target) >= 0.01) body.scrollTop = anim.target;
       pvScrollAnim = null;
       return;
     }
-    body.scrollTop = x;
+    /* 亚像素 scrollTop 每帧写会让文字在像素格上抖/闪：量化到
+       0.5px 且变化够大才写，视觉仍连续 */
+    var qx = Math.round(x * 2) / 2;
+    if (Math.abs(qx - anim.written) >= 0.5) { body.scrollTop = qx; anim.written = qx; }
     anim.raf = requestAnimationFrame(step);
   }
   anim.raf = requestAnimationFrame(step);
@@ -9078,12 +9169,17 @@ function updateAudioNowLine(t) {
   if (!box) return;
   var info = lineTimingInfo(t);
   if (!info) {
-    box.innerHTML = "这份歌词没有行时间，没法跟播放对照。";
+    if (pvState.lastNowKey !== "none") { pvState.lastNowKey = "none"; box.innerHTML = "这份歌词没有行时间，没法跟播放对照。"; }
     return;
   }
   var file = state.files[state.active];
   var line = file.model.lines[info.idx];
   var txt = line ? (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText) : "";
+  /* innerHTML 每 timeupdate 重写会整块重排重绘：只在行/阶段/
+     整秒变化时更新 */
+  var nowKey = info.phase + "|" + info.idx + "|" + Math.floor(t) + "|" + txt;
+  if (nowKey === pvState.lastNowKey) return;
+  pvState.lastNowKey = nowKey;
   if (info.phase === "in") {
     var pct = info.e > info.b ? Math.round((t - info.b) / (info.e - info.b) * 100) : 100;
     var parallel = (info.actives && info.actives.length > 1)
@@ -9133,6 +9229,9 @@ function seekToLine(idx, play) {
 function updateAudioTimeUI() {
   var a = audioEl();
   var cur = a.currentTime || 0, dur = a.duration || 0;
+  var tenth = Math.floor(cur * 10);
+  if (tenth === pvState.lastAudioSec && !a.paused) return;
+  pvState.lastAudioSec = tenth;
   $("audioCur").textContent = formatTime(cur);
   $("audioDur").textContent = isFinite(dur) && dur > 0 ? formatTime(dur) : "00:00.000";
   var seek = $("audioSeek");
@@ -9152,16 +9251,31 @@ function setPlayIcon(playing) {
    begin / end passes, filling background-vocal lines the same way on
    their own timings, and scrolling line by line. When a song file is
    loaded, the same renderer is driven by the audio clock instead. */
-var pvState = { demoT: 0, demoPlaying: false, rate: 1, raf: 0, lastTs: 0, duration: 0, lastActive: -2, lastActives: [], lastActivesKey: "", manualFocus: -1, lastFocus: -2, scrubbing: false, lastInter: null, lastTransportSec: -1, lastPlaying: null, lastFill: "", smoothT: -1, smoothTs: 0 };
+var pvState = { demoT: 0, demoPlaying: false, rate: 1, raf: 0, lastTs: 0, duration: 0, lastActive: -2, lastActives: [], lastActivesKey: "", manualFocus: -1, lastFocus: -2, scrubbing: false, lastInter: null, lastTransportSec: -1, lastPlaying: null, lastFill: "", smoothT: -1, smoothTs: 0, lastApplyT: -1, lastNowKey: "", lastSeekVal: -1, lastAudioSec: -1 };
 /* DOM caches rebuilt by renderPreview(): applyPvTime runs at 60fps,
    so it must never querySelectorAll the whole board per frame. */
-var pvCache = { lines: [], kwByLine: {}, inters: [], editorLines: [], timedLines: [], timedSig: "" };
+var pvCache = { lines: [], lineMeta: [], kwByLine: {}, inters: [], interMeta: [], editorLines: [], editorMeta: [], timedLines: [], timedSig: "" };
 function rebuildPvCache() {
   pvCache.timedSig = "";
   pvCache.lines = Array.prototype.slice.call(document.querySelectorAll(".pv-line"));
   pvCache.inters = Array.prototype.slice.call(document.querySelectorAll(".pv-inter"));
   pvCache.editorLines = Array.prototype.slice.call(document.querySelectorAll("#lineList .line"));
   pvCache.kwByLine = {};
+  /* 增量更新缓存：类名/属性只在真的变了才写，避免每帧整板
+     classList.toggle 触发样式重算与重绘闪烁 */
+  pvCache.lineMeta = pvCache.lines.map(function (el) {
+    return { el: el, idx: parseInt(el.getAttribute("data-pv"), 10),
+      active: el.classList.contains("active"), done: el.classList.contains("done"),
+      dist: el.getAttribute("data-dist") || "" };
+  });
+  pvCache.editorMeta = pvCache.editorLines.map(function (el) {
+    return { el: el, idx: parseInt(el.getAttribute("data-i"), 10), now: el.classList.contains("now") };
+  });
+  pvCache.interMeta = pvCache.inters.map(function (el) {
+    return { el: el, b: parseFloat(el.getAttribute("data-b")), e: parseFloat(el.getAttribute("data-e")),
+      next: parseInt(el.getAttribute("data-next"), 10), show: el.classList.contains("show"),
+      ip: -1, tf: null, op: null };
+  });
   pvCache.lines.forEach(function (el) {
     var idx = el.getAttribute("data-pv");
     pvCache.kwByLine[idx] = Array.prototype.slice.call(el.querySelectorAll(".kw")).map(function (kw) {
@@ -9223,6 +9337,10 @@ function pvLineEl(idx) {
   return document.querySelector('.pv-line[data-pv="' + idx + '"]');
 }
 function applyPvTime(t, scroll, forceAll) {
+  /* rAF 与 timeupdate 双驱动会用粗粒度旧时钟回打一帧造成闪烁：
+     同一时刻/倒退小步的重复调用直接跳过（seek 走 forceAll） */
+  if (!forceAll && pvState.lastApplyT >= 0 && Math.abs(t - pvState.lastApplyT) < 0.0005) return;
+  pvState.lastApplyT = t;
   var info = lineTimingInfo(t);
   var idx = -1;
   if (info) {
@@ -9259,16 +9377,12 @@ function applyPvTime(t, scroll, forceAll) {
   if (activeChanged || focusChanged || playingChanged || forceAll) {
     var timedAll = getCachedTimedLines();
     var byIdx = (timedAll && timedAll._byIdx) || {};
+    var meta = pvCache.lineMeta.length === nodes.length ? pvCache.lineMeta : null;
     for (i = 0; i < nodes.length; i++) {
-      li = parseInt(nodes[i].getAttribute("data-pv"), 10);
+      li = meta ? meta[i].idx : parseInt(nodes[i].getAttribute("data-pv"), 10);
       var isActive = !!activeSet[li];
-      nodes[i].classList.toggle("active", isActive);
-      /* done 只认本行真的唱完了（end 已过且不在并行集合里），
-         不再用 li<idx——对唱时先入场的行排在前面但还在唱 */
       var tm = byIdx[li];
-      nodes[i].classList.toggle("done", !isActive && !!tm && t >= tm.e);
-      /* depth via data-dist：到最近一行正在唱（或 focus）的距离，
-         并行两行都不压暗 */
+      var isDone = !isActive && !!tm && t >= tm.e;
       var dist = -1;
       if (actives.length) {
         actives.forEach(function (a) {
@@ -9277,15 +9391,32 @@ function applyPvTime(t, scroll, forceAll) {
         });
       } else dist = focus >= 0 ? Math.abs(li - focus) : 0;
       var dv = dist === 0 ? "" : (dist === 1 ? "1" : (dist === 2 ? "2" : (dist === 3 ? "3" : "far")));
-      if (nodes[i].getAttribute("data-dist") !== dv) {
-        if (dv) nodes[i].setAttribute("data-dist", dv); else nodes[i].removeAttribute("data-dist");
+      if (meta) {
+        if (meta[i].active !== isActive) { nodes[i].classList.toggle("active", isActive); meta[i].active = isActive; }
+        if (meta[i].done !== isDone) { nodes[i].classList.toggle("done", isDone); meta[i].done = isDone; }
+        if (meta[i].dist !== dv) {
+          if (dv) nodes[i].setAttribute("data-dist", dv); else nodes[i].removeAttribute("data-dist");
+          meta[i].dist = dv;
+        }
+      } else {
+        nodes[i].classList.toggle("active", isActive);
+        nodes[i].classList.toggle("done", isDone);
+        if (nodes[i].getAttribute("data-dist") !== dv) {
+          if (dv) nodes[i].setAttribute("data-dist", dv); else nodes[i].removeAttribute("data-dist");
+        }
       }
     }
-    var ed = pvCache.editorLines.length ? pvCache.editorLines : document.querySelectorAll("#lineList .line");
-    Array.prototype.forEach.call(ed, function (n) {
-      var di = parseInt(n.getAttribute("data-i"), 10);
-      n.classList.toggle("now", pvPlaying ? !!activeSet[di] : di === focus);
-    });
+    if (pvCache.editorMeta.length) {
+      pvCache.editorMeta.forEach(function (m) {
+        var now = pvPlaying ? !!activeSet[m.idx] : m.idx === focus;
+        if (m.now !== now) { m.el.classList.toggle("now", now); m.now = now; }
+      });
+    } else {
+      Array.prototype.forEach.call(document.querySelectorAll("#lineList .line"), function (n) {
+        var di = parseInt(n.getAttribute("data-i"), 10);
+        n.classList.toggle("now", pvPlaying ? !!activeSet[di] : di === focus);
+      });
+    }
   }
   if (forceAll) {
     for (i = 0; i < nodes.length; i++) setKwFill(nodes[i], t);
@@ -9307,21 +9438,25 @@ function applyPvTime(t, scroll, forceAll) {
   /* AMLL interlude dots: while the clock sits inside a >= 3s break,
      show that break's dot row — dots grow with gap progress (--ip)
      and the row shrinks / fades over the final second. */
-  var inters = pvCache.inters.length ? pvCache.inters : document.querySelectorAll(".pv-inter"), iEl = null, ii, ib, ie;
-  for (ii = 0; ii < inters.length; ii++) {
-    ib = parseFloat(inters[ii].getAttribute("data-b"));
-    ie = parseFloat(inters[ii].getAttribute("data-e"));
-    if (isFinite(ib) && isFinite(ie) && t >= ib && t < ie &&
-        parseInt(inters[ii].getAttribute("data-next"), 10) === focus) iEl = inters[ii];
-    else if (inters[ii].classList.contains("show")) { inters[ii].classList.remove("show"); inters[ii].style.transform = ""; inters[ii].style.opacity = ""; }
+  var iMeta = null, ii;
+  for (ii = 0; ii < pvCache.interMeta.length; ii++) {
+    var im = pvCache.interMeta[ii];
+    if (isFinite(im.b) && isFinite(im.e) && t >= im.b && t < im.e && im.next === focus) iMeta = im;
+    else if (im.show) {
+      im.show = false; im.ip = -1; im.tf = null; im.op = null;
+      im.el.classList.remove("show"); im.el.style.transform = ""; im.el.style.opacity = "";
+    }
   }
-  if (iEl) {
-    var ip = (t - parseFloat(iEl.getAttribute("data-b"))) / Math.max(0.001, parseFloat(iEl.getAttribute("data-e")) - parseFloat(iEl.getAttribute("data-b")));
-    var remain = parseFloat(iEl.getAttribute("data-e")) - t;
-    iEl.classList.add("show");
-    iEl.style.setProperty("--ip", Math.min(1, Math.max(0, ip)).toFixed(3));
-    iEl.style.transform = remain < 1 ? "scale(" + (0.35 + 0.65 * remain * remain * (3 - 2 * remain)).toFixed(3) + ")" : "";
-    iEl.style.opacity = remain < 1 ? Math.max(0, remain).toFixed(2) : "";
+  if (iMeta) {
+    var iEl = iMeta.el;
+    var ip = Math.min(1, Math.max(0, (t - iMeta.b) / Math.max(0.001, iMeta.e - iMeta.b)));
+    var remain = iMeta.e - t;
+    if (!iMeta.show) { iMeta.show = true; iEl.classList.add("show"); }
+    if (Math.abs(ip - iMeta.ip) >= 0.002) { iMeta.ip = ip; iEl.style.setProperty("--ip", ip.toFixed(3)); }
+    var tf = remain < 1 ? "scale(" + (0.35 + 0.65 * remain * remain * (3 - 2 * remain)).toFixed(3) + ")" : "";
+    if (tf !== iMeta.tf) { iMeta.tf = tf; iEl.style.transform = tf; }
+    var op = remain < 1 ? Math.max(0, remain).toFixed(2) : "";
+    if (op !== iMeta.op) { iMeta.op = op; iEl.style.opacity = op; }
     if (scroll && pvState.lastInter !== iEl) scrollPreviewToLine(iEl);
     pvState.lastInter = iEl;
   } else pvState.lastInter = null;
@@ -9350,7 +9485,11 @@ function updatePvTransport(t) {
     pvState.lastFill = fillStr;
     seek.style.setProperty("--fill", fillStr);
   }
-  if (!pvState.scrubbing && document.activeElement !== seek) seek.value = String(t || 0);
+  if (!pvState.scrubbing && document.activeElement !== seek &&
+      Math.abs((t || 0) - pvState.lastSeekVal) >= 0.04) {
+    pvState.lastSeekVal = t || 0;
+    seek.value = String(t || 0);
+  }
 }
 function pvTick(ts) {
   var audioPlaying = pvUseAudio() && !audioEl().paused;
@@ -11580,6 +11719,7 @@ function renderPreview(opts) {
   pvState.lastFocus = -2;
   if (pvState.manualFocus >= model.lines.length) pvState.manualFocus = -1;
   pvState.lastTransportSec = -1;
+  pvState.lastApplyT = -1; pvState.lastSeekVal = -1;
   rebuildPvCache();
   applyPvTime(pvNow(), false, true);
 }
@@ -16408,12 +16548,17 @@ $("audioRemove").addEventListener("click", function () { clearAudio(); toast("�
   a.addEventListener("ended", function () { setPlayIcon(false); pvState.manualFocus = -1; applyPvTime(a.currentTime || 0, false, true); });
   a.addEventListener("timeupdate", function () {
     updateAudioTimeUI();
+    /* 播放中 rAF 插值时钟是唯一驱动；timeupdate 粗粒度旧时间
+       再打一帧会让逐字填充倒退闪烁，这里只更新对照行 */
+    if (!a.paused && pvState.raf) { updateAudioNowLine(a.currentTime || 0); return; }
     if ($("audioSyncChk").checked) syncAudioHighlight(true);
     else { applyPvTime(a.currentTime || 0, false, false); updateAudioNowLine(a.currentTime || 0); }
   });
   a.addEventListener("seeked", function () {
     updateAudioTimeUI();
-    syncAudioHighlight(false);
+    pvState.smoothT = -1; pvState.smoothTs = 0;
+    applyPvTime(a.currentTime || 0, false, true);
+    updateAudioNowLine(a.currentTime || 0);
   });
   $("audioPlayBtn").addEventListener("click", function () {
     if (!audioState.loaded) { toast("先添加歌曲文件"); return; }
