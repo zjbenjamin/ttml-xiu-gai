@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-<a href="https://zjbenjamin.github.io/ttml-xiu-gai/"><img alt="当前版本 v2.0.5" src="assets/buttons/version.svg" width="88" height="32"></a>
+<a href="https://zjbenjamin.github.io/ttml-xiu-gai/"><img alt="当前版本 v2.0.6" src="assets/buttons/version.svg" width="88" height="32"></a>
 <a href="https://github.com/zjbenjamin/ttml-xiu-gai/commits/main"><img alt="Last Commit" src="assets/buttons/last-commit.svg" width="111" height="32"></a>
 <a href="https://github.com/zjbenjamin/ttml-xiu-gai"><img alt="Repo Size" src="assets/buttons/repo-size.svg" width="100" height="32"></a>
 </p>
@@ -20,7 +20,7 @@
   <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/latest"><img alt="下载最新版" src="assets/buttons/release.svg" width="115" height="32"></a>
 </p>
 
-不用安装、不用注册。GitHub Pages 是最新版（当前 v2.0.5）；EdgeOne 入口暂时还是旧版，同步好之前建议用 Pages。想离线用，下 Release 里的单文件版，下载后双击打开就行。
+不用安装、不用注册。GitHub Pages 是最新版（当前 v2.0.6）；EdgeOne 入口暂时还是旧版，同步好之前建议用 Pages。想离线用，下 Release 里的单文件版，下载后双击打开就行。
 
 第一次用先看[使用须知](https://zjbenjamin.github.io/ttml-xiu-gai/notice.html)，文件隐私、API Key、版权说明都在里面，写得很直白。
 

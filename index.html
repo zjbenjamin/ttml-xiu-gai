@@ -873,15 +873,14 @@
       }
       .pv-line.active {
         transform: scale(1.015);
-        background: linear-gradient(118deg, rgba(255,255,255,.15), rgba(255,255,255,.06) 55%, rgba(255,255,255,.025));
-        box-shadow: inset 0 1px 0 rgba(255,255,255,.20), inset 0 0 0 1px rgba(255,255,255,.09), 0 12px 28px -12px rgba(0,0,0,.55);
+        background: none; box-shadow: none; border: none;
         animation: pvLinePop .26s ease-out;
       }
       @keyframes pvLinePop {
         0% { transform: scale(.996); }
         100% { transform: scale(1.015); }
       }
-      .pv-line.active::before { opacity: 1; transform: translateY(-50%) scale(1); }
+      .pv-line.active::before { display: none; }
       .pv-line.done { opacity: .34; }
       /* distance falloff while playing (JS sets data-dist on change only) */
       #previewPanel.is-playing .pv-line[data-dist="1"] { opacity: .78; transform: scale(.998); }
@@ -1188,7 +1187,7 @@
       /* 预览层隔离：不用播放态的放大/动画/逐字填充，避免卡片重叠与灰字 */
       .gh-pv-body .pv-line { cursor: default; position: relative; flex: none; width: auto; box-sizing: border-box;
         margin: 0; padding: 10px 12px 11px; transform: none; animation: none; opacity: 1; contain: none;
-        background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+        background: none; box-shadow: none; border: none; }
       .gh-pv-body .pv-line::before { display: none; }
       .gh-pv-body .pv-line.voice-left { margin-right: 10%; }
       .gh-pv-body .pv-line.voice-right { margin-left: 10%; }
@@ -1694,10 +1693,7 @@
         backdrop-filter: blur(10px) saturate(1.5); -webkit-backdrop-filter: blur(10px) saturate(1.5);
       }
       .pv-chip { box-shadow: inset 0 1px 0 rgba(255,255,255,.18); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-      .pv-line.active {
-        background: linear-gradient(118deg, rgba(255,255,255,.19), rgba(255,255,255,.07) 55%, rgba(255,255,255,.03));
-        box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 0 0 1px rgba(255,255,255,.12), 0 14px 30px -12px rgba(0,0,0,.6);
-      }
+      .pv-line.active { background: none; box-shadow: none; border: none; }
       .pv-empty {
         background: linear-gradient(160deg, rgba(255,255,255,.15), rgba(255,255,255,.05));
         border: 1px solid rgba(255,255,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.25);
@@ -2595,7 +2591,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.0.5";
+var APP_VERSION = "v2.0.6";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
