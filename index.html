@@ -2014,7 +2014,7 @@
         <div class="gh-repo" id="ghRepoPanel">
           <div class="gh-repo-head">
             <b>一键贡献 · GitHub 仓库</b>
-            <span class="t-hint">将生成的歌词贡献至仓库，或载入仓库中的贡献歌词。公开仓库无需令牌即可载入。</span>
+            <span class="t-hint">将生成的歌词贡献至仓库，或下载、载入仓库中的贡献歌词。公开仓库无需登录即可直接下载文件。</span>
             <button class="btn small" id="ghToggle" type="button" aria-expanded="false">展开</button>
           </div>
           <div class="gh-repo-body" id="ghRepoBody" hidden>
@@ -2041,7 +2041,7 @@
               <p class="t-hint" style="margin:6px 0 0;">令牌用自己账号的 fine-grained PAT（GitHub 设置 → Developer settings → Fine-grained tokens）。仓库主：只选目标仓库、给 Contents 读写即可直写。别人贡献：先在 GitHub fork 这个仓库，再建令牌选自己的 fork，给 Contents 与 Pull requests 读写，点「一键贡献」会自动提 PR 等仓库主审核；令牌选 All repositories 时工具可自动 fork，只选单个仓库的，fork 后要重建令牌把 fork 选上。登录凭据和令牌都和大模型 Key 一样加密存在这台设备，不会写进歌词文件；「清除已保存」会一并清掉。</p>
             </details>
             <div class="gh-actions">
-              <button class="btn small primary" id="ghListBtn" type="button">载入贡献歌词</button>
+              <button class="btn small primary" id="ghListBtn" type="button">查看贡献歌词</button>
               <button class="btn small ghost" id="ghUndoBtn" type="button" hidden>撤销载入</button>
             </div>
             <div class="gh-status" id="ghStatus" role="status"></div>
@@ -2527,7 +2527,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v37";
+var APP_VERSION = "v38";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -16140,16 +16140,17 @@ async function ghListFiles() {
       name.textContent = item.name;
       var size = document.createElement("span"); size.className = "gh-fsize";
       size.textContent = Math.max(1, Math.round((item.size || 0) / 1024)) + " KB";
-      var load = document.createElement("button");
-      load.type = "button"; load.className = "btn small primary"; load.textContent = "载入";
-      load.addEventListener("click", function () { ghLoadFile(item, load); });
       var dl = document.createElement("button");
-      dl.type = "button"; dl.className = "btn small ghost"; dl.textContent = "下载";
+      dl.type = "button"; dl.className = "btn small primary"; dl.textContent = "下载文件";
+      dl.title = "直接下载 " + item.name + " 到本地";
       dl.addEventListener("click", function () { ghDownloadFile(item, dl); });
-      row.appendChild(name); row.appendChild(size); row.appendChild(load); row.appendChild(dl);
+      var load = document.createElement("button");
+      load.type = "button"; load.className = "btn small ghost"; load.textContent = "载入编辑";
+      load.addEventListener("click", function () { ghLoadFile(item, load); });
+      row.appendChild(name); row.appendChild(size); row.appendChild(dl); row.appendChild(load);
       list.appendChild(row);
     });
-    setGhStatus("找到 " + items.length + " 个 TTML，点「载入」进编辑区。", "ok");
+    setGhStatus("找到 " + items.length + " 个 TTML，点「下载文件」直接存到本地，或「载入编辑」进编辑区。无需登录。", "ok");
   } catch (err) {
     setGhStatus(err.message || "列目录失败。", "err");
   } finally { btn.disabled = false; }
@@ -16177,14 +16178,34 @@ async function ghLoadFile(item, btn) {
 async function ghDownloadFile(item, btn) {
   var gh = currentGithubConfig(), parts = ghRepoParts(gh);
   if (!parts) { setGhStatus("贡献仓库固定为 zjbenjamin/ttml-lyrics。", "err"); return; }
-  if (btn) btn.disabled = true;
+  if (btn) { btn.disabled = true; btn.textContent = "下载中…"; }
+  setGhStatus("正在下载 " + item.name + " …");
   try {
-    var text = await ghFetchFileText(gh, parts, item);
-    downloadText(item.name, text);
-    setGhStatus("已下载 " + item.name + "。", "ok");
+    /* Direct file download: fetch the raw file as a blob and trigger
+       a[download] with the original filename. No preview page, no
+       jump to GitHub, and no login needed for the public repo. */
+    var rawUrl = item.download_url ||
+      ("https://raw.githubusercontent.com/" + encodeURIComponent(parts.owner) + "/" +
+       encodeURIComponent(parts.repo) + "/" + encodeURIComponent(gh.branch) + "/" +
+       ghEncodePath(item.path));
+    var blob = null;
+    try {
+      var res = await fetch(rawUrl);
+      if (res.ok) blob = await res.blob();
+    } catch (e) { /* fall through to the API copy below */ }
+    if (!blob) {
+      var text = await ghFetchFileText(gh, parts, item);
+      blob = new Blob([text], { type: "application/ttml+xml;charset=utf-8" });
+    }
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = item.name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 600);
+    setGhStatus("已下载文件 " + item.name + "，在浏览器的下载记录里找。", "ok");
   } catch (err) {
     setGhStatus(err.message || "下载失败。", "err");
-  } finally { if (btn) btn.disabled = false; }
+  } finally { if (btn) { btn.disabled = false; btn.textContent = "下载文件"; } }
 }
 function ghSaveFileName(file) {
   var title = "";
