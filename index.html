@@ -2577,7 +2577,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.0.2";
+var APP_VERSION = "v2.0.3";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -16499,6 +16499,39 @@ async function ghUploadReleaseAsset(gh, parts, releaseId, name, text) {
   if (!res.ok) throw ghError(res.status, "上传发行版附件");
   return res.json();
 }
+async function ghUploadReleaseAssetVerified(gh, parts, releaseId, name, text) {
+  /* Upload, then re-read the release and confirm the asset is really
+     there. Retry transient failures; never report success for a
+     release with no attachment. */
+  var lastErr = null;
+  for (var attempt = 0; attempt < 3; attempt++) {
+    var asset = null;
+    try {
+      asset = await ghUploadReleaseAsset(gh, parts, releaseId, name, text);
+    } catch (e) {
+      lastErr = e;
+      /* 422 can mean the asset already landed; fall through to verify. */
+      if (!e || e.status !== 422) {
+        if (attempt < 2) continue;
+        throw e;
+      }
+    }
+    try {
+      var rel = await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) +
+        "/" + encodeURIComponent(parts.repo) + "/releases/" + releaseId,
+        { action: "校验发行版附件" });
+      var assets = (rel && rel.assets) || [];
+      var found = assets.filter(function (a) {
+        return a && (a.label === name || a.name === name ||
+          a.name === ghSafeAssetName(name));
+      })[0];
+      if (found) return found;
+      if (assets.length && asset) return asset;
+      lastErr = new Error("发行版附件上传后校验为空");
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error("发行版附件上传失败");
+}
 async function ghPublishRelease(gh, parts, path, text, name) {
   var meta = ghSongMeta(name);
   var contributor = gh.user || "";
@@ -16513,10 +16546,17 @@ async function ghPublishRelease(gh, parts, path, text, name) {
     encodeURIComponent(parts.repo) + "/releases?per_page=100", { action: "查发行版" });
   rels = Array.isArray(rels) ? rels : [];
   var existing = null;
-  for (var i = 0; i < rels.length; i++) {
+  /* Same song already released -> reuse it, never create a duplicate.
+     Prefer an exact asset/label/filename match, then same title. */
+  for (var i = 0; i < rels.length && !existing; i++) {
     var rel = rels[i];
     var hasAsset = (rel.assets || []).some(function (a) { return a && (a.name === name || a.label === name || a.name === ghSafeAssetName(name)); });
-    if (hasAsset || rel.name === meta.title) { existing = rel; break; }
+    if (hasAsset || (rel.body && rel.body.indexOf(name) >= 0)) existing = rel;
+  }
+  if (!existing) {
+    for (var k = 0; k < rels.length; k++) {
+      if (rels[k].name === meta.title) { existing = rels[k]; break; }
+    }
   }
   var reused = !!existing;
   if (existing) {
@@ -16560,7 +16600,7 @@ async function ghPublishRelease(gh, parts, path, text, name) {
       }
     }
   }
-  var asset = await ghUploadReleaseAsset(gh, parts, existing.id, name, text);
+  var asset = await ghUploadReleaseAssetVerified(gh, parts, existing.id, name, text);
   return {
     reused: reused,
     releaseUrl: existing.html_url,
