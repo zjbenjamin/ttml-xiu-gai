@@ -886,19 +886,26 @@
       #previewPanel.is-playing .pv-line.done[data-dist] { opacity: .84; }
       /* 歌词板多行同时展示：全部行展开注音/译文滚动显示，前后行保持可见，当前行只高亮文字、不加框、不单行聚焦。 */
       @media (prefers-reduced-motion: reduce) { .pv-line.active { animation: none; } .pv-line, .pv-line::before { transition-duration: .01s; } }
-      .pv-line .pv-main { color: rgba(255,255,255,.84); font-size: 21px; font-weight: 700; line-height: 1.5; letter-spacing: -.015em; text-shadow: 0 1px 12px rgba(0,0,0,.28); transition: color .22s ease-out; }
+      .pv-line .pv-main { color: rgba(255,255,255,.90); font-size: 21px; font-weight: 700; line-height: 1.5; letter-spacing: -.015em; text-shadow: 0 1px 12px rgba(0,0,0,.28); transition: color .22s ease-out; }
       .pv-line.active .pv-main { color: #ffffff; text-shadow: 0 2px 18px rgba(0,0,0,.35), 0 0 26px rgba(255,255,255,.14); }
       /* per-word / per-syllable karaoke fill: --p is set from JS each
          frame, but @property registration lets the browser tween it
          (.09s linear) so the sweep reads continuous even when rAF
          ticks land unevenly on a busy phone main thread */
+      /* 完整逐字显示：每字一个 .kw，实色渲染（不用 background-clip
+         渐变切字，手机上会灰字/缺笔）。未唱清楚可见，已唱纯白，
+         正在唱纯白加光晕。 */
       .pv-line .kw {
         --p: 0%;
         display: inline-block;
-        transition: --p .09s linear, transform .2s ease-out;
-        background-image: linear-gradient(90deg, #ffffff 0, #ffffff var(--p), rgba(255,255,255,.84) var(--p), rgba(255,255,255,.84) 100%);
-        -webkit-background-clip: text; background-clip: text; color: transparent;
+        transition: color .12s ease-out, transform .2s ease-out;
+        color: rgba(255,255,255,.86);
+        -webkit-text-fill-color: currentColor;
+        background: none;
       }
+      .pv-line.active .kw { color: rgba(255,255,255,.88); }
+      .pv-line .kw.done { color: #ffffff; text-shadow: 0 0 14px rgba(255,255,255,.28); }
+      .pv-line .kw.on { color: #ffffff; text-shadow: 0 0 18px rgba(255,255,255,.55); }
       /* AMLL-style word emphasis: the word being sung right now lifts
          and swells slightly while its fill sweeps across; long-held
          words lift further on top of their glow. Springy overshoot
@@ -932,15 +939,15 @@
         .pv-line .kw, .pv-line .kw.long { transition: none; }
         .pv-line .kw.on, .pv-line .kw.long.on { transform: none; }
       }
-      .pv-line .pv-main ruby rt { font-size: 10.5px; color: rgba(255,255,255,.78); font-weight: 500; letter-spacing: .04em; }
-      .pv-line.active .pv-main ruby rt { color: rgba(255,255,255,.82); }
+      .pv-line .pv-main ruby rt { font-size: 10.5px; color: rgba(255,255,255,.85); font-weight: 500; letter-spacing: .04em; }
+      .pv-line.active .pv-main ruby rt { color: rgba(255,255,255,.94); }
       /* 歌词板逐词注音：同一词组盒子，注音字号固定、原文更大。
          --rw-min 是按 11.5px 注音估的 px 宽，歌词板注音 10.5px，
          按 .94 折算（沉浸注音同为 10.5px，同一折算），盒子始终
          装得下注音并留出词间间隔，长注音不与相邻词黏连 */
       .pv-line .pv-main .rw { padding-top: .58em; min-width: calc(var(--rw-min, 0px) * .94); margin-right: 4px; }
-      .pv-line .pv-main .rw-rt { font-size: calc(10.5px * var(--rt-scale, 1)); color: rgba(255,255,255,.78); letter-spacing: .04em; }
-      .pv-line.active .pv-main .rw-rt { color: rgba(255,255,255,.82); }
+      .pv-line .pv-main .rw-rt { font-size: calc(10.5px * var(--rt-scale, 1)); color: rgba(255,255,255,.85); letter-spacing: .04em; }
+      .pv-line.active .pv-main .rw-rt { color: rgba(255,255,255,.94); }
       #previewPanel.immersive .pv-line .pv-main .rw { min-width: calc(var(--rw-min, 0px) * .94); }
       /* per-line status row on the lyric board: translation /
          romanization presence, duet agent, background marker */
@@ -1000,9 +1007,10 @@
       .pv-line.active .pv-tr { color: rgba(255,255,255,.95); }
       .pv-line .pv-bg { color: rgba(246,195,217,.80); font-size: 14.5px; font-weight: 600; margin-top: 4px; line-height: 1.55; }
       .pv-line.active .pv-bg { color: rgba(246,195,217,.88); }
-      .pv-line .pv-bg .kw {
-        background-image: linear-gradient(90deg, #f6c3d9 0, #f6c3d9 var(--p), rgba(246,195,217,.72) var(--p), rgba(246,195,217,.72) 100%);
-      }
+      .pv-line .pv-bg .kw { color: rgba(246,195,217,.84); background: none; }
+      .pv-line .pv-bg .kw.done, .pv-line .pv-bg .kw.on { color: #ffd9ec; }
+      .pv-line .pv-roman .kw { color: rgba(255,255,255,.80); background: none; }
+      .pv-line .pv-roman .kw.done, .pv-line .pv-roman .kw.on { color: #ffffff; }
       /* AMLL interlude dots: during a break of 3s or more (including
          the intro before the first line) three dots breathe where the
          next line will land; JS drives --ip (gap progress, dots grow)
@@ -2001,6 +2009,149 @@
       @media (prefers-reduced-motion: reduce) {
         .trans-progress.running .bar i { animation: none; }
       }
+
+      /* ---- 歌词板高级感美化 v2.1.2：深色渐变+光晕、当前行柔光
+         （不加框）、注音小字精致、声部胶囊、呼吸行距、滚动渐隐。
+         多行并行、逐字完整、V1左/V2右/合唱居中不变。 ---- */
+      #previewPanel {
+        background: linear-gradient(168deg, #171433 0%, #0d0f22 46%, #07070f 100%);
+        border-radius: 34px;
+        box-shadow: 0 38px 84px -24px rgba(3,5,18,.78), 0 20px 52px -18px rgba(124,92,255,.42), 0 4px 18px rgba(3,5,12,.34), inset 0 1px 0 rgba(255,255,255,.42), inset 0 -1px 0 rgba(255,255,255,.08), inset 1px 0 0 rgba(255,255,255,.13), inset -1px 0 0 rgba(255,255,255,.07);
+      }
+      .pv-art {
+        background:
+          radial-gradient(62% 44% at 8% 2%, rgba(99,102,241,.72), transparent 64%),
+          radial-gradient(54% 42% at 94% 6%, rgba(217,70,180,.46), transparent 64%),
+          radial-gradient(58% 50% at 88% 94%, rgba(20,184,166,.36), transparent 66%),
+          radial-gradient(48% 40% at 6% 96%, rgba(245,158,11,.24), transparent 64%),
+          radial-gradient(70% 46% at 50% 42%, rgba(124,92,255,.20), transparent 70%),
+          linear-gradient(168deg, #221d4d 0%, #141331 44%, #08080f 80%);
+        filter: url(#liquidRefract) blur(12px) saturate(1.5);
+      }
+      .pv-shade {
+        background:
+          radial-gradient(80% 30% at 50% -6%, rgba(255,255,255,.18), transparent 64%),
+          linear-gradient(112deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,.03) 30%, transparent 50%),
+          linear-gradient(180deg, rgba(5,5,14,.14) 0%, rgba(5,5,14,.20) 34%, rgba(5,5,14,.42) 72%, rgba(5,5,14,.66) 100%);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.24), inset 0 -48px 72px rgba(0,0,0,.34);
+      }
+      .pv-head { padding: 24px 22px 12px; gap: 14px; }
+      .pv-cover { width: 56px; height: 56px; border-radius: 16px; box-shadow: 0 16px 32px rgba(0,0,0,.5), 0 6px 20px rgba(168,85,247,.42), inset 0 1px 0 rgba(255,255,255,.4), inset 0 0 0 1px rgba(255,255,255,.16); }
+      .pv-meta b { font-size: 17px; letter-spacing: .005em; }
+      .pv-meta span { color: rgba(226,232,255,.72); }
+      #previewPanel .song-meta {
+        margin: 4px 16px 12px; padding: 12px 14px; border-radius: 20px;
+        background: linear-gradient(155deg, rgba(255,255,255,.13), rgba(255,255,255,.05) 58%, rgba(124,92,255,.08));
+        border: 1px solid rgba(255,255,255,.16);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 14px 30px -16px rgba(0,0,0,.55);
+        backdrop-filter: blur(14px) saturate(1.5); -webkit-backdrop-filter: blur(14px) saturate(1.5);
+      }
+      .pv-body {
+        padding: 22px 26px 40px;
+        scrollbar-color: rgba(255,255,255,.14) transparent;
+        -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 38px, #000 calc(100% - 44px), transparent 100%);
+        mask-image: linear-gradient(180deg, transparent 0, #000 38px, #000 calc(100% - 44px), transparent 100%);
+      }
+      .pv-body::-webkit-scrollbar { width: 3px; }
+      .pv-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,.16); }
+      .pv-line { padding: 11px 16px 13px; margin: 5px -8px; border-radius: 22px; opacity: .97; transition: opacity .3s ease-out, color .24s ease-out; }
+      /* 当前行只柔光晕染，不加框、无边框无卡片阴影 */
+      .pv-line.active {
+        background: radial-gradient(115% 150% at 50% 50%, rgba(255,255,255,.115) 0%, rgba(167,139,250,.07) 46%, transparent 72%);
+        border: none; box-shadow: none;
+      }
+      .pv-line.voice-left.active { background: radial-gradient(115% 150% at 18% 50%, rgba(147,197,253,.14) 0%, rgba(96,165,250,.06) 48%, transparent 74%); }
+      .pv-line.voice-right.active { background: radial-gradient(115% 150% at 82% 50%, rgba(252,211,77,.13) 0%, rgba(251,191,36,.055) 48%, transparent 74%); }
+      .pv-line.voice-center.active { background: radial-gradient(105% 150% at 50% 50%, rgba(240,171,252,.13) 0%, rgba(217,70,239,.06) 48%, transparent 74%); }
+      .pv-line .pv-main { color: rgba(255,255,255,.92); font-size: 22px; font-weight: 750; line-height: 1.58; letter-spacing: .012em; text-shadow: 0 1px 14px rgba(0,0,0,.34); }
+      .pv-line.active .pv-main { color: #ffffff; text-shadow: 0 2px 22px rgba(0,0,0,.4), 0 0 30px rgba(255,255,255,.22), 0 0 64px rgba(167,139,250,.20); }
+      .pv-line .kw { color: rgba(255,255,255,.86); }
+      .pv-line.active .kw { color: rgba(255,255,255,.90); }
+      .pv-line .kw.done { color: #ffffff; text-shadow: 0 0 16px rgba(255,255,255,.34), 0 0 38px rgba(167,139,250,.18); }
+      .pv-line .kw.on { color: #ffffff; text-shadow: 0 0 20px rgba(255,255,255,.62), 0 0 46px rgba(167,139,250,.34); }
+      .pv-line .pv-main ruby rt, .pv-line .pv-main .rw-rt {
+        color: rgba(199,210,254,.92); font-weight: 600; letter-spacing: .07em;
+        text-shadow: 0 1px 8px rgba(0,0,0,.4);
+      }
+      .pv-line.active .pv-main ruby rt, .pv-line.active .pv-main .rw-rt { color: #e0e7ff; text-shadow: 0 0 12px rgba(165,180,252,.5); }
+      .pv-line .pv-main .rw { margin-right: 5px; }
+      .pv-status { gap: 6px; margin-bottom: 8px; }
+      .pv-chip {
+        font-size: 10px; font-weight: 700; letter-spacing: .05em;
+        padding: 3.5px 8.5px;
+        background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.06));
+        color: rgba(226,232,255,.72); border: 1px solid rgba(255,255,255,.14);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 4px 12px -6px rgba(0,0,0,.5);
+        backdrop-filter: blur(8px) saturate(1.5); -webkit-backdrop-filter: blur(8px) saturate(1.5);
+      }
+      .pv-chip.agent { background: linear-gradient(135deg, rgba(56,189,248,.30), rgba(99,102,241,.22)); color: #bae6fd; border-color: rgba(125,211,252,.38); }
+      .pv-line.agent-alt .pv-chip.agent { background: linear-gradient(135deg, rgba(251,191,36,.30), rgba(249,115,22,.18)); color: #fde68a; border-color: rgba(252,211,77,.4); }
+      .pv-chip.ok { background: linear-gradient(135deg, rgba(52,211,153,.24), rgba(45,212,191,.14)); color: #a7f3d0; border-color: rgba(110,231,183,.32); }
+      .pv-chip.no { background: rgba(255,255,255,.05); color: rgba(226,232,255,.42); border-color: rgba(255,255,255,.08); box-shadow: none; }
+      .pv-chip.bgc, .pv-bg-tag { background: linear-gradient(135deg, rgba(244,114,182,.26), rgba(217,70,239,.14)); color: #fbcfe8; border-color: rgba(249,168,212,.36); }
+      .pv-line .pv-roman { color: rgba(199,210,254,.84); font-size: 11px; letter-spacing: .13em; margin-bottom: 7px; }
+      .pv-line.active .pv-roman { color: rgba(224,231,255,.92); }
+      .pv-line .pv-tr { color: rgba(226,232,255,.88); font-size: 14.5px; line-height: 1.62; margin-top: 8px; letter-spacing: .015em; }
+      .pv-line.active .pv-tr { color: rgba(255,255,255,.97); text-shadow: 0 0 18px rgba(255,255,255,.14); }
+      .pv-line .pv-bg { color: rgba(249,168,212,.88); font-size: 15px; margin-top: 7px; line-height: 1.62; }
+      .pv-line.active .pv-bg { color: #fbcfe8; text-shadow: 0 0 18px rgba(244,114,182,.28); }
+      .pv-inter i { box-shadow: 0 0 14px rgba(255,255,255,.5), 0 0 30px rgba(167,139,250,.3); }
+      .pv-deck {
+        padding: 14px 22px 19px;
+        background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.03) 40%, rgba(0,0,0,.34));
+        border-top: 1px solid rgba(255,255,255,.16);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 -18px 36px -24px rgba(0,0,0,.6);
+        backdrop-filter: blur(20px) saturate(1.7); -webkit-backdrop-filter: blur(20px) saturate(1.7);
+      }
+      /* 贡献歌词预览板同风格 */
+      .gh-pv {
+        border-radius: 24px; border: 1px solid rgba(148,170,255,.28);
+        background:
+          radial-gradient(72% 46% at 10% 0%, rgba(99,102,241,.42), transparent 64%),
+          radial-gradient(62% 42% at 96% 4%, rgba(217,70,180,.30), transparent 64%),
+          radial-gradient(66% 52% at 88% 102%, rgba(20,184,166,.22), transparent 66%),
+          linear-gradient(168deg, #1b1842 0%, #10122a 48%, #0a0c1c 100%);
+        box-shadow: 0 24px 52px -18px rgba(8,12,28,.55), 0 10px 30px -14px rgba(124,92,255,.4), inset 0 1px 0 rgba(255,255,255,.22);
+      }
+      .gh-pv-head { padding: 15px 17px; background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0)); border-bottom: 1px solid rgba(148,170,255,.20); }
+      .gh-pv-body {
+        padding: 18px 16px 26px;
+        -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 30px, #000 calc(100% - 36px), transparent 100%);
+        mask-image: linear-gradient(180deg, transparent 0, #000 30px, #000 calc(100% - 36px), transparent 100%);
+        scrollbar-color: rgba(165,180,252,.32) transparent;
+      }
+      .gh-pv-body::-webkit-scrollbar { width: 3px; }
+      .gh-pv-body::-webkit-scrollbar-thumb { background: rgba(165,180,252,.32); }
+      .ghx-line {
+        margin: 0 0 14px; padding: 14px 16px; border-radius: 20px;
+        background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.04) 58%, rgba(124,92,255,.06));
+        border: 1px solid rgba(148,170,255,.18);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 14px 30px -18px rgba(0,0,0,.6);
+      }
+      .ghx-line.voice-right { background: linear-gradient(160deg, rgba(124,92,255,.26), rgba(255,255,255,.05) 62%); }
+      .ghx-line.voice-center { background: linear-gradient(160deg, rgba(217,70,239,.16), rgba(255,255,255,.05) 62%); }
+      .ghx-status { gap: 6px; margin-bottom: 9px; }
+      .ghx-chip { padding: 3px 9px; font-size: 10.5px; letter-spacing: .04em; background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.07)); border-color: rgba(148,170,255,.26); color: #dbeafe; box-shadow: inset 0 1px 0 rgba(255,255,255,.2); }
+      .ghx-chip.agent { background: linear-gradient(135deg, rgba(56,189,248,.32), rgba(99,102,241,.22)); color: #bae6fd; }
+      .ghx-main { font-size: 20px; font-weight: 750; line-height: 1.66; letter-spacing: .012em; text-shadow: 0 1px 14px rgba(0,0,0,.36); }
+      .ghx-line ruby rt, .ghx-line .rw-rt { color: #c7d2fe; font-weight: 600; letter-spacing: .07em; }
+      .ghx-roman { color: #c7d2fe; letter-spacing: .1em; margin-bottom: 7px; }
+      .ghx-tr { color: #e2e8ff; line-height: 1.66; margin-top: 8px; }
+      .ghx-bg { color: #f9a8d4; line-height: 1.66; margin-top: 8px; }
+      @media (max-width: 760px) {
+        .pv-body { padding: 18px 20px 36px; }
+        .pv-line { padding: 10px 13px 12px; margin: 4px -6px; }
+        .pv-line .pv-main { font-size: 21px; }
+        .pv-head { padding: 20px 18px 10px; }
+        .pv-deck { padding: 12px 18px 18px; }
+        .gh-pv-body { padding: 15px 12px 22px; }
+        .ghx-line { padding: 13px 14px; }
+        .ghx-main { font-size: 19px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .pv-art { animation: none; }
+        .pv-line { transition-duration: .01s; }
+      }
     </style>
   </head>
   <body>
@@ -2595,7 +2746,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.1.0";
+var APP_VERSION = "v2.1.2";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -8464,7 +8615,7 @@ function rebuildPvCache() {
   pvCache.lines.forEach(function (el) {
     var idx = el.getAttribute("data-pv");
     pvCache.kwByLine[idx] = Array.prototype.slice.call(el.querySelectorAll(".kw")).map(function (kw) {
-      return { el: kw, b: parseFloat(kw.getAttribute("data-b")), e: parseFloat(kw.getAttribute("data-e")), lastP: -1, on: false };
+      return { el: kw, b: parseFloat(kw.getAttribute("data-b")), e: parseFloat(kw.getAttribute("data-e")), lastP: -1, on: false, done: false };
     });
   });
 }
@@ -8494,8 +8645,10 @@ function setKwFill(scopeEl, t) {
         c.el.style.setProperty("--p", (p * 100).toFixed(1) + "%");
         c.lastP = p;
       }
-      var on = p > 0 && p < 1;
+      var on = t >= c.b && t < c.e;
       if (on !== c.on) { c.el.classList.toggle("on", on); c.on = on; }
+      var done = t >= c.e;
+      if (done !== c.done) { c.el.classList.toggle("done", done); c.done = done; }
     }
     return;
   }
@@ -8506,7 +8659,8 @@ function setKwFill(scopeEl, t) {
     pp = e > b ? (t - b) / (e - b) : (t >= b ? 1 : 0);
     pp = pp < 0 ? 0 : (pp > 1 ? 1 : pp);
     kw.style.setProperty("--p", (pp * 100).toFixed(1) + "%");
-    kw.classList.toggle("on", pp > 0 && pp < 1);
+    kw.classList.toggle("on", t >= b && t < e);
+    kw.classList.toggle("done", t >= e);
   }
 }
 function pvLineEl(idx) {
@@ -10409,6 +10563,71 @@ function pvKw(inner, b, e, forceLong) {
   var cls = "kw" + ((isFinite(dur) && dur >= 0.9) || forceLong ? " long" : "");
   return '<span class="' + cls + '" data-b="' + b + '" data-e="' + e + '">' + inner + "</span>";
 }
+/* 完整逐字：把一个多字 timed span 按字拆开（汉字/假名/谚文逐字，
+   拉丁词保持整词），时间在 span 内按字数均分。注音盒子不变，
+   字在盒内逐个点亮，注音仍与词组对齐。 */
+function pvCharTokens(text) {
+  var chars = Array.from ? Array.from(String(text || "")) : String(text || "").split("");
+  var out = [], word = "";
+  function flush() { if (word) { out.push(word); word = ""; } }
+  chars.forEach(function (ch) {
+    if (/[A-Za-z\u00c0-\u024f\u1e00-\u1eff0-9]/.test(ch) ||
+        (word && (ch === "'" || ch === "\u2019" || ch === "-"))) { word += ch; return; }
+    if (/[\u0300-\u036f\u3099\u309a]/.test(ch) && out.length && !word) {
+      out[out.length - 1] += ch; return;
+    }
+    flush();
+    out.push(ch);
+  });
+  flush();
+  return out;
+}
+function pvTextKwHTML(text, b, e, forceLong) {
+  var bb = parseFloat(b), ee = parseFloat(e);
+  var raw = String(text || "");
+  if (!isFinite(bb) || !isFinite(ee) || ee <= bb) return esc(raw);
+  var toks = pvCharTokens(raw);
+  var units = toks.filter(function (t) { return /\S/.test(t); });
+  if (!units.length) return esc(raw);
+  var weights = units.map(function (t) { return Math.max(1, Array.from(t).length); });
+  var total = weights.reduce(function (a, w) { return a + w; }, 0);
+  var acc = 0, ui = 0, out = "";
+  toks.forEach(function (t) {
+    if (!/\S/.test(t)) { out += " "; return; }
+    var w = weights[ui++];
+    var t0 = bb + (ee - bb) * acc / total;
+    acc += w;
+    var t1 = bb + (ee - bb) * acc / total;
+    out += pvKw(esc(t), t0.toFixed(3), t1.toFixed(3), forceLong);
+  });
+  return out;
+}
+/* Segments (may carry ruby 注音） with per-character fill: time is
+   split across segments by length, each segment's 注音 box stays
+   1:1 with its text while the characters inside light up one by one. */
+function pvSegKwHTML(segs, b, e) {
+  var bb = parseFloat(b), ee = parseFloat(e);
+  if (!segs || !segs.length || !isFinite(bb) || !isFinite(ee) || ee <= bb) {
+    return segmentsHTML(segs || [], false);
+  }
+  var lens = segs.map(function (sg) {
+    return Math.max(1, String(sg.text || "").replace(/\s+/g, "").length);
+  });
+  var total = lens.reduce(function (a, w) { return a + w; }, 0);
+  var acc = 0, out = "";
+  segs.forEach(function (sg, i) {
+    var t0 = bb + (ee - bb) * acc / total;
+    acc += lens[i];
+    var t1 = bb + (ee - bb) * acc / total;
+    var txt = String(sg.text || "");
+    var core = txt.replace(/^\s+|\s+$/g, "");
+    if (i > 0 && (/^\s/.test(txt) || /\s$/.test(segs[i - 1].text || "")) && out) out += " ";
+    if (!core) return;
+    var inner = pvTextKwHTML(core, t0.toFixed(3), t1.toFixed(3));
+    out += sg.ruby ? rwHTML(inner, sg.ruby, core, false) : inner;
+  });
+  return out;
+}
 /* Lines whose file only carries line-level timing (no per-word spans)
    still get a sweeping highlight in the demo: the line's [begin, end]
    is distributed across its words / characters by length, so the fill
@@ -10472,11 +10691,12 @@ function pvUnitsHTML(line, opts) {
       var inner = "", k, u2;
       if (g.subWord) {
         u2 = line.timedSpans[g.spanStart];
-        inner = pvKw(esc(g.text), pvT(u2.begin), pvT(u2.end));
+        inner = pvTextKwHTML(String(g.text || "").trim(), pvT(u2.begin), pvT(u2.end));
       } else for (k = 0; k < g.spanCount; k++) {
         u2 = line.timedSpans[g.spanStart + k];
         if (k > 0 && gaps[g.spanStart + k]) inner += esc(gaps[g.spanStart + k]);
-        inner += pvKw(opts.ruby ? esc(u2.text) : segmentsHTML(u2.segs, false), pvT(u2.begin), pvT(u2.end));
+        inner += opts.ruby ? pvTextKwHTML(String(u2.text || "").trim(), pvT(u2.begin), pvT(u2.end))
+          : pvSegKwHTML(u2.segs, pvT(u2.begin), pvT(u2.end));
       }
       if (!g.roman && spaceBefore) out += " ";
       out += rwHTML(inner, g.roman, g.text, spaceBefore);
@@ -10496,12 +10716,12 @@ function pvUnitsHTML(line, opts) {
       var wordLong = uB !== null && uE !== null && (uE - uB) >= 0.9;
       rep.forEach(function (s) {
         if (s.syll) out += '<span class="syll-sep">·</span>';
-        out += pvKw(esc(String(s.text || "").trim()), pvT(s.begin), pvT(s.end), wordLong);
+        out += pvTextKwHTML(String(s.text || "").trim(), pvT(s.begin), pvT(s.end), wordLong);
       });
       return;
     }
-    var inner = opts.ruby ? esc(String(u.text || "").trim()) : segmentsHTML(u.segs, false);
-    out += pvKw(inner, pvT(u.begin), pvT(u.end));
+    out += opts.ruby ? pvTextKwHTML(String(u.text || "").trim(), pvT(u.begin), pvT(u.end))
+      : pvSegKwHTML(u.segs, pvT(u.begin), pvT(u.end));
   });
   if (gaps.length > line.timedSpans.length && gaps[gaps.length - 1] &&
       !/^\s+$/.test(gaps[gaps.length - 1])) out += esc(gaps[gaps.length - 1]);
@@ -10659,9 +10879,11 @@ function renderPreview(opts) {
     else if (lb !== null && lb > prevEnd) prevEnd = lb;
     var mainSegs = line.segments;
     var mainHTML;
-    if (line.editedMain !== null) mainHTML = esc(line.editedMain);
+    if (line.editedMain !== null && line.begin && line.end) mainHTML = pvFallbackHTML(line);
+    else if (line.editedMain !== null) mainHTML = esc(line.editedMain);
     else if (line.timedSpans.length && line.timedCover) mainHTML = pvUnitsHTML(line, opts);
     else if (!line.hasRuby && line.begin && line.end) mainHTML = pvFallbackHTML(line);
+    else if (line.begin && line.end && !opts.ruby) mainHTML = pvSegKwHTML(mainSegs, pvT(line.begin), pvT(line.end));
     else if (opts.ruby) mainHTML = mainSegs.map(function (s) { return esc(s.text); }).join("");
     else mainHTML = segmentsHTML(mainSegs, false);
     var voiceSide = voiceInfo.sideOf(line);
@@ -10721,7 +10943,7 @@ function renderPreview(opts) {
           else if (ui > 0 && (/\s/.test(bgGaps[ui] || "") ||
               /\s$/.test(line.bgTimed[ui - 1].text || "") ||
               /^\s/.test(u.text || ""))) bgHTML += " ";
-          bgHTML += pvKw(esc(String(u.text || "").trim()), pvT(u.begin), pvT(u.end));
+          bgHTML += pvTextKwHTML(String(u.text || "").trim(), pvT(u.begin), pvT(u.end));
         });
       } else bgHTML = esc(line.bg);
       h += '<div class="pv-bg"><span class="pv-bg-tag">背景</span>' + bgHTML + "</div>";
@@ -16271,9 +16493,11 @@ function ghRenderPreviewBoard(model, name) {
   var html = "";
   model.lines.forEach(function (line, i) {
     var mainHTML;
-    if (line.editedMain !== null) mainHTML = esc(line.editedMain);
+    if (line.editedMain !== null && line.begin && line.end) mainHTML = pvFallbackHTML(line);
+    else if (line.editedMain !== null) mainHTML = esc(line.editedMain);
     else if (line.timedSpans.length && line.timedCover) mainHTML = pvUnitsHTML(line, opts);
     else if (!line.hasRuby && line.begin && line.end) mainHTML = pvFallbackHTML(line);
+    else if (line.begin && line.end) mainHTML = pvSegKwHTML(line.segments, pvT(line.begin), pvT(line.end));
     else mainHTML = segmentsHTML(line.segments, false);
     var voiceSide = voiceInfo.sideOf(line);
     var pvSkip = romanSkipReason(line);
@@ -16321,7 +16545,7 @@ function ghRenderPreviewBoard(model, name) {
           else if (ui > 0 && (/\s/.test(bgGaps[ui] || "") ||
               /\s$/.test(line.bgTimed[ui - 1].text || "") ||
               /^\s/.test(u.text || ""))) bgHTML += " ";
-          bgHTML += pvKw(esc(String(u.text || "").trim()), pvT(u.begin), pvT(u.end));
+          bgHTML += pvTextKwHTML(String(u.text || "").trim(), pvT(u.begin), pvT(u.end));
         });
       } else bgHTML = esc(line.bg);
       h += '<div class="ghx-bg"><span class="ghx-chip">背景</span>' + bgHTML + "</div>";
