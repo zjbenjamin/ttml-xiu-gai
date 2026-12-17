@@ -3160,7 +3160,7 @@
               <span class="t-hint">未登录：点右上角「GitHub 登录」。</span>
             </div>
             <div class="gh-device" id="ghDeviceBox" hidden>
-              <div class="t-hint">已打开授权页，点授权即可（代码已预填）。</div>
+              <div class="t-hint" id="ghDeviceTitle">正在准备 GitHub 授权…</div>
               <div class="gh-device-code" id="ghDeviceCode"></div>
               <div class="gh-actions">
                 <a class="btn small primary" id="ghDeviceLink" href="https://github.com/login/device" target="_blank" rel="noopener noreferrer">打开授权页</a>
@@ -3681,7 +3681,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.3.7";
+var APP_VERSION = "v2.3.8";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 /* Fork 绑定：工具被 fork 后部署到 owner.github.io/<tool-repo>/ 时，
    一键贡献自动改绑 fork 者自己的 owner/ttml-lyrics；原站与本地/
@@ -18675,14 +18675,36 @@ var ghDevicePoll = null;
 var ghPrefetch = null; /* {data, expiresAt} */
 var ghPrefetchPromise = null;
 function ghAuthUrlOf(data) {
-  if (!data) return "https://github.com/login/device";
-  if (data.verification_uri_complete) return data.verification_uri_complete;
-  var base = data.verification_uri || "https://github.com/login/device";
-  if (data.user_code) {
-    return base + (base.indexOf("?") >= 0 ? "&" : "?") +
-      "user_code=" + encodeURIComponent(data.user_code);
+  var fallback = "https://github.com/login/device";
+  if (!data) return fallback;
+  var candidates = [data.verification_uri_complete, data.verification_uri];
+  for (var i = 0; i < candidates.length; i++) {
+    if (!candidates[i]) continue;
+    try {
+      var u = new URL(String(candidates[i]));
+      if (u.protocol !== "https:" || u.hostname !== "github.com" ||
+          u.pathname.indexOf("/login/device") !== 0) continue;
+      if (data.user_code && !u.searchParams.get("user_code")) {
+        u.searchParams.set("user_code", data.user_code);
+      }
+      return u.toString();
+    } catch (e) { /* fall through to the known-good URL */ }
   }
-  return base;
+  return data.user_code
+    ? fallback + "?user_code=" + encodeURIComponent(data.user_code)
+    : fallback;
+}
+function ghShowDeviceBox(title, hint, authUrl, code) {
+  var box = $("ghDeviceBox");
+  if (box) {
+    box.hidden = false;
+    try { box.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+  }
+  if ($("ghDeviceTitle")) $("ghDeviceTitle").textContent = title || "";
+  if ($("ghDeviceHint")) $("ghDeviceHint").textContent = hint || "";
+  if ($("ghDeviceCode")) $("ghDeviceCode").textContent = code || "";
+  var link = $("ghDeviceLink");
+  if (link) link.href = authUrl || "https://github.com/login/device";
 }
 function ghPrefetchDeviceCode() {
   if (ghMemoryToken || ghDevicePoll) return null;
@@ -18868,65 +18890,74 @@ function ghCorsFallback(detail) {
 async function ghDeviceLogin() {
   ghDeviceStop("");
   setGhPanelOpen(true);
-  /* Open the tab synchronously on click so popup blockers allow it;
-     we navigate it once the device code arrives. */
-  var authWin = null;
-  try { authWin = window.open("", "_blank"); } catch (e) { authWin = null; }
-  if (authWin) {
-    try {
-      authWin.document.write('<title>正在打开 GitHub 授权…</title><p style="font-family:sans-serif;padding:24px;">正在跳到 GitHub 授权页，代码已预填，不用手输…</p>');
-      authWin.document.close();
-    } catch (e) { /* about:blank write may fail in some browsers */ }
-  }
-  setGhStatus("正在打开 GitHub 授权页…");
+
+  /* 黑屏修复：绝不先预开空白标签再异步改址。
+     移动端/应用内浏览器常把这种空白页停在 about:blank 黑屏，
+     后续 location 赋值也不一定生效。只有预取码已就绪时，才在
+     点击的同步手势里直接打开真实授权 URL；没就绪就留在本页
+     申请，好了以后显示手动「打开授权页」链接让用户点。 */
   var data = null;
-  if (ghPrefetch && ghPrefetch.expiresAt - Date.now() > 60000) {
+  var opened = false;
+  if (ghPrefetch && ghPrefetch.expiresAt - Date.now() > 60000 &&
+      ghPrefetch.data && ghPrefetch.data.device_code && ghPrefetch.data.user_code) {
     data = ghPrefetch.data;
     ghPrefetch = null;
-  } else if (ghPrefetchPromise) {
-    data = await ghPrefetchPromise;
-    if (data) ghPrefetch = null;
-  }
-  try {
-    if (!data) {
-      data = await ghLoginFetch("/login/device/code", {
-        client_id: GH_OAUTH_CLIENT_ID, scope: "public_repo"
-      }, 15000);
+    var readyUrl = ghAuthUrlOf(data);
+    var authWin = null;
+    try { authWin = window.open(readyUrl, "_blank"); } catch (e) { authWin = null; }
+    if (authWin) {
+      opened = true;
+      try { authWin.opener = null; } catch (e) {}
     }
-  } catch (e) {
-    if (authWin) { try { authWin.close(); } catch (e2) {} }
-    ghCorsFallback(e && e.httpStatus ? ("代理返回 HTTP " + e.httpStatus) : "网络超时或代理不可达");
+  }
+
+  if (!data) {
+    ghShowDeviceBox(
+      "正在申请 GitHub 登录代码…",
+      "申请好后点下方「打开授权页」，代码已预填，不用手输。",
+      "https://github.com/login/device", "");
+    setGhStatus("正在申请 GitHub 登录代码…");
+    try {
+      if (ghPrefetchPromise) {
+        data = await ghPrefetchPromise;
+        if (data && ghPrefetch && ghPrefetch.expiresAt - Date.now() <= 60000) data = null;
+        if (data) ghPrefetch = null;
+      }
+      if (!data) {
+        data = await ghLoginFetch("/login/device/code", {
+          client_id: GH_OAUTH_CLIENT_ID, scope: "public_repo"
+        }, 15000);
+      }
+    } catch (e) {
+      ghCorsFallback(e && e.httpStatus ? ("代理返回 HTTP " + e.httpStatus) : "网络超时或代理不可达");
+      ghShowDeviceBox(
+        "登录代码申请失败",
+        "点下方链接可先打开 GitHub 设备授权页；也可以稍后重新点右上角「GitHub 登录」，或在高级设置里改用访问令牌。",
+        "https://github.com/login/device", "");
+      return;
+    }
+  }
+
+  if (!data || !data.device_code || !data.user_code) {
+    ghShowDeviceBox(
+      "登录代码申请失败",
+      "点下方链接可先打开 GitHub 设备授权页；也可以稍后重新点右上角「GitHub 登录」。",
+      "https://github.com/login/device", "");
+    setGhStatus("申请登录代码失败" + (data && data.error_description ? "：" + data.error_description : (data && data.error ? "：" + data.error : "，稍后再试。")), "err");
     return;
   }
-  if (!data.device_code || !data.user_code) {
-    if (authWin) { try { authWin.close(); } catch (e2) {} }
-    setGhStatus("申请登录代码失败" + (data.error_description ? "：" + data.error_description : (data.error ? "：" + data.error : "，稍后再试。")), "err");
-    return;
-  }
-  /* 直达授权页：complete URI 已预填代码，免输设备码 */
+
   var authUrl = ghAuthUrlOf(data);
-  var box = $("ghDeviceBox");
-  if (box) {
-    box.hidden = false;
-    try { box.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
-  }
-  if ($("ghDeviceCode")) $("ghDeviceCode").textContent = data.user_code;
-  var link = $("ghDeviceLink");
-  if (link) link.href = authUrl;
+  ghShowDeviceBox(
+    opened ? "已打开 GitHub 授权页，点授权即可（代码已预填）。"
+           : "登录代码已备好，点下方「打开授权页」。",
+    "等待授权…切回本页自动完成（代码约 " + Math.round((data.expires_in || 900) / 60) + " 分钟有效）。若授权页没打开，就点下方链接手动打开。",
+    authUrl, data.user_code);
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(data.user_code).catch(function () {});
   }
-  if ($("ghDeviceHint")) {
-    $("ghDeviceHint").textContent = "等待授权…切回本页自动完成（代码约 " + Math.round((data.expires_in || 900) / 60) + " 分钟有效）。";
-  }
-  if (authWin && !authWin.closed) {
-    try { authWin.location.href = authUrl; } catch (e) { authWin = null; }
-  }
-  if (!authWin) {
-    setGhStatus("浏览器拦下了自动打开授权页，点下方「打开 GitHub 授权」手动打开，授权后切回本页即可。", "err");
-  } else {
-    setGhStatus("");
-  }
+  setGhStatus(opened ? "" : "请点下方「打开授权页」完成 GitHub 授权，授权后切回本页即可。", opened ? "" : "err");
+
   var interval = Math.max(5, Number(data.interval) || 5);
   var deadline = Date.now() + (Number(data.expires_in) || 900) * 1000;
   var poll = {
