@@ -795,6 +795,15 @@
       .song-meta .sm-cover:hover { box-shadow: 0 0 0 2px rgba(255,255,255,.28), 0 8px 18px -8px rgba(16,24,30,.45); }
       .song-meta .sm-cover:active { transform: scale(.93); }
       .song-meta .sm-cover:focus-visible { outline: 2px solid rgba(255,255,255,.75); outline-offset: 2px; }
+      /* 元数据展开排版：徽章/按钮换行下方，歌名艺人不被挤成竖排 */
+      .song-meta .sm-head { flex-wrap: wrap; }
+      .song-meta .sm-main { flex: 1 1 180px; min-width: min(180px, calc(100% - 76px)); }
+      .song-meta .sm-title, .song-meta .sm-sub { overflow-wrap: break-word; word-break: normal; }
+      .song-meta .sm-badge { margin-left: auto; }
+      @media (max-width: 560px) {
+        #previewPanel .song-meta .sm-badge, #previewPanel .song-meta .sm-toggle { order: 3; }
+        #previewPanel .song-meta .sm-badge { margin-left: 54px; }
+      }
       .pv-deck { position: relative; z-index: 1; padding: 12px 20px 17px; background: linear-gradient(180deg, rgba(255,255,255,.05) 0%, rgba(0,0,0,.26) 100%); border-top: 1px solid rgba(255,255,255,.10); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); }
       .pv-scrub { display: flex; align-items: center; gap: 10px; }
       .pv-t { font-size: 11px; font-weight: 600; letter-spacing: .02em; color: rgba(255,255,255,.62); font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 30px; }
@@ -3135,7 +3144,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.2.1";
+var APP_VERSION = "v2.2.2";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
