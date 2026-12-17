@@ -790,6 +790,11 @@
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
       #previewPanel.immersive .song-meta .sm-toggle { display: none; }
+      /* 点封面立刻收起/展开元数据详情 */
+      .song-meta .sm-cover { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s ease, box-shadow .15s ease; }
+      .song-meta .sm-cover:hover { box-shadow: 0 0 0 2px rgba(255,255,255,.28), 0 8px 18px -8px rgba(16,24,30,.45); }
+      .song-meta .sm-cover:active { transform: scale(.93); }
+      .song-meta .sm-cover:focus-visible { outline: 2px solid rgba(255,255,255,.75); outline-offset: 2px; }
       .pv-deck { position: relative; z-index: 1; padding: 12px 20px 17px; background: linear-gradient(180deg, rgba(255,255,255,.05) 0%, rgba(0,0,0,.26) 100%); border-top: 1px solid rgba(255,255,255,.10); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); }
       .pv-scrub { display: flex; align-items: center; gap: 10px; }
       .pv-t { font-size: 11px; font-weight: 600; letter-spacing: .02em; color: rgba(255,255,255,.62); font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 30px; }
@@ -2983,7 +2988,7 @@
             </div>
             <div class="song-meta sm-collapsed" id="songMeta" hidden>
               <div class="sm-head">
-                <span class="sm-cover" id="smCover" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></span>
+                <span class="sm-cover" id="smCover" role="button" tabindex="0" aria-expanded="false" aria-label="展开歌曲详情" title="点封面展开详情"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg></span>
                 <span class="sm-main">
                   <span class="sm-title" id="smTitle">识别中…</span>
                   <span class="sm-sub" id="smSub" style="display:block">正在读文件里的歌曲信息，不上传</span>
@@ -3130,7 +3135,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.2.0";
+var APP_VERSION = "v2.2.1";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -16668,15 +16673,27 @@ function applySongMetaCollapsed(collapsed, announce) {
     btn.title = collapsed ? "展开歌曲详情（音质、年份、内嵌歌词等）"
                           : "收起歌曲详情，只留歌名艺人";
   }
+  var cover = $("smCover");
+  if (cover) {
+    cover.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    cover.setAttribute("aria-label", collapsed ? "展开歌曲详情" : "收起歌曲详情");
+    cover.title = collapsed ? "点封面展开详情" : "点封面收起详情";
+  }
   try { localStorage.setItem("ttml-song-meta", collapsed ? "collapse" : "expand"); } catch (e) {}
   if (announce) toast(collapsed ? "歌曲详情已收起" : "歌曲详情已展开");
 }
 (function bindSongMetaToggle() {
   applySongMetaCollapsed(songMetaCollapsed(), false);
+  function toggleMeta() { applySongMetaCollapsed(!songMetaCollapsed(), true); }
   var btn = $("smToggleMeta");
-  if (btn) btn.addEventListener("click", function () {
-    applySongMetaCollapsed(!songMetaCollapsed(), true);
-  });
+  if (btn) btn.addEventListener("click", toggleMeta);
+  var cover = $("smCover");
+  if (cover) {
+    cover.addEventListener("click", toggleMeta);
+    cover.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleMeta(); }
+    });
+  }
 })();
 (function bindPvQuickbar() {
   applyPvTags(pvTagsHidden(), false);
