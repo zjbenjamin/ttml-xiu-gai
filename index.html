@@ -2797,6 +2797,41 @@
       .gh-pv-head .btn{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
       .gh-pv-head .btn:hover{transform:none}
       @media (prefers-reduced-motion:reduce){.pv-line.active{will-change:auto}}
+
+      /* ---- v2.3.2：播放闪烁深查 ----
+         还在闪的根源不在逐字时钟，而在合成层叠加：
+         ① body::before 毛玻璃背景 26s 无限漂移，压在它上面的
+            几十个 backdrop-filter 面板/按钮每帧都要重算模糊；
+         ② steps/import/filebar 的 sheenFlow 无限动画每帧重绘
+            background-position；
+         ③ .pv-art 封面晕染 blur(46px) 被实色 .pv-shade 完全盖住，
+            纯属白白占一层重绘；.pv-shade::before 雾光播放时还在跑；
+         ④ .pv-body 的 mask-image 让滚动区每帧整屏离屏重绘；
+         ⑤ 逐字 .kw.on 的 drop-shadow filter + 行 scale 过渡，
+            滚动时文字反复重栅格化。
+         对策：播放时冻结背景层与流光，歌词板隔离合成，
+         去掉 mask/filter/行缩放，只留逐字填充与透明度。 */
+      #previewPanel{isolation:isolate}
+      #previewPanel .pv-art{display:none !important}
+      #previewPanel .pv-shade::before{animation:none !important;will-change:auto !important;opacity:.45}
+      #previewPanel .pv-body{-webkit-mask-image:none !important;mask-image:none !important;
+        contain:layout paint}
+      #previewPanel .pv-line{transform:none !important;will-change:auto !important;
+        transition:opacity .35s ease !important}
+      #previewPanel .pv-line.active{transform:none !important;will-change:auto !important}
+      #previewPanel .pv-line .pv-main,#previewPanel .pv-line .pv-roman,
+      #previewPanel .pv-line .pv-tr,#previewPanel .pv-line .pv-bg,
+      #previewPanel .pv-line .pv-main ruby rt,#previewPanel .pv-line .pv-main .rw-rt{
+        transition:color .3s ease !important}
+      #previewPanel .pv-line .kw,#previewPanel .pv-line .pv-bg .kw{
+        transition:none !important;filter:none !important;transform:none !important}
+      #previewPanel .pv-line .kw.on,#previewPanel .pv-line .kw.done,
+      #previewPanel .pv-line .kw.long.on,#previewPanel .pv-line .pv-bg .kw.on,
+      #previewPanel .pv-line .pv-bg .kw.long.on{filter:none !important;animation:none !important}
+      body.pv-playing::before{animation-play-state:paused !important}
+      body.pv-playing .steps,body.pv-playing .import-deck,
+      body.pv-playing .filebar,body.pv-playing .actionbar{
+        animation-play-state:paused !important}
     </style>
   </head>
   <body>
@@ -3399,7 +3434,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.3.1";
+var APP_VERSION = "v2.3.2";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 /* Fork 绑定：工具被 fork 后部署到 owner.github.io/<tool-repo>/ 时，
    一键贡献自动改绑 fork 者自己的 owner/ttml-lyrics；原站与本地/
@@ -9488,6 +9523,7 @@ function applyPvTime(t, scroll, forceAll) {
   var playingChanged = pvPlaying !== pvState.lastPlaying;
   var panel = $("previewPanel");
   if (panel && playingChanged) panel.classList.toggle("is-playing", !!pvPlaying);
+  if (playingChanged && document.body) document.body.classList.toggle("pv-playing", !!pvPlaying);
   pvState.lastPlaying = pvPlaying;
   /* 多行展示：focus 只决定滚动定位，不隐藏其他行。并行时定位
      最先入场仍在唱的那行，后入场的另一声部在它下方同时可见；
