@@ -1175,21 +1175,39 @@
       /* 贡献歌词歌词板预览：只读浮层，复用 pv-line 渲染（注音在上、
          译文在下、V1 左 V2 右合唱居中、背景歌词样式），不进编辑区 */
       .gh-pv { margin-top: 10px; border-radius: 18px; overflow: hidden;
+        width: 100%; max-width: 100%; box-sizing: border-box; position: relative; isolation: isolate;
         background: linear-gradient(160deg, #1b2436, #101623 60%, #0b0f1a);
         border: 1px solid rgba(255,255,255,.14); color: #fff; }
       .gh-pv[hidden] { display: none; }
-      .gh-pv-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px 4px; }
-      .gh-pv-head b { flex: 1; min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
+      .gh-pv-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 14px 8px; box-sizing: border-box; }
+      .gh-pv-head b { flex: 1 1 180px; min-width: 0; font-size: 15px; line-height: 1.45; overflow-wrap: break-word; word-break: normal; }
       .gh-pv-head .gh-pv-note { font-size: 11.5px; color: rgba(255,255,255,.55); flex: none; }
-      .gh-pv-body { max-height: 62vh; overflow-y: auto; padding: 8px 16px 18px; }
-      .gh-pv-body .pv-line { cursor: default; margin-left: 0; margin-right: 0; }
-      .gh-pv-body .pv-line.voice-left { margin-right: 14%; }
-      .gh-pv-body .pv-line.voice-right { margin-left: 14%; }
-      .gh-pv-body .pv-line.voice-center { margin-left: 7%; margin-right: 7%; }
+      .gh-pv-head .btn { flex: none; }
+      .gh-pv-body { display: flex; flex-direction: column; gap: 8px; max-height: 62vh; overflow-y: auto; overflow-x: hidden;
+        overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 8px 14px 16px; box-sizing: border-box; }
+      /* 预览层隔离：不用播放态的放大/动画/逐字填充，避免卡片重叠与灰字 */
+      .gh-pv-body .pv-line { cursor: default; position: relative; flex: none; width: auto; box-sizing: border-box;
+        margin: 0; padding: 10px 12px 11px; transform: none; animation: none; opacity: 1; contain: none;
+        background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+      .gh-pv-body .pv-line::before { display: none; }
+      .gh-pv-body .pv-line.voice-left { margin-right: 10%; }
+      .gh-pv-body .pv-line.voice-right { margin-left: 10%; }
+      .gh-pv-body .pv-line.voice-center { margin-left: 5%; margin-right: 5%; }
+      .gh-pv-body .pv-line .pv-main { color: rgba(255,255,255,.94); font-size: 19px; line-height: 1.55; overflow-wrap: break-word; word-break: normal; }
+      .gh-pv-body .pv-line .kw, .gh-pv-body .pv-line .pv-bg .kw { background: none; -webkit-background-clip: initial; background-clip: initial;
+        color: inherit; -webkit-text-fill-color: currentColor; transform: none; filter: none; animation: none; }
+      .gh-pv-body .pv-line .pv-roman { color: rgba(255,255,255,.68); overflow-wrap: break-word; }
+      .gh-pv-body .pv-line .pv-tr { color: rgba(255,255,255,.82); overflow-wrap: break-word; }
+      .gh-pv-body .pv-line .pv-bg { color: rgba(246,195,217,.92); overflow-wrap: break-word; }
+      .gh-pv-body .pv-status { margin-bottom: 6px; }
+      .gh-pv-body .pv-chip { backdrop-filter: none; -webkit-backdrop-filter: none; }
       @media (max-width: 760px) {
-        .gh-pv-body .pv-line.voice-left { margin-right: 9%; }
-        .gh-pv-body .pv-line.voice-right { margin-left: 9%; }
-        .gh-pv-body .pv-line.voice-center { margin-left: 4%; margin-right: 4%; }
+        .gh-pv-head .gh-pv-note { display: none; }
+        .gh-pv-body { padding: 6px 10px 14px; max-height: 68vh; }
+        .gh-pv-body .pv-line.voice-left { margin-right: 6%; }
+        .gh-pv-body .pv-line.voice-right { margin-left: 6%; }
+        .gh-pv-body .pv-line.voice-center { margin-left: 2%; margin-right: 2%; }
+        .gh-pv-body .pv-line .pv-main { font-size: 18px; }
       }
       @media (max-width: 560px) { .gh-grid { grid-template-columns: 1fr; } }
       .audio-card {
@@ -2577,7 +2595,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.0.4";
+var APP_VERSION = "v2.0.5";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
