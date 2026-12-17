@@ -79,7 +79,13 @@
         background: linear-gradient(92deg, var(--accent), #38bdf8);
         -webkit-background-clip: text; background-clip: text; color: transparent;
       }
-      .lead { margin: 0 0 16px; color: var(--ink-2); font-size: 14px; }
+      .lead { margin: 0 0 16px; color: var(--ink-2); font-size: 14.5px; max-width: 34em; }
+      .quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+      .quick span {
+        padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+        color: var(--ink-2); border: 1px solid var(--line); background: var(--bg-sink);
+      }
+      .quick b { color: var(--accent); margin-right: 5px; }
       .card {
         background: linear-gradient(155deg, var(--glass-1), var(--glass-2) 52%, rgba(255,255,255,0) 88%), var(--bg-raise);
         border: 1px solid var(--glass-rim); border-radius: 24px;
@@ -87,7 +93,7 @@
         backdrop-filter: var(--glass-filter); -webkit-backdrop-filter: var(--glass-filter);
         padding: 8px 20px 14px;
       }
-      section { padding: 14px 0 4px; border-top: 1px solid var(--line); }
+      section { padding: 16px 0 6px; border-top: 1px solid var(--line); }
       section:first-child { border-top: none; }
       h2 { font-size: 16px; font-weight: 800; margin: 0 0 6px; display: flex; align-items: center; gap: 9px; }
       h2 .n {
@@ -115,55 +121,62 @@
     <div class="wrap">
       <a class="back" href="./index.html">← 返回 TTML 修改</a>
       <h1>使用<span class="thin">须知</span></h1>
-      <p class="lead">花一分钟看完，少踩坑。</p>
+      <p class="lead">给歌词加注音、加翻译，看着歌词板改，改完导出或一键贡献。花一分钟看完，少踩坑。</p>
+      <div class="quick" aria-label="三步上手">
+        <span><b>1</b>载入歌曲或 TTML</span>
+        <span><b>2</b>注音 · 翻译 · 逐行改</span>
+        <span><b>3</b>导出 / 嵌入 / 一键贡献</span>
+      </div>
 
       <div class="card">
         <section>
           <h2><span class="n">1</span>这是干什么的</h2>
-          <p>给 TTML 歌词加注音、加翻译，逐行改，改完还能把歌词嵌进 MP3 / FLAC。<b>个人自用的小工具</b>，免费，不用注册，打开就能用。</p>
+          <p>把一份 TTML 歌词做成你想要的样子：<b>加注音、加翻译、逐行改</b>，在歌词板里跟着歌看效果，最后导出，或直接嵌进 MP3 / FLAC。</p>
+          <p>个人自用的小工具，免费、不用注册，打开就能用。日语、韩语、粤语、闽南语、苗语这些都能注音；对唱歌词左右分声部，背景歌词、译文一起显示。</p>
         </section>
 
         <section>
           <h2><span class="n">2</span>文件会不会上传</h2>
-          <p>导入的歌曲和歌词<b>只在你自己的浏览器里处理，不上传</b>。本站也没服务器存你的文件，关掉页面就没了。</p>
-          <p>一个例外：填了大模型 Key，用它翻译或注音时，<b>歌词会发到你选的那家服务商</b>，调用大模型就得这样。内置 21 家可选：中国 11 家（DeepSeek、通义千问、MiMo、Kimi、智谱 GLM、腾讯混元、字节豆包、百度文心、讯飞星火、MiniMax、阶跃星辰），全球 7 家（OpenAI、Anthropic Claude、Google Gemini、xAI Grok、Meta、Mistral、Cohere），聚合平台 3 家（OpenRouter、Groq、Together），也能填自定义接口。用哪家、发不发，你说了算。介意就别填 Key，免费翻译和本地注音一样能用。</p>
-          <p>有些服务商不允许网页直接调用，连接时会失败，设置里会标注；这时换一家，或用 OpenRouter 这类聚合平台、自定义中转地址。</p>
+          <p>导入的歌曲和歌词<b>只在你自己的浏览器里处理，不上传</b>。本站没有服务器存你的文件，关掉页面就没了。</p>
+          <p>两个例外，都是你主动点的：一是填了大模型 Key 后用它翻译或注音，<b>歌词会发到你选的那家服务商</b>，调用大模型就得这样。内置 21 家可选（DeepSeek、通义千问、MiMo、Kimi、智谱 GLM、OpenAI、Claude、Gemini 等），也能填自定义接口；介意就别填，免费翻译和本地注音一样能用。二是点「一键贡献」，歌词会提交到公开的歌词仓库，见第 4 节。</p>
+          <p>有些服务商不允许网页直接调用，连不上时设置里会标注，换一家或用 OpenRouter 这类聚合平台就行。</p>
         </section>
 
         <section>
-          <h2><span class="n">3</span>API Key</h2>
+          <h2><span class="n">3</span>API Key 与登录凭据</h2>
           <ul>
-            <li>Key 会<b>自动加密存在这台设备上</b>，刷新还在，不用重填。不会明文存，也<b>不会写进导出的文件</b>。</li>
-            <li>每个站点、每个浏览器各存各的，<b>互不共用</b>。换个地方打开要重填，不是丢了，本来就不通。</li>
+            <li>Key 会<b>自动加密存在这台设备上</b>，刷新还在，不用重填；不明文存，也<b>不会写进导出的文件</b>。每个站点、每个浏览器各存各的，互不共用，换个地方打开要重填。</li>
             <li>用别人的设备，记得点「<b>清除已保存</b>」再走，别把 Key 留下。</li>
-            <li>Key 的钱是服务商按用量收的，<b>和本站无关</b>。报 401 多半是 Key 填错、被删、过期，或账户没余额，去服务商后台看一眼就知道。</li>
-            <li>一键贡献可用「<b>用 GitHub 登录</b>」：在 GitHub 页面输代码授权，只申请<b>公开仓库权限</b>（public_repo），登录凭据加密存在这台设备，退出登录或「清除已保存」即清掉。GitHub 登录接口不允许网页直读，登录请求经本站的小代理（ttml-github-login.netlify.app）转发，代理只转发、不存储任何数据；代理连不上时页面会明说，可改用下方令牌方式。</li>
-            <li>GitHub 仓库令牌同理：<b>加密存在这台设备</b>，不写进歌词文件，「清除已保存」一并清掉，别给大权限令牌；公开仓库载入、下载和歌词板预览歌词不用令牌，预览只看样式、不改编辑区。仓库主只给目标仓库 Contents 读写即可直写；别人贡献先 fork 仓库，令牌选自己的 fork、给 Contents 与 Pull requests 读写，歌词会提交到你的 fork 并向目标仓库开 PR，等仓库主审核合并，合并后自动发布发行版并注明来源。仓库主一键贡献成功后，歌词会同时在歌词仓库发布为发行版（Release），附件即歌词文件，说明里注明贡献者与来源，别人可直接下载附件。</li>
+            <li>Key 的费用是服务商按用量收的，<b>和本站无关</b>。报 401 多半是 Key 填错、被删、过期，或账户没余额。</li>
+            <li>一键贡献推荐「<b>用 GitHub 登录</b>」：在 GitHub 页面输代码授权，只申请<b>公开仓库权限</b>（public_repo），凭据加密存在本机。GitHub 登录接口不允许网页直读，请求经本站小代理（ttml-github-login.netlify.app）转发，代理只转发、不存储；连不上时页面会明说，可改用令牌方式。</li>
+            <li>令牌同理加密存本机，别给大权限。公开仓库的歌词<b>不用登录</b>就能预览、下载、载入编辑。</li>
           </ul>
         </section>
 
         <section>
-          <h2><span class="n">4</span>版权</h2>
-          <p>歌词和歌曲的版权归原权利方。这个工具只是加工你手里的文件，请<b>只处理你有权用的</b>，导出和嵌好的自己用，别拿去侵权分发。本站不提供歌曲下载，也没有歌词库。</p>
+          <h2><span class="n">4</span>一键贡献与歌词仓库</h2>
+          <p>点「<b>一键贡献</b>」，歌词会进公开仓库 <a href="https://github.com/zjbenjamin/ttml-lyrics" target="_blank" rel="noopener noreferrer">zjbenjamin/ttml-lyrics</a>：仓库主直接写入并自动发布发行版（Release），说明里注明贡献者与来源；其他人先 fork、提 PR，等仓库主审核合并，合并后同样自动发发行版。贡献前会先查重，同一首歌不会重复收。</p>
+          <p>贡献出去就是<b>公开</b>的，任何人都能下载。只贡献你愿意公开、且有权分享的歌词；不想公开的，导出到自己手机就好。</p>
         </section>
 
         <section>
-          <h2><span class="n">5</span>结果自己扫一遍</h2>
-          <p>注音、翻译都是自动生成的，<b>会出错</b>：多音字读错、译文别扭，都发生过。导出前在预览里扫一遍，不对的逐行改。嵌进歌曲之前<b>先备份原文件</b>，免得不满意找不回原来的。</p>
+          <h2><span class="n">5</span>版权</h2>
+          <p>歌词和歌曲的版权归原权利方。这个工具只是加工你手里的文件，请<b>只处理你有权用的</b>，别拿去侵权分发。本站不提供歌曲下载。</p>
         </section>
 
         <section>
-          <h2><span class="n">6</span>换播放器可能不一样</h2>
+          <h2><span class="n">6</span>结果自己扫一遍</h2>
+          <p>注音、翻译都是自动生成的，<b>会出错</b>：多音字读错、译文别扭，都发生过。导出前在歌词板里跟着唱一遍，不对的逐行改。嵌进歌曲之前<b>先备份原文件</b>，免得不满意找不回原来的。</p>
+        </section>
+
+        <section>
+          <h2><span class="n">7</span>换播放器可能不一样</h2>
           <p>注音是按光锥音乐的<b>逐段对齐格式</b>导出的，在光锥里最完整。别的播放器有的只显示整行、有的不显示注音，那是播放器支不支持，不是文件坏了。</p>
         </section>
 
         <section>
-          <h2><span class="n">7</span>字体说明</h2>
-          <p>全站用 <b>MiSans</b>（小米），依其许可<b>免费商用</b>，CDN 原样加载，没改字体文件。加载失败会自动用系统字体，不影响使用。</p>
-        </section>
-
-        <section>
-          <h2><span class="n">8</span>免责与联系</h2>
+          <h2><span class="n">8</span>字体、免责与联系</h2>
+          <p>全站用 <b>MiSans</b>（小米），依其许可免费商用，CDN 原样加载；加载失败会自动用系统字体，不影响使用。</p>
           <p>工具免费，尽力做好，但<b>不保证没故障</b>。文件损坏、API 费用这类损失得自己承担，所以前面才让你备份、看好 Key 用量。</p>
           <p>有问题或想法，<a href="./index.html">主页</a>页脚有联系方式，邮箱、微博、Telegram 都能找到我。</p>
         </section>
@@ -171,7 +184,7 @@
 
       <footer>
         <div><a href="./index.html">返回 TTML 修改主页</a></div>
-        <div style="margin-top:10px;">TTML 修改 v2.1.5 · 网页运营者：Rock</div>
+        <div style="margin-top:10px;">TTML 修改 v2.1.6 · 网页运营者：Rock</div>
         <div>© 2026 Rock 版权所有 · 歌词及歌曲版权归原权利方所有，本工具仅供个人使用。</div>
       </footer>
     </div>

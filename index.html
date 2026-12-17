@@ -2402,6 +2402,86 @@
         .pv-line.active .pv-tr, .pv-line.active .pv-bg,
         .pv-line.active .pv-status { animation: none; }
       }
+
+      /* ---- 歌词动画 v2.1.6：学 Apple Music。逐字是平滑填充扫过，
+         不是逐字跳动缩放；当前行整体柔和放大，行间靠滚动弹簧
+         滑过去；背景是封面色晕染，克制不抢字。 ---- */
+      #previewPanel { --pv-cover: none; }
+      .pv-art {
+        background-image: var(--pv-cover),
+          radial-gradient(72% 52% at 50% -8%, rgba(var(--pv-accent),.20), transparent 66%),
+          linear-gradient(175deg, #1b1c20 0%, #111214 52%, #0a0a0c 100%);
+        background-size: cover, auto, auto;
+        background-position: center, center, center;
+        filter: blur(46px) saturate(1.25) brightness(.52);
+        animation-duration: 90s;
+      }
+      /* 行：只做透明度与整体缩放的柔和过渡，无入场上浮、无过冲 */
+      .pv-line {
+        opacity: .58; transform: scale(.985);
+        transition: opacity .65s ease, transform .75s cubic-bezier(.22,1,.36,1);
+      }
+      .pv-line.voice-left { transform-origin: 0 50%; }
+      .pv-line.voice-right { transform-origin: 100% 50%; }
+      .pv-line.voice-center { transform-origin: 50% 50%; }
+      #previewPanel.is-playing .pv-line[data-dist="1"] { opacity: .82; transform: scale(.99); }
+      #previewPanel.is-playing .pv-line[data-dist="2"] { opacity: .68; transform: scale(.985); }
+      #previewPanel.is-playing .pv-line[data-dist="3"] { opacity: .58; transform: scale(.982); }
+      #previewPanel.is-playing .pv-line[data-dist="far"] { opacity: .48; transform: scale(.98); }
+      #previewPanel.is-playing .pv-line.done[data-dist] { opacity: .52; }
+      .pv-line.done { opacity: .55; }
+      .pv-line.active,
+      .pv-line.voice-left.active,
+      .pv-line.voice-right.active,
+      .pv-line.voice-center.active {
+        opacity: 1; transform: scale(1.028);
+        background: none; border: none; box-shadow: none;
+      }
+      .pv-line.active .pv-main, .pv-line.active .pv-roman,
+      .pv-line.active .pv-tr, .pv-line.active .pv-bg,
+      .pv-line.active .pv-status { animation: none; }
+      /* 逐字平滑填充：--p 由 JS 每帧推进，渐变边缘留一点羽化，
+         白色像光一样扫过每个字；字本身不动、不缩放、不上浮 */
+      .pv-line .kw {
+        transform: none;
+        color: transparent; -webkit-text-fill-color: transparent;
+        background-image: linear-gradient(90deg,
+          #ffffff calc(var(--p) - 6%),
+          rgba(255,255,255,.46) calc(var(--p) + 22%));
+        -webkit-background-clip: text; background-clip: text;
+        transition: --p .07s linear;
+        text-shadow: none;
+      }
+      .pv-line.active .kw { color: transparent; }
+      .pv-line .kw.done, .pv-line .kw.on { color: transparent; transform: none; text-shadow: none; }
+      /* 长音只轻轻呼吸光晕，幅度很小，不跳字 */
+      .pv-line .kw.long.on {
+        transform: none; filter: none;
+        animation: pvLongBreath 2.2s ease-in-out infinite alternate;
+      }
+      @keyframes pvLongBreath {
+        from { filter: drop-shadow(0 0 2px rgba(255,255,255,.25)); }
+        to { filter: drop-shadow(0 0 7px rgba(255,255,255,.55)); }
+      }
+      .pv-line .pv-roman .kw {
+        background-image: linear-gradient(90deg,
+          #ffffff calc(var(--p) - 6%),
+          rgba(var(--pv-accent),.55) calc(var(--p) + 22%));
+      }
+      .pv-line .pv-bg .kw {
+        background-image: linear-gradient(90deg,
+          #ffffff calc(var(--p) - 6%),
+          rgba(195,207,233,.52) calc(var(--p) + 22%));
+      }
+      .pv-line .pv-bg .kw.long.on { filter: none; animation-name: pvLongBreath; }
+      @supports not ((-webkit-background-clip: text) or (background-clip: text)) {
+        .pv-line .kw { color: rgba(255,255,255,.55); -webkit-text-fill-color: currentColor; background: none; }
+        .pv-line .kw.done, .pv-line .kw.on { color: #ffffff; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .pv-line, .pv-line.active { transform: none; transition-duration: .01s; }
+        .pv-line .kw, .pv-line .kw.long.on { animation: none; transition: none; }
+      }
     </style>
   </head>
   <body>
@@ -2999,7 +3079,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.1.5";
+var APP_VERSION = "v2.1.6";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -8309,11 +8389,51 @@ async function parseSongMeta(file) {
   classifyLyrics(meta);
   return meta;
 }
+
+/* Apple Music 式背景：封面本身重模糊做底，再取一抹封面色做
+   强调色（压暗、去饱和，克制不抢字）。无封面恢复默认雾蓝。 */
+function setPvCoverBackdrop(url) {
+  var panel = $("previewPanel");
+  if (!panel) return;
+  if (!url) {
+    panel.style.removeProperty("--pv-cover");
+    panel.style.removeProperty("--pv-accent");
+    return;
+  }
+  panel.style.setProperty("--pv-cover", 'url("' + url + '")');
+  var img = new Image();
+  img.onload = function () {
+    try {
+      var cv = document.createElement("canvas");
+      cv.width = 24; cv.height = 24;
+      var cx = cv.getContext("2d", { willReadFrequently: true });
+      cx.drawImage(img, 0, 0, 24, 24);
+      var d = cx.getImageData(0, 0, 24, 24).data;
+      var r = 0, g = 0, b = 0, w = 0, i;
+      for (i = 0; i < d.length; i += 4) {
+        var mx = Math.max(d[i], d[i+1], d[i+2]), mn = Math.min(d[i], d[i+1], d[i+2]);
+        var weight = 0.25 + (mx - mn) / 255; /* 偏向有颜色的像素 */
+        r += d[i] * weight; g += d[i+1] * weight; b += d[i+2] * weight; w += weight;
+      }
+      if (!w) return;
+      r /= w; g /= w; b /= w;
+      /* 向中性灰收一半，再抬到柔和亮度，避免荧光色 */
+      var lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      r = r * 0.55 + lum * 0.45; g = g * 0.55 + lum * 0.45; b = b * 0.55 + lum * 0.45;
+      var target = 168, cur = Math.max(1, 0.299 * r + 0.587 * g + 0.114 * b);
+      var k = Math.min(1.6, Math.max(0.7, target / cur));
+      var clamp = function (v) { return Math.round(Math.min(225, Math.max(70, v * k))); };
+      panel.style.setProperty("--pv-accent", clamp(r) + "," + clamp(g) + "," + clamp(b));
+    } catch (e) { /* 取色失败就用默认雾蓝 */ }
+  };
+  img.src = url;
+}
 function resetSongMetaUI() {
   var box = $("songMeta");
   if (box) box.hidden = true;
   var img = $("pvCoverImg");
   if (img) { img.hidden = true; img.removeAttribute("src"); }
+  setPvCoverBackdrop(null);
   updatePvAtmos(null);
   var t = $("pvTitle"); if (t && !state.files.length) t.textContent = "歌词预览";
   var ar = $("pvArtist"); if (ar && !state.files.length) ar.textContent = "TTML 歌词";
@@ -8368,10 +8488,12 @@ function renderSongMeta(meta) {
     coverBox.innerHTML = '<img alt="" src="' + audioState.coverUrl + '" />';
     var pvImg = $("pvCoverImg");
     if (pvImg) { pvImg.src = audioState.coverUrl; pvImg.hidden = false; }
+    setPvCoverBackdrop(audioState.coverUrl);
   } else {
     coverBox.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>';
     var pvImg2 = $("pvCoverImg");
     if (pvImg2) { pvImg2.hidden = true; pvImg2.removeAttribute("src"); }
+    setPvCoverBackdrop(null);
   }
   /* preview board identity follows the song when tags exist */
   if (meta.title) $("pvTitle").textContent = meta.title;
@@ -8787,9 +8909,9 @@ function scrollPreviewToLine(el, force) {
     var x = body.scrollTop;
     var steps = 3, sdt = dt / steps, s;
     for (s = 0; s < steps; s++) {
-      var accel = (anim.target - x) * 165 - anim.vel * 24;
+      var accel = (anim.target - x) * 118 - anim.vel * 24;
       anim.vel += accel * sdt;
-      if (anim.vel > 1600) anim.vel = 1600; else if (anim.vel < -1600) anim.vel = -1600;
+      if (anim.vel > 1250) anim.vel = 1250; else if (anim.vel < -1250) anim.vel = -1250;
       x += anim.vel * sdt;
     }
     if (Math.abs(anim.target - x) < 0.5 && Math.abs(anim.vel) < 10) {
