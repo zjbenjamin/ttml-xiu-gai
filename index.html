@@ -2618,7 +2618,7 @@
             <button class="btn small" id="ghToggle" type="button" aria-expanded="false">展开</button>
           </div>
           <div class="gh-repo-body" id="ghRepoBody" hidden>
-<p class="t-hint" style="margin:0;">贡献到 <b>zjbenjamin/ttml-lyrics</b>（main 分支），载入也从这个仓库。</p>
+<p class="t-hint" style="margin:0;">当前绑定仓库：<a id="ghBoundRepoLink" href="https://github.com/zjbenjamin/ttml-lyrics" target="_blank" rel="noopener noreferrer"><b id="ghBoundRepo">zjbenjamin/ttml-lyrics</b></a>（main 分支），贡献和载入都走这个仓库。<span id="ghBoundRepoNote"></span></p>
             <div class="gh-login" id="ghLoginRow">
               <span class="t-hint">未登录：点页面右上角「GitHub 登录」，登录后即可一键贡献，只申请公开仓库权限（public_repo），不用建令牌。</span>
             </div>
@@ -3144,8 +3144,44 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.2.3";
+var APP_VERSION = "v2.2.4";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
+/* Fork 绑定：工具被 fork 后部署到 owner.github.io/<tool-repo>/ 时，
+   一键贡献自动改绑 fork 者自己的 owner/ttml-lyrics；原站与本地/
+   自定义域名无法推导时仍绑 zjbenjamin/ttml-lyrics。 */
+var ORIGINAL_GITHUB_OWNER = "zjbenjamin";
+var LYRICS_REPO_NAME = "ttml-lyrics";
+function detectBoundGithubRepo(loc) {
+  loc = loc || (typeof location !== "undefined" ? location : null);
+  var fallback = { owner: ORIGINAL_GITHUB_OWNER, toolRepo: "ttml-xiu-gai",
+    repo: ORIGINAL_GITHUB_OWNER + "/" + LYRICS_REPO_NAME, isFork: false };
+  if (!loc) return fallback;
+  var host = String(loc.hostname || "").toLowerCase();
+  var m = host.match(/^([a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?)\.github\.io$/);
+  if (!m) return fallback;
+  var owner = m[1];
+  var seg = String(loc.pathname || "").split("/").filter(Boolean);
+  var toolRepo = "ttml-xiu-gai";
+  if (seg.length) {
+    try { toolRepo = decodeURIComponent(seg[0]); } catch (e) { toolRepo = seg[0]; }
+    if (!/^[A-Za-z0-9_.-]+$/.test(toolRepo)) toolRepo = "ttml-xiu-gai";
+  }
+  return { owner: owner, toolRepo: toolRepo,
+    repo: owner + "/" + LYRICS_REPO_NAME,
+    isFork: owner !== ORIGINAL_GITHUB_OWNER };
+}
+var BOUND_GITHUB = detectBoundGithubRepo();
+var BOUND_GITHUB_REPO = BOUND_GITHUB.repo;
+function syncGhBoundRepoUI() {
+  var name = document.getElementById("ghBoundRepo");
+  var link = document.getElementById("ghBoundRepoLink");
+  var note = document.getElementById("ghBoundRepoNote");
+  if (name) name.textContent = BOUND_GITHUB_REPO;
+  if (link) link.href = "https://github.com/" + BOUND_GITHUB_REPO;
+  if (note) note.textContent = BOUND_GITHUB.isFork
+    ? "已按当前 Pages 地址（" + BOUND_GITHUB.owner + ".github.io/" + BOUND_GITHUB.toolRepo + "）自动绑定 fork 仓库。"
+    : "原站绑定。";
+}
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
           String(html || "").match(/TTML 修改\s+(v\d+(?:\.\d+)*)/);
@@ -3186,6 +3222,7 @@ async function checkLatestVersion() {
 (function renderAppVersion() {
   var el = document.getElementById("appVersion");
   if (el) el.textContent = APP_VERSION;
+  syncGhBoundRepoUI();
 })();
 /* ================= state ================= */
 var state = {
@@ -12761,9 +12798,9 @@ var ghAuthAvatar = "";
 var ghTokenRevealedFromMemory = false;
 function currentGithubConfig() {
   var typed = $("ghToken") ? $("ghToken").value.trim() : "";
-  /* 贡献仓库固定，不让用户改。 */
+  /* 贡献仓库按当前 Pages 地址绑定（原站或 fork），不让用户改。 */
   return normalizeGithubConfig({
-    repo: "zjbenjamin/ttml-lyrics",
+    repo: BOUND_GITHUB_REPO,
     branch: "main",
     dir: "",
     token: typed || ghMemoryToken,
@@ -12948,7 +12985,7 @@ function applyLlmConfig(cfg) {
   syncEngineBadge();
   syncVaultUI();
 }
-var DEFAULT_GITHUB_REPO = "zjbenjamin/ttml-lyrics";
+var DEFAULT_GITHUB_REPO = BOUND_GITHUB_REPO;
 function applyGithubConfig(gh) {
   /* 没保存过配置（gh 为空）时预填默认歌词仓库；保存过的原样恢复，不覆盖。 */
   gh = normalizeGithubConfig(gh == null ? { repo: DEFAULT_GITHUB_REPO, branch: "main", dir: "" } : gh);
@@ -16994,7 +17031,7 @@ async function ghFetchFileText(gh, parts, item) {
 }
 async function ghListFiles() {
   var gh = currentGithubConfig(), parts = ghRepoParts(gh);
-  if (!parts) { setGhStatus("贡献仓库固定为 zjbenjamin/ttml-lyrics。", "err"); return; }
+  if (!parts) { setGhStatus("当前绑定仓库无效：" + BOUND_GITHUB_REPO + "。", "err"); return; }
   var btn = $("ghListBtn"); btn.disabled = true;
   setGhStatus("正在列 " + gh.repo + " …");
   try {
@@ -17180,7 +17217,7 @@ async function ghPreviewFile(item, btn, row) {
     return;
   }
   var gh = currentGithubConfig(), parts = ghRepoParts(gh);
-  if (!parts) { setGhStatus("贡献仓库固定为 zjbenjamin/ttml-lyrics。", "err"); return; }
+  if (!parts) { setGhStatus("当前绑定仓库无效：" + BOUND_GITHUB_REPO + "。", "err"); return; }
   if (!row && btn) row = btn.closest(".gh-file");
   if (!row) {
     var rows = document.querySelectorAll("#ghFileList .gh-file");
@@ -17222,7 +17259,7 @@ async function ghPreviewFile(item, btn, row) {
 })();
 async function ghLoadFile(item, btn) {
   var gh = currentGithubConfig(), parts = ghRepoParts(gh);
-  if (!parts) { setGhStatus("贡献仓库固定为 zjbenjamin/ttml-lyrics。", "err"); return; }
+  if (!parts) { setGhStatus("当前绑定仓库无效：" + BOUND_GITHUB_REPO + "。", "err"); return; }
   if (btn) btn.disabled = true;
   setGhStatus("正在载入 " + item.name + " …");
   try {
@@ -17242,7 +17279,7 @@ async function ghLoadFile(item, btn) {
 }
 async function ghDownloadFile(item, btn) {
   var gh = currentGithubConfig(), parts = ghRepoParts(gh);
-  if (!parts) { setGhStatus("贡献仓库固定为 zjbenjamin/ttml-lyrics。", "err"); return; }
+  if (!parts) { setGhStatus("当前绑定仓库无效：" + BOUND_GITHUB_REPO + "。", "err"); return; }
   if (btn) { btn.disabled = true; btn.textContent = "下载中…"; }
   setGhStatus("正在下载 " + item.name + " …");
   try {
@@ -17805,7 +17842,7 @@ async function ghSaveToRepo() {
   if (!guardExport(file)) return;
   var gh = currentGithubConfig(), parts = ghRepoParts(gh);
   setGhPanelOpen(true);
-  if (!parts) { setGhStatus("贡献仓库固定为 zjbenjamin/ttml-lyrics。", "err"); return; }
+  if (!parts) { setGhStatus("当前绑定仓库无效：" + BOUND_GITHUB_REPO + "。", "err"); return; }
   if (!gh.token) { setGhStatus("一键贡献需要先登录：点页面右上角「GitHub 登录」，或在高级设置里填访问令牌。", "err"); setGhPanelOpen(true); if ($("ghTopLoginBtn")) $("ghTopLoginBtn").focus(); return; }
   var btn = $("ghSaveBtn"); btn.disabled = true;
   var name = ghSaveFileName(file);
