@@ -397,7 +397,7 @@
            is viewport minus measured action-bar height minus the
            head/deck chrome and breathing room, so the deck never
           贴着 or slides under 复制 / 下载 */
-        #previewPanel .pv-body { height: clamp(360px, 58dvh, 620px); max-height: 620px; }
+        #previewPanel .pv-body { height: clamp(420px, 64dvh, 680px); max-height: 680px; }
         #previewPanel .pv-head { padding: 16px 18px 6px; }
         #previewPanel .pv-cover { width: 48px; height: 48px; }
         #previewPanel .pv-deck { padding-bottom: 20px; }
@@ -865,7 +865,7 @@
          no filter / backdrop-filter animation): depth while playing
          comes from data-dist opacity + scale steps set by JS only
          when the active line changes, not from a per-frame blur. */
-      .pv-line { display: block; visibility: visible; height: auto; max-height: none; position: relative; padding: 10px 14px 11px; margin: 3px -8px; border-radius: 16px; cursor: pointer; transform-origin: 0 50%; transition: opacity .26s ease-out, color .22s ease-out; contain: layout style; }
+      .pv-line { display: block; visibility: visible; height: auto; max-height: none; position: relative; padding: 7px 14px 8px; margin: 1px -8px; opacity: .96; border-radius: 16px; cursor: pointer; transform-origin: 0 50%; transition: opacity .26s ease-out, color .22s ease-out; contain: layout style; }
       .pv-line::before {
         content: ""; position: absolute; left: -4px; top: 50%; width: 7px; height: 7px; border-radius: 50%;
         background: #ffffff; box-shadow: 0 0 10px rgba(255,255,255,.95), 0 0 20px rgba(255,255,255,.45);
@@ -877,16 +877,16 @@
         animation: none;
       }
       .pv-line.active::before { display: none; }
-      .pv-line.done { opacity: .46; }
+      .pv-line.done { opacity: .84; }
       /* distance falloff while playing (JS sets data-dist on change only) */
-      #previewPanel.is-playing .pv-line[data-dist="1"] { opacity: .90; transform: none; }
-      #previewPanel.is-playing .pv-line[data-dist="2"] { opacity: .76; transform: none; }
-      #previewPanel.is-playing .pv-line[data-dist="3"] { opacity: .62; transform: none; }
-      #previewPanel.is-playing .pv-line[data-dist="far"] { opacity: .50; transform: none; }
-      #previewPanel.is-playing .pv-line.done[data-dist] { opacity: .46; }
+      #previewPanel.is-playing .pv-line[data-dist="1"] { opacity: .98; transform: none; }
+      #previewPanel.is-playing .pv-line[data-dist="2"] { opacity: .94; transform: none; }
+      #previewPanel.is-playing .pv-line[data-dist="3"] { opacity: .90; transform: none; }
+      #previewPanel.is-playing .pv-line[data-dist="far"] { opacity: .84; transform: none; }
+      #previewPanel.is-playing .pv-line.done[data-dist] { opacity: .84; }
       /* 歌词板多行同时展示：全部行展开注音/译文滚动显示，前后行保持可见，当前行只高亮文字、不加框、不单行聚焦。 */
       @media (prefers-reduced-motion: reduce) { .pv-line.active { animation: none; } .pv-line, .pv-line::before { transition-duration: .01s; } }
-      .pv-line .pv-main { color: rgba(255,255,255,.48); font-size: 21px; font-weight: 700; line-height: 1.5; letter-spacing: -.015em; text-shadow: 0 1px 12px rgba(0,0,0,.28); transition: color .22s ease-out; }
+      .pv-line .pv-main { color: rgba(255,255,255,.84); font-size: 21px; font-weight: 700; line-height: 1.5; letter-spacing: -.015em; text-shadow: 0 1px 12px rgba(0,0,0,.28); transition: color .22s ease-out; }
       .pv-line.active .pv-main { color: #ffffff; text-shadow: 0 2px 18px rgba(0,0,0,.35), 0 0 26px rgba(255,255,255,.14); }
       /* per-word / per-syllable karaoke fill: --p is set from JS each
          frame, but @property registration lets the browser tween it
@@ -896,7 +896,7 @@
         --p: 0%;
         display: inline-block;
         transition: --p .09s linear, transform .2s ease-out;
-        background-image: linear-gradient(90deg, #ffffff 0, #ffffff var(--p), rgba(255,255,255,.48) var(--p), rgba(255,255,255,.48) 100%);
+        background-image: linear-gradient(90deg, #ffffff 0, #ffffff var(--p), rgba(255,255,255,.84) var(--p), rgba(255,255,255,.84) 100%);
         -webkit-background-clip: text; background-clip: text; color: transparent;
       }
       /* AMLL-style word emphasis: the word being sung right now lifts
@@ -932,14 +932,14 @@
         .pv-line .kw, .pv-line .kw.long { transition: none; }
         .pv-line .kw.on, .pv-line .kw.long.on { transform: none; }
       }
-      .pv-line .pv-main ruby rt { font-size: 10.5px; color: rgba(255,255,255,.52); font-weight: 500; letter-spacing: .04em; }
+      .pv-line .pv-main ruby rt { font-size: 10.5px; color: rgba(255,255,255,.78); font-weight: 500; letter-spacing: .04em; }
       .pv-line.active .pv-main ruby rt { color: rgba(255,255,255,.82); }
       /* 歌词板逐词注音：同一词组盒子，注音字号固定、原文更大。
          --rw-min 是按 11.5px 注音估的 px 宽，歌词板注音 10.5px，
          按 .94 折算（沉浸注音同为 10.5px，同一折算），盒子始终
          装得下注音并留出词间间隔，长注音不与相邻词黏连 */
       .pv-line .pv-main .rw { padding-top: .58em; min-width: calc(var(--rw-min, 0px) * .94); margin-right: 4px; }
-      .pv-line .pv-main .rw-rt { font-size: calc(10.5px * var(--rt-scale, 1)); color: rgba(255,255,255,.52); letter-spacing: .04em; }
+      .pv-line .pv-main .rw-rt { font-size: calc(10.5px * var(--rt-scale, 1)); color: rgba(255,255,255,.78); letter-spacing: .04em; }
       .pv-line.active .pv-main .rw-rt { color: rgba(255,255,255,.82); }
       #previewPanel.immersive .pv-line .pv-main .rw { min-width: calc(var(--rw-min, 0px) * .94); }
       /* per-line status row on the lyric board: translation /
@@ -994,14 +994,14 @@
         color: #f6c3d9; background: rgba(246,195,217,.14); border: 1px solid rgba(246,195,217,.25);
         border-radius: 999px; padding: 2px 7px; margin-right: 7px; vertical-align: 2px;
       }
-      .pv-line .pv-roman { color: rgba(255,255,255,.42); font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: .09em; line-height: 1.4; margin-bottom: 5px; }
+      .pv-line .pv-roman { color: rgba(255,255,255,.72); font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: .09em; line-height: 1.4; margin-bottom: 5px; }
       .pv-line.active .pv-roman { color: rgba(255,255,255,.74); }
-      .pv-line .pv-tr { color: rgba(255,255,255,.58); font-size: 14px; font-weight: 500; line-height: 1.55; margin-top: 6px; letter-spacing: .01em; }
+      .pv-line .pv-tr { color: rgba(255,255,255,.82); font-size: 14px; font-weight: 500; line-height: 1.55; margin-top: 6px; letter-spacing: .01em; }
       .pv-line.active .pv-tr { color: rgba(255,255,255,.95); }
-      .pv-line .pv-bg { color: rgba(246,195,217,.42); font-size: 14.5px; font-weight: 600; margin-top: 4px; line-height: 1.55; }
+      .pv-line .pv-bg { color: rgba(246,195,217,.80); font-size: 14.5px; font-weight: 600; margin-top: 4px; line-height: 1.55; }
       .pv-line.active .pv-bg { color: rgba(246,195,217,.88); }
       .pv-line .pv-bg .kw {
-        background-image: linear-gradient(90deg, #f6c3d9 0, #f6c3d9 var(--p), rgba(255,255,255,.34) var(--p), rgba(255,255,255,.34) 100%);
+        background-image: linear-gradient(90deg, #f6c3d9 0, #f6c3d9 var(--p), rgba(246,195,217,.72) var(--p), rgba(246,195,217,.72) 100%);
       }
       /* AMLL interlude dots: during a break of 3s or more (including
          the intro before the first line) three dots breathe where the
@@ -2595,7 +2595,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.0.9";
+var APP_VERSION = "v2.1.0";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -8332,7 +8332,7 @@ function scrollPreviewToLine(el, force) {
   if (!n && el.getBoundingClientRect) {
     top = body.scrollTop + (el.getBoundingClientRect().top - body.getBoundingClientRect().top);
   }
-  var target = top - body.clientHeight * 0.42;
+  var target = top + (el.offsetHeight || 0) / 2 - body.clientHeight * 0.5;
   target = Math.max(0, Math.min(target, Math.max(0, body.scrollHeight - body.clientHeight)));
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     cancelPvScroll(); body.scrollTop = target; return;
