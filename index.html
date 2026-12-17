@@ -2006,8 +2006,8 @@
         </div>
         <div class="gh-repo" id="ghRepoPanel">
           <div class="gh-repo-head">
-            <b>共享歌词 · GitHub 仓库</b>
-            <span class="t-hint">将生成的歌词共享至仓库，或载入仓库中的共享歌词。公开仓库无需令牌即可载入。</span>
+            <b>一键贡献 · GitHub 仓库</b>
+            <span class="t-hint">将生成的歌词贡献至仓库，或载入仓库中的贡献歌词。公开仓库无需令牌即可载入。</span>
             <button class="btn small" id="ghToggle" type="button" aria-expanded="false">展开</button>
           </div>
           <div class="gh-repo-body" id="ghRepoBody" hidden>
@@ -2017,12 +2017,12 @@
               <div class="field"><label for="ghDir">目录（留空为根目录）</label><input id="ghDir" class="mono" type="text" autocomplete="off" spellcheck="false" placeholder="lyrics" /></div>
             </div>
             <div class="gh-keyrow" style="margin-top:8px;">
-              <div class="field"><label for="ghToken">访问令牌（共享歌词时需要）</label><input id="ghToken" class="mono" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…（公开仓库载入可不填）" /></div>
+              <div class="field"><label for="ghToken">访问令牌（一键贡献时需要）</label><input id="ghToken" class="mono" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…（公开仓库载入可不填）" /></div>
               <button class="btn small" id="ghTokenToggle" type="button">显示</button>
             </div>
             <p class="t-hint" style="margin:6px 0 0;">令牌用 fine-grained PAT 就够：GitHub 设置 → Developer settings → Fine-grained tokens，只选这一个仓库，权限只给 Contents 读写。令牌和大模型 Key 一样加密存在这台设备，不会写进歌词文件；「清除已保存」会一并清掉。</p>
             <div class="gh-actions">
-              <button class="btn small primary" id="ghListBtn" type="button">载入共享歌词</button>
+              <button class="btn small primary" id="ghListBtn" type="button">载入贡献歌词</button>
               <button class="btn small ghost" id="ghUndoBtn" type="button" hidden>撤销载入</button>
             </div>
             <div class="gh-status" id="ghStatus" role="status"></div>
@@ -2497,7 +2497,7 @@
         <span class="summary" id="actionSummary">还没载入文件</span>
         <button class="btn" id="copyBtn" type="button">复制代码</button>
         <button class="btn" id="downloadAllBtn" type="button" hidden>下载全部</button>
-        <button class="btn primary" id="ghSaveBtn" type="button">共享歌词</button>
+        <button class="btn primary" id="ghSaveBtn" type="button">一键贡献</button>
         <button class="btn primary" id="downloadBtn" type="button">下载 TTML</button>
       </div>
     </div>
@@ -16102,7 +16102,7 @@ async function ghListFiles() {
     var list = $("ghFileList");
     list.innerHTML = "";
     if (!items.length) {
-      setGhStatus("这个目录里没有 .ttml 文件" + (gh.dir ? "（目录 " + gh.dir + "）" : "") + "。请先共享一份至仓库，或更换目录。", "err");
+      setGhStatus("这个目录里没有 .ttml 文件" + (gh.dir ? "（目录 " + gh.dir + "）" : "") + "。请先贡献一份至仓库，或更换目录。", "err");
       return;
     }
     items.sort(function (a, b) { return a.name.localeCompare(b.name); });
@@ -16175,11 +16175,11 @@ async function ghSaveToRepo() {
   var gh = currentGithubConfig(), parts = ghRepoParts(gh);
   setGhPanelOpen(true);
   if (!parts) { setGhStatus("先在上面填仓库，格式 owner/repo。", "err"); $("ghRepo").focus(); return; }
-  if (!gh.token) { setGhStatus("共享歌词需要令牌：填 fine-grained PAT（只选这个仓库，Contents 读写）。", "err"); $("ghToken").focus(); return; }
+  if (!gh.token) { setGhStatus("一键贡献需要令牌：填 fine-grained PAT（只选这个仓库，Contents 读写）。", "err"); $("ghToken").focus(); return; }
   var btn = $("ghSaveBtn"); btn.disabled = true;
   var name = ghSaveFileName(file);
   var path = (gh.dir ? gh.dir + "/" : "") + name;
-  btn.textContent = "共享中…"; setGhStatus("正在共享 " + path + " 到 " + gh.repo + " …");
+  btn.textContent = "贡献中…"; setGhStatus("正在贡献 " + path + " 到 " + gh.repo + " …");
   try {
     var text = buildExport(file, options()).text;
     var put = async function () {
@@ -16206,7 +16206,7 @@ async function ghSaveToRepo() {
     var url = out && out.content && out.content.html_url;
     var el = $("ghStatus");
     el.className = "gh-status ok";
-    el.textContent = "已共享至仓库：" + path + "。";
+    el.textContent = "已贡献至仓库：" + path + "。";
     if (url) {
       var a = document.createElement("a");
       a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
@@ -16214,10 +16214,10 @@ async function ghSaveToRepo() {
       el.appendChild(document.createTextNode(" "));
       el.appendChild(a);
     }
-    toast("已共享至 GitHub 仓库");
+    toast("已贡献至 GitHub 仓库");
   } catch (err) {
     setGhStatus(err.message || "存文件失败。", "err");
-  } finally { btn.disabled = false; btn.textContent = "共享歌词"; }
+  } finally { btn.disabled = false; btn.textContent = "一键贡献"; }
 }
 (function () {
   var tog = $("ghToggle");
