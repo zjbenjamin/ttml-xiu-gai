@@ -1,0 +1,25 @@
+name: 同步歌词仓库
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 同步 ttml-lyrics 到 lyrics 文件夹
+        run: |
+          rm -rf /tmp/lyrics lyrics
+          git clone --depth 1 https://github.com/zjbenjamin/ttml-lyrics.git /tmp/lyrics
+          mkdir -p lyrics
+          cp /tmp/lyrics/*.ttml lyrics/ 2>/dev/null || true
+          cp /tmp/lyrics/README.md lyrics/README.md 2>/dev/null || true
+      - name: 提交同步
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add lyrics
+          if git diff --cached --quiet; then echo "无变化"; else git commit -m "同步歌词仓库" && git push; fi
