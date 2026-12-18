@@ -4206,16 +4206,19 @@
         color:rgba(235,235,245,.60) !important;
         font-size:10.5px;font-weight:600;padding:3px 8px}
       #lineList .line-main{
-        font-size:16px;font-weight:650;line-height:1.5;
-        letter-spacing:-.01em;word-spacing:-.08em;margin:0 0 4px}
+        font-size:16px;font-weight:650;line-height:1.62;
+        letter-spacing:-.01em;word-spacing:-.04em;margin:2px 0 6px}
       #lineList .line-main .rw{
         min-width:calc(var(--rw-min,0px) * .96);
         padding:.58em 0 0;margin-right:3px}
       #lineList .line-main .rw-sp{margin-left:.12em}
       #lineList .line-main .rw-rt,#lineList .line-main ruby rt{
-        font-size:calc(10.5px * var(--rt-scale,1));
-        font-weight:500;letter-spacing:0;
-        color:rgba(235,235,245,.55) !important}
+        font-size:calc(11px * var(--rt-scale,1));
+        font-weight:600;letter-spacing:.01em;
+        color:rgba(235,235,245,.78) !important}
+      #lineList .trans-row input[data-roman],
+      #lineList .trans-row input[data-bgroman]{
+        font-family:var(--mono);letter-spacing:.01em}
       #lineList .line-bg{
         font-size:13px;line-height:1.55;margin-top:6px;
         color:rgba(235,235,245,.60) !important}
@@ -8273,7 +8276,7 @@ function mergeJaWordGroups(groups) {
         cur = joinInto(joinInto(cur, nxt), groups[i + 2]); i += 2; merged = true;
       } else if (dictHas(joined) || /っ$/.test(cur.text) ||
           (/^[\u3400-\u9fff\u2e80-\u2fdf\u3005]$/.test(cur.text) &&
-           /^[\u3040-\u309f]/.test(nxt.text) &&
+           /^[\u3040-\u309f]/.test(nxt.text) && nxt.text.length <= 2 &&
            !/^[はがをにへとのもでかねよだ]/.test(nxt.text))) {
         cur = joinInto(cur, nxt); i += 1; merged = true;
       }
@@ -8390,14 +8393,117 @@ function gluedRomanWords(text, line) {
   var units = chars.map(function (ch) {
     return { text: ch, begin: "", end: "" };
   });
-  var groups;
-  try { groups = groupUnits(units, line); } catch (e) { return null; }
-  if (!groups || groups.length < 2) return null;
-  var words = groups.map(function (g) {
+  var groups = null;
+  try { groups = groupUnits(units, line); } catch (e) { groups = null; }
+  var words = groups ? groups.map(function (g) {
     return String(g.text || "").trim();
-  }).filter(function (w) { return w !== ""; });
-  if (words.length < 2 || words.join("") !== t) return null;
-  return words;
+  }).filter(function (w) { return w !== ""; }) : [];
+  if (words.length >= 2 && words.join("") === t) return words;
+  /* 分词器不可用 / 把整句并成一词时（部分安卓浏览器）：
+     日语按词典最长匹配 + 助词边界兜底切词
+     （どこかであなたが → どこか / で / あなた / が） */
+  if (/[\u3040-\u30ff]/.test(t)) {
+    var hw = jaHeuristicWords(t);
+    if (hw && hw.length >= 2 && hw.join("") === t) return hw;
+  }
+  return null;
+}
+function jaHeuristicWords(t) {
+  var KANA_WORDS = ["あなた", "わたし", "あたし", "ぼく", "きみ", "この", "その",
+    "あの", "どの", "ここ", "そこ", "あそこ", "どこ", "これ", "それ", "あれ",
+    "どれ", "なに", "だれ", "いつ", "どう", "なぜ", "みんな", "すべて",
+    "ずっと", "きっと", "もっと", "そっと", "やっと", "ちゃんと", "いつも",
+    "いつか", "どこか", "だれか", "なにか", "なんか", "そんな", "こんな",
+    "あんな", "どんな", "そう", "こう", "ああ", "もう", "まだ", "ただ",
+    "だけ", "ほど", "くらい", "ぐらい", "ながら", "けれど", "けど", "から",
+    "まで", "より", "こと", "もの", "ため", "とき", "ところ", "はず", "わけ"];
+  var PART = { "は": 1, "が": 1, "を": 1, "に": 1, "へ": 1, "と": 1,
+    "の": 1, "も": 1, "で": 1, "か": 1 };
+  var out = [], i = 0;
+  var isHira = function (c) { return /[\u3040-\u309f]/.test(c); };
+  var isKata = function (c) { return /[\u30a0-\u30ff]/.test(c); };
+  var isKanji = function (c) { return /[\u3400-\u9fff\u3005]/.test(c); };
+  while (i < t.length) {
+    var hit = "";
+    for (var kw = 0; kw < KANA_WORDS.length; kw++) {
+      if (t.slice(i, i + KANA_WORDS[kw].length) === KANA_WORDS[kw] &&
+          KANA_WORDS[kw].length > hit.length) hit = KANA_WORDS[kw];
+    }
+    if (typeof JA_WORD_ROMAJI !== "undefined") {
+      for (var len = Math.min(6, t.length - i); len >= 2; len--) {
+        var w = t.slice(i, i + len);
+        if (JA_WORD_ROMAJI[w] && w.length > hit.length) { hit = w; break; }
+      }
+    }
+    if (hit) { out.push(hit); i += hit.length; continue; }
+    var ch = t.charAt(i);
+    if (PART[ch] && out.length) { out.push(ch); i++; continue; }
+    var j = i + 1;
+    if (isKanji(ch)) {
+      while (j < t.length && isKanji(t.charAt(j))) j++;
+      while (j < t.length && isHira(t.charAt(j)) && !PART[t.charAt(j)]) j++;
+    } else if (isKata(ch)) {
+      while (j < t.length && isKata(t.charAt(j))) j++;
+    } else if (isHira(ch)) {
+      while (j < t.length && isHira(t.charAt(j)) && !PART[t.charAt(j)]) j++;
+    } else {
+      while (j < t.length && !isHira(t.charAt(j)) && !isKata(t.charAt(j)) &&
+             !isKanji(t.charAt(j))) j++;
+    }
+    out.push(t.slice(i, j)); i = j;
+  }
+  return out;
+}
+/* 一个连写注音 token 对着一段无空格原文时逐词切开加空格：
+   dokokadeanataga + どこかであなたが → dokoka de anata ga。
+   切不准原样返回，绝不硬切。 */
+function splitGluedRomanToken(roman, text, line, lang) {
+  var r = String(roman || "").trim();
+  if (!r || /\s/.test(r) || !lang) return r;
+  var words = gluedRomanWords(text, line);
+  if (!words) return r;
+  var per = resegmentRomanForWords(r, words, lang);
+  return per ? per.join(" ") : r;
+}
+/* 注音组后处理：组内注音连写（整组一个 token、或 token 数与
+   原文词数相同但每个 token 内部连写）时逐词展开成子词组，
+   歌词板 / 编辑框 / 预览共用，避免 dokokadeanataga 整串显示。 */
+function expandGluedRomanGroups(groups, line, lang) {
+  if (!groups || !lang) return groups;
+  var out = [];
+  groups.forEach(function (g) {
+    var roman = String(g.roman || "").trim();
+    var text = String(g.text || "").trim();
+    if (!roman || !text) { out.push(g); return; }
+    var toks = roman.split(/\s+/).filter(function (x) { return x !== ""; });
+    var words = text.split(/\s+/).filter(function (x) { return x !== ""; });
+    var pairs = null;
+    if (toks.length === 1 && words.length === 1) {
+      var gw = gluedRomanWords(text, line);
+      var per = gw && resegmentRomanForWords(roman, gw, lang);
+      if (per) pairs = gw.map(function (w, wi) { return [w, per[wi]]; });
+    } else if (toks.length === words.length && toks.length > 1) {
+      var expanded = [], changed = false;
+      words.forEach(function (w, wi) {
+        var sp = splitGluedRomanToken(toks[wi], w, line, lang);
+        if (sp !== toks[wi]) changed = true;
+        var sub = sp.split(/\s+/);
+        var gw2 = sub.length > 1 ? gluedRomanWords(w, line) : null;
+        if (gw2 && gw2.length === sub.length) {
+          gw2.forEach(function (sw, si) { expanded.push([sw, sub[si]]); });
+        } else expanded.push([w, sp]);
+      });
+      if (changed) pairs = expanded;
+    }
+    if (!pairs) { out.push(g); return; }
+    pairs.forEach(function (pr, pi) {
+      out.push({ text: pr[0], begin: g.begin, end: g.end,
+        spanStart: g.spanStart, spanCount: g.spanCount,
+        roman: pr[1], subWord: true,
+        spaceBefore: pi > 0 ? true : !!g.spaceBefore });
+    });
+  });
+  return out;
 }
 /* The annotation view of a line: one entry per WORD (自动分词后
    的词组）， roman centred above that word in a .rw box. The
@@ -8453,6 +8559,7 @@ function jaRubyGroups(line) {
         roman: roman ? (romanPartClean(u.text, roman, lang) || null) : null,
         spaceBefore: spanSpaceBefore(line, i) };
     });
+    sparse = expandGluedRomanGroups(sparse, line, lang);
     return sparse.some(function (g) { return !!g.roman; }) ? sparse : null;
   }
   /* group body spans into words; a group whose spans are only
@@ -8510,6 +8617,7 @@ function jaRubyGroups(line) {
   out.forEach(function (g) {
     if (!g.spaceBefore) g.spaceBefore = spanSpaceBefore(line, g.spanStart);
   });
+  out = expandGluedRomanGroups(out, line, lang);
   return out.some(function (g) { return !!g.roman; }) ? out : null;
 }
 
@@ -8551,12 +8659,21 @@ function spacedRomanText(line) {
     var per = resegmentRomanForWords(out, words, lang);
     if (per) out = per.join(" ");
   }
-  /* 原文无空格（日语整句）且注音连写成一串：按词切开加空格 */
-  if (toks.length === 1 && lang && lang !== "hmn") {
-    var gluedDisp = gluedRomanWords(line.mainText, line);
-    if (gluedDisp) {
-      var perGlued = resegmentRomanForWords(out, gluedDisp, lang);
-      if (perGlued) out = perGlued.join(" ");
+  /* 原文无空格（日语整句）且注音连写：按词切开加空格。
+     注音已分几个 token、但每个 token 内部连写时同样处理
+     （dokokadeanataga ima watashito → dokoka de anata ga …） */
+  if (lang && lang !== "hmn") {
+    var curToks = out.split(/\s+/).filter(function (t) { return t !== ""; });
+    if (words.length > 1 && curToks.length === words.length) {
+      out = curToks.map(function (tok, ti) {
+        return splitGluedRomanToken(tok, words[ti], line, lang);
+      }).join(" ");
+    } else if (words.length <= 1) {
+      var gluedDisp = gluedRomanWords(line.mainText, line);
+      if (gluedDisp && gluedDisp.length > curToks.length) {
+        var perGlued = resegmentRomanForWords(out, gluedDisp, lang);
+        if (perGlued) out = perGlued.join(" ");
+      }
     }
   }
   return out;
@@ -14209,22 +14326,36 @@ function renderLines(opts) {
          '<span class="time seekable" data-seek="' + i + '" title="点这里跳到歌曲中这一行开始的位置（需先添加歌曲文件）">' + esc(line.begin) + " → " + esc(line.end) + "</span>" + badges + "</div>";
     h += '<div class="line-main' + (opts.ruby && line.hasRuby ? "" : "") + '">' + mainDisplay + "</div>";
     var showRomGen = romanCandidate(mainForLang || "", line) && !skipReason;
+    /* 编辑框音译演示与歌词板一致：连写注音显示时逐词分开
+       （只差空格时才用分开版，不藏用户手写内容） */
+    var romanDisp = line.roman || "";
+    if (romanDisp && !skipReason) {
+      var spacedDisp = spacedRomanText(line);
+      if (spacedDisp && spacedDisp.replace(/\s+/g, "") ===
+          String(romanDisp).replace(/\s+/g, "")) romanDisp = spacedDisp;
+    }
     h += '<div class="trans-row"><label for="rm-' + i + '">音译</label>' +
          '<input id="rm-' + i + '" data-roman="' + i + '" type="text" autocomplete="off" spellcheck="false" ' +
          (skipReason
            ? 'placeholder="（' + (skipReason === "title" ? "歌名行" : "创作者信息") + '，不参与注音）" value="" disabled'
-           : 'placeholder="（无音译，可在此添加）" value="' + esc(line.roman || "") + '"') +
+           : 'placeholder="（无音译，可在此添加）" value="' + esc(romanDisp) + '"') +
          (opts.roman ? ' class="off"' : "") + " />" +
          (showRomGen ? '<button type="button" class="btn small trans-auto-btn" data-autorm="' + i + '" title="重新生成这行注音">' + (line.roman ? "本行重注音" : "本行注音") + '</button>' : "") +
          "</div>";
     if (line.bg !== null) h += '<div class="line-bg' + (opts.bg ? " off" : "") + '">背景：' + esc(line.bg) + "</div>";
     if (line.bg !== null) {
       var showBgRomGen = bgRomanCandidate(line) && !skipReason;
+      var bgRomanDisp = line.bgRoman || "";
+      if (bgRomanDisp && !skipReason) {
+        var bgSpacedDisp = spacedRomanText(bgRomanLine(line));
+        if (bgSpacedDisp && bgSpacedDisp.replace(/\s+/g, "") ===
+            String(bgRomanDisp).replace(/\s+/g, "")) bgRomanDisp = bgSpacedDisp;
+      }
       h += '<div class="trans-row"><label for="bgrm-' + i + '">背景音译</label>' +
            '<input id="bgrm-' + i + '" data-bgroman="' + i + '" type="text" autocomplete="off" spellcheck="false" ' +
            (skipReason
              ? 'placeholder="（' + (skipReason === "title" ? "歌名行" : "创作者信息") + '，不参与注音）" value="" disabled'
-             : 'placeholder="（背景行无音译，可在此添加）" value="' + esc(line.bgRoman || "") + '"') +
+             : 'placeholder="（背景行无音译，可在此添加）" value="' + esc(bgRomanDisp) + '"') +
            (opts.roman || opts.bg ? ' class="off"' : "") + " />" +
            (showBgRomGen ? '<button type="button" class="btn small trans-auto-btn" data-autobgroman="' + i + '" title="重新生成背景歌词注音">' + (line.bgRoman ? "背景重注音" : "背景注音") + '</button>' : "") +
            "</div>";
@@ -14474,16 +14605,29 @@ function pvRomanHTML(line) {
       else out += " ";
     }
     var romText = String(u.text || "").replace(/\s+/g, " ").trim();
-    /* 单个注音 span 连写整句时，按对应正文 span 逐词切开 */
-    if (!/\s/.test(romText) && line.timedSpans &&
-        line.romanTimed.length === line.timedSpans.length &&
-        line.timedSpans[ui]) {
-      var chunkWords = gluedRomanWords(line.timedSpans[ui].text, line);
-      if (chunkWords) {
-        var chunkLang = detectRomanLang(line).lang;
-        var chunkParts = chunkLang &&
-          resegmentRomanForWords(romText, chunkWords, chunkLang);
-        if (chunkParts) romText = chunkParts.join(" ");
+    /* 注音 span 连写（dokokadeanataga）时按对应正文逐词切开：
+       先对正文 span，span 数对不上时对原文词块 */
+    var chunkLang = detectRomanLang(line).lang;
+    if (chunkLang) {
+      var chunkText = "";
+      if (line.timedSpans && line.romanTimed.length === line.timedSpans.length &&
+          line.timedSpans[ui]) chunkText = line.timedSpans[ui].text;
+      else {
+        var mainChunks = String(line.mainText || "").trim().split(/\s+/)
+          .filter(function (x) { return x !== ""; });
+        if (mainChunks.length === line.romanTimed.length) chunkText = mainChunks[ui] || "";
+      }
+      if (chunkText) {
+        var romToks = romText.split(/\s+/).filter(function (x) { return x !== ""; });
+        var chunkWs = String(chunkText).trim().split(/\s+/)
+          .filter(function (x) { return x !== ""; });
+        if (romToks.length === 1 && chunkWs.length === 1) {
+          romText = splitGluedRomanToken(romText, chunkText, line, chunkLang);
+        } else if (romToks.length === chunkWs.length && romToks.length > 1) {
+          romText = romToks.map(function (tok, ti) {
+            return splitGluedRomanToken(tok, chunkWs[ti], line, chunkLang);
+          }).join(" ");
+        }
       }
     }
     out += pvKw(esc(romText), pvT(u.begin), pvT(u.end));
