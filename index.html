@@ -4194,6 +4194,14 @@
         background:#1c1c1e !important;padding:14px 14px 12px;
         border-radius:14px;margin-bottom:10px}
       #lineList .line-head{gap:6px;margin-bottom:10px}
+      /* 本行注音常驻行头右侧：一眼能点，不再挤音译输入框；
+         歌名/署名行同位置显示禁用态，每行位置一致。 */
+      #lineList .line-head .line-roman-btn{
+        margin-left:auto;flex:none;min-height:34px;padding:0 12px;
+        font-size:12.5px;font-weight:600;white-space:nowrap;
+        background:#3a3a3c !important;color:#ffffff !important;
+        border:1px solid transparent !important;border-radius:999px}
+      #lineList .line-head .line-roman-btn:disabled{opacity:.45}
       #lineList .line-head .idx{
         background:#2c2c2e !important;color:#ffffff !important;
         font-size:11px;padding:3px 8px}
@@ -17995,10 +18003,19 @@ function renderLines(opts) {
     }
     if (!hide) visibleCount++;
     var h = '<div class="line' + (hide ? " hidden" : "") + '" data-i="' + i + '">';
+    /* 本行注音每行常驻行头右侧（原在音译输入框旁、且只有
+       候选行才出现，一句一句注音时不好找）；歌名/署名行
+       同位置禁用，守住元数据不注音。非候选行也给按钮，
+       点后由生成逻辑按语言判定/提示手选，不静默串语言。 */
+    var romanBtnHTML = skipReason
+      ? '<button type="button" class="btn small line-roman-btn" disabled title="' +
+        (skipReason === "title" ? "歌名行不参与注音" : "创作者信息不参与注音") + '">本行注音</button>'
+      : '<button type="button" class="btn small line-roman-btn" data-autorm="' + i +
+        '" title="只生成这一行注音（旧注音生成成功才覆盖）">' +
+        (line.roman ? "本行重注音" : "本行注音") + "</button>";
     h += '<div class="line-head"><span class="idx">L' + (i + 1) + '</span>' +
-         '<span class="time seekable" data-seek="' + i + '" title="点这里跳到歌曲中这一行开始的位置（需先添加歌曲文件）">' + esc(line.begin) + " → " + esc(line.end) + "</span>" + badges + "</div>";
+         '<span class="time seekable" data-seek="' + i + '" title="点这里跳到歌曲中这一行开始的位置（需先添加歌曲文件）">' + esc(line.begin) + " → " + esc(line.end) + "</span>" + badges + romanBtnHTML + "</div>";
     h += '<div class="line-main' + (opts.ruby && line.hasRuby ? "" : "") + '">' + mainDisplay + "</div>";
-    var showRomGen = romanCandidate(mainForLang || "", line) && !skipReason;
     /* 编辑框音译演示与歌词板一致：连写注音显示时逐词分开
        （只差空格时才用分开版，不藏用户手写内容） */
     var romanDisp = line.roman || "";
@@ -18013,7 +18030,6 @@ function renderLines(opts) {
            ? 'placeholder="（' + (skipReason === "title" ? "歌名行" : "创作者信息") + '，不参与注音）" value="" disabled'
            : 'placeholder="（无音译，可在此添加）" value="' + esc(romanDisp) + '"') +
          (opts.roman ? ' class="off"' : "") + " />" +
-         (showRomGen ? '<button type="button" class="btn small trans-auto-btn" data-autorm="' + i + '" title="重新生成这行注音">' + (line.roman ? "本行重注音" : "本行注音") + '</button>' : "") +
          "</div>";
     if (line.bg !== null) h += '<div class="line-bg' + (opts.bg ? " off" : "") + '">背景：' + esc(line.bg) + "</div>";
     if (line.bg !== null) {
@@ -22602,11 +22618,20 @@ function stripLlmNoise(out) {
     .replace(/```/g, "")
     .trim();
 }
+/* 大模型注音 system prompt 基底（用户定版提示词）：一句一句
+   只回注音、逐词空格、词数一致；具体输出格式（整行 / 序号|
+   注音）由各调用处在基底后追加，避免同构对齐被示例带偏。 */
+var ROMAN_LLM_SYSTEM_BASE =
+  "你是歌词注音员。我会一句一句发歌词，你只回注音。" +
+  "逐词空格分开，词数必须与原文词段一致。" +
+  "日语用 Hepburn，助词は=wa を=o へ=e；粤语用粤拼带声调数字；" +
+  "韩语用罗马字；英语原样保留。不要解释，不要代码块。" +
+  "例：君の名前を呼んでいる → kimi no namae o yonde iru。";
 async function romanizeLineLLM(text, lang) {
   var c = llmConfig();
   if (!c.key) throw new Error("选了大模型，还没填 Key");
   var out = await llmChat([
-    { role: "system", content: "你是歌词音译员。将用户提供的一行歌词转写成拉丁字母音译。" + romanLangPrompt(lang) + "只输出音译结果本身，不要序号、引号或解释；英语原样保留，拉丁字母外语按读音拼读转写。" },
+    { role: "system", content: ROMAN_LLM_SYSTEM_BASE + romanLangPrompt(lang) + "只输出音译结果本身，不要序号、引号或解释；拉丁字母外语按读音拼读转写。" },
     { role: "user", content: normalizeJaVariants(text) }
   ]);
   var rom = cleanRomanText(stripLlmNoise(out));
@@ -22771,7 +22796,7 @@ async function romanizeSegmentsLLMCore(segTexts, opts) {
   var norm = function (x) { return isJa ? normalizeJaVariants(x) : String(x || ""); };
   var listText = segTexts.map(function (t, i) { return (i + 1) + "|" + norm(t); }).join("\n");
   var ctx = opts.fullLine ? ("整行上下文（仅用于判断多音字/读音，不要输出整行）：" + norm(opts.fullLine) + "\n\n") : "";
-  var sysPrompt = "你是歌词注音员。按要求将每行「序号|词段」转写成拉丁字母注音。\n【规则】\n1. " +
+  var sysPrompt = ROMAN_LLM_SYSTEM_BASE + "\n按要求将每行「序号|词段」转写成拉丁字母注音。\n【规则】\n1. " +
     (opts.langRule || romanLangPrompt(opts.lang)) + "\n" +
     (opts.styleNote ? ("2. " + opts.styleNote + "\n") : "") +
     "3. 严格按「序号|注音」格式逐行输出，共 " + segTexts.length + " 行，序号与输入一一对应。\n" +
