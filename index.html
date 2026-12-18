@@ -5084,6 +5084,46 @@
         #previewPanel .pv-line .kw{transition:none !important}
         #previewPanel .pv-bg-wrap{transition:grid-template-rows .01s,opacity .01s !important}
         #previewPanel .pv-bg-inner{transform:none !important;transition:none !important}}
+
+      /* ---- 用户 CSS 补丁（2026-12-18）：解除旧补丁锁死 ----
+         适配说明：JS 写 .kw transform/filter 与行 opacity/filter
+         均用 inline !important（setProperty 第三参），样式表
+         !important 压不住 inline !important，故 unset/none 只清
+         旧补丁的常驻值，JS 逐帧值照常生效；JS 清除 inline 后
+         回到无 transform / 无 filter，不残留。
+         第 2 条原稿无 !important，但旧层
+         .pv-line:not([data-dist]){opacity:1 !important} 会压过它，
+         故补 !important 才真正解除全亮陷阱；另加 :not(.done)
+         保留已唱行 .23 的既有更淡档位。 */
+      /* 1. 解除旧补丁对 .kw 的 transform 和双层 drop-shadow 锁死 */
+      #previewPanel .pv-line .kw,
+      #previewPanel .pv-line .kw.on,
+      #previewPanel .pv-line .kw.done,
+      #previewPanel .pv-line .pv-roman .kw,
+      #previewPanel .pv-line .pv-bg .kw,
+      #previewPanel .pv-line .pv-bg .kw.on,
+      #previewPanel .pv-line .pv-bg .kw.done,
+      #previewPanel .pv-line .pv-bg-roman .kw{
+        transform:unset !important; /* 允许 JS 内联 transform 生效 */
+        filter:none !important}     /* 去掉普通词常驻的透明 drop-shadow */
+      /* 仅给正在唱的长音开单层柔光，减轻移动端合成负担；
+         JS 长音包络 inline filter 在场时以包络为准 */
+      #previewPanel .pv-line .kw.long.on,
+      #previewPanel .pv-line .pv-bg .kw.long.on,
+      #previewPanel .pv-line .pv-roman .kw.long.on,
+      #previewPanel .pv-line .pv-bg-roman .kw.long.on{
+        filter:drop-shadow(0 0 10px rgba(255,255,255,.52)) !important}
+      /* 2. 去掉 :not([data-dist]) 的全亮陷阱；只让真正的 .active 全亮 */
+      #previewPanel .pv-line:not([data-dist]):not(.active):not(.done){
+        opacity:.37 !important;
+        filter:blur(1px) !important}
+      /* 3. pv-fade-js 由 JS 逐帧写 opacity/filter，CSS 不抢权 */
+      #previewPanel.pv-fade-js .pv-line,
+      #previewPanel.pv-fade-js .pv-line.active,
+      #previewPanel.pv-fade-js .pv-line[data-dist],
+      #previewPanel.pv-fade-js .pv-line.done[data-dist]{
+        opacity:unset !important;
+        filter:unset !important}
     </style>
   </head>
   <body>
