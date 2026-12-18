@@ -3997,6 +3997,9 @@
         .actionbar .btn{flex:1;padding:0 10px;font-size:13.5px}
         .panel:not(#previewPanel){padding:14px}
       }
+
+      /* 进度条拖动：横向拖动不被页面滚动抢走（不改样式） */
+      #pvSeek,#audioSeek{touch-action:none}
     </style>
   </head>
   <body>
@@ -11810,9 +11813,11 @@ function updateAudioTimeUI() {
   $("audioDur").textContent = isFinite(dur) && dur > 0 ? formatTime(dur) : "00:00.000";
   var seek = $("audioSeek");
   if (isFinite(dur) && dur > 0) seek.max = String(dur);
-  if (document.activeElement !== seek) seek.value = String(cur);
-  seek.style.setProperty("--fill",
-    (isFinite(dur) && dur > 0 ? Math.min(100, Math.max(0, cur / dur * 100)) : 0).toFixed(1) + "%");
+  if (!pvState.audioScrubbing && document.activeElement !== seek) {
+    seek.value = String(cur);
+    seek.style.setProperty("--fill",
+      (isFinite(dur) && dur > 0 ? Math.min(100, Math.max(0, cur / dur * 100)) : 0).toFixed(1) + "%");
+  }
 }
 function setPlayIcon(playing) {
   $("audioPlayIcon").innerHTML = playing
@@ -12103,7 +12108,7 @@ function pvTick(ts) {
     pvState.smoothTs = ts;
     clockT = pvState.smoothT;
   } else { pvState.smoothT = -1; pvState.smoothTs = 0; }
-  applyPvTime(clockT, true, false);
+  if (!pvState.scrubbing) applyPvTime(clockT, true, false);
   pvState.raf = requestAnimationFrame(pvTick);
 }
 function pvStartLoop() {
@@ -19690,11 +19695,52 @@ function pvStepLine(dir) {
 $("pvPlayBtn").addEventListener("click", function () { pvTogglePlay(); });
 $("pvPrevBtn").addEventListener("click", function () { pvStepLine(-1); });
 $("pvNextBtn").addEventListener("click", function () { pvStepLine(1); });
-$("pvSeek").addEventListener("pointerdown", function () { pvState.scrubbing = true; });
-["pointerup", "pointercancel", "change"].forEach(function (ev) {
-  $("pvSeek").addEventListener(ev, function () { pvState.scrubbing = false; });
-});
-window.addEventListener("pointerup", function () { if (pvState.scrubbing) pvState.scrubbing = false; });
+/* 进度条拖动：安卓浏览器里原生 range 横拖会被滚动抢走/滑不动，
+   改指针事件自己算位置（setPointerCapture 锁定手指），
+   值变化仍走原 input 处理（seek/歌词定位不变）。 */
+function bindSeekDrag(el, durFn, setScrubbing) {
+  if (!el) return;
+  var dragging = false;
+  function apply(clientX) {
+    var dur = durFn();
+    if (isFinite(dur) && dur > 0) el.max = String(dur);
+    var max = parseFloat(el.max) || 0;
+    if (!(max > 0)) return;
+    var r = el.getBoundingClientRect();
+    if (!(r.width > 0)) return;
+    var ratio = (clientX - r.left) / r.width;
+    ratio = ratio < 0 ? 0 : (ratio > 1 ? 1 : ratio);
+    el.value = String(ratio * max);
+    el.style.setProperty("--fill", (ratio * 100).toFixed(1) + "%");
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  el.addEventListener("pointerdown", function (e) {
+    dragging = true;
+    setScrubbing(true);
+    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+    apply(e.clientX);
+  });
+  el.addEventListener("pointermove", function (e) {
+    if (!dragging) return;
+    e.preventDefault();
+    apply(e.clientX);
+  });
+  ["pointerup", "pointercancel"].forEach(function (ev) {
+    el.addEventListener(ev, function (e) {
+      if (!dragging) return;
+      dragging = false;
+      apply(e.clientX);
+      setScrubbing(false);
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  });
+}
+bindSeekDrag($("pvSeek"), pvDuration, function (on) { pvState.scrubbing = on; });
+bindSeekDrag($("audioSeek"), function () {
+  var d = audioEl().duration;
+  return isFinite(d) && d > 0 ? d : 0;
+}, function (on) { pvState.audioScrubbing = on; });
 /* 歌词板快捷开关与回到当前行：🏷️ 标签 显示/隐藏（声部、背景、
    有/无注音、有/无译文等全部标签），播放歌词板与贡献预览共用
    一个偏好并记住选择 */
