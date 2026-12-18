@@ -14440,7 +14440,7 @@ function clearNowHighlight() {
   pvState.lastFocus = -2; pvState.lastPlaying = null; pvState.lastInter = null;
   pvState.lastInterMeta = null; pvState.lastBgActives = [];
   pvState.kwSettleIdxs = []; pvState.kwSnap = true;
-  pvState.smoothT = -1; pvState.smoothTs = 0; pvState.preScrollIdx = -1;
+  pvState.smoothT = -1; pvState.smoothTs = 0; pvState.rawAnchorT = -1; pvState.rawAnchorTs = 0; pvState.preScrollIdx = -1;
   if (typeof pvFadeClear === "function") pvFadeClear();
   var panel = $("previewPanel");
   if (panel) panel.classList.remove("is-playing");
@@ -14833,7 +14833,7 @@ function seekAudioTo(sec, play, deferHighlight) {
   try { a.currentTime = Math.max(0, sec); } catch (e) { return; }
   /* seek 后插值时钟必须重置，否则下一帧 rAF 还拿旧位置推进，
      逐字填充先回跳再追赶，看起来就是闪一下 */
-  pvState.smoothT = -1; pvState.smoothTs = 0;
+  pvState.smoothT = -1; pvState.smoothTs = 0; pvState.rawAnchorT = -1; pvState.rawAnchorTs = 0;
   updateAudioTimeUI();
   /* deferHighlight：调用方紧接着自己做唯一一次高亮定位
      （seekToLine 的 setActiveLine 快弹簧），这里不再先
@@ -14895,7 +14895,7 @@ function setPlayIcon(playing) {
    begin / end passes, filling background-vocal lines the same way on
    their own timings, and scrolling line by line. When a song file is
    loaded, the same renderer is driven by the audio clock instead. */
-var pvState = { demoT: 0, demoPlaying: false, rate: 1, raf: 0, lastTs: 0, duration: 0, lastActive: -2, lastActives: [], lastActivesKey: "", manualFocus: -1, lastFocus: -2, scrubbing: false, lastInter: null, lastInterMeta: null, lastTransportSec: -1, lastTransportKey: "", lastTransportDur: -1, lastPlaying: null, lastFill: "", smoothT: -1, smoothTs: 0, lastApplyT: -1, lastNowKey: "", lastSeekVal: -1, lastSeekInputAt: 0, lastAudioSec: -1, instantScroll: false, preScrollIdx: -1, lastBgActives: [], fadeWritten: {}, bgTimers: [], bgToken: 0, bgOpenSet: {}, kwSettleIdxs: [], kwDt: 0, kwSnap: true, kwFrameTs: 0, fileRef: null, modelRef: null, editorDirty: false, scrubWasPlaying: false };
+var pvState = { demoT: 0, demoPlaying: false, rate: 1, raf: 0, lastTs: 0, duration: 0, lastActive: -2, lastActives: [], lastActivesKey: "", manualFocus: -1, lastFocus: -2, scrubbing: false, lastInter: null, lastInterMeta: null, lastTransportSec: -1, lastTransportKey: "", lastTransportDur: -1, lastPlaying: null, lastFill: "", smoothT: -1, smoothTs: 0, rawAnchorT: -1, rawAnchorTs: 0, rawAnchorRate: 1, lastApplyT: -1, lastNowKey: "", lastSeekVal: -1, lastSeekInputAt: 0, lastAudioSec: -1, instantScroll: false, preScrollIdx: -1, lastBgActives: [], fadeWritten: {}, bgTimers: [], bgToken: 0, bgOpenSet: {}, kwSettleIdxs: [], kwDt: 0, kwSnap: true, kwFrameTs: 0, fileRef: null, modelRef: null, editorDirty: false, scrubWasPlaying: false };
 /* DOM caches rebuilt by renderPreview(): applyPvTime runs at 60fps,
    so it must never querySelectorAll the whole board per frame. */
 var pvCache = { lines: [], lineMeta: [], kwByLine: {}, inters: [], interMeta: [], editorLines: [], editorMeta: [], timedLines: [], timedSig: "", bgMeta: [], bgMaxDur: 0, posByIdx: {}, transportEls: null };
@@ -14920,7 +14920,7 @@ function pvCancelBgTimers() {
    旧焦点、旧预滚与旧 transport 继续驱动新内容。 */
 function pvResetPlaybackCaches() {
   if (typeof pvState === "undefined" || !pvState) return;
-  pvState.lastApplyT = -1; pvState.smoothT = -1; pvState.smoothTs = 0;
+  pvState.lastApplyT = -1; pvState.smoothT = -1; pvState.smoothTs = 0; pvState.rawAnchorT = -1; pvState.rawAnchorTs = 0;
   pvState.preScrollIdx = -1; pvState.manualFocus = -1;
   pvState.lastActive = -2; pvState.lastActives = []; pvState.lastActivesKey = "";
   pvState.lastFocus = -2; pvState.lastPlaying = null;
@@ -15718,6 +15718,9 @@ function applyPvTime(t, scroll, forceAll, manual) {
   pvState.lastActive = idx;
   pvState.lastFocus = focus;
   var instantFlag = !!pvState.instantScroll;
+  /* 预滚窗：下一行开唱前 0.45s 单次决策提前起步（每行只触发一次，
+     preScrollIdx 标记，入场消费后清除，不逐帧重触发） */
+  var PRE_SCROLL_WIN = 0.45;
   /* 已预滚到下一行、它刚入场成为最新焦点：滚动目标本就
      是它，不重复触发往返。 */
   /* 预滚目标已是最新激活行（focus 本身）时也不重复触发：
@@ -15728,12 +15731,13 @@ function applyPvTime(t, scroll, forceAll, manual) {
       (activeChanged || focusChanged || instantFlag)) {
     if (!preScrolledActive) {
       scrollPreviewToLine(pvLineEl(focus), instantFlag, instantFlag);
-      pvState.preScrollIdx = -1;
     }
+    /* 预滚决策已消费（无论是否重复触发），清标记防同行重播时误拦 */
+    pvState.preScrollIdx = -1;
   } else if (scroll && pvPlaying && !pvState.scrubbing &&
              !pvUserHolding() &&
              performance.now() >= pvUserScrollUntil) {
-    /* 提前起步：下一行开唱前约 0.55 秒就开始滑向它，
+    /* 提前起步：下一行开唱前 PRE_SCROLL_WIN（0.45s）单次决策滑向它，
        开唱时正好到位，不等切行瞬间才猛滚。
        对唱重叠（下一行在当前行结束前很久就入场）不提前，
        免得把正在唱的声部滑走；每行只触发一次。 */
@@ -15747,7 +15751,7 @@ function applyPvTime(t, scroll, forceAll, manual) {
       }
       if (posL < timedL.length) nxtL = timedL[posL];
     }
-    if (nxtL && nxtL.b - t <= 1.0 && nxtL.i !== pvState.preScrollIdx &&
+    if (nxtL && nxtL.b - t <= PRE_SCROLL_WIN && nxtL.i !== pvState.preScrollIdx &&
         actives.every(function (a) { return nxtL.b >= a.ee - 0.18; })) {
       if (scrollPreviewToLine(pvLineEl(nxtL.i), false, false))
         pvState.preScrollIdx = nxtL.i;
@@ -15871,21 +15875,48 @@ function pvTick(ts) {
       return;
     }
   }
-  /* 音频时钟插值：currentTime 在不少手机浏览器上是粗粒度跳变的，
-     直接拿它驱动逐字填充会一格一格。播放中用帧间隔连续推进，
-     与真实时钟偏差过大（seek/卡顿）时才平滑校准回去。 */
+  /* 音频时钟插值（锚点外推）：currentTime 在不少手机浏览器上是粗粒度
+     跳变的，直接拿它驱动逐字填充会一格一格。以硬件 currentTime 真正
+     推进的跳变点为锚向前外推（上限 0.28s 防缓冲跑飞），平滑时钟单调
+     推进、绝不被滞后值往回拽；seek/大偏差/倒退时重锚。 */
   var clockT = pvNow();
   if (audioPlaying) {
     var rate = audioEl().playbackRate || 1;
-    if (pvState.smoothT < 0 || !pvState.smoothTs || Math.abs(clockT - pvState.smoothT) > 0.35) {
+    var dt = pvState.smoothTs
+      ? Math.min(0.05, Math.max(0, (ts - pvState.smoothTs) / 1000))
+      : 0;
+    var resetAnchor = pvState.smoothT < 0 || !pvState.smoothTs ||
+      pvState.rawAnchorT === undefined ||
+      Math.abs(clockT - pvState.smoothT) > 0.45 ||
+      clockT < pvState.rawAnchorT - 0.05;
+    if (resetAnchor) {
+      pvState.rawAnchorT = clockT;
+      pvState.rawAnchorTs = ts;
+      pvState.rawAnchorRate = rate;
       pvState.smoothT = clockT;
     } else {
-      pvState.smoothT += Math.min(0.05, Math.max(0, (ts - pvState.smoothTs) / 1000)) * rate;
-      pvState.smoothT += (clockT - pvState.smoothT) * 0.08;
+      /* 仅当硬件 currentTime 真正推进或倍速变化时才更新锚点 */
+      if (Math.abs(clockT - pvState.rawAnchorT) > 0.001 || rate !== pvState.rawAnchorRate) {
+        pvState.rawAnchorT = clockT;
+        pvState.rawAnchorTs = ts;
+        pvState.rawAnchorRate = rate;
+      }
+      /* 基于最新硬件跳变点向前外推（上限 0.28s 防缓冲跑飞），绝不被滞后值往回拽 */
+      var elapsed = Math.min(0.28, Math.max(0, (ts - pvState.rawAnchorTs) / 1000));
+      var predicted = pvState.rawAnchorT + elapsed * rate;
+      var nextT = pvState.smoothT + dt * rate;
+      nextT += (predicted - nextT) * (1 - Math.exp(-dt * 6));
+      if (nextT < pvState.smoothT) nextT = pvState.smoothT;
+      pvState.smoothT = nextT;
     }
     pvState.smoothTs = ts;
     clockT = pvState.smoothT;
-  } else { pvState.smoothT = -1; pvState.smoothTs = 0; }
+  } else {
+    pvState.smoothT = -1;
+    pvState.smoothTs = 0;
+    pvState.rawAnchorT = -1;
+    pvState.rawAnchorTs = 0;
+  }
   if (!pvState.scrubbing)
     applyPvTime(clockT, pvAutoHighlightOn(), false);
   pvState.raf = requestAnimationFrame(pvTick);
@@ -23736,8 +23767,9 @@ $("audioRemove").addEventListener("click", function () { clearAudio(); toast("�
   });
   a.addEventListener("seeked", function () {
     updateAudioTimeUI();
-    pvState.smoothT = -1; pvState.smoothTs = 0;
-    applyPvTime(a.currentTime || 0, false, true);
+    pvState.smoothT = -1; pvState.smoothTs = 0; pvState.rawAnchorT = -1; pvState.rawAnchorTs = 0;
+    /* seeked 按手动定位结算：允许倒退、逐字直接落位 */
+    applyPvTime(a.currentTime || 0, false, true, true);
     updateAudioNowLine(a.currentTime || 0);
   });
   $("audioJumpLine").addEventListener("click", function () {
@@ -23763,7 +23795,7 @@ $("audioSyncChk").addEventListener("change", function () {
 document.addEventListener("visibilitychange", function () {
   if (document.hidden || !pvIsPlaying()) return;
   /* 回前台先强制对齐一帧，跳过的行不残留逐字/光晕 */
-  pvState.smoothT = -1; pvState.smoothTs = 0;
+  pvState.smoothT = -1; pvState.smoothTs = 0; pvState.rawAnchorT = -1; pvState.rawAnchorTs = 0;
   applyPvTime(pvNow(), pvAutoHighlightOn(), true);
   pvStartLoop();
 });
@@ -24307,7 +24339,7 @@ $("pvSeek").addEventListener("input", function () {
   if (pvUseAudio() || pvHasAudioSource()) {
     var a = audioEl();
     try { a.currentTime = v; } catch (err) {}
-    pvState.smoothT = -1; pvState.smoothTs = 0;
+    pvState.smoothT = -1; pvState.smoothTs = 0; pvState.rawAnchorT = -1; pvState.rawAnchorTs = 0;
     applyPvTime(v, true, true, true);
     var dur = pvDuration();
     if (pvState.scrubbing && pvState.scrubWasPlaying &&
