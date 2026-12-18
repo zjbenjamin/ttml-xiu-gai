@@ -4576,6 +4576,34 @@
         top:1px;line-height:1.2;letter-spacing:0;word-spacing:0;
         font-weight:500;color:rgba(235,235,245,.72) !important}
       #lineList .line-bg:has(.rw){line-height:2.3;padding-top:2px}
+
+      /* ---- 歌词板流畅甩尾 + 背景到点展开 ----
+         行位移由 JS 逐行弹簧写 --pv-tail-y（当前行先到位、
+         后行依次拖尾回弹）；这里只合成 transform，不再叠
+         transform 过渡，避免与弹簧打架。背景在行内再拖
+         一层 --pv-bg-tail-y。背景未到时间高度收起隐藏，
+         到点 grid 展开 + 淡入上浮。 */
+      #previewPanel .pv-line{
+        transform:translate3d(0,var(--pv-tail-y,0px),0) scale(.99) !important;
+        transition:opacity .65s cubic-bezier(.25,.8,.25,1),
+                   filter .65s cubic-bezier(.25,.8,.25,1) !important}
+      #previewPanel .pv-line.active{
+        transform:translate3d(0,var(--pv-tail-y,0px),0) scale(1.018) !important}
+      #previewPanel .pv-bg-wrap{
+        display:grid;grid-template-rows:0fr;opacity:0;
+        transform:translate3d(0,calc(var(--pv-bg-tail-y,0px) + 8px),0);
+        transition:grid-template-rows .42s cubic-bezier(.22,1,.36,1),
+                   opacity .34s ease}
+      #previewPanel .pv-bg-wrap.bg-open{
+        grid-template-rows:1fr;opacity:1;
+        transform:translate3d(0,var(--pv-bg-tail-y,0px),0)}
+      #previewPanel .pv-bg-inner{overflow:hidden;min-height:0}
+      @media (prefers-reduced-motion:reduce){
+        #previewPanel .pv-line{transform:none !important}
+        #previewPanel .pv-line.active{transform:none !important}
+        #previewPanel .pv-bg-wrap{transform:none;
+          transition:grid-template-rows .01s,opacity .01s}
+      }
     </style>
   </head>
   <body>
@@ -4619,10 +4647,10 @@
             <p class="tip">只在你手机/电脑里读，不上传。加密缓存（如 .ncm）读不了。</p>
           </aside>
           <div class="import-main">
-            <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="选择或拖入 TTML 文件">
+            <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="选择或拖入歌词文件">
               <div class="dz-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg></div>
               <div class="dz-title">把歌词文件拖到这里</div>
-              <div class="dz-sub">TTML / LRC / txt 都行，可多选，也能直接粘贴。</div>
+              <div class="dz-sub">TTML / LRC / QRC / KRC / YRC / SRT / ASS / VTT 等都行，自动转 TTML，可多选，也能直接粘贴。</div>
             </div>
             <!-- The action buttons and file inputs deliberately live OUTSIDE
                  #dropzone: nested inside it, a tap on「添加歌曲文件」still
@@ -4636,7 +4664,7 @@
             </div>
             <div class="pastebox" id="pastebox">
               <button class="paste-mini" id="pasteMiniBtn" type="button" aria-label="展开剪贴板歌词框">剪贴板歌词 · 展开</button>
-              <textarea id="pasteArea" placeholder="把 TTML、LRC 或纯文本歌词粘进来…"></textarea>
+              <textarea id="pasteArea" placeholder="把 TTML、LRC、QRC、KRC、YRC、SRT、ASS、VTT 或纯文本歌词粘进来…"></textarea>
               <div class="row">
                 <button class="btn small" id="pasteClear" type="button" disabled>清空</button>
                 <button class="btn small" id="pasteCancel" type="button">取消</button>
@@ -4703,7 +4731,7 @@
         <div class="alert err" id="errBox" role="alert"></div>
         <div class="alert ok" id="okBox" role="status"></div>
       </section>
-      <input type="file" id="fileInput" accept=".ttml,.xml,.lrc,.txt,text/xml,application/xml,text/plain" multiple hidden />
+      <input type="file" id="fileInput" accept=".ttml,.xml,.lrc,.qrc,.krc,.yrc,.srt,.ass,.ssa,.vtt,.sbv,.smi,.sami,.sub,.mpl2,.dfxp,.txt,text/xml,application/xml,text/plain" multiple hidden />
       <input type="file" id="audioInput" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg,.oga,.opus,.aac,.m4b,.webm,.dsf,.dff" hidden />
 
       <section class="intro-panel" id="introFeatures" aria-label="功能一览">
@@ -7013,7 +7041,7 @@ function isCreditLineText(text) {
 function normalizeTitleKey(text) {
   return String(text || "")
     .toLowerCase()
-    .replace(/\.(ttml|xml|lrc|txt|mp3|flac|m4a|wav|ogg|aac)$/i, "")
+    .replace(/\.(ttml|xml|lrc|qrc|krc|yrc|srt|ass|ssa|vtt|sbv|smi|sami|sub|mpl2|dfxp|txt|mp3|flac|m4a|wav|ogg|aac)$/i, "")
     .replace(/[-_—\s]*已处理$/i, "")
     .replace(/[（(][^）)]*(?:内嵌|ttml|歌词|live|remix|ver\.?|version|feat\.?|ft\.?|伴奏|纯音乐|inst\.?)[^）)]*[）)]/gi, "")
     .replace(/[\s《》「」『』【】\[\]()（）"'’‘\-—–·•:：/／|\,.，。!?！？~～]+/g, "")
@@ -12038,6 +12066,662 @@ async function recognizeSongMeta(file) {
     toast("已识别歌曲信息" + (meta.title ? "：《" + meta.title + "》" : "") + (meta.lyricsKind ? "，含内嵌歌词" : ""));
   }
 }
+/* ================= 其他歌词格式 -> TTML =================
+   载入时按内容识别（扩展名只作提示），统一转成编辑器认的
+   TTML：逐字/逐词时间保留为 timed span，同时间译文进
+   x-translation，背景/和声进 x-bg，声部写 ttm:agent。
+   支持 LRC（含增强逐字/双语）、QRC、KRC（明文与 krc1 加密）、
+   YRC、SRT、ASS/SSA、VTT、SBV、SAMI、MicroDVD、MPL2、DFXP、
+   QRC XML 与纯文本。TTML 原文件不走这里、原样保留。 */
+function lyricFileExt(name) {
+  var m = String(name || "").toLowerCase().match(/\.([a-z0-9]+)$/);
+  return m ? m[1] : "";
+}
+function lyricDecodeEntities(s) {
+  return String(s == null ? "" : s)
+    .replace(/&#x([0-9a-f]+);/gi, function (_, h) { return String.fromCodePoint(parseInt(h, 16)); })
+    .replace(/&#(\d+);/g, function (_, d) { return String.fromCodePoint(parseInt(d, 10)); })
+    .replace(/&nbsp;/gi, " ").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"').replace(/&apos;/gi, "'").replace(/&amp;/gi, "&");
+}
+function lyricCleanText(s) {
+  return lyricDecodeEntities(s)
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/\{\\[^}]*\}/g, "")
+    .replace(/[\u200b\ufeff]/g, "")
+    .replace(/[ \t]+/g, " ")
+    .trim();
+}
+function lyricClockToSec(s) {
+  var m = String(s || "").trim().match(/^(?:(\d+):)?([0-5]?\d):([0-5]?\d)(?:[.,](\d{1,3}))?$/);
+  if (!m) {
+    m = String(s || "").trim().match(/^(\d+):([0-5]?\d)(?:[.,](\d{1,3}))?$/);
+    if (!m) return null;
+    return parseInt(m[1], 10) * 60 + parseInt(m[2], 10) +
+      (m[3] ? parseInt((m[3] + "000").slice(0, 3), 10) / 1000 : 0);
+  }
+  return parseInt(m[1] || 0, 10) * 3600 + parseInt(m[2], 10) * 60 + parseInt(m[3], 10) +
+    (m[4] ? parseInt((m[4] + "000").slice(0, 3), 10) / 1000 : 0);
+}
+function lyricEntry(begin, end, text, spans) {
+  return { begin: begin, end: end, text: lyricCleanText(text),
+    spans: spans && spans.length ? spans : null,
+    trans: "", extraTrans: [], roman: "", bg: null,
+    agentName: "", agentType: "", role: "", style: "" };
+}
+function lyricSpanText(spans) {
+  return (spans || []).map(function (s) { return s.text; }).join("");
+}
+function lyricFixSpans(spans, begin, end) {
+  var out = (spans || []).filter(function (s) { return s && String(s.text || "").length; })
+    .map(function (s) {
+      return { text: String(s.text), begin: Math.max(0, +s.begin || 0),
+        end: Math.max(0, +s.end || 0) };
+    }).sort(function (a, b) { return a.begin - b.begin; });
+  out.forEach(function (s, i) {
+    if (!(s.end > s.begin)) s.end = (i + 1 < out.length && out[i + 1].begin > s.begin)
+      ? out[i + 1].begin : Math.max(s.begin + 0.12, end || s.begin + 0.12);
+  });
+  return out.length ? out : null;
+}
+function lyricGuessTransLang(text, fallback) {
+  var s = String(text || "");
+  if (/[\u3040-\u30ff]/.test(s)) return "ja";
+  if (/[\uac00-\ud7af]/.test(s)) return "ko";
+  if (/[\u3400-\u9fff]/.test(s)) return fallback || "zh-Hans";
+  if (/[\u0400-\u04ff]/.test(s)) return "ru";
+  if (/[\u0e00-\u0e7f]/.test(s)) return "th";
+  if (/[\u0600-\u06ff]/.test(s)) return "ar";
+  if (/[A-Za-z]/.test(s)) return "en";
+  return fallback || "zh-Hans";
+}
+function lyricRoleOf(style, name) {
+  var s = String(style || "") + " " + String(name || "");
+  if (/translat|translation|中文|译文|翻譯|翻译|字幕译/i.test(s)) return "trans";
+  if (/background|backing|bgv|\bbg\b|和声|背景|伴唱/i.test(s)) return "bg";
+  if (/chorus|合唱|齐唱|众人/i.test(s)) return "chorus";
+  return "";
+}
+function lyricNormalizeEntries(entries) {
+  var list = (entries || []).filter(function (e) {
+    return e && (lyricCleanText(e.text) || (e.spans && lyricCleanText(lyricSpanText(e.spans))));
+  });
+  list.forEach(function (e, i) {
+    e._ord = i;
+    if (e.spans) {
+      e.spans = lyricFixSpans(e.spans, e.begin, e.end);
+      if (!e.text && e.spans) e.text = lyricCleanText(lyricSpanText(e.spans));
+    }
+    e.text = lyricCleanText(e.text);
+    if (e.begin != null) e.begin = Math.max(0, +e.begin || 0);
+    if (e.end != null) e.end = Math.max(0, +e.end || 0);
+  });
+  var timed = list.filter(function (e) { return e.begin != null; });
+  timed.sort(function (a, b) { return a.begin - b.begin || a._ord - b._ord; });
+  /* 无结束时间：以下一行开始为准（同时间双语行跳过），末行 +4s */
+  timed.forEach(function (e, i) {
+    if (e.end != null && e.end > e.begin) return;
+    var nxt = null, j;
+    for (j = i + 1; j < timed.length; j++) {
+      if (timed[j].begin > e.begin + 0.08) { nxt = timed[j]; break; }
+    }
+    e.end = nxt ? nxt.begin : e.begin + 4;
+    if (e.end <= e.begin) e.end = e.begin + 1;
+  });
+  /* 同时间合并：译文样式 / 双语第二行 -> x-translation；
+     背景样式 -> x-bg。不同声部的对唱行不合并。 */
+  var out = [];
+  timed.forEach(function (e) {
+    var prev = null, i;
+    for (i = out.length - 1; i >= 0; i--) {
+      if (Math.abs(out[i].begin - e.begin) < 0.09) { prev = out[i]; break; }
+      if (out[i].begin < e.begin - 0.09) break;
+    }
+    var sameVoice = !prev || !e.agentName || !prev.agentName || e.agentName === prev.agentName;
+    if (e.role === "bg" && (!prev || prev.bg)) {
+      /* 背景行常比主行晚入场：挂到与它时间重叠的主行上 */
+      for (i = out.length - 1; i >= 0; i--) {
+        if (!out[i].bg && e.begin >= out[i].begin - 0.09 &&
+            e.begin < (out[i].end || out[i].begin + 4)) { prev = out[i]; break; }
+      }
+      sameVoice = true;
+    }
+    if (prev && sameVoice && e.role === "bg" && !prev.bg &&
+        e.begin < (prev.end || prev.begin + 4) + 0.09) {
+      prev.bg = { text: e.text, spans: e.spans, begin: e.begin, end: e.end, trans: e.trans || "" };
+      prev.end = Math.max(prev.end, e.end);
+      return;
+    }
+    if (prev && sameVoice && e.text !== prev.text &&
+        (e.role === "trans" || (!e.spans && !prev.trans))) {
+      if (!prev.trans) prev.trans = e.text;
+      else if (prev.extraTrans.indexOf(e.text) < 0) prev.extraTrans.push(e.text);
+      prev.end = Math.max(prev.end, e.end);
+      return;
+    }
+    if (prev && e.text === prev.text && Math.abs(prev.end - e.end) < 0.09) return;
+    out.push(e);
+  });
+  var plain = list.filter(function (e) { return e.begin == null; });
+  return timed.length ? out : plain;
+}
+function lyricSpansToXml(spans, fallbackText, begin, end) {
+  var fixed = lyricFixSpans(spans, begin, end);
+  if (!fixed) return esc(fallbackText || "");
+  return fixed.map(function (s) {
+    return '<span begin="' + formatTime(s.begin) + '" end="' + formatTime(s.end) + '">' +
+      esc(s.text) + "</span>";
+  }).join("");
+}
+function lyricEntriesToTtml(entries, meta, opts) {
+  meta = meta || {}; opts = opts || {};
+  var list = lyricNormalizeEntries(entries);
+  if (!list.length) return null;
+  var agents = {}, agentOrder = [];
+  function agentId(e) {
+    var name = String(e.agentName || "").trim();
+    if (!name && e.role !== "chorus") return "";
+    if (!name) name = "合唱";
+    var key = name + "|" + (e.role === "chorus" || e.agentType === "group" ? "group" : "person");
+    if (!agents[key]) {
+      agents[key] = { id: key.indexOf("合唱|") === 0 ? "v1000" : "v" + (agentOrder.length + 1),
+        name: name, type: key.slice(-5) === "group" ? "group" : "person" };
+      if (agentOrder.some(function (a) { return a.id === agents[key].id; }))
+        agents[key].id = "v" + (agentOrder.length + 1);
+      agentOrder.push(agents[key]);
+    }
+    return agents[key].id;
+  }
+  list.forEach(function (e) { e._agent = agentId(e); });
+  var title = opts.titleOverride || meta.title || opts.title || "歌词";
+  var head = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">' +
+    "<head><metadata><ttm:title>" + esc(title) + "</ttm:title>";
+  if (meta.artist) head += "<ttm:agent xml:id=\"artist\" type=\"person\"><ttm:name>" + esc(meta.artist) + "</ttm:name></ttm:agent>";
+  agentOrder.forEach(function (a) {
+    head += '<ttm:agent xml:id="' + a.id + '" type="' + a.type + '"><ttm:name>' + esc(a.name) + "</ttm:name></ttm:agent>";
+  });
+  head += "</metadata></head><body><div>\n";
+  var transLang = opts.transLang || "zh-Hans";
+  var ps = list.map(function (e) {
+    var inner = lyricSpansToXml(e.spans, e.text, e.begin, e.end);
+    if (e.roman) inner += '<span ttm:role="x-roman">' + esc(e.roman) + "</span>";
+    if (e.bg && e.bg.text) {
+      var bgBegin = e.bg.begin != null ? e.bg.begin : e.begin;
+      var bgEnd = e.bg.end != null ? e.bg.end : e.end;
+      inner += '<span ttm:role="x-bg"' +
+        (bgBegin != null ? ' begin="' + formatTime(bgBegin) + '" end="' + formatTime(bgEnd) + '"' : "") + ">" +
+        lyricSpansToXml(e.bg.spans, e.bg.text, bgBegin, bgEnd);
+      if (e.bg.trans) inner += '<span ttm:role="x-translation" xml:lang="' +
+        esc(lyricGuessTransLang(e.bg.trans, transLang)) + '">' + esc(e.bg.trans) + "</span>";
+      inner += "</span>";
+    }
+    if (e.trans) inner += '<span ttm:role="x-translation" xml:lang="' +
+      esc(lyricGuessTransLang(e.trans, transLang)) + '">' + esc(e.trans) + "</span>";
+    (e.extraTrans || []).forEach(function (t) {
+      inner += '<span ttm:role="x-translation" xml:lang="' +
+        esc(lyricGuessTransLang(t, transLang)) + '">' + esc(t) + "</span>";
+    });
+    var attrs = "";
+    if (e.begin != null) attrs += ' begin="' + formatTime(e.begin) + '" end="' + formatTime(e.end) + '"';
+    if (e._agent) attrs += ' ttm:agent="' + e._agent + '"';
+    return "<p" + attrs + ">" + inner + "</p>";
+  });
+  return head + ps.join("\n") + "\n</div></body></tt>";
+}
+function lyricMetaTag(meta, key, val) {
+  key = String(key || "").toLowerCase(); val = lyricCleanText(val);
+  if (!val) return;
+  if (key === "ti" || key === "title") meta.title = val;
+  else if (key === "ar" || key === "artist") meta.artist = val;
+  else if (key === "al" || key === "album") meta.album = val;
+  else if (key === "offset") meta.offset = (parseFloat(val) || 0) / 1000;
+  else if (key === "language") meta.language = val;
+  else if (key === "by" || key === "composer" || key === "lyricist") meta.credits = val;
+}
+function lyricEnhancedSpans(body, lineBegin, lineEnd, offset) {
+  var re = /<(\d{1,3}:\d{2}(?:[.,]\d{1,3})?)>/g, toks = [], m, cur = null, last = 0;
+  while ((m = re.exec(body)) !== null) {
+    if (cur != null) toks.push({ t: cur, text: body.slice(last, m.index) });
+    else if (m.index > 0 && body.slice(0, m.index).trim())
+      toks.push({ t: lineBegin, text: body.slice(0, m.index) });
+    cur = Math.max(0, (lyricClockToSec(m[1]) || 0) - (offset || 0));
+    last = re.lastIndex;
+  }
+  if (!toks.length && cur == null) return null;
+  if (cur != null) toks.push({ t: cur, text: body.slice(last) });
+  toks = toks.filter(function (x) { return String(x.text).length; });
+  if (!toks.length) return null;
+  return toks.map(function (x, i) {
+    return { text: x.text, begin: x.t,
+      end: i + 1 < toks.length ? toks[i + 1].t : Math.max(x.t + 0.12, lineEnd || x.t + 0.12) };
+  });
+}
+function parseLrcLyrics(text) {
+  var meta = {}, entries = [], raw = [];
+  String(text).split("\n").forEach(function (line) {
+    if (/^\s*(?:\[[a-zA-Z#]+\s*:[^\]]*\]\s*)+$/.test(line)) {
+      var mmre = /\[([a-zA-Z#]+)\s*:\s*([^\]]*)\]/g, mmm;
+      while ((mmm = mmre.exec(line)) !== null) lyricMetaTag(meta, mmm[1], mmm[2]);
+      return;
+    }
+    var re = /\[(\d{1,3}:\d{2}(?:[.,]\d{1,3})?)\]/g, stamps = [], m, last = 0;
+    while ((m = re.exec(line)) !== null) { stamps.push(lyricClockToSec(m[1])); last = re.lastIndex; }
+    if (!stamps.length) return;
+    var body = line.slice(last);
+    stamps.forEach(function (t) { if (t != null) raw.push({ t: t, body: body }); });
+  });
+  var offset = meta.offset || 0;
+  raw.sort(function (a, b) { return a.t - b.t; });
+  raw.forEach(function (r, i) {
+    var begin = Math.max(0, r.t - offset);
+    var nxt = begin + 4, j2;
+    for (j2 = i + 1; j2 < raw.length; j2++) {
+      if (raw[j2].t > r.t + 0.08) { nxt = Math.max(0, raw[j2].t - offset); break; }
+    }
+    var spans = lyricEnhancedSpans(r.body, begin, nxt, offset);
+    var txt = spans ? lyricCleanText(lyricSpanText(spans)) : lyricCleanText(r.body);
+    if (txt) entries.push(lyricEntry(begin, null, txt, spans));
+  });
+  return { meta: meta, entries: entries };
+}
+function lyricMsLineSpans(kind, body, lineBegin, lineEnd) {
+  var spans = [], m;
+  if (kind === "YRC") {
+    var reY = /\((\d+),(\d+),\d+\)([^(]*)/g;
+    while ((m = reY.exec(body)) !== null) {
+      if (m[3]) spans.push({ text: m[3], begin: (+m[1]) / 1000, end: (+m[1] + +m[2]) / 1000 });
+    }
+  } else if (kind === "KRC") {
+    var reK = /<(\d+),(\d+),\d+>([^<]*)/g;
+    while ((m = reK.exec(body)) !== null) {
+      if (m[3]) spans.push({ text: m[3], begin: lineBegin + (+m[1]) / 1000,
+        end: lineBegin + (+m[1] + +m[2]) / 1000 });
+    }
+  } else { /* QRC：字(开始ms,时长ms) */
+    var reQ = /([^(]*?)\((\d+),(\d+)\)/g, consumed = 0;
+    while ((m = reQ.exec(body)) !== null) {
+      if (m[1]) spans.push({ text: m[1], begin: (+m[2]) / 1000, end: (+m[2] + +m[3]) / 1000 });
+      consumed = reQ.lastIndex;
+    }
+    if (spans.length && consumed < body.length && body.slice(consumed).trim()) {
+      spans.push({ text: body.slice(consumed), begin: spans[spans.length - 1].end, end: lineEnd });
+    }
+  }
+  return spans.length ? spans : null;
+}
+function parseMsBracketLyrics(text, kind) {
+  var meta = {}, entries = [];
+  String(text).split("\n").forEach(function (line) {
+    line = line.trim();
+    if (!line) return;
+    if (line.charAt(0) === "{") { /* YRC 署名 JSON 行 */
+      try {
+        var j = JSON.parse(line);
+        if (j && Array.isArray(j.c)) {
+          var txt = j.c.map(function (x) { return x.tx || ""; }).join("");
+          if (txt.trim()) entries.push(lyricEntry((+j.t || 0) / 1000, null, txt, null));
+          return;
+        }
+      } catch (e) {}
+    }
+    if (/^(?:\[[a-zA-Z#]+\s*:[^\]]*\]\s*)+$/.test(line)) {
+      var mmre2 = /\[([a-zA-Z#]+)\s*:\s*([^\]]*)\]/g, mmm2;
+      while ((mmm2 = mmre2.exec(line)) !== null) lyricMetaTag(meta, mmm2[1], mmm2[2]);
+      return;
+    }
+    var m = line.match(/^\[(\d+),(\d+)\](.*)$/);
+    if (!m) return;
+    var begin = (+m[1]) / 1000, end = begin + (+m[2]) / 1000;
+    var spans = lyricMsLineSpans(kind, m[3], begin, end);
+    var txt = spans ? lyricCleanText(lyricSpanText(spans)) : lyricCleanText(m[3]);
+    if (txt) entries.push(lyricEntry(begin, end, txt, spans));
+  });
+  if (meta.offset) entries.forEach(function (e) {
+    e.begin = Math.max(0, e.begin - meta.offset);
+    if (e.end != null) e.end = Math.max(e.begin, e.end - meta.offset);
+    (e.spans || []).forEach(function (s) {
+      s.begin = Math.max(0, s.begin - meta.offset);
+      s.end = Math.max(s.begin, s.end - meta.offset);
+    });
+  });
+  if (kind === "KRC" && meta.language) lyricApplyKrcLanguage(entries, meta.language);
+  return { meta: meta, entries: entries };
+}
+function lyricApplyKrcLanguage(entries, b64) {
+  try {
+    var bin = atob(String(b64).replace(/\s/g, ""));
+    var bytes = new Uint8Array(bin.length), i;
+    for (i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var data = JSON.parse(new TextDecoder("utf-8").decode(bytes));
+    (data.content || []).forEach(function (box) {
+      var lines = box.lyricContent || [];
+      var joined = lines.join("");
+      var latin = (joined.match(/[A-Za-z]/g) || []).length;
+      var han = (joined.match(/[\u3400-\u9fff]/g) || []).length;
+      var isRoman = box.type === 0 || (latin > 8 && latin > han * 2);
+      lines.forEach(function (t, idx) {
+        var e = entries[idx];
+        if (!e || !String(t || "").trim()) return;
+        if (isRoman) { if (!e.roman) e.roman = lyricCleanText(t); }
+        else if (!e.trans) e.trans = lyricCleanText(t);
+        else if (e.extraTrans.indexOf(lyricCleanText(t)) < 0) e.extraTrans.push(lyricCleanText(t));
+      });
+    });
+  } catch (e) {}
+}
+function parseAssLyrics(text) {
+  var meta = {}, entries = [], fields = null, inEvents = false;
+  String(text).split("\n").forEach(function (line) {
+    var sec = line.match(/^\s*\[([^\]]+)\]\s*$/);
+    if (sec) { inEvents = /events/i.test(sec[1]); return; }
+    var kv = line.match(/^\s*(Title|Artist)\s*:\s*(.+)$/i);
+    if (kv) { lyricMetaTag(meta, kv[1], kv[2]); return; }
+    if (/^\s*Format\s*:/i.test(line) && inEvents) {
+      fields = line.replace(/^\s*Format\s*:/i, "").split(",").map(function (x) { return x.trim().toLowerCase(); });
+      return;
+    }
+    var dm = line.match(/^\s*Dialogue\s*:\s*(.*)$/i);
+    if (!dm) return;
+    var f = fields || ["layer", "start", "end", "style", "name", "marginl", "marginr", "marginv", "effect", "text"];
+    var parts = [], rest = dm[1], i;
+    for (i = 0; i < f.length - 1; i++) {
+      var c = rest.indexOf(",");
+      if (c < 0) break;
+      parts.push(rest.slice(0, c)); rest = rest.slice(c + 1);
+    }
+    parts.push(rest);
+    var row = {};
+    f.forEach(function (k, idx) { row[k] = (parts[idx] || "").trim(); });
+    var begin = lyricClockToSec(row.start), end = lyricClockToSec(row.end);
+    if (begin == null) return;
+    var rawText = row.text || "";
+    /* ASS 卡拉OK：{\k50}字{\kf50}字，单位厘秒、顺序累加 */
+    var spans = [], cursor = begin, hasK = false;
+    var tokens = rawText.split(/(\{\\[^}]*\})/g);
+    var pendingDur = null;
+    tokens.forEach(function (tok) {
+      var km = tok.match(/^\{\\[kK][fo]?\s*(\d+)[^}]*\}$/) ||
+        tok.match(/^\{[^}]*\\[kK][fo]?\s*(\d+)[^}]*\}$/);
+      if (km) { pendingDur = (+km[1]) / 100; hasK = true; return; }
+      if (/^\{\\/.test(tok)) return;
+      var t = tok.replace(/\\[Nn]/g, " ").replace(/\\h/g, " ");
+      if (!t) return;
+      if (pendingDur != null) {
+        spans.push({ text: t, begin: cursor, end: cursor + pendingDur });
+        cursor += pendingDur; pendingDur = null;
+      } else if (hasK) {
+        spans.push({ text: t, begin: cursor, end: cursor + 0.12 }); cursor += 0.12;
+      }
+    });
+    var txt = lyricCleanText(rawText.replace(/\\[Nn]/g, " ").replace(/\\h/g, " "));
+    if (!txt) return;
+    var e = lyricEntry(begin, end, txt, hasK ? spans : null);
+    e.style = row.style || "";
+    e.role = lyricRoleOf(row.style, row.name);
+    if (row.name && !/^(default|默认)$/i.test(row.name)) e.agentName = row.name;
+    else if (e.role === "chorus") e.agentName = "合唱";
+    entries.push(e);
+  });
+  return { meta: meta, entries: entries };
+}
+function lyricCueEntry(begin, end, rawLines) {
+  var lines = (rawLines || []).map(function (s) { return String(s || ""); })
+    .filter(function (s) { return s.trim(); });
+  if (!lines.length || begin == null) return null;
+  var agentName = "", spans = [];
+  var joined = lines.join("\n");
+  var vm = joined.match(/<v(?:\.[^\s>]+)?\s+([^>]+)>/i);
+  if (vm) agentName = lyricCleanText(vm[1]);
+  /* VTT 逐字时间戳 <00:00:01.000>字 */
+  if (/<\d{1,2}:\d{2}:\d{2}[.,]\d{1,3}>/.test(joined)) {
+    var re = /<(\d{1,2}:\d{2}:\d{2}[.,]\d{1,3})>([^<]*)/g, m, first = joined.split(/<\d{1,2}:\d{2}:\d{2}[.,]\d{1,3}>/)[0];
+    if (lyricCleanText(first)) spans.push({ text: lyricCleanText(first), begin: begin, end: begin + 0.12 });
+    while ((m = re.exec(joined)) !== null) {
+      var t = lyricClockToSec(m[1]);
+      if (t != null && lyricCleanText(m[2]))
+        spans.push({ text: m[2], begin: t, end: t + 0.12 });
+    }
+    spans.forEach(function (s, i) {
+      s.end = i + 1 < spans.length ? spans[i + 1].begin : Math.max(s.begin + 0.12, end || s.begin + 0.12);
+    });
+  }
+  var cleanLines = lines.map(lyricCleanText).filter(Boolean);
+  if (!cleanLines.length) return null;
+  var e = lyricEntry(begin, end, cleanLines[0], spans.length ? spans : null);
+  e.agentName = agentName;
+  /* 双行字幕：第二行与第一行文字系统明显不同时作译文，
+     否则是折行、拼回一句 */
+  if (cleanLines.length > 1) {
+    var a = cleanLines[0], b = cleanLines.slice(1).join(" ");
+    var aHan = /[\u3400-\u9fff]/.test(a), bHan = /[\u3400-\u9fff]/.test(b);
+    var aKana = /[\u3040-\u30ff]/.test(a), bKana = /[\u3040-\u30ff]/.test(b);
+    if (aHan !== bHan || aKana !== bKana) e.trans = b;
+    else e.text = lyricCleanText(cleanLines.join(" "));
+  }
+  return e;
+}
+function parseCueLyrics(text, kind) {
+  var entries = [], meta = {};
+  var blocks = String(text).replace(/\r\n?/g, "\n").split(/\n{2,}/);
+  blocks.forEach(function (block) {
+    var lines = block.split("\n").filter(function (s) { return s.trim(); });
+    if (!lines.length) return;
+    if (/^WEBVTT/i.test(lines[0])) lines.shift();
+    if (!lines.length || /^(NOTE|STYLE|REGION)\b/i.test(lines[0])) return;
+    var ti = -1, begin = null, end = null, i, m;
+    for (i = 0; i < lines.length; i++) {
+      m = lines[i].match(/(\d{1,2}:\d{2}:\d{2}[.,]\d{1,3}|\d{1,2}:\d{2}[.,]\d{1,3})\s*-->\s*(\d{1,2}:\d{2}:\d{2}[.,]\d{1,3}|\d{1,2}:\d{2}[.,]\d{1,3})/);
+      if (m) { ti = i; begin = lyricClockToSec(m[1]); end = lyricClockToSec(m[2]); break; }
+      m = lines[i].match(/^(\d{1,2}:\d{2}:\d{2}[.,]\d{1,3}),(\d{1,2}:\d{2}:\d{2}[.,]\d{1,3})$/);
+      if (m && kind === "SBV") { ti = i; begin = lyricClockToSec(m[1]); end = lyricClockToSec(m[2]); break; }
+    }
+    if (ti < 0) return;
+    var e = lyricCueEntry(begin, end, lines.slice(ti + 1));
+    if (e) entries.push(e);
+  });
+  return { meta: meta, entries: entries };
+}
+function parseSamiLyrics(text) {
+  var entries = [], re = /<SYNC\s+Start\s*=\s*(\d+)[^>]*>([\s\S]*?)(?=<SYNC\s+Start\s*=|$)/gi, m, raw = [];
+  while ((m = re.exec(text)) !== null) {
+    var cls = (m[2].match(/<P[^>]*Class\s*=\s*"?([A-Za-z]+)/i) || [])[1] || "";
+    raw.push({ t: (+m[1]) / 1000, cls: cls, text: lyricCleanText(m[2]) });
+  }
+  raw.forEach(function (r, i) {
+    if (!r.text || /^&nbsp;$/i.test(r.text)) return;
+    var e = lyricEntry(r.t, i + 1 < raw.length ? raw[i + 1].t : r.t + 4, r.text, null);
+    if (/ENCC|JPCC|KRCC/i.test(r.cls)) e.role = "trans";
+    entries.push(e);
+  });
+  return { meta: {}, entries: entries };
+}
+function parseFrameLyrics(text, kind) {
+  var entries = [], fps = 23.976;
+  String(text).split("\n").forEach(function (line) {
+    var m;
+    if (kind === "MicroDVD") {
+      m = line.match(/^\{(\d+)\}\{(\d+)\}(.*)$/);
+      if (!m) return;
+      if (+m[1] === 1 && +m[2] === 1 && /^\d+(?:\.\d+)?$/.test(m[3].trim())) {
+        fps = parseFloat(m[3]) || fps; return;
+      }
+      var txt = lyricCleanText(m[3].replace(/\|/g, " "));
+      if (txt) entries.push(lyricEntry((+m[1]) / fps, (+m[2]) / fps, txt, null));
+    } else { /* MPL2：[分秒][分秒] */
+      m = line.match(/^\[(\d+)\]\[(\d+)\](.*)$/);
+      if (!m) return;
+      var t2 = lyricCleanText(m[3].replace(/\|/g, " "));
+      if (t2) entries.push(lyricEntry((+m[1]) / 10, (+m[2]) / 10, t2, null));
+    }
+  });
+  return { meta: {}, entries: entries };
+}
+function parseQrcXmlLyrics(text) {
+  var main = null, companions = [], re = /Lyric_(\d+)[^>]*LyricContent\s*=\s*"([^"]*)"/gi, m;
+  while ((m = re.exec(text)) !== null) {
+    var body = lyricDecodeEntities(m[2]).replace(/\\n/g, "\n");
+    if (+m[1] === 1 || !main) main = body;
+    else companions.push(body);
+  }
+  if (!main) {
+    var m2 = text.match(/LyricContent\s*=\s*"([^"]*)"/i);
+    if (m2) main = lyricDecodeEntities(m2[1]).replace(/\\n/g, "\n");
+  }
+  if (!main) return { meta: {}, entries: [] };
+  var parsed = parseMsBracketLyrics(main, "QRC");
+  companions.forEach(function (body) {
+    var other = parseMsBracketLyrics(body, /\(\d+,\d+\)/.test(body) ? "QRC" : "LRC");
+    if (!other.entries.length && /\[(\d+):(\d{2})/.test(body))
+      other = parseLrcLyrics(body);
+    other.entries.forEach(function (oe, idx) {
+      var target = null, best = 1e9;
+      parsed.entries.forEach(function (e) {
+        var d = Math.abs(e.begin - oe.begin);
+        if (d < best) { best = d; target = e; }
+      });
+      if (!target || best > 1.5) target = parsed.entries[idx];
+      if (target && oe.text && oe.text !== target.text) {
+        if (!target.trans) target.trans = oe.text;
+        else if (target.extraTrans.indexOf(oe.text) < 0) target.extraTrans.push(oe.text);
+      }
+    });
+  });
+  return parsed;
+}
+function parseDfxpLyrics(text) {
+  var entries = [], re = /<p\b([^>]*)>([\s\S]*?)<\/p>/gi, m;
+  function attr(attrs, name) {
+    var mm = attrs.match(new RegExp("\\b" + name + "\\s*=\\s*\"([^\"]*)\"", "i"));
+    return mm ? mm[1] : "";
+  }
+  function tsec(v) {
+    if (!v) return null;
+    var c = lyricClockToSec(v);
+    if (c != null) return c;
+    var mm = String(v).match(/^(\d+(?:\.\d+)?)(ms|s|m|h)$/i);
+    if (!mm) return null;
+    var n = parseFloat(mm[1]);
+    return mm[2].toLowerCase() === "ms" ? n / 1000
+      : mm[2].toLowerCase() === "m" ? n * 60
+      : mm[2].toLowerCase() === "h" ? n * 3600 : n;
+  }
+  while ((m = re.exec(text)) !== null) {
+    var begin = tsec(attr(m[1], "begin"));
+    var end = tsec(attr(m[1], "end"));
+    var dur = tsec(attr(m[1], "dur"));
+    if (begin == null) continue;
+    if (end == null && dur != null) end = begin + dur;
+    var spans = [], sre = /<span\b([^>]*)>([\s\S]*?)<\/span>/gi, sm;
+    while ((sm = sre.exec(m[2])) !== null) {
+      var sb = tsec(attr(sm[1], "begin")), se = tsec(attr(sm[1], "end"));
+      var st = lyricCleanText(sm[2]);
+      if (sb != null && st) spans.push({ text: st, begin: sb, end: se != null ? se : sb + 0.12 });
+    }
+    var txt = lyricCleanText(m[2]);
+    if (txt) entries.push(lyricEntry(begin, end, txt, spans.length ? spans : null));
+  }
+  return { meta: {}, entries: entries };
+}
+function detectLyricFormat(name, text) {
+  var t = String(text || "").replace(/^\uFEFF/, "");
+  var ext = lyricFileExt(name);
+  var head = t.slice(0, 4096);
+  if (/LyricContent\s*=/.test(head) || /<QrcInfos/i.test(head)) return "QRC";
+  if (/^\s*<\?xml/i.test(t) || /^\s*<tt[\s>]/i.test(t)) {
+    if (/dfxp|ttml.*profile|http:\/\/www\.w3\.org\/ns\/ttml/i.test(head) &&
+        !/music\.apple\.com|itunes:/i.test(head) && ext === "dfxp") return "DFXP";
+    return "TTML";
+  }
+  if (/<SAMI|<SYNC\s+Start=/i.test(head)) return "SAMI";
+  if (/^\s*WEBVTT\b/.test(t)) return "VTT";
+  if (/\[Script Info\]|^\s*Dialogue\s*:/im.test(t)) return "ASS";
+  var msLines = (t.match(/^\[\d+,\d+\]/gm) || []).length;
+  if (msLines) {
+    if (/^\[\d+,\d+\]<\d+,\d+,\d+>/m.test(t)) return "KRC";
+    if (/^\[\d+,\d+\]\(\d+,\d+,\d+\)/m.test(t)) return "YRC";
+    if (/\(\d+,\d+\)/.test(t)) return "QRC";
+    if (ext === "krc") return "KRC";
+    if (ext === "yrc") return "YRC";
+    return "QRC";
+  }
+  if (/^\s*\{"t"\s*:\s*\d+\s*,\s*"c"\s*:/m.test(t)) return "YRC";
+  if (/\d{1,2}:\d{2}:\d{2}[.,]\d{1,3}\s*-->/.test(t)) return ext === "vtt" ? "VTT" : "SRT";
+  if (/^\d{1,2}:\d{2}:\d{2}[.,]\d{1,3},\d{1,2}:\d{2}:\d{2}[.,]\d{1,3}\s*$/m.test(t)) return "SBV";
+  if (/^\{\d+\}\{\d+\}/m.test(t)) return "MicroDVD";
+  if (/^\[\d+\]\[\d+\]/m.test(t)) return "MPL2";
+  if (/\[\d{1,3}:\d{2}(?:[.,]\d{1,3})?\]/.test(t)) return "LRC";
+  if (ext === "ass" || ext === "ssa") return "ASS";
+  if (ext === "srt") return "SRT";
+  if (ext === "vtt") return "VTT";
+  if (ext === "qrc" || ext === "krc" || ext === "yrc") return ext.toUpperCase();
+  if (ext === "dfxp") return "DFXP";
+  return "纯文本";
+}
+function convertLyricsToTtml(name, text, opts) {
+  opts = opts || {};
+  var raw = String(text || "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  if (!raw.trim()) return null;
+  var format = detectLyricFormat(name, raw);
+  if (format === "TTML") return null;
+  var parsed = null;
+  if (format === "LRC") parsed = parseLrcLyrics(raw);
+  else if (format === "QRC" && /LyricContent\s*=/.test(raw)) parsed = parseQrcXmlLyrics(raw);
+  else if (format === "QRC" || format === "KRC" || format === "YRC")
+    parsed = parseMsBracketLyrics(raw, format);
+  else if (format === "ASS") parsed = parseAssLyrics(raw);
+  else if (format === "SRT" || format === "VTT" || format === "SBV")
+    parsed = parseCueLyrics(raw, format);
+  else if (format === "SAMI") parsed = parseSamiLyrics(raw);
+  else if (format === "MicroDVD" || format === "MPL2") parsed = parseFrameLyrics(raw, format);
+  else if (format === "DFXP") parsed = parseDfxpLyrics(raw);
+  else {
+    parsed = { meta: {}, entries: raw.split("\n").map(function (s) { return s.trim(); })
+      .filter(Boolean).map(function (s) { return lyricEntry(null, null, s, null); }) };
+  }
+  if (!parsed || !parsed.entries.length) return null;
+  var title = String(name || "歌词").replace(/\.[^.]+$/, "");
+  var ttml = lyricEntriesToTtml(parsed.entries, parsed.meta, {
+    title: title, titleOverride: opts.titleOverride, transLang: opts.transLang });
+  if (!ttml) return null;
+  return { format: format, label: format, ttml: ttml,
+    lines: lyricNormalizeEntries(parsed.entries).length };
+}
+/* 文件字节 -> 文本：BOM / UTF-8 / GB18030 老歌词文件都认 */
+function decodeLyricBytes(bytes) {
+  var b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (b.length >= 3 && b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf)
+    return new TextDecoder("utf-8").decode(b.slice(3));
+  if (b.length >= 2 && b[0] === 0xff && b[1] === 0xfe)
+    return new TextDecoder("utf-16le").decode(b.slice(2));
+  if (b.length >= 2 && b[0] === 0xfe && b[1] === 0xff)
+    return new TextDecoder("utf-16be").decode(b.slice(2));
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(b); } catch (e) {}
+  if (typeof decodeLegacyTagBytes === "function") return decodeLegacyTagBytes(b);
+  return new TextDecoder("gb18030").decode(b);
+}
+/* KRC 加密文件：krc1 头 + XOR + zlib，本地解、不上传 */
+async function decryptKrcBytes(bytes) {
+  var b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  var key = [64, 71, 97, 119, 94, 50, 116, 71, 81, 54, 49, 45, 206, 210, 110, 105];
+  var body = new Uint8Array(Math.max(0, b.length - 4));
+  for (var i = 0; i < body.length; i++) body[i] = b[i + 4] ^ key[i % key.length];
+  if (typeof DecompressionStream === "undefined")
+    throw new Error("这个浏览器解不开加密 KRC，换明文 KRC / LRC 再试。");
+  var stream = new Blob([body]).stream().pipeThrough(new DecompressionStream("deflate"));
+  var buf = await new Response(stream).arrayBuffer();
+  return decodeLyricBytes(new Uint8Array(buf));
+}
+async function readLyricFileText(file) {
+  var buf = await file.arrayBuffer();
+  var bytes = new Uint8Array(buf);
+  if (bytes.length >= 4 && bytes[0] === 0x6b && bytes[1] === 0x72 &&
+      bytes[2] === 0x63 && bytes[3] === 0x31)
+    return decryptKrcBytes(bytes);
+  return decodeLyricBytes(bytes);
+}
+
 /* ---- embedded lyrics -> TTML the editor can load ---- */
 function parseEnhancedLrcLine(body, lineEnd, offsetSec) {
   var re = /<(\d{1,2}):(\d{2}(?:[.:]\d{1,3})?)>/g;
@@ -12065,6 +12749,11 @@ function parseEnhancedLrcLine(body, lineEnd, offsetSec) {
 function embeddedLyricsToTtml(meta) {
   var text = meta.lyricsText || "";
   if (meta.lyricsKind === "ttml") return text;
+  var convEmb = convertLyricsToTtml((meta.title || "内嵌歌词") + ".txt", text, {
+    titleOverride: meta.title || "内嵌歌词",
+    transLang: ($("transLang") && $("transLang").value.trim()) || "zh-Hans"
+  });
+  if (convEmb) return convEmb.ttml;
   var title = meta.title || "内嵌歌词";
   var head = '<?xml version="1.0" encoding="UTF-8"?>\n<tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata"><head><metadata><ttm:title>' + esc(title) + "</ttm:title></metadata></head><body><div>\n";
   var tail = "</div></body></tt>";
@@ -12351,6 +13040,7 @@ function updatePvRecenterBtn(show) {
 }
 function cancelPvScroll() {
   if (pvScrollAnim) { cancelAnimationFrame(pvScrollAnim.raf); pvScrollAnim = null; }
+  if (typeof pvTailRelease === "function") pvTailRelease();
 }
 function markPvUserScroll() {
   cancelPvScroll();
@@ -12362,6 +13052,139 @@ function markPvUserScroll() {
     if (performance.now() >= pvUserScrollUntil) updatePvRecenterBtn(false);
   }, 3600);
 }
+/* ---- 歌词板流畅甩尾 ----
+   整板滚动仍走原弹簧；每行再叠一层自己的滞后弹簧：
+   当前行先到位，越靠后的行拖得越久，收尾带一点回弹，
+   像 Apple Music / AMLL 那样逐行甩尾而不是整板僵硬平移。
+   背景歌词在行内再多拖一层（幅度更大、回稳更慢），
+   未到时间的背景先收起、到点展开（见 applyPvBgVisibility）。 */
+var pvTail = { raf: 0, last: 0, items: [], vel: 0, focusPos: -1 };
+function pvTailReduced() {
+  return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+function pvTailEnsureItems() {
+  var lines = pvCache.lines || [];
+  if (pvTail.items.length === lines.length &&
+      (!lines.length || pvTail.items[0].el === lines[0])) return;
+  pvTail.items = lines.map(function (el) {
+    return { el: el, idx: parseInt(el.getAttribute("data-pv"), 10),
+      y: 0, vy: 0, target: 0, written: null,
+      bgWrap: el.querySelector(".pv-bg-wrap"),
+      bgY: 0, bgVy: 0, bgTarget: 0, bgWritten: null };
+  });
+}
+function pvTailKick(vel, focusEl) {
+  if (pvTailReduced() || !isFinite(vel)) return;
+  pvTailEnsureItems();
+  if (!pvTail.items.length) return;
+  var pos = -1, i;
+  if (focusEl) {
+    for (i = 0; i < pvTail.items.length; i++)
+      if (pvTail.items[i].el === focusEl) { pos = i; break; }
+  }
+  if (pos < 0) pos = pvTail.focusPos;
+  if (pos < 0) {
+    for (i = 0; i < pvTail.items.length; i++)
+      if (pvTail.items[i].idx === pvState.lastFocus) { pos = i; break; }
+  }
+  pvTail.focusPos = pos;
+  pvTail.vel = vel;
+  var base = Math.max(-16, Math.min(16, vel * 0.02));
+  pvTail.items.forEach(function (it, i2) {
+    var signed = pos >= 0 ? i2 - pos : 0;
+    var dist = Math.abs(signed);
+    if (dist > 7) { it.target = 0; it.bgTarget = 0; return; }
+    /* 当前行几乎不拖；下方行依次拖尾，上方行只带一点 */
+    var w = signed === 0 ? 0.06
+      : signed > 0 ? Math.min(1, 0.30 + signed * 0.17)
+      : Math.min(0.42, 0.14 + dist * 0.09);
+    it.target = base * w;
+    /* 背景歌词多甩一层：幅度约为本行 1.5 倍 */
+    it.bgTarget = Math.max(-24, Math.min(24, it.target * 1.5 + base * 0.38));
+  });
+  pvTailStart();
+}
+function pvTailRelease() {
+  pvTail.vel = 0;
+  pvTail.items.forEach(function (it) { it.target = 0; it.bgTarget = 0; });
+  pvTailStart();
+}
+function pvTailStart() {
+  if (!pvTail.raf && !pvTailReduced()) {
+    pvTail.last = 0;
+    pvTail.raf = requestAnimationFrame(pvTailStep);
+  }
+}
+function pvTailStep(ts) {
+  pvTail.raf = 0;
+  if (!pvTail.last) pvTail.last = ts;
+  var dt = Math.min(0.05, Math.max(0.001, (ts - pvTail.last) / 1000));
+  pvTail.last = ts;
+  var alive = false;
+  pvTail.items.forEach(function (it) {
+    /* 行：刚度 120 / 阻尼 17（欠阻尼，收尾轻回弹）；
+       背景：刚度 82 / 阻尼 13.5，更慢更拖 */
+    var steps = 3, sdt = dt / steps, s;
+    for (s = 0; s < steps; s++) {
+      it.vy += ((it.target - it.y) * 120 - it.vy * 17) * sdt;
+      it.y += it.vy * sdt;
+      it.bgVy += ((it.bgTarget - it.bgY) * 82 - it.bgVy * 13.5) * sdt;
+      it.bgY += it.bgVy * sdt;
+    }
+    if (Math.abs(it.y) > 0.04 || Math.abs(it.vy) > 0.6 ||
+        Math.abs(it.bgY) > 0.04 || Math.abs(it.bgVy) > 0.6 ||
+        it.target !== 0 || it.bgTarget !== 0) alive = true;
+    var y = Math.round(it.y * 20) / 20;
+    if (it.written !== y) {
+      it.written = y;
+      it.el.style.setProperty("--pv-tail-y", y.toFixed(2) + "px");
+    }
+    if (it.bgWrap) {
+      var by = Math.round(it.bgY * 20) / 20;
+      if (it.bgWritten !== by) {
+        it.bgWritten = by;
+        it.bgWrap.style.setProperty("--pv-bg-tail-y", by.toFixed(2) + "px");
+      }
+    }
+  });
+  if (alive) pvTail.raf = requestAnimationFrame(pvTailStep);
+  else pvTail.items.forEach(function (it) {
+    it.y = 0; it.vy = 0; it.bgY = 0; it.bgVy = 0;
+    if (it.written !== 0) { it.written = 0; it.el.style.setProperty("--pv-tail-y", "0px"); }
+    if (it.bgWrap && it.bgWritten !== 0) {
+      it.bgWritten = 0; it.bgWrap.style.setProperty("--pv-bg-tail-y", "0px");
+    }
+  });
+}
+function pvTailClear() {
+  if (pvTail.raf) cancelAnimationFrame(pvTail.raf);
+  pvTail.raf = 0; pvTail.items = []; pvTail.focusPos = -1; pvTail.vel = 0;
+}
+/* 背景歌词：没到时间隐藏（高度收起），到了展开；
+   展开后保持，拖回背景开始之前再收起。无背景时间轴
+   的行跟主行走。展开会改变行高，当前行展开时让滚动
+   弹簧重新对一次位，避免当前行被顶偏。 */
+function applyPvBgVisibility(t) {
+  var metas = pvCache.bgMeta || [];
+  for (var i = 0; i < metas.length; i++) {
+    var m = metas[i];
+    var open = m.b == null || t >= m.b - 0.02;
+    if (m.open === open) continue;
+    m.open = open;
+    m.el.classList.toggle("bg-open", open);
+    if (m.lineEl) m.lineEl.classList.toggle("has-bg-open", open);
+    if (open && m.idx === pvState.lastFocus &&
+        performance.now() >= pvUserScrollUntil) {
+      (function (lineEl) {
+        setTimeout(function () {
+          if (performance.now() >= pvUserScrollUntil)
+            scrollPreviewToLine(lineEl, false, false);
+        }, 380);
+      })(m.lineEl);
+    }
+  }
+}
+
 function scrollPreviewToLine(el, force, instant) {
   if (!force && performance.now() < pvUserScrollUntil) return;
   updatePvRecenterBtn(false);
@@ -12395,7 +13218,8 @@ function scrollPreviewToLine(el, force, instant) {
       var k = Math.min(1, (ts - fast.start) / fast.dur);
       var e = 1 - Math.pow(1 - k, 3);
       body.scrollTop = fast.from + (fast.target - fast.from) * e;
-      if (k >= 1) { body.scrollTop = fast.target; pvScrollAnim = null; return; }
+      pvTailKick((fast.target - fast.from) / (fast.dur / 1000) * 3 * Math.pow(1 - k, 2), el);
+      if (k >= 1) { body.scrollTop = fast.target; pvScrollAnim = null; pvTailRelease(); return; }
       fast.raf = requestAnimationFrame(fastStep);
     };
     fast.raf = requestAnimationFrame(fastStep);
@@ -12423,9 +13247,11 @@ function scrollPreviewToLine(el, force, instant) {
       x += anim.vel * sdt;
     }
     anim.x = x;
+    pvTailKick(anim.vel, el);
     if (Math.abs(anim.target - x) < 0.35 && Math.abs(anim.vel) < 6) {
       if (Math.abs(anim.written - anim.target) >= 0.01) body.scrollTop = anim.target;
       pvScrollAnim = null;
+      pvTailRelease();
       return;
     }
     /* 亚像素 scrollTop 每帧写会让文字在像素格上抖/闪：量化到
@@ -12536,7 +13362,7 @@ function setPlayIcon(playing) {
 var pvState = { demoT: 0, demoPlaying: false, rate: 1, raf: 0, lastTs: 0, duration: 0, lastActive: -2, lastActives: [], lastActivesKey: "", manualFocus: -1, lastFocus: -2, scrubbing: false, lastInter: null, lastTransportSec: -1, lastPlaying: null, lastFill: "", smoothT: -1, smoothTs: 0, lastApplyT: -1, lastNowKey: "", lastSeekVal: -1, lastAudioSec: -1, instantScroll: false };
 /* DOM caches rebuilt by renderPreview(): applyPvTime runs at 60fps,
    so it must never querySelectorAll the whole board per frame. */
-var pvCache = { lines: [], lineMeta: [], kwByLine: {}, inters: [], interMeta: [], editorLines: [], editorMeta: [], timedLines: [], timedSig: "" };
+var pvCache = { lines: [], lineMeta: [], kwByLine: {}, inters: [], interMeta: [], editorLines: [], editorMeta: [], timedLines: [], timedSig: "", bgMeta: [] };
 function rebuildPvCache() {
   pvCache.timedSig = "";
   pvCache.lines = Array.prototype.slice.call(document.querySelectorAll(".pv-line"));
@@ -12558,6 +13384,17 @@ function rebuildPvCache() {
       next: parseInt(el.getAttribute("data-next"), 10), show: el.classList.contains("show"),
       ip: -1, tf: null, op: null };
   });
+  pvCache.bgMeta = [];
+  pvCache.lines.forEach(function (el) {
+    var wrap = el.querySelector(".pv-bg-wrap");
+    if (wrap) {
+      var bb = parseFloat(wrap.getAttribute("data-bg-b"));
+      pvCache.bgMeta.push({ el: wrap, lineEl: el,
+        idx: parseInt(el.getAttribute("data-pv"), 10),
+        b: isFinite(bb) ? bb : null, open: null });
+    }
+  });
+  if (typeof pvTailClear === "function") pvTailClear();
   pvCache.lines.forEach(function (el) {
     var idx = el.getAttribute("data-pv");
     pvCache.kwByLine[idx] = Array.prototype.slice.call(el.querySelectorAll(".kw")).map(function (kw) {
@@ -12747,6 +13584,7 @@ function applyPvTime(t, scroll, forceAll) {
     if (scroll && pvState.lastInter !== iEl) scrollPreviewToLine(iEl, false, !!pvState.instantScroll);
     pvState.lastInter = iEl;
   } else pvState.lastInter = null;
+  applyPvBgVisibility(t);
   updatePvTransport(t);
 }
 function fmtClock(sec) {
@@ -15256,12 +16094,21 @@ function renderPreview(opts) {
     });
     if (!opts.bg && line.bg !== null) {
       var bgParts = bgBoardParts(line, opts, "pv");
+      /* 背景开始时间：有逐字背景时间用其首段，否则跟主行；
+         未到时间整组隐藏、到点展开（applyPvBgVisibility） */
+      var bgBeginT = null;
+      if (line.bgTimed && line.bgTimed.length) bgBeginT = parseTime(line.bgTimed[0].begin);
+      if (bgBeginT === null) bgBeginT = parseTime(line.begin);
+      h += '<div class="pv-bg-wrap"' +
+        (bgBeginT !== null ? ' data-bg-b="' + bgBeginT.toFixed(3) + '"' : "") +
+        '><div class="pv-bg-inner">';
       h += bgParts.romanHTML;
       h += '<div class="pv-bg"><span class="pv-bg-tag">背景</span>' + bgParts.bgHTML + "</div>";
       /* 背景译文紧贴对应背景歌词下方，不带括号 */
       if (!zhMetaPv && !opts.trans && boardTr.bg) {
         h += '<div class="pv-tr pv-bg-tr">' + esc(boardTr.bg) + "</div>";
       }
+      h += "</div></div>";
     }
     h += "</div>";
     html += h;
@@ -19895,13 +20742,13 @@ function plainOrLrcToTtml(name, rawText) {
 function loadTextInto(name, text, silent) {
   var raw = String(text || "");
   var convertedFrom = "";
-  if (!/^\s*</.test(raw)) {
-    var conv = plainOrLrcToTtml(name, raw);
-    if (conv) {
-      convertedFrom = /\[\d{1,2}:\d{2}(?:[.:]\d{1,3})?\]/.test(raw) ? "LRC" : "纯文本";
-      raw = conv;
-      if (!/\.(ttml|xml)$/i.test(name)) name = name.replace(/\.[^.]+$/, "") + ".ttml";
-    }
+  var conv2 = convertLyricsToTtml(name, raw, {
+    transLang: ($("transLang") && $("transLang").value.trim()) || "zh-Hans"
+  });
+  if (conv2) {
+    convertedFrom = conv2.label;
+    raw = conv2.ttml;
+    if (!/\.(ttml|xml)$/i.test(name)) name = name.replace(/\.[^.]+$/, "") + ".ttml";
   }
   var parsed = parseXML(raw);
   if (parsed.error) { showError("解析失败：" + parsed.error); return false; }
@@ -19941,17 +20788,19 @@ function readFiles(fileList) {
   if (!files.length) return;
   var pending = files.length, firstErr = null;
   files.forEach(function (f) {
-    var reader = new FileReader();
-    reader.onload = function () {
-      var ok = loadTextInto(f.name, String(reader.result || ""), files.length > 1);
+    readLyricFileText(f).then(function (txt) {
+      var ok = loadTextInto(f.name, txt, files.length > 1);
       if (!ok && !firstErr) firstErr = f.name;
+    }).catch(function (err) {
+      if (!firstErr) firstErr = f.name + "：" + (err && err.message ? err.message : "读取失败");
+    }).then(function () {
       if (--pending === 0 && files.length > 1) {
         if (firstErr) showError("「" + firstErr + "」解析失败，其余已载入。");
         else showOk("已载入 " + files.length + " 个文件，顶部可切换。");
+      } else if (pending === 0 && firstErr && files.length === 1) {
+        showError("「" + firstErr + "」");
       }
-    };
-    reader.onerror = function () { if (--pending === 0) showError("读取文件失败。"); };
-    reader.readAsText(f);
+    });
   });
 }
 
@@ -21455,7 +22304,7 @@ function ghSongIdentity(file) {
     }
   } catch (e) {}
   var fileBase = ghCleanFilePart(String((file && file.name) || "")
-    .replace(/\.(ttml|xml|lrc|txt)$/i, "").replace(/[-_ ]已处理$/, ""));
+    .replace(/\.(ttml|xml|lrc|qrc|krc|yrc|srt|ass|ssa|vtt|sbv|smi|sami|sub|mpl2|dfxp|txt)$/i, "").replace(/[-_ ]已处理$/, ""));
   if (/^(剪贴板歌词|粘贴的歌词|嵌入的歌词|内嵌歌词)$/i.test(fileBase)) fileBase = "";
   var parsedFile = fileBase ? ghParseSongName(fileBase) : { title: "", artist: "" };
   var parsedAudio = audioTitle ? ghParseSongName(audioTitle) : { title: "", artist: "" };
