@@ -3831,12 +3831,7 @@
         color:rgba(235,235,245,.60);white-space:nowrap}
       .audio-controls select{height:36px;padding:0 10px;font-size:13.5px;
         border-radius:999px;background-color:#3a3a3c !important}
-      .audio-nowline{font-size:14px;font-weight:600;line-height:1.4;margin-top:10px;
-        padding:11px 12px;background:#2c2c2e;border-radius:12px;
-        text-align:center;color:rgba(235,235,245,.45)}
-      .audio-nowline[data-jump]{cursor:pointer;color:#fff}
-      .audio-nowline[data-jump]:active{background:#3a3a3c}
-      .audio-nowline .jump-hint{color:#fa2c55;font-weight:700;white-space:nowrap}
+      #audioJumpLine .jump-hint{color:#fa2c55;font-weight:700;white-space:nowrap}
       #lineList .line{scroll-margin-top:96px;scroll-margin-bottom:96px}
       #lineList .line.jump-flash{outline:2px solid #fa2c55;outline-offset:2px}
       .audio-empty,.audio-sync{font-size:12.5px;line-height:1.55;margin-top:8px}
@@ -4370,13 +4365,12 @@
           <p class="audio-empty" id="audioEmpty">还没加歌曲。</p>
           <div id="audioControls" hidden>
             <!-- 播放操作只在歌词板操控台一处（进度/播放/倍速）；
-                 这里只留对轴用的复制时间、自动高亮与精确时间码 -->
+                 这里只留跳转对应歌词、自动高亮与精确时间码 -->
             <div class="audio-controls audio-tools">
-              <button class="btn small" id="audioCopyTime" type="button" title="把当前播放位置复制成 TTML 时间格式">复制当前时间</button>
+              <button class="btn small" id="audioJumpLine" type="button" title="点一下跳到对应 L 编号歌词编辑框">跳转对应歌词</button>
               <label class="audio-sync"><input type="checkbox" id="audioSyncChk" checked /><span>自动高亮当前行</span></label>
               <span class="tcode"><b id="audioCur">00:00.000</b> / <span id="audioDur">00:00.000</span></span>
             </div>
-            <div class="audio-nowline" id="audioNowLine" title="点一下跳到对应 L 编号歌词">跳转对应歌词</div>
             <div class="audio-err" id="audioErr" hidden></div>
             <button class="btn small" id="audioReselect" type="button" hidden style="margin-top:8px;">重新选择歌曲</button>
           </div>
@@ -11920,7 +11914,8 @@ function setActiveLine(idx, scroll, instant) {
   if (scroll && instant) scrollPreviewToLine(pvLineEl(idx), true, true);
 }
 function updateAudioNowLine(t) {
-  var box = $("audioNowLine");
+  /* 「跳转对应歌词」按钮随播放位置更新目标 L 编号 */
+  var box = $("audioJumpLine");
   if (!box) return;
   var info = lineTimingInfo(t);
   if (!info) {
@@ -11933,7 +11928,7 @@ function updateAudioNowLine(t) {
      对应 L 编号（空隙跳下一行），不再显示整段对照文字 */
   var jumpIdx = info.phase === "gap" ? info.nextIdx : info.idx;
   box.setAttribute("data-jump", jumpIdx);
-  box.title = "点一下跳到 L" + (jumpIdx + 1) + " 歌词";
+  box.title = "点一下跳到 L" + (jumpIdx + 1) + " 歌词编辑框";
   var nowKey = "jump|" + jumpIdx;
   if (nowKey === pvState.lastNowKey) return;
   pvState.lastNowKey = nowKey;
@@ -19526,17 +19521,14 @@ $("audioRemove").addEventListener("click", function () { clearAudio(); toast("�
     applyPvTime(a.currentTime || 0, false, true);
     updateAudioNowLine(a.currentTime || 0);
   });
-  $("audioNowLine").addEventListener("click", function () {
-    var idx = parseInt(this.getAttribute("data-jump"), 10);
-    if (!isNaN(idx)) jumpToEditorLine(idx);
-  });
-  $("audioCopyTime").addEventListener("click", function () {
-    if (!audioState.loaded) { toast("先添加歌曲文件并播放到要对照的位置"); return; }
-    var t = formatTime(a.currentTime || 0);
-    function done() { toast("已复制当前播放时间 " + t + "（TTML 格式）"); }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(t).then(done, function () { fallbackCopy(t); done(); });
-    } else { fallbackCopy(t); done(); }
+  $("audioJumpLine").addEventListener("click", function () {
+    /* 点按时按当前播放位置现算目标行，跳到逐行编辑框对应
+       L 编号（空隙跳下一行、还没唱到跳第一行、已唱完跳最后一行） */
+    var info = lineTimingInfo(a.currentTime || 0);
+    var idx = info ? (info.phase === "gap" ? info.nextIdx : info.idx)
+                   : parseInt(this.getAttribute("data-jump"), 10);
+    if (idx === null || idx === undefined || isNaN(idx)) { toast("还没有带时间轴的歌词行"); return; }
+    jumpToEditorLine(idx);
   });
 })();
 
@@ -22282,7 +22274,7 @@ var uiOrigText = new Map();   // text node -> original simplified text
 var uiOrigAttr = new Map();   // element -> {attr: original}
 var uiApplying = false;
 var UI_EXCLUDE_SEL = "#pvBody,#lineList,#codeView,#songMeta,#fileName,#fileSwitch," +
-  "#audioName,#audioNowLine,#overwriteFailList,#pvTitle,#pvArtist,[data-no-i18n],script,style";
+  "#audioName,#audioJumpLine,#overwriteFailList,#pvTitle,#pvArtist,[data-no-i18n],script,style";
 function uiExcluded(node) {
   var el = node.nodeType === 1 ? node : node.parentElement;
   return !el || !!(el.closest && el.closest(UI_EXCLUDE_SEL));
