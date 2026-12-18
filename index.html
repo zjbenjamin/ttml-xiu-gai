@@ -6867,32 +6867,76 @@ var DIALECT_FEATURES = {
   yue: [["唔",2],["嘅",3],["咗",3],["喺",3],["佢",1],["冇",2],["嚟",3],["啲",3],["咁",2],["乜嘢",3],["乜",2],["哋",3],["畀",2],["諗",2],["睇",2],["瞓",3],["攰",3],["靚",2],["叻",2],["啱",3],["晒",1],["啫",2],["喎",3],["掂",2],["撳",3]],
   nan: [["阮",3],["恁",3],["啥物",3],["袂",3],["佇",3],["遮",1],["遐",1],["毋",2],["攏",2],["佮",3],["甲",1],["閣",1],["猶",1],["著",1],["欲",1],["伊",1],["歡喜",1],["心肝",1],["目屎",3],["月娘",2],["天公",1],["講話",1],["食飯",1],["轉去",2],["來去",1],["啥人",2],["按呢",3],["按怎",3],["敢",1]],
   hak: [["𠊎",4],["𠊎兜",4],["你兜",3],["佢兜",3],["麼個",3],["么个",3],["唔曾",3],["毋曾",3],["兜",1],["分𠊎",3],["講麼個",3],["食飯",1],["轉屋",2],["屋下",2],["阿姆",2],["老弟",1],["細妹",1],["打鬥敘",3]],
-  wuu: [["阿拉",3],["侬",3],["覅",4],["辰光",3],["勿",2],["迭个",3],["搿",3],["伊拉",2],["倷",3],["啥体",3],["为啥",1],["老早",1],["夜到",2],["今朝",1],["明朝",1],["欢喜",1],["晓得",1],["物事",2],["事体",2],["搭",1],["汏",3]],
+  wuu: [["阿拉",3],["侬",3],["覅",4],["辰光",3],["勿",1],["迭个",3],["搿",3],["伊拉",2],["倷",3],["啥体",3],["为啥",1],["老早",1],["夜到",1],["今朝",1],["明朝",1],["欢喜",1],["晓得",1],["物事",1],["事体",1],["汏",3]],
   sichuan: [["啥子",3],["莫得",3],["巴适",3],["咋个",3],["啷个",3],["勒个",2],["阔以",2],["要得",2],["安逸",2],["摆龙门阵",4],["瓜娃子",3],["雄起",2],["耍",1],["晓得",1],["不得",1],["咋子",3],["好生",1],["遭",1]],
-  hsn: [["冒得",3],["么子",3],["咯",1],["啵",1],["哒",1],["恰饭",2],["韵味",1],["堂客",2],["妹陀",3],["伢子",1],["咧",1],["哈",1]],
+  hsn: [["冒得",3],["么子",3],["咯",1],["啵",1],["哒",1],["恰饭",2],["韵味",1],["堂客",2],["妹陀",3],["伢子",1],["咧",1]],
   gan: [["伢子",2],["崽伢子",3],["恰饭",2],["冇得",2],["么事",2],["咋个",1],["屋里",1],["老表",2],["恰",1],["崽",1]],
   cjy: [["圪",3],["闹甚",3],["甚",1],["咋来",2],["嘞",1],["哩",1],["圪蹴",3],["忽拉",1],["老汉",1],["婆姨",2]],
   dongbei: [["啥玩意",3],["咋整",3],["嘎哈",3],["贼拉",3],["埋汰",3],["磕碜",3],["唠嗑",3],["老铁",2],["忽悠",2],["整一个",2],["得劲",2],["敞亮",2],["杠杠",1],["咋地",2]]
 };
-function dialectScores(text) {
-  var s = String(text || ""), out = {}, lang, feats, i, w, at, n;
+/* Evidence per dialect, longest feature first with matched spans
+   masked out, so 𠊎兜 / 崽伢子 / 乜嘢 are not counted again as
+   their own substrings. `strong` sums only distinctive features
+   (weight >= 3: 阿拉 / 侬 / 嘅 / 咗 / 阮 …); weight-1 words
+   （欢喜 / 晓得 / 今朝 / 勿 / 物事 …) are shared with Mandarin
+   or literary Chinese and must never settle a line — or, piled
+   up across a whole song, a whole file — on their own. */
+function dialectEvidence(text) {
+  var s = String(text || ""), out = {}, lang;
   for (lang in DIALECT_FEATURES) {
-    feats = DIALECT_FEATURES[lang]; out[lang] = 0;
-    for (i = 0; i < feats.length; i++) {
-      w = feats[i][0]; n = 0; at = s.indexOf(w);
-      while (at >= 0 && n < 3) { n++; at = s.indexOf(w, at + w.length); }
-      out[lang] += n * feats[i][1];
-    }
+    var feats = DIALECT_FEATURES[lang].slice().sort(function (a, b) {
+      return b[0].length - a[0].length;
+    });
+    var masked = s, ev = { score: 0, strong: 0, distinct: 0, strongDistinct: 0 };
+    feats.forEach(function (f) {
+      var w = f[0], n = 0, at = masked.indexOf(w);
+      while (at >= 0 && n < 3) {
+        n++;
+        masked = masked.slice(0, at) + new Array(w.length + 1).join(" ") +
+          masked.slice(at + w.length);
+        at = masked.indexOf(w, at + w.length);
+      }
+      if (n) {
+        ev.score += n * f[1];
+        ev.distinct++;
+        if (f[1] >= 3) { ev.strong += n * f[1]; ev.strongDistinct++; }
+      }
+    });
+    out[lang] = ev;
   }
   return out;
 }
+function dialectScores(text) {
+  var ev = dialectEvidence(text), out = {}, lang;
+  for (lang in ev) out[lang] = ev[lang].score;
+  return out;
+}
 function bestDialect(text) {
-  var scores = dialectScores(text), best = "", bestScore = 0, second = 0, lang;
-  for (lang in scores) {
-    if (scores[lang] > bestScore) { second = bestScore; bestScore = scores[lang]; best = lang; }
-    else if (scores[lang] > second) second = scores[lang];
+  var ev = dialectEvidence(text), scores = {}, best = "", bestScore = 0,
+      second = 0, lang;
+  for (lang in ev) {
+    scores[lang] = ev[lang].score;
+    if (ev[lang].score > bestScore) {
+      second = bestScore; bestScore = ev[lang].score; best = lang;
+    } else if (ev[lang].score > second) second = ev[lang].score;
   }
-  return { lang: best, score: bestScore, second: second, scores: scores };
+  var b = best ? ev[best] : { strong: 0, distinct: 0, strongDistinct: 0 };
+  return { lang: best, score: bestScore, second: second, scores: scores,
+           strong: b.strong, distinct: b.distinct,
+           strongDistinct: b.strongDistinct };
+}
+/* One line is a dialect only on distinctive evidence: a strong
+   feature word （阿拉 / 嘅 / 阮 …) clearly ahead of every other
+   dialect, or several mid-weight features together. One or two
+   weak shared words （勿 / 欢喜 / 晓得 / 今朝 …) are not enough —
+   the line stays unidentified and asks for a manual choice
+   instead of being guessed as 吴语 / 湘语 / … */
+function dialectConfident(d) {
+  if (!d || !d.lang) return false;
+  var margin = d.score - d.second;
+  if (d.strong >= 3 && margin >= 2) return true;
+  if (d.score >= 6 && d.distinct >= 3 && margin >= 3) return true;
+  return false;
 }
 function countScript(s, re) { return (String(s || "").match(re) || []).length; }
 /* Strong script evidence in one line. Cyrillic and Arabic script
@@ -6910,22 +6954,43 @@ var MIAO_RPA_WORDS = { kuv:2, koj:2, nws:2, peb:2, nej:2, lawv:2, yog:1,
   ntawd:2, no:1, tub:1, niam:2, txiv:2, kwv:2, tij:2, muam:2,
   phooj:2, ywg:3, siab:2, lub:1, lubs:1, hnub:2, hmo:1, ntuj:2,
   teb:1, chaw:1, tsev:2, neeg:2, poj:2, txivneej:3, nkaujhmoob:3 };
+/* Onsets English / pinyin / other romanizations basically never
+   write. Generic th / ph / pl / ts / ny / kh onsets and words
+   ending in s / b / d are everywhere in English ("thanks this
+   is …") and must not read as 苗语 on their own. */
+var MIAO_DISTINCTIVE_ONSET_RE =
+  /^(ntxh|ntsh|txh|tsh|hny|ntx|nts|npl|tx|xy|hm|hn|hl|ml|nc|nk|nq|np|nt|dr|nr)/;
 function miaoRpaScore(text) {
   var toks = String(text || "").toLowerCase().match(/[a-z]+/g) || [];
-  if (!toks.length) return { score: 0, ratio: 0, toks: 0 };
-  var score = 0;
+  if (!toks.length) {
+    return { score: 0, ratio: 0, toks: 0, knownStrong: 0,
+             distinctive: 0, english: 0 };
+  }
+  var score = 0, knownStrong = 0, distinctive = 0, english = 0;
   toks.forEach(function (w) {
-    if (MIAO_RPA_WORDS[w]) score += MIAO_RPA_WORDS[w];
-    if (/^(ntx|npl|hny|ntsh|nch|nph|nth|tx|xy|hm|hn|ml|ny|ts|nc|np|nt|pl|ph|th|kh|qh)/.test(w)) score += 1;
+    if (MIAO_RPA_WORDS[w]) {
+      score += MIAO_RPA_WORDS[w];
+      if (MIAO_RPA_WORDS[w] >= 2) knownStrong += MIAO_RPA_WORDS[w];
+    }
+    if (w.length >= 3 && /[aeiouy]/.test(w) &&
+        MIAO_DISTINCTIVE_ONSET_RE.test(w)) { score += 1; distinctive++; }
     if (/[aeiouy](aw|ai|au|ia|ua|ee|oo)?[bsmvjgd]$/.test(w) && w.length >= 3) score += 1;
+    if (typeof ENGLISH_WORDS !== "undefined" && ENGLISH_WORDS[w]) english++;
   });
-  return { score: score, ratio: score / toks.length, toks: toks.length };
+  return { score: score, ratio: score / toks.length, toks: toks.length,
+           knownStrong: knownStrong, distinctive: distinctive,
+           english: english };
 }
 function isMiaoRpaText(text) {
   var t = String(text || "");
   if (/[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af\u0400-\u04ff]/.test(t)) return false;
   var r = miaoRpaScore(t);
-  return r.toks >= 2 && r.score >= 4 && r.ratio >= 1.2;
+  /* real evidence only: a known RPA word (kuv / koj / hlub …) or
+     distinctive onset clusters — never tone-letter endings alone */
+  var evidence = r.knownStrong >= 2 || r.distinctive >= 2 ||
+    (r.knownStrong >= 1 && r.distinctive >= 1);
+  return r.toks >= 2 && r.score >= 5 && r.ratio >= 1.2 && evidence &&
+    r.english < Math.ceil(r.toks / 2);
 }
 function miaoRpaNormalize(text) {
   return String(text || "").replace(/\s+/g, " ").trim();
@@ -6953,18 +7018,33 @@ function isMiaoRpaResult(text) {
   var toks = String(text || "").trim().toLowerCase().match(/[^\s]+/g) || [];
   if (!toks.length) return false;
   if (/[\u00c0-\u024f\u3400-\u9fff]/.test(text)) return false; /* no pinyin tone marks / Han */
-  var ok = 0, toneEnd = 0, yeioEnd = 0, nonPinyin = 0, pinyinOnset = 0;
+  var ok = 0, toneEnd = 0, yeioEnd = 0, nonPinyin = 0, pinyinOnset = 0,
+      longNonPinyin = 0;
   toks.forEach(function (w) {
     w = w.replace(/^[.,!?;:'"()\[\]]+|[.,!?;:'"()\[\]]+$/g, "");
     if (!w) return;
     if (/^[a-z]+$/.test(w) && /[aeiouy]/.test(w) && w.indexOf("f") < 0) ok++;
     if (/[bsmvjgd]$/.test(w)) toneEnd++;
     if (/[yeio]$/.test(w)) yeioEnd++;
-    if (/^[a-z]+$/.test(w) && !miaoTokenPinyinLike(w)) nonPinyin++;
+    if (/^[a-z]+$/.test(w) && !miaoTokenPinyinLike(w)) {
+      nonPinyin++;
+      if (w.length >= 7) longNonPinyin++;
+    }
     if (/^(zh|ch|sh)/.test(w)) pinyinOnset++;
   });
   if (ok < Math.ceil(toks.length * 0.8)) return false;
-  if (toneEnd >= Math.ceil(toks.length * 0.3) || isMiaoRpaText(text)) return true;
+  if (isMiaoRpaText(text)) return true;
+  var rpa = miaoRpaScore(text);
+  if (rpa.english >= Math.ceil(toks.length / 2)) return false;
+  /* tone-letter endings count only when most words carry one AND
+     a known RPA word / distinctive cluster / clearly non-pinyin
+     tokens back it up — a stray English or dialect-roman line
+     with a few s / b / d endings is not 苗语 */
+  if (toks.length >= 3 && pinyinOnset === 0 &&
+      toneEnd >= Math.ceil(toks.length * 0.5) &&
+      (rpa.knownStrong >= 2 || rpa.distinctive >= 1 || nonPinyin >= 2)) {
+    return true;
+  }
   /* Han lyrics sung in 苗语： the reading is RPA-style with tone
      letters such as y / e / i / o closing each word
      (xiutalaoy ope iyi nuo). Accept it only with positive
@@ -6972,8 +7052,12 @@ function isMiaoRpaResult(text) {
      cannot produce, most words closing on a tone letter, and
      no zh/ch/sh pinyin onsets. A lone nuo / ope stays
      ambiguous on its own and is judged with its whole line. */
-  return nonPinyin >= 1 && pinyinOnset === 0 &&
-    yeioEnd >= Math.ceil(toks.length * 0.6);
+  /* y/e/i/o endings alone are just as true of 粤拼 / 闽南 / 客家
+     romanization (ngo oi nei) — require the glued long token
+     pinyin cannot produce (xiutalaoy) or distinctive clusters */
+  return pinyinOnset === 0 &&
+    yeioEnd >= Math.ceil(toks.length * 0.6) &&
+    (longNonPinyin >= 1 || rpa.distinctive >= 2);
 }
 /* One 苗语 syllable: an RPA onset (no j / w / zh / ch / sh —
    those betray Mandarin pinyin), a vowel final, and an optional
@@ -7815,30 +7899,67 @@ function fileRomanLangHint(line) {
     if (cachedHint && cachedHint.hash === hash) return cachedHint.hint;
   }
   var hint = "";
-  /* an explicit 苗语 marker anywhere （译文 / 元数据「| 苗」) or
-     RPA-shaped 注音 already in the file settles the whole song:
-     its Han lines are 苗语 readings, not unidentified dialect */
-  var miaoMarked = lines.some(function (l) {
-    return miaoMarkerIn(l.translation || "") || miaoMarkerIn(l.bgTranslation || "") ||
-      miaoMarkerIn(l.mainText || "") ||
-      (l.extraTrans || []).some(function (t) { return miaoMarkerIn(t || ""); });
-  });
+  /* 苗语 settles the whole song only on repeated evidence: RPA
+     注音 / hmn tags on at least two lines, 苗 markers on at
+     least two lines, or one of each. A single marker — a lyric
+     that merely mentions 苗语， one stray roman line — marks
+     that line only (lineMiaoEvidence), never all 37. A short
+     「…苗语版」 title line counts as a marker; ordinary lyric
+     text mentioning 苗语 does not. */
+  var miaoMarkerLines = lines.filter(function (l) {
+    if (miaoMarkerIn(l.translation || "") ||
+        miaoMarkerIn(l.bgTranslation || "") ||
+        (l.extraTrans || []).some(function (t) { return miaoMarkerIn(t || ""); })) {
+      return true;
+    }
+    var mt = String(l.mainText || "").trim();
+    return mt.length <= 30 && /苗语版|苗文版/.test(mt);
+  }).length;
   var miaoRomanLines = lines.filter(function (l) {
     return /^hmn/i.test(String(l.romanLang || "")) ||
       (l.roman && /[\u3400-\u9fff\uf900-\ufaff]/.test(String(l.mainText || "")) &&
        isMiaoRpaResult(l.roman));
   }).length;
-  if (!miaoExtracted && (miaoMarked || miaoRomanLines >= 2)) {
+  if (!miaoExtracted && (miaoRomanLines >= 2 || miaoMarkerLines >= 2 ||
+      (miaoMarkerLines >= 1 && miaoRomanLines >= 1))) {
     if (_romanHintCache) _romanHintCache.set(lines, { hash: hash, hint: "hmn" });
     return "hmn";
   }
-  var script = scriptLangOf(joined, "");
-  var dial = bestDialect(joined);
-  var han = countScript(joined, /[\u3400-\u9fff\uf900-\ufaff]/g);
-  if (script && script.lang !== "ja" && script.lang !== "ko") hint = script.lang;
-  else if (dial.score >= 3 && dial.score > dial.second) hint = dial.lang;
-  else if (script) hint = script.lang;
-  else if (han > 0 && dial.score >= 2) hint = dial.lang;
+  /* Whole-song context is counted in confident LINES, never by
+     piling weak feature words up across the file: a Mandarin
+     song repeating 欢喜 / 晓得 / 今朝 used to reach the old
+     joined-text threshold and label every line 吴语. A language
+     settles the feature-less lines only when at least two lines
+     carry its own strong evidence and they are the clear
+     majority of all confidently-identified lines (mixed duets
+     keep their per-line answers). */
+  var lineCounts = {}, confidentLines = 0;
+  lines.forEach(function (l) {
+    var t = String((l.editedMain !== null && l.editedMain !== undefined)
+      ? l.editedMain : (l.mainText || ""));
+    if (!t.trim()) return;
+    var sc = scriptLangOf(t, "");
+    if (sc) {
+      lineCounts[sc.lang] = (lineCounts[sc.lang] || 0) + 1;
+      confidentLines++;
+      return;
+    }
+    var d = bestDialect(t);
+    if (dialectConfident(d)) {
+      lineCounts[d.lang] = (lineCounts[d.lang] || 0) + 1;
+      confidentLines++;
+    }
+  });
+  var winner = "", winnerCount = 0, runnerCount = 0;
+  Object.keys(lineCounts).forEach(function (k) {
+    if (lineCounts[k] > winnerCount) {
+      runnerCount = winnerCount; winnerCount = lineCounts[k]; winner = k;
+    } else if (lineCounts[k] > runnerCount) runnerCount = lineCounts[k];
+  });
+  if (winner && winnerCount >= 2 && winnerCount > runnerCount &&
+      winnerCount * 2 >= confidentLines) {
+    hint = winner;
+  }
   if (_romanHintCache) _romanHintCache.set(lines, { hash: hash, hint: hint });
   return hint;
 }
@@ -7864,7 +7985,7 @@ function detectRomanLang(line) {
   if (script) return script;
   if (lineMiaoEvidence(line)) return { lang: "hmn", confident: true, miao: true };
   var dial = bestDialect(text);
-  if (dial.score >= 2 && dial.score > dial.second) {
+  if (dialectConfident(dial)) {
     return { lang: dial.lang, confident: true, dialect: true };
   }
   var fromDoc = docLangToRomanLang(docLang);
@@ -7878,10 +7999,19 @@ function detectRomanLang(line) {
     }
   }
   var hint = fileRomanLangHint(line);
-  if (hint && hint !== "zh") return { lang: hint, confident: true, fileHint: true };
+  /* whole-song context fills in feature-less lines only: a line
+     carrying moderate evidence for a DIFFERENT dialect keeps its
+     own answer (or stays unidentified), it is not overwritten */
+  var ownOther = dial.lang && dial.lang !== hint &&
+    dial.score >= 4 && dial.distinct >= 2 && dial.score > dial.second;
+  if (hint && hint !== "zh" && !ownOther) {
+    return { lang: hint, confident: true, fileHint: true };
+  }
   if (/[\u3400-\u9fff\uf900-\ufaff]/.test(text)) {
-    if (dial.score >= 2) return { lang: dial.lang, confident: false, dialect: true };
-    return { lang: "", confident: false, ambiguous: true };
+    /* weak shared words only （勿 / 欢喜 / 晓得 …): do not guess a
+       dialect — generation asks for a manual choice instead */
+    return { lang: "", confident: false, ambiguous: true,
+             guess: dial.score >= 2 ? dial.lang : "" };
   }
   return { lang: "", confident: false };
 }
@@ -10020,7 +10150,7 @@ function buildModel(doc, fileName) {
         var guessTag = guess ? romanLangTag(guess.lang) : "";
         if (!guessTag) {
           var gd = bestDialect(guessText);
-          if (gd.score >= 2) guessTag = romanLangTag(gd.lang);
+          if (dialectConfident(gd)) guessTag = romanLangTag(gd.lang);
         }
         var matchHead = allHead.filter(function (e) { return e.lang === guessTag; })[0];
         if (matchHead) headRoman = matchHead;
@@ -21655,7 +21785,7 @@ function defaultRomanLang(text) {
   var script = scriptLangOf(s, "");
   if (script) return romanLangTag(script.lang);
   var dial = bestDialect(s);
-  if (dial.score >= 2 && dial.score > dial.second) return romanLangTag(dial.lang);
+  if (dialectConfident(dial)) return romanLangTag(dial.lang);
   /* Han with no dialect evidence has no honest default tag:
      the caller prompts for a manual dialect / 普通话 choice */
   return "";
