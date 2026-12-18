@@ -1,13 +1,13 @@
 <p align="center">
-  <img alt="TTML 修改 — 音译、原文、翻译三行对齐" src="assets/hero-v4.svg" width="920">
+  <img alt="TTML 修改 — 音译、原文、翻译三行对齐" src="assets/hero-v5.svg" width="920">
 </p>
 
 <p align="center">
-  <a href="https://zjbenjamin.github.io/ttml-xiu-gai/"><img alt="在线使用" src="assets/buttons/online-v4.svg" width="132" height="40"></a>
-  <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/latest"><img alt="下载最新版" src="assets/buttons/release-v4.svg" width="142" height="40"></a>
-  <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/tag/v3.0.3"><img alt="当前版本 v3.0.3" src="assets/buttons/version-v4.svg" width="104" height="40"></a>
-  <a href="https://zjbenjamin.github.io/ttml-xiu-gai/notice.html"><img alt="使用须知" src="assets/buttons/notice-v4.svg" width="122" height="40"></a>
-  <a href="https://github.com/zjbenjamin/ttml-lyrics"><img alt="歌词仓库" src="assets/buttons/lyrics-v4.svg" width="122" height="40"></a>
+  <a href="https://zjbenjamin.github.io/ttml-xiu-gai/"><img alt="在线使用" src="assets/buttons/online-v5.svg" width="132" height="40"></a>
+  <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/latest"><img alt="下载最新版" src="assets/buttons/release-v5.svg" width="142" height="40"></a>
+  <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/tag/v3.0.3"><img alt="当前版本 v3.0.3" src="assets/buttons/version-v5.svg" width="104" height="40"></a>
+  <a href="https://zjbenjamin.github.io/ttml-xiu-gai/notice.html"><img alt="使用须知" src="assets/buttons/notice-v5.svg" width="122" height="40"></a>
+  <a href="https://github.com/zjbenjamin/ttml-lyrics"><img alt="歌词仓库" src="assets/buttons/lyrics-v5.svg" width="122" height="40"></a>
 </p>
 
 <p align="center"><sub>GitHub Pages 为最新版 <b>v3.0.3</b> · EdgeOne 暂时是旧版 · 第一次用先看使用须知</sub></p>
@@ -16,9 +16,9 @@
 
 ## 能做什么
 
-<p align="center"><img alt="注音、翻译、载入、歌词板、简繁、导出" src="assets/features-v4.svg" width="920"></p>
+<p align="center"><img alt="注音、翻译、载入、歌词板、简繁、导出" src="assets/features-v5.svg" width="920"></p>
 
-<p align="center"><img alt="载入、处理、预览、导出" src="assets/workflow-v4.svg" width="920"></p>
+<p align="center"><img alt="载入、处理、预览、导出" src="assets/workflow-v5.svg" width="920"></p>
 
 1. **载入**歌曲或歌词，内嵌 TTML 自动识别；LRC / QRC / KRC / YRC / SRT / ASS / VTT 等可转 TTML
 2. **处理**注音与翻译，边听边对轴；失败行保留旧版、可单独重试
@@ -27,7 +27,7 @@
 
 ## 注音：50 种语言，严格绑定
 
-<p align="center"><img alt="50 种注音语言" src="assets/langs-v4.svg" width="920"></p>
+<p align="center"><img alt="50 种注音语言" src="assets/langs-v5.svg" width="920"></p>
 
 - 自动识别与手动选择一一对应：识别哪种语言，就用哪种读音，导出标签统一 `xx-Latn`，不串语言
 - 注音自动分词、逐段与原文时间对齐，光锥音乐里完整显示；长罗马音不撑乱原文
@@ -52,12 +52,12 @@
 ## 联系
 
 <p align="center">
-  <a href="mailto:rockdev2003@gmail.com"><img alt="邮箱" src="assets/buttons/email-v4.svg" width="84" height="40"></a>
-  <a href="https://weibo.com/u/3649199135"><img alt="微博" src="assets/buttons/weibo-v4.svg" width="84" height="40"></a>
-  <a href="https://163cn.tv/bmP5ABNm"><img alt="网易云" src="assets/buttons/netease-v4.svg" width="96" height="40"></a>
-  <a href="https://v.douyin.com/sky3pD3m8B4/"><img alt="抖音" src="assets/buttons/douyin-v4.svg" width="84" height="40"></a>
-  <a href="https://x.com/TheRock_Dev"><img alt="X" src="assets/buttons/x-v4.svg" width="64" height="40"></a>
-  <a href="https://t.me/ttmlxiugai"><img alt="Telegram" src="assets/buttons/telegram-v4.svg" width="118" height="40"></a>
+  <a href="mailto:rockdev2003@gmail.com"><img alt="邮箱" src="assets/buttons/email-v5.svg" width="84" height="40"></a>
+  <a href="https://weibo.com/u/3649199135"><img alt="微博" src="assets/buttons/weibo-v5.svg" width="84" height="40"></a>
+  <a href="https://163cn.tv/bmP5ABNm"><img alt="网易云" src="assets/buttons/netease-v5.svg" width="96" height="40"></a>
+  <a href="https://v.douyin.com/sky3pD3m8B4/"><img alt="抖音" src="assets/buttons/douyin-v5.svg" width="84" height="40"></a>
+  <a href="https://x.com/TheRock_Dev"><img alt="X" src="assets/buttons/x-v5.svg" width="64" height="40"></a>
+  <a href="https://t.me/ttmlxiugai"><img alt="Telegram" src="assets/buttons/telegram-v5.svg" width="118" height="40"></a>
 </p>
 
 <p align="center"><sub>运营者 Rock · 有问题或想法，Telegram 找我最快。</sub></p>
