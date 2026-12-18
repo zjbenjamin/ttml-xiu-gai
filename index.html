@@ -4937,6 +4937,30 @@
       #previewPanel .pv-line[data-dist="1"],
       #previewPanel .pv-line[data-dist="2"],
       #previewPanel .pv-line[data-dist="3"]{will-change:transform,opacity}
+
+      /* ---- 页头左上角字体不截断 ----
+         仓库行此前 line-height:1 且链接 overflow:hidden/
+         省略号，字形上下与左右都可能被切；窄屏 nowrap
+         总宽又逼近视口。改：行高放宽、上下留白、链接
+         不收缩不截断，窄屏收小字号与右侧胶囊让总宽
+         稳稳收进 320px，标题行高同步放宽防字顶被切。 */
+      header.top,.gh-repo-bar{overflow:visible !important}
+      .gh-repo-bar{line-height:1.4 !important;padding:2px 0 !important}
+      .gh-repo-bar .gh-mark{flex:none;overflow:visible}
+      .gh-repo-bar>a{flex:none !important;max-width:none !important;
+        overflow:visible !important;text-overflow:clip !important;
+        white-space:nowrap;line-height:1.4;padding:1px 1px;
+        letter-spacing:0}
+      .gh-repo-bar .gh-slash{flex:none;line-height:1.4}
+      header.top h1{line-height:1.25 !important;padding:1px 0}
+      @media (max-width:640px){
+        .gh-repo-bar{font-size:12px !important;gap:4px !important}
+        .gh-repo-bar .gh-mark svg{width:16px !important;height:16px !important}
+        body .ui-lang-btn{padding:0 8px !important}
+        body .gh-top-btn{padding:0 8px !important}}
+      @media (max-width:380px){
+        .gh-repo-bar>a:first-of-type,.gh-repo-bar .gh-slash{
+          display:inline !important}}
     </style>
   </head>
   <body>
