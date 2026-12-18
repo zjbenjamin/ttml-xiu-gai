@@ -6654,6 +6654,34 @@ function headTextMaps(doc) {
     trans: headEntryMap(doc, "translation")
   };
 }
+/* 译文语言归一键：同语言判定只看语言本身（地区后缀不算
+   新语言，en-US 与 en 同键）；中文按简 / 繁分开（zh、
+   zh-CN、zh-Hans 同键，zh-TW、zh-Hant 同键，简繁互不吞）。
+   脚本后缀保留（sr-Latn 与 sr-Cyrl 是两种写法）。无标记
+   返回 ""，不与任何语言判同，避免误删。 */
+function transLangKey(lang) {
+  var parts = String(lang || "").trim().toLowerCase().replace(/_/g, "-")
+    .split("-").filter(function (x) { return x !== ""; });
+  if (!parts.length) return "";
+  var primary = parts[0];
+  if (primary === "cmn") primary = "zh";
+  if (primary === "zh") {
+    if (parts.indexOf("hant") >= 0 || parts.indexOf("tw") >= 0 ||
+        parts.indexOf("hk") >= 0 || parts.indexOf("mo") >= 0) return "zh-hant";
+    if (parts.indexOf("hans") >= 0 || parts.indexOf("cn") >= 0 ||
+        parts.indexOf("sg") >= 0 || parts.indexOf("my") >= 0) return "zh-hans";
+    return "zh-hans"; /* 裸 zh 按本工具默认简体归键 */
+  }
+  var script = "";
+  for (var i = 1; i < parts.length; i++) {
+    if (/^[a-z]{4}$/.test(parts[i])) { script = parts[i]; break; }
+  }
+  return script ? primary + "-" + script : primary;
+}
+function sameTransLang(a, b) {
+  var ka = transLangKey(a), kb = transLangKey(b);
+  return !!ka && ka === kb;
+}
 
 /* ---------- Japanese ruby annotation （日语注音） ----------
    For Japanese lines the romanization is NOT a separate line: each
@@ -10127,8 +10155,12 @@ function buildModel(doc, fileName) {
     var bgRomanUnitsText = bgRomanTimed.map(function (u) { return u.text; }).join("");
     var transText = transEl ? transEl.textContent : (headTrans ? headTrans.text : null);
     /* 头部多语言译文盒（<translations> 里同 key 的其他语言）：
-       主译文只取一盒，其余也要上歌词板，不能有译文却看不到 */
-    var headExtraTrans = [];
+       主译文只取一盒，其余也要上歌词板，不能有译文却看不到。
+       同语言只留一份：行内已有 zh-Hans 译文时，头部 zh-Hans
+       条目哪怕措辞不同也是同一份译文的另一副本，不能再当
+       「其他语言」加成双排（Apple 文件常两处都存）。语言
+       随文本一起记下，去重在署名提取后统一做（见下）。 */
+    var headExtraTrans = [], headExtraTransLangs = [];
     if (key && head.trans.__all && head.trans.__all[key]) {
       var seenTr = {};
       [transText, bgTransEl ? bgTransEl.textContent : null].forEach(function (t) {
@@ -10138,7 +10170,11 @@ function buildModel(doc, fileName) {
       head.trans.__all[key].forEach(function (e) {
         var t = String(e.text || "").trim();
         var k2 = t.replace(/\s+/g, " ");
-        if (e !== headTrans && t && !seenTr[k2]) { seenTr[k2] = true; headExtraTrans.push(t); }
+        if (e !== headTrans && t && !seenTr[k2]) {
+          seenTr[k2] = true;
+          headExtraTrans.push(t);
+          headExtraTransLangs.push(e.lang || "");
+        }
       });
     }
     return {
@@ -10181,7 +10217,11 @@ function buildModel(doc, fileName) {
         : (bgTransEl ? stripBgTranslationParens(bgTransEl.textContent) : null),
       bgTransLang: bgTransEl ? (bgTransEl.getAttribute("xml:lang") || "") : "",
       extraTrans: extraTransEls.map(function (el) { return el.textContent; }),
+      extraTransLangs: extraTransEls.map(function (el) {
+        return el.getAttribute("xml:lang") || "";
+      }),
       headExtraTrans: headExtraTrans,
+      headExtraTransLangs: headExtraTransLangs,
       extraTransGone: false,
       bgTimed: bgTimed,
       bgGaps: bgGaps,
@@ -10197,6 +10237,33 @@ function buildModel(doc, fileName) {
   /* 歌手署名 / 苗语罗马音藏在翻译字段：提取到注音行，歌手名
      不当翻译（见 extractSingerAttribution） */
   extractSingerAttribution(lines);
+  /* 双排翻译去重：主译文（行内优先，其次头部）占住它的语言，
+     行内额外译文与头部额外译文里同语言的副本一律去掉——
+     歌词板、计数、搜索只见一份。不同语言照常保留。放在
+     署名提取之后：翻译字段只是歌手名时主译文为空，头部
+     同语言真译文不被误删。背景译文是另一行，不参与去重。 */
+  lines.forEach(function (l) {
+    var seenLang = {};
+    if (l.translation && String(l.translation).trim()) {
+      var mk = transLangKey(l.transLang);
+      if (mk) seenLang[mk] = true;
+    }
+    function pruneExtra(texts, langs) {
+      var keptT = [], keptL = [];
+      (texts || []).forEach(function (t, ti) {
+        var lk = transLangKey((langs || [])[ti]);
+        if (lk && seenLang[lk]) return;
+        if (lk) seenLang[lk] = true;
+        keptT.push(t);
+        keptL.push((langs || [])[ti] || "");
+      });
+      return { texts: keptT, langs: keptL };
+    }
+    var pe = pruneExtra(l.extraTrans, l.extraTransLangs);
+    l.extraTrans = pe.texts; l.extraTransLangs = pe.langs;
+    var ph = pruneExtra(l.headExtraTrans, l.headExtraTransLangs);
+    l.headExtraTrans = ph.texts; l.headExtraTransLangs = ph.langs;
+  });
   /* counts: the <transliteration> container itself matches isRomanEl
      (its xml:lang is ja-Latn) but is not a line's romanization — swap
      that phantom count for the real per-line head entries */
@@ -10946,6 +11013,38 @@ function buildExport(file, opts) {
       });
     } else if ((opts.trans || zhMetaLine) && transEntry && transEntry.el.parentNode &&
                !attributionLine) { transEntry.el.parentNode.removeChild(transEntry.el); removed++; }
+    /* 双排翻译导出去重：行内已有主译文时，头部同语言条目是
+       同一份译文的副本（措辞不同也算），删掉只留行内一份；
+       主译文被用户清空时同理，不能让头部副本在重导入时
+       复活。翻译字段只是歌手署名时不删，头部条目可能是
+       真译文。头部多盒同语言重复也只留第一份，不同语言
+       照常保留；覆盖翻译已清额外译文时，头部额外条目
+       一并删（头部主译文条目除外）。 */
+    if (!opts.trans && !zhMetaLine && line.key &&
+        transHead.__all && transHead.__all[line.key]) {
+      var seenHeadLang = {};
+      var inlineMainReal = mainTransElBefore && mainTransElBefore.parentNode &&
+        ((line.translation && String(line.translation).trim()) ||
+         (line.transOrig && String(line.transOrig).trim() && !attributionLine));
+      if (inlineMainReal) {
+        var imk = transLangKey(mainTransElBefore.getAttribute("xml:lang") || line.transLang);
+        if (imk) seenHeadLang[imk] = true;
+      }
+      transHead.__all[line.key].forEach(function (e) {
+        if (!e.el.parentNode) return;
+        if (line.extraTransGone && !(transEntry && e.el === transEntry.el)) {
+          e.el.parentNode.removeChild(e.el); removed++;
+          return;
+        }
+        var lk = transLangKey(e.lang);
+        if (!lk) return;
+        if (seenHeadLang[lk]) {
+          e.el.parentNode.removeChild(e.el); removed++;
+          return;
+        }
+        seenHeadLang[lk] = true;
+      });
+    }
 
     var nbT = parseTime(line.begin), neT = parseTime(line.end);
     var obT = parseTime(p.getAttribute("begin")), oeT = parseTime(p.getAttribute("end"));
@@ -11072,6 +11171,28 @@ function buildExport(file, opts) {
           if (el !== mainTransElX && el !== bgTransElX && el.parentNode) {
             el.parentNode.removeChild(el); removed++;
           }
+        });
+      } else {
+        /* 行内额外译文同语言去重：与主译文同语言的副本、
+           额外译文之间同语言的重复，导出只留一份（背景
+           译文是另一行，不参与）；不同语言照常保留 */
+        var seenInlineLang = {};
+        if (mainTransElX && mainTransElX.parentNode &&
+            ((line.translation && String(line.translation).trim()) ||
+             (line.transOrig && String(line.transOrig).trim() && !attributionLine))) {
+          var mik = transLangKey(mainTransElX.getAttribute("xml:lang") || line.transLang);
+          if (mik) seenInlineLang[mik] = true;
+        }
+        transElsAll.forEach(function (el) {
+          if (!el.parentNode || el === mainTransElX || el === bgTransElX ||
+              inBgT.indexOf(el) >= 0) return;
+          var elk = transLangKey(el.getAttribute("xml:lang") || "");
+          if (!elk) return;
+          if (seenInlineLang[elk]) {
+            el.parentNode.removeChild(el); removed++;
+            return;
+          }
+          seenInlineLang[elk] = true;
         });
       }
       var transEl = findMainTrans(p);
@@ -17438,7 +17559,8 @@ function commitOverwrite(file, scope, stagedRoman, stagedTrans, failures, counts
       if (!isChineseMetaLine(l)) return;
       l.translation = null; l.transOrig = null;
       l.bgTranslation = null;
-      if (l.extraTrans && l.extraTrans.length) l.extraTransGone = true;
+      if ((l.extraTrans && l.extraTrans.length) ||
+          (l.headExtraTrans && l.headExtraTrans.length)) l.extraTransGone = true;
     });
   }
   stagedTrans.forEach(function (item) {
@@ -17454,7 +17576,8 @@ function commitOverwrite(file, scope, stagedRoman, stagedTrans, failures, counts
   });
   if (doTrans && stagedTrans.length) {
     file.model.lines.forEach(function (l) {
-      if (l.extraTrans && l.extraTrans.length) l.extraTransGone = true;
+      if ((l.extraTrans && l.extraTrans.length) ||
+          (l.headExtraTrans && l.headExtraTrans.length)) l.extraTransGone = true;
     });
   }
   recountModel(file);
