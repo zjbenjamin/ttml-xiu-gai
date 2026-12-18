@@ -5120,8 +5120,8 @@
 
       /* ---- v3.0.2 歌词滚动与定位流畅度补丁 + 弹簧滚动 ----
          pv-body 上下缓冲区为 CSS 兜底（百分比按宽度计），
-         JS 按 anchor .30 与实际板高同步 px 内边距（inline
-         !important），首/末行都能稳稳滚到 30% 焦点位。
+         JS 按 anchor .35 与实际板高同步 px 内边距（inline
+         !important），首/末行都能稳稳滚到 35% 焦点位。
          行 transform 统一走 --pv-wave-y / --pv-scale 变量，
          JS 甩尾只写变量、不再写 inline transform 互盖；
          transform 不做 CSS 过渡（逐帧变量即动画本身）。 */
@@ -14408,12 +14408,12 @@ function clearNowHighlight() {
 }
 /* 临界阻尼弹簧滚动（用户 v3.0.2 脚本参数整合，单系统接管，
    旧 smootherstep 缓动已退役，避免双滚动打架）：
-   anchor .30 焦点位 / omega 8.6 自动跟唱 / clickOmega 11.5
+   anchor .35 焦点位 / omega 8.6 自动跟唱 / clickOmega 11.5
    点行与回到当前行 / wave .015、max 14 甩尾幅度 /
    damp 11 甩尾阻尼 / radius 6 甩尾窗口 / cooldown 4200
    用户接管冷却。临界阻尼解析积分：位置与速度连续，
    中途换目标只改 target/omega、不重启，永不越过目标回弹。 */
-var PV_SPRING = { anchor: 0.30, omega: 8.6, clickOmega: 11.5,
+var PV_SPRING = { anchor: 0.35, omega: 8.6, clickOmega: 11.5,
   wave: 0.015, waveMax: 14, damp: 11, radius: 6, cooldown: 4200 };
 var pvScrollAnim = null;
 var pvUserScrollUntil = 0;
@@ -14770,9 +14770,9 @@ function pvSpringTarget(body, el) {
   var top = pvLineLayoutTop(body, el);
   /* 高行（注音+译文+背景展开）不按整行中心定位：视觉中心
      只取前 88px 的一半，当前行主体落在 anchor 处、不被
-     背景/译文把原文顶出焦点；anchor 至少 .32 防偏顶。 */
+     背景/译文把原文顶出焦点；anchor .35 防偏顶。 */
   var visualHalf = Math.min(el.offsetHeight || 0, 88) / 2;
-  var anchor = Math.max(0.32, PV_SPRING.anchor);
+  var anchor = Math.max(0.35, PV_SPRING.anchor);
   var target = top + visualHalf - body.clientHeight * anchor;
   /* 对唱首行顶部保护：焦点是最新入场行时，先入场声部
      （lastActives[0]）的顶部在视口内至少留
@@ -14799,6 +14799,16 @@ function pvSpringFocus(el, force, instant, keepRecenter) {
   if (!keepRecenter) updatePvRecenterBtn(false);
   var target = pvSpringTarget(body, el);
   var omega = instant ? PV_SPRING.clickOmega : PV_SPRING.omega;
+  /* 防倒砸：自动跟唱/观察器重定位时目标只比当前弹簧目标
+     （无弹簧时比 scrollTop）小幅倒退（≤32px，多为对唱
+     顶部保护 cap、背景展开/收起改行高所致）直接忽略，
+     不把刚滑过去的画面再砸回来；点行/seek/回到当前行
+     走 force/instant 不受影响，大幅倒退照常定位。 */
+  if (!force && !instant) {
+    var refY = pvScrollAnim ? pvScrollAnim.target : body.scrollTop;
+    var backPx = refY - target;
+    if (backPx > 0.5 && backPx <= 32) return true;
+  }
   if (window.matchMedia &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     cancelPvScroll(); body.scrollTop = target;
@@ -14950,6 +14960,11 @@ function updateAudioNowLine(t) {
 function syncAudioHighlight(scroll, manual) {
   if (!audioState.loaded && !pvHasAudioSource()) return;
   var t = audioEl().currentTime || 0;
+  /* 播放中由 rAF 插值时钟单源驱动，禁止 timeupdate 用滞后的裸 currentTime 倒拨切行 */
+  if (!manual && pvIsPlaying()) {
+    updateAudioNowLine(t);
+    return;
+  }
   applyPvTime(t, scroll, false, !!manual);
   updateAudioNowLine(t);
 }
@@ -15706,10 +15721,22 @@ function applyPvTime(t, scroll, forceAll, manual) {
     pvState.fadeCenter = null; pvState.fadeLastT = null;
     pvState.preScrollIdx = -1;
   }
-  /* rAF 与 timeupdate 双驱动会用粗粒度旧时钟回打一帧造成闪烁：
-     同一时刻/倒退小步的重复调用直接跳过（seek 走 forceAll） */
-  if (!forceAll && pvState.lastApplyT >= 0 &&
-      (Math.abs(t - pvState.lastApplyT) < 0.0005 || t < pvState.lastApplyT - 0.02)) return;
+  /* 时钟抖动防倒流：播放中的非手动帧（rAF 插值校准 /
+     timeupdate 粗粒度旧时钟）若小幅倒退（≤0.5s），钳到
+     上一帧时刻单调结算，逐字填充/渐显/切行绝不回拨闪烁；
+     大幅倒退是真 seek（上面 jumped 已 forceAll），手动
+     seek/拖进度/暂停定位（manual）照常允许倒退。 */
+  var clockClamped = false;
+  if (!forceAll && !manual && pvState.lastApplyT >= 0 &&
+      t < pvState.lastApplyT && pvIsPlaying()) {
+    t = pvState.lastApplyT;
+    clockClamped = true;
+  }
+  /* 同一时刻的重复调用直接跳过（seek/手动走 forceAll/manual；
+     钳制帧放行，让逐字阻尼/渐显继续落位不冻结） */
+  if (!forceAll && !manual && !clockClamped &&
+      pvState.lastApplyT >= 0 &&
+      Math.abs(t - pvState.lastApplyT) < 0.0005) return;
   pvState.lastApplyT = t;
   /* 逐字阻尼帧间隔：正常播放按真实帧距趋近；seek/跳变/
      手动定位/暂停/强制补帧直接落位，不残留旧上浮。 */
