@@ -4583,6 +4583,7 @@
          transform 过渡，避免与弹簧打架。背景在行内再拖
          一层 --pv-bg-tail-y。背景未到时间高度收起隐藏，
          到点 grid 展开 + 淡入上浮。 */
+      #previewPanel .pv-body{overflow-anchor:none}
       #previewPanel .pv-line{
         transform:translate3d(0,var(--pv-tail-y,0px),0) scale(.99) !important;
         transition:opacity .65s cubic-bezier(.25,.8,.25,1),
@@ -13017,7 +13018,7 @@ function clearNowHighlight() {
   pvCache.editorMeta.forEach(function (m) { m.now = false; });
   pvState.lastActive = -2; pvState.lastActives = []; pvState.lastActivesKey = "";
   pvState.lastFocus = -2; pvState.lastPlaying = null; pvState.lastInter = null;
-  pvState.smoothT = -1; pvState.smoothTs = 0;
+  pvState.smoothT = -1; pvState.smoothTs = 0; pvState.preScrollIdx = -1;
   var panel = $("previewPanel");
   if (panel) panel.classList.remove("is-playing");
   if (document.body) document.body.classList.remove("pv-playing");
@@ -13176,10 +13177,14 @@ function applyPvBgVisibility(t) {
     if (open && m.idx === pvState.lastFocus &&
         performance.now() >= pvUserScrollUntil) {
       (function (lineEl) {
-        setTimeout(function () {
-          if (performance.now() >= pvUserScrollUntil)
-            scrollPreviewToLine(lineEl, false, false);
-        }, 380);
+        /* 展开动画进行中分两次重定目标，弹簧顺着行高变化
+           连续跟位，而不是等展开完再补一次滚动 */
+        [90, 300, 460].forEach(function (ms) {
+          setTimeout(function () {
+            if (performance.now() >= pvUserScrollUntil)
+              scrollPreviewToLine(lineEl, false, false);
+          }, ms);
+        });
       })(m.lineEl);
     }
   }
@@ -13197,7 +13202,7 @@ function scrollPreviewToLine(el, force, instant) {
   if (!n && el.getBoundingClientRect) {
     top = body.scrollTop + (el.getBoundingClientRect().top - body.getBoundingClientRect().top);
   }
-  var target = top + (el.offsetHeight || 0) / 2 - body.clientHeight * 0.5;
+  var target = top + (el.offsetHeight || 0) / 2 - body.clientHeight * 0.46;
   target = Math.max(0, Math.min(target, Math.max(0, body.scrollHeight - body.clientHeight)));
   /* 手动导航（点行 / 上下行 / 拖进度 / 回当前行）快速平滑：
      180–380ms easeOutCubic 滑到位——不生硬瞬移，也不慢滑；
@@ -13225,42 +13230,68 @@ function scrollPreviewToLine(el, force, instant) {
     fast.raf = requestAnimationFrame(fastStep);
     return;
   }
-  if (pvScrollAnim) { pvScrollAnim.target = target; return; }
-  if (Math.abs(body.scrollTop - target) < 2) { body.scrollTop = target; return; }
-  var anim = { target: target, vel: 0, raf: 0, last: 0, x: body.scrollTop, written: body.scrollTop };
+  /* 已有弹簧在跑：只换目标并保留速度，顺势滑向新行，
+     中途切行不刹车、不重启，整段滚动连成一条曲线。
+     若正跑的是手动快速滑动，则以它当前速度接力成弹簧。 */
+  if (pvScrollAnim && !pvScrollAnim.fast) {
+    pvScrollAnim.target = target;
+    pvScrollAnim.el = el;
+    pvScrollTune(pvScrollAnim, Math.abs(target - pvScrollAnim.x));
+    return;
+  }
+  var startVel = 0;
+  if (pvScrollAnim && pvScrollAnim.fast) {
+    var f0 = pvScrollAnim;
+    var fk = f0.start ? Math.min(1, (performance.now() - f0.start) / f0.dur) : 0;
+    startVel = (f0.target - f0.from) / (f0.dur / 1000) * 3 * Math.pow(1 - fk, 2);
+    cancelAnimationFrame(f0.raf);
+    pvScrollAnim = null;
+  }
+  if (Math.abs(body.scrollTop - target) < 0.5 && !startVel) {
+    body.scrollTop = target; return;
+  }
+  var anim = { target: target, vel: startVel, raf: 0, last: 0,
+               x: body.scrollTop, written: body.scrollTop, el: el, k: 90, c: 18.5 };
+  pvScrollTune(anim, Math.abs(target - anim.x));
   pvScrollAnim = anim;
   function step(ts) {
     if (pvScrollAnim !== anim) return;
     if (!anim.last) anim.last = ts;
-    var dt = Math.min(0.05, (ts - anim.last) / 1000);
+    /* 真实帧间隔积分（上限 64ms 防切后台回来爆冲），
+       子步按间隔加密，掉帧时不慢动作、不跳步 */
+    var dt = Math.min(0.064, Math.max(0, (ts - anim.last) / 1000));
     anim.last = ts;
     if (dt <= 0) { anim.raf = requestAnimationFrame(step); return; }
-    /* smoother spring: softer stiffness + near-critical damping
-       (140 / 28) with substeps so a long jump glides instead of
-       snapping, and velocity clamped so retargets never lurch */
     var x = anim.x;
-    var steps = 4, sdt = dt / steps, s;
-    for (s = 0; s < steps; s++) {
-      var accel = (anim.target - x) * 150 - anim.vel * 24.5;
+    var steps = Math.max(2, Math.ceil(dt / 0.008)), sdt = dt / steps, si;
+    for (si = 0; si < steps; si++) {
+      var accel = (anim.target - x) * anim.k - anim.vel * anim.c;
       anim.vel += accel * sdt;
-      if (anim.vel > 1700) anim.vel = 1700; else if (anim.vel < -1700) anim.vel = -1700;
+      if (anim.vel > 1500) anim.vel = 1500;
+      else if (anim.vel < -1500) anim.vel = -1500;
       x += anim.vel * sdt;
     }
     anim.x = x;
-    pvTailKick(anim.vel, el);
-    if (Math.abs(anim.target - x) < 0.35 && Math.abs(anim.vel) < 6) {
+    pvTailKick(anim.vel, anim.el);
+    if (Math.abs(anim.target - x) < 0.2 && Math.abs(anim.vel) < 4) {
       if (Math.abs(anim.written - anim.target) >= 0.01) body.scrollTop = anim.target;
       pvScrollAnim = null;
       pvTailRelease();
       return;
     }
-    /* 亚像素 scrollTop 每帧写会让文字在像素格上抖/闪：量化到
-       0.5px 且变化够大才写，视觉仍连续 */
-    var qx = Math.round(x * 2) / 2;
-    if (Math.abs(qx - anim.written) >= 0.5) { body.scrollTop = qx; anim.written = qx; }
+    /* 亚像素连续写入（0.05px 粒度）：收尾慢速段也不一格一格跳 */
+    if (Math.abs(x - anim.written) >= 0.05) {
+      body.scrollTop = x; anim.written = x;
+    }
     anim.raf = requestAnimationFrame(step);
   }
   anim.raf = requestAnimationFrame(step);
+}
+/* 弹簧刚度随距离自适应：近距离切行柔和慢滑，
+   远距离（间奏后/大跳）自动加快，阻尼保持近临界不回弹过头 */
+function pvScrollTune(anim, dist) {
+  anim.k = Math.max(78, Math.min(185, 72 + dist * 0.38));
+  anim.c = 2 * Math.sqrt(anim.k) * 0.985;
 }
 function setActiveLine(idx, scroll, instant) {
   /* 点行 = 选中该行并跳播（歌词板仍多行同时展示）；
@@ -13359,7 +13390,7 @@ function setPlayIcon(playing) {
    begin / end passes, filling background-vocal lines the same way on
    their own timings, and scrolling line by line. When a song file is
    loaded, the same renderer is driven by the audio clock instead. */
-var pvState = { demoT: 0, demoPlaying: false, rate: 1, raf: 0, lastTs: 0, duration: 0, lastActive: -2, lastActives: [], lastActivesKey: "", manualFocus: -1, lastFocus: -2, scrubbing: false, lastInter: null, lastTransportSec: -1, lastPlaying: null, lastFill: "", smoothT: -1, smoothTs: 0, lastApplyT: -1, lastNowKey: "", lastSeekVal: -1, lastAudioSec: -1, instantScroll: false };
+var pvState = { demoT: 0, demoPlaying: false, rate: 1, raf: 0, lastTs: 0, duration: 0, lastActive: -2, lastActives: [], lastActivesKey: "", manualFocus: -1, lastFocus: -2, scrubbing: false, lastInter: null, lastTransportSec: -1, lastPlaying: null, lastFill: "", smoothT: -1, smoothTs: 0, lastApplyT: -1, lastNowKey: "", lastSeekVal: -1, lastAudioSec: -1, instantScroll: false, preScrollIdx: -1 };
 /* DOM caches rebuilt by renderPreview(): applyPvTime runs at 60fps,
    so it must never querySelectorAll the whole board per frame. */
 var pvCache = { lines: [], lineMeta: [], kwByLine: {}, inters: [], interMeta: [], editorLines: [], editorMeta: [], timedLines: [], timedSig: "", bgMeta: [] };
@@ -13557,6 +13588,28 @@ function applyPvTime(t, scroll, forceAll) {
   pvState.lastFocus = focus;
   if (scroll && focus >= 0 && (activeChanged || focusChanged || pvState.instantScroll)) {
     scrollPreviewToLine(pvLineEl(focus), !!pvState.instantScroll, !!pvState.instantScroll);
+    pvState.preScrollIdx = -1;
+  } else if (scroll && pvPlaying && !pvState.scrubbing &&
+             performance.now() >= pvUserScrollUntil) {
+    /* 提前起步：下一行开唱前约 0.55 秒就开始滑向它，
+       开唱时正好到位，不等切行瞬间才猛滚。
+       对唱重叠（下一行在当前行结束前很久就入场）不提前，
+       免得把正在唱的声部滑走；每行只触发一次。 */
+    var timedL = getCachedTimedLines(), nxtL = null;
+    if (timedL && timedL.length) {
+      var loL = 0, hiL = timedL.length - 1, posL = timedL.length;
+      while (loL <= hiL) {
+        var midL = (loL + hiL) >> 1;
+        if (timedL[midL].b > t + 0.02) { posL = midL; hiL = midL - 1; }
+        else loL = midL + 1;
+      }
+      if (posL < timedL.length) nxtL = timedL[posL];
+    }
+    if (nxtL && nxtL.b - t <= 0.55 && nxtL.i !== pvState.preScrollIdx &&
+        (!actives.length || nxtL.b >= actives[0].e - 0.18)) {
+      pvState.preScrollIdx = nxtL.i;
+      scrollPreviewToLine(pvLineEl(nxtL.i), false, false);
+    }
   }
   if (scroll) pvState.instantScroll = false;
   /* AMLL interlude dots: while the clock sits inside a >= 3s break,
