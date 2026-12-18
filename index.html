@@ -3523,6 +3523,24 @@
                     <option value="sr">塞尔维亚语</option>
                     <option value="mk">马其顿语</option>
                     <option value="be">白俄罗斯语</option>
+                    <option value="vi">越南语（拼读注音）</option>
+                    <option value="id">印尼语（拼读注音）</option>
+                    <option value="ms">马来语（拼读注音）</option>
+                    <option value="tl">菲律宾语（拼读注音）</option>
+                    <option value="fr">法语（拼读注音）</option>
+                    <option value="de">德语（拼读注音）</option>
+                    <option value="es">西班牙语（拼读注音）</option>
+                    <option value="pt">葡萄牙语（拼读注音）</option>
+                    <option value="it">意大利语（拼读注音）</option>
+                    <option value="nl">荷兰语（拼读注音）</option>
+                    <option value="sv">瑞典语（拼读注音）</option>
+                    <option value="tr">土耳其语（拼读注音）</option>
+                    <option value="pl">波兰语（拼读注音）</option>
+                    <option value="cs">捷克语（拼读注音）</option>
+                    <option value="da">丹麦语（拼读注音）</option>
+                    <option value="fi">芬兰语（拼读注音）</option>
+                    <option value="ro">罗马尼亚语（拼读注音）</option>
+                    <option value="hu">匈牙利语（拼读注音）</option>
                   </optgroup>
                 </select>
                 <div class="t-hint" id="romanLangDetected" role="status" style="margin-top:6px;">载入后这里显示认出的语言，认错了手动改。</div>
@@ -3714,7 +3732,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.4.2";
+var APP_VERSION = "v2.4.3";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 /* Fork 绑定：工具被 fork 后部署到 owner.github.io/<tool-repo>/ 时，
    一键贡献自动改绑 fork 者自己的 owner/ttml-lyrics；原站与本地/
@@ -4274,7 +4292,25 @@ var ROMAN_LANG_META = {
   bg:  { name: "保加利亚语", tag: "bg-Latn", sl: "bg", system: "西里尔拉丁转写" },
   sr:  { name: "塞尔维亚语", tag: "sr-Latn", sl: "sr", system: "西里尔拉丁转写" },
   mk:  { name: "马其顿语", tag: "mk-Latn", sl: "mk", system: "西里尔拉丁转写" },
-  be:  { name: "白俄罗斯语", tag: "be-Latn", sl: "be", system: "西里尔拉丁转写" }
+  be:  { name: "白俄罗斯语", tag: "be-Latn", sl: "be", system: "西里尔拉丁转写" },
+  vi:  { name: "越南语", tag: "vi-Latn", sl: "vi", system: "越南语拼读转写（去声调）", latin: true },
+  id:  { name: "印尼语", tag: "id-Latn", sl: "id", system: "印尼语拼读转写", latin: true },
+  ms:  { name: "马来语", tag: "ms-Latn", sl: "ms", system: "马来语拼读转写", latin: true },
+  tl:  { name: "菲律宾语", tag: "tl-Latn", sl: "tl", system: "菲律宾语拼读转写", latin: true },
+  fr:  { name: "法语", tag: "fr-Latn", sl: "fr", system: "法语拼读转写", latin: true },
+  de:  { name: "德语", tag: "de-Latn", sl: "de", system: "德语拼读转写", latin: true },
+  es:  { name: "西班牙语", tag: "es-Latn", sl: "es", system: "西班牙语拼读转写", latin: true },
+  pt:  { name: "葡萄牙语", tag: "pt-Latn", sl: "pt", system: "葡萄牙语拼读转写", latin: true },
+  it:  { name: "意大利语", tag: "it-Latn", sl: "it", system: "意大利语拼读转写", latin: true },
+  nl:  { name: "荷兰语", tag: "nl-Latn", sl: "nl", system: "荷兰语拼读转写", latin: true },
+  sv:  { name: "瑞典语", tag: "sv-Latn", sl: "sv", system: "瑞典语拼读转写", latin: true },
+  tr:  { name: "土耳其语", tag: "tr-Latn", sl: "tr", system: "土耳其语拼读转写", latin: true },
+  pl:  { name: "波兰语", tag: "pl-Latn", sl: "pl", system: "波兰语拼读转写", latin: true },
+  cs:  { name: "捷克语", tag: "cs-Latn", sl: "cs", system: "捷克语拼读转写", latin: true },
+  da:  { name: "丹麦语", tag: "da-Latn", sl: "da", system: "丹麦语拼读转写", latin: true },
+  fi:  { name: "芬兰语", tag: "fi-Latn", sl: "fi", system: "芬兰语拼读转写", latin: true },
+  ro:  { name: "罗马尼亚语", tag: "ro-Latn", sl: "ro", system: "罗马尼亚语拼读转写", latin: true },
+  hu:  { name: "匈牙利语", tag: "hu-Latn", sl: "hu", system: "匈牙利语拼读转写", latin: true }
 };
 var ROMAN_DIALECTS = { yue: 1, nan: 1, hak: 1, wuu: 1, sichuan: 1, hsn: 1, gan: 1, cjy: 1, dongbei: 1 };
 function romanLangName(lang) {
@@ -4782,6 +4818,362 @@ function extractSingerAttribution(lines) {
     }
   });
 }
+/* ---------- 拉丁字母外语注音（越南语 / 印尼语 / 法语等） ----------
+   这些语言本身用拉丁字母，注音不是原样抄写，而是按该语言
+   实际读音写的拼读转写（去声调、纯 ASCII、逐词一个 token）：
+   越南语 tiếng việt＝tieng viet、thương＝tuong，法语 amour＝
+   amur、toujours＝tuzhur，西班牙语 corazón＝korason。英语词
+   混在里面仍不注音（isEnglishOnlySeg），符号 / 数字不注音。
+   自动识别靠特征字母 + 高频词打分，证据不足不猜（整首歌的
+   上下文和 xml:lang 可以定，手动选择永远优先）；手动列表与
+   ROMAN_LANG_META / 自动识别三处保持一致，新增语言必须三处
+   同步。 */
+var LATIN_ROMAN_LANGS = { vi: 1, id: 1, ms: 1, tl: 1, fr: 1, de: 1,
+  es: 1, pt: 1, it: 1, nl: 1, sv: 1, tr: 1, pl: 1, cs: 1, da: 1,
+  fi: 1, ro: 1, hu: 1 };
+function isLatinRomanLang(lang) { return !!LATIN_ROMAN_LANGS[lang]; }
+var ENGLISH_WORDS = {};
+("the and you your yours i me my mine we our ours he she her hers him his " +
+ "they them their theirs it its this that these those a an is are was were be been am " +
+ "do does did have has had will would can could should may might must shall " +
+ "love loves loved loving baby oh yeah yes no not never always forever tonight today tomorrow " +
+ "heart hearts soul dream dreams light lights night nights day days world life " +
+ "come comes coming go goes going gone stay stays hold holds kiss kisses " +
+ "feel feels feeling feelings want wants need needs know knows think thinks " +
+ "all everything nothing something anything someone anyone nobody everybody " +
+ "so very just only even still again away back down up out over under " +
+ "when where what who why how if but or as at by for from in into of off on to with without " +
+ "one two three first last new good bad beautiful pretty sweet little " +
+ "gonna wanna gotta let lets make makes made take takes get gets got " +
+ "see sees look looks looking find finds keep keeps turn turns " +
+ "dance dancing sing singing song songs music play playing " +
+ "girl boy man woman women men guy guys lady ladies honey darling angel " +
+ "please sorry thank thanks hello hi hey bye goodbye welcome " +
+ "right wrong true false real free high low long short young old " +
+ "fire rain sky star stars moon sun wind sea ocean river road home town city " +
+ "hand hands eye eyes face smile tears cry crying laugh laughing " +
+ "time times moment moments memory memories story stories picture pictures " +
+ "every each other another same different more most much many few own").split(" ")
+  .forEach(function (w) { ENGLISH_WORDS[w] = 1; });
+function latinTokensOf(text) {
+  var s = String(text || "");
+  try { s = s.normalize("NFC"); } catch (e) {}
+  return s.toLowerCase().match(/[a-zà-öø-ÿā-žơưđșțḀ-ỿ]+(?:['’-][a-zà-öø-ÿā-žơưđșțḀ-ỿ]+)*/g) || [];
+}
+/* 高频词证据：权重 2 = 特征词，1 = 常见功能词。只收能区分
+   语言的词，英语同形词不收，免得英语行被误认。 */
+var LATIN_LANG_WORDS = {
+  vi: "anh:2 em:2 yêu:3 thương:3 không:3 người:3 một:2 là:2 của:2 và:1 trong:2 đời:2 tình:2 nhớ:2 trái:2 tim:2 đêm:2 ngày:1 mai:1 mãi:2 luôn:2 khi:1 đã:2 sẽ:2 còn:2 với:2 cho:1 này:1 đó:1 đây:1 sao:1 thế:1 như:1 những:2 các:1 được:2 lòng:2 buồn:2 vui:1 khóc:2 cười:2 mơ:2 giấc:2 hoa:1 trăng:2 sao:1 biển:2 trời:2 đất:1 quê:2 hương:1 về:1 đi:1 đến:1 xa:1 gần:1 bên:1 nhau:2 mình:2 ta:1 tôi:2 bạn:1 chúng:2 họ:1 ai:1 gì:1 đâu:1 rất:2 thật:1 quá:1 lắm:2 thôi:2 rồi:2 nữa:1 cũng:1 chỉ:1 vẫn:1 nếu:2 vì:1 nên:1 hay:1 hoặc:1 nhưng:2 mà:1 ơi:2 hỡi:2 nhé:2 nha:2",
+  id: "aku:2 kamu:2 cinta:2 hati:2 yang:2 dan:2 tidak:2 untuk:2 dengan:2 rindu:2 sayang:2 hidup:2 malam:2 pergi:2 kembali:2 bisa:2 karena:2 sudah:1 belum:2 akan:1 dari:1 ini:1 itu:1 ada:1 kita:2 mereka:2 dia:1 kau:2 ku:1 mu:1 nya:1 di:1 ke:1 pada:1 saat:1 ketika:2 selalu:2 selamanya:2 mimpi:2 bintang:2 bulan:1 matahari:2 dunia:2 jiwa:2 rasa:1 perasaan:2 kenangan:2 bersama:2 sendiri:2 lagi:1 juga:1 hanya:1 tapi:1 jika:1 kalau:2 agar:1 supaya:2 tentang:1 seperti:1 dalam:1 luar:1 atas:1 bawah:1 antara:1 tanpa:2 melalui:2 menjadi:1 membuat:1 melihat:1 mendengar:2 berkata:2 tersenyum:2 menangis:2 tertawa:2 bahagia:2 sedih:2 indah:2 cantik:2 manis:1",
+  ms: "saya:2 awak:3 cinta:2 hati:2 yang:2 dan:2 tidak:2 untuk:2 dengan:2 rindu:2 sayang:2 hidup:2 malam:2 pergi:2 kembali:2 boleh:3 kerana:3 nak:2 tak:2 sudah:1 belum:2 akan:1 dari:1 ini:1 itu:1 ada:1 kita:2 mereka:2 dia:1 kau:2 di:1 ke:1 pada:1 saat:1 ketika:2 selalu:2 selamanya:2 mimpi:2 bintang:2 bulan:1 matahari:2 dunia:2 jiwa:2 rasa:1 perasaan:2 kenangan:2 bersama:2 sendiri:2 lagi:1 juga:1 hanya:1 tapi:1 jika:1 kalau:1 agar:1 tentang:1 seperti:1 dalam:1 tanpa:2 menjadi:1 melihat:1 mendengar:2 berkata:2 tersenyum:2 menangis:2 bahagia:2 sedih:2 indah:2 cantik:2",
+  tl: "ako:2 ikaw:2 mahal:2 kita:2 ang:2 ng:1 sa:1 hindi:2 puso:2 pag-ibig:3 buhay:2 gabi:2 umaga:2 salamat:2 bakit:2 paano:2 ano:1 sino:1 saan:1 kailan:2 lagi:1 palagi:2 magpakailanman:3 pangarap:2 bituin:2 buwan:1 araw:1 mundo:1 kaluluwa:2 damdamin:2 alaala:2 magkasama:2 mag-isa:2 pa:1 rin:1 din:1 lang:1 lamang:1 pero:1 kung:1 upang:2 tungkol:1 tulad:1 loob:1 labas:1 itaas:1 ibaba:1 pagitan:1 wala:1 kasama:1 maging:1 gumawa:1 makita:1 marinig:1 magsalita:2 ngumiti:2 umiyak:2 tumawa:2 masaya:2 malungkot:2 maganda:2 matamis:1 sinta:2 giliw:2 irog:2 minamahal:3 iniibig:3",
+  fr: "je:2 tu:1 amour:2 coeur:2 cœur:2 la:1 le:1 les:2 des:2 une:2 est:2 dans:2 pour:2 avec:2 nuit:2 vie:2 toujours:2 mon:1 ma:1 mes:2 ne:1 pas:1 que:1 qui:1 sur:1 plus:1 nous:2 vous:2 ils:2 elles:2 être:2 suis:2 es:1 sommes:2 sont:2 ai:1 as:1 avons:2 avez:2 ont:2 ce:1 cette:2 ces:1 au:1 aux:2 du:1 de:1 et:1 ou:1 mais:2 si:1 quand:2 comme:1 tout:1 tous:2 toute:2 toutes:2 même:2 aussi:2 très:2 bien:1 mal:1 peu:1 beaucoup:2 merci:2 bonjour:2 bonsoir:2 oui:1 non:1 peut-être:2 rêve:2 étoile:2 lune:1 soleil:2 monde:1 âme:2 sentiment:2 souvenir:2 ensemble:2 seul:1 seule:2 encore:2 déjà:2 jamais:2 rien:1 quelque:2 chose:1 quelqu'un:2 personne:1 chacun:2 autre:1",
+  de: "ich:2 du:1 liebe:2 herz:2 die:1 der:1 das:1 und:2 ist:1 nicht:2 mein:2 meine:2 nacht:2 leben:2 immer:2 für:2 mit:2 von:1 zu:1 den:1 sich:2 auch:1 auf:1 wenn:2 wir:1 ihr:1 sie:1 er:1 es:1 bin:1 bist:2 sind:2 seid:2 war:1 waren:2 habe:2 hast:2 hat:1 haben:2 habt:2 ein:1 eine:2 einen:2 einem:2 einer:2 im:1 am:1 vom:2 zum:2 zur:2 bei:1 nach:1 vor:1 über:2 unter:1 zwischen:2 ohne:2 durch:1 gegen:1 um:1 als:1 wie:1 so:1 sehr:2 viel:1 wenig:1 mehr:1 noch:1 schon:1 nur:1 aber:2 oder:1 denn:1 weil:2 dass:2 da:1 hier:1 dort:1 wo:1 was:1 wer:1 warum:2 wieviel:2 danke:2 bitte:2 ja:1 nein:1 vielleicht:2 traum:2 stern:2 mond:1 sonne:2 welt:1 seele:2 gefühl:2 erinnerung:2 zusammen:2 allein:2",
+  es: "yo:2 tú:2 amor:2 corazón:3 la:1 el:1 los:2 las:2 una:2 es:1 en:1 para:2 con:1 noche:2 vida:2 siempre:2 mi:1 me:1 te:1 que:1 de:1 por:1 sin:1 más:2 quiero:2 eres:2 soy:2 somos:2 son:2 estoy:2 estás:2 está:2 estamos:2 están:2 tengo:2 tienes:2 tiene:1 tenemos:2 tienen:2 un:1 unos:2 unas:2 al:1 del:1 y:1 o:1 pero:2 si:1 cuando:2 como:1 todo:1 todos:2 toda:2 todas:2 mismo:2 misma:2 también:2 muy:1 bien:1 mal:1 poco:1 mucho:2 gracias:2 hola:2 sí:2 no:1 quizás:2 sueño:2 estrella:2 luna:1 sol:1 mundo:1 alma:2 sentimiento:2 recuerdo:2 juntos:2 solo:1 sola:2 otra:1 vez:1 ya:1 nunca:2 nada:1 algo:1 alguien:2 nadie:2 cada:1 otro:1 otra:1",
+  pt: "eu:2 você:3 amor:2 coração:3 a:1 o:1 os:1 as:1 uma:2 é:2 em:1 para:2 com:1 noite:2 vida:2 sempre:2 meu:2 minha:2 me:1 te:1 que:1 de:1 por:1 sem:2 mais:2 quero:2 és:2 sou:2 somos:2 são:2 estou:2 estás:2 está:2 estamos:2 estão:2 tenho:2 tens:2 tem:1 temos:2 têm:2 um:1 uns:2 umas:2 ao:1 do:1 da:1 dos:2 das:2 no:1 na:1 nos:1 nas:1 pelo:2 pela:2 e:1 ou:1 mas:2 se:1 quando:2 como:1 tudo:2 todos:2 toda:2 todas:2 mesmo:2 mesma:2 também:2 muito:2 bem:1 mal:1 pouco:1 obrigado:2 obrigada:2 olá:2 sim:1 não:3 talvez:2 sonho:2 estrela:2 lua:1 mundo:1 alma:2 sentimento:2 lembrança:2 juntos:2 sozinho:2 sozinha:2 outra:1 vez:1 já:1 nunca:2 nada:1 algo:1 alguém:2 ninguém:2 cada:1 outro:1",
+  it: "io:2 tu:1 amore:2 cuore:2 la:1 il:2 le:1 gli:2 una:2 è:2 in:1 per:2 con:1 notte:2 vita:2 sempre:2 mio:2 mia:2 mi:1 ti:1 che:1 di:1 non:2 più:2 voglio:2 sei:2 sono:2 siamo:2 siete:2 sto:1 stai:2 sta:1 stiamo:2 stanno:2 ho:1 hai:2 ha:1 abbiamo:2 avete:2 hanno:2 un:1 uno:1 una:1 al:1 del:1 della:2 dei:1 delle:2 nel:1 nella:2 e:1 o:1 ma:2 se:1 quando:2 come:1 tutto:2 tutti:2 tutta:2 tutte:2 stesso:2 stessa:2 anche:2 molto:2 bene:1 male:1 poco:1 grazie:2 ciao:2 sì:2 forse:2 sogno:2 stella:2 luna:1 sole:1 mondo:1 anima:2 sentimento:2 ricordo:2 insieme:2 solo:1 sola:2 altra:1 volta:1 già:1 mai:1 niente:2 qualcosa:2 qualcuno:2 nessuno:2 ogni:1 altro:1 altra:1",
+  nl: "ik:2 jij:2 liefde:2 hart:2 de:1 het:2 een:1 is:1 in:1 voor:2 met:1 nacht:2 leven:2 altijd:2 mijn:2 me:1 je:1 dat:1 van:1 niet:2 op:1 aan:1 als:1 maar:2 wij:2 jullie:2 zij:1 hij:1 ben:1 bent:2 zijn:1 was:1 waren:2 heb:1 hebt:2 heeft:2 hebben:2 aan:1 bij:1 naar:1 over:1 onder:1 tussen:2 zonder:2 door:1 tegen:1 om:1 zoals:2 zo:1 heel:1 veel:1 weinig:1 meer:1 nog:1 al:1 alleen:2 ook:1 of:1 want:1 omdat:2 hier:1 daar:1 waar:1 wat:1 wie:1 waarom:2 dank:1 alsjeblieft:3 ja:1 nee:1 misschien:2 droom:2 ster:1 maan:1 zon:1 wereld:2 ziel:1 gevoel:2 herinnering:2 samen:2 alleen:2 nooit:2 niets:2 iets:1 iemand:2 niemand:2 elke:1 andere:2",
+  sv: "jag:2 du:1 kärlek:3 hjärta:3 det:1 den:1 och:2 är:2 i:1 för:2 med:1 natt:2 liv:2 alltid:2 min:1 mig:2 dig:2 att:1 av:1 inte:2 på:2 som:1 men:1 vill:1 vi:1 ni:1 de:1 han:1 hon:1 var:1 varit:2 har:1 hade:1 en:1 ett:1 till:1 från:2 vid:1 efter:2 före:2 över:2 under:1 mellan:2 utan:2 genom:2 mot:1 om:1 när:2 hur:1 så:1 mycket:2 lite:1 mer:1 ännu:2 redan:2 bara:1 också:2 eller:1 för:1 eftersom:2 här:1 där:1 var:1 vad:1 vem:1 varför:2 tack:1 ja:1 nej:1 kanske:2 dröm:2 stjärna:3 måne:1 sol:1 värld:2 själ:1 känsla:2 minne:1 tillsammans:3 ensam:2 aldrig:2 ingenting:2 något:2 någon:2 ingen:1 varje:1 annan:1",
+  tr: "ben:2 sen:1 aşk:3 kalp:2 bir:1 ve:1 değil:2 için:2 ile:1 gece:2 hayat:2 her:1 zaman:1 benim:2 bana:1 seni:2 sana:1 biz:1 siz:1 onlar:2 o:1 bu:1 şu:1 ne:1 kim:1 nerede:2 neden:2 nasıl:2 çok:2 az:1 daha:1 en:1 hiç:2 hep:1 artık:2 sadece:2 de:1 da:1 ki:1 ama:1 veya:1 çünkü:2 eğer:2 gibi:1 kadar:1 sonra:1 önce:1 üstünde:2 altında:2 arasında:2 olmadan:2 teşekkür:2 merhaba:2 evet:1 hayır:2 belki:1 rüya:2 yıldız:2 ay:1 güneş:2 dünya:2 ruh:1 duygu:2 anı:1 birlikte:2 yalnız:2 asla:2 hiçbir:2 şey:1 birisi:2 kimse:1 her:1 başka:1 seviyorum:3 özledim:3",
+  pl: "ja:1 ty:1 miłość:3 serce:2 i:1 nie:2 dla:1 z:1 noc:2 życie:2 zawsze:2 mój:2 moja:2 mnie:2 cię:2 że:2 się:2 w:1 na:1 do:1 od:1 po:1 przed:1 nad:1 pod:1 między:2 bez:1 przez:1 przeciw:2 o:1 kiedy:2 jak:1 tak:1 bardzo:2 mało:1 więcej:2 jeszcze:2 już:1 tylko:1 też:1 albo:1 bo:1 ponieważ:2 tu:1 tam:1 gdzie:1 co:1 kto:1 dlaczego:2 dziękuję:3 cześć:2 tak:1 może:1 sen:1 gwiazda:2 księżyc:2 słońce:2 świat:1 dusza:1 uczucie:2 wspomnienie:2 razem:2 sam:1 sama:1 nigdy:2 nic:1 coś:2 ktoś:2 nikt:1 każdy:1 inny:1 inna:1 kocham:3 tęsknię:3",
+  cs: "já:2 ty:1 láska:2 srdce:2 a:1 ne:1 pro:1 s:1 noc:2 život:2 vždy:2 můj:2 moje:2 mě:1 tě:1 že:1 se:1 v:1 na:1 do:1 od:1 po:1 před:1 nad:1 pod:1 mezi:2 bez:1 přes:1 proti:2 o:1 když:2 jak:1 tak:1 velmi:2 málo:1 více:2 ještě:2 už:1 jen:1 také:2 nebo:1 protože:2 tady:1 tam:1 kde:1 co:1 kdo:1 proč:2 děkuji:2 ahoj:2 ano:1 možná:2 sen:1 hvězda:2 měsíc:2 slunce:2 svět:1 duše:1 pocit:1 vzpomínka:2 spolu:1 sám:1 sama:1 nikdy:2 nic:1 něco:2 někdo:2 nikdo:1 každý:1 jiný:1 jiná:1 miluji:3",
+  da: "jeg:2 du:1 kærlighed:3 hjerte:2 det:1 den:1 og:2 er:1 i:1 for:1 med:1 nat:1 liv:1 altid:2 min:1 mig:2 dig:2 at:1 af:1 ikke:2 på:2 som:1 men:1 vil:1 vi:1 I:1 de:1 han:1 hun:1 var:1 har:1 havde:1 en:1 et:1 til:1 fra:2 ved:1 efter:2 før:2 over:1 under:1 mellem:2 uden:2 gennem:2 mod:1 om:1 når:2 hvordan:2 så:1 meget:2 lidt:1 mere:1 endnu:2 allerede:2 kun:1 også:2 eller:1 fordi:2 her:1 der:1 hvor:1 hvad:1 hvem:1 hvorfor:2 tak:1 ja:1 nej:1 måske:2 drøm:2 stjerne:2 måne:1 sol:1 verden:2 sjæl:1 følelse:2 minde:1 sammen:1 alene:2 aldrig:2 ingenting:2 noget:2 nogen:2 ingen:1 hver:1 anden:1 elsker:2",
+  fi: "minä:2 sinä:2 rakkaus:2 sydän:2 ja:1 ei:1 varten:2 kanssa:2 yö:1 elämä:2 aina:2 minun:2 minua:2 sinua:2 että:2 se:1 tämä:2 tuo:1 nämä:2 nuo:1 me:1 te:1 he:1 hän:2 oli:1 olen:2 olet:2 on:1 olemme:2 olette:2 ovat:2 yksi:1 kaksi:1 kolme:1 kun:1 jos:1 mutta:1 tai:1 koska:2 niin:1 hyvin:1 paljon:2 vähän:2 enemmän:2 vielä:2 jo:1 vain:1 myös:2 täällä:2 siellä:2 missä:2 mikä:1 kuka:1 miksi:2 kiitos:2 hei:1 kyllä:2 ehkä:2 uni:1 tähti:1 kuu:1 aurinko:2 maailma:2 sielu:1 tunne:1 muisto:1 yhdessä:2 yksin:1 ei:1 koskaan:2 mitään:2 jotain:2 joku:1 kukaan:2 jokainen:2 toinen:1 rakastan:3 kaipaan:2",
+  ro: "eu:1 tu:1 dragoste:2 inimă:3 și:2 nu:1 pentru:2 cu:1 noapte:2 viață:2 întotdeauna:3 meu:1 mea:1 mă:1 te:1 că:1 în:1 la:1 de:1 pe:1 din:1 după:2 înainte:2 peste:1 sub:1 între:2 fără:2 prin:1 împotriva:2 despre:2 când:2 cum:1 așa:2 foarte:2 puțin:2 mai:1 încă:2 deja:2 doar:1 de:1 asemenea:2 sau:1 pentru:1 că:1 aici:1 acolo:1 unde:1 ce:1 cine:1 de:1 ce:1 mulțumesc:3 salut:1 da:1 poate:1 vis:1 stea:1 lună:2 soare:1 lume:1 suflet:2 sentiment:2 amintire:2 împreună:3 singur:1 singură:2 niciodată:2 nimic:1 ceva:1 cineva:2 nimeni:2 fiecare:2 alt:1 altă:2 iubesc:3 dor:1",
+  hu: "én:2 te:1 szerelem:2 szív:2 és:2 nem:1 ért:1 val:1 éj:1 élet:2 mindig:2 enyém:2 engem:2 téged:2 hogy:2 az:1 ez:1 azok:2 ezek:2 mi:1 ti:1 ők:2 ő:2 volt:1 vagyok:2 vagy:1 van:1 vagyunk:2 vagytok:2 vannak:2 egy:1 két:1 három:1 amikor:2 ha:1 de:1 vagy:1 mert:1 így:2 nagyon:2 kevés:2 több:1 még:1 már:1 csak:1 is:1 itt:1 ott:1 hol:1 mi:1 ki:1 miért:2 köszönöm:3 szia:1 igen:1 talán:2 álom:2 csillag:2 hold:1 nap:1 világ:2 lélek:2 érzés:2 emlék:2 együtt:2 egyedül:2 soha:2 semmi:1 valami:2 valaki:2 senki:1 minden:1 másik:1 szeretlek:3 hiányzol:3"
+};
+var LATIN_LANG_WORD_SETS = {};
+Object.keys(LATIN_LANG_WORDS).forEach(function (lang) {
+  var set = {};
+  LATIN_LANG_WORDS[lang].split(/\s+/).forEach(function (pair) {
+    var at = pair.lastIndexOf(":");
+    set[pair.slice(0, at)] = Number(pair.slice(at + 1)) || 1;
+  });
+  LATIN_LANG_WORD_SETS[lang] = set;
+});
+function latinLangScores(text) {
+  var toks = latinTokensOf(text), scores = {}, lang;
+  for (lang in LATIN_LANG_WORD_SETS) scores[lang] = 0;
+  toks.forEach(function (tok) {
+    var parts = tok.split(/['’-]/);
+    parts.forEach(function (p) {
+      for (var l in LATIN_LANG_WORD_SETS) {
+        if (LATIN_LANG_WORD_SETS[l][p]) scores[l] += LATIN_LANG_WORD_SETS[l][p];
+      }
+    });
+    if (LATIN_LANG_WORD_SETS.vi[tok]) scores.vi += 1;
+  });
+  var s = String(text || "");
+  /* 特征字母：越南语 ă đ ơ ư 与叠声调几乎独有；其余按语言加分 */
+  if (/[ăđơưĂĐƠƯ]/.test(s)) scores.vi += 6;
+  if (/[ảãạằắẳẵặầấẩẫậềếểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/.test(s)) scores.vi += 6;
+  if (/ñ/.test(s)) { scores.es += 3; scores.tl += 2; }
+  if (/[ãõ]/.test(s)) scores.pt += 4;
+  if (/ß/.test(s)) scores.de += 5;
+  if (/å/.test(s)) { scores.sv += 3; scores.da += 3; }
+  if (/æ/.test(s)) scores.da += 4;
+  if (/ø/.test(s)) scores.da += 4;
+  if (/[őű]/.test(s)) scores.hu += 5;
+  if (/[şğış]/.test(s)) scores.tr += 4;
+  if (/[łżź]/.test(s)) scores.pl += 4;
+  if (/[řůě]/.test(s)) scores.cs += 4;
+  if (/[șț]/.test(s)) scores.ro += 4;
+  if (/[äö]/.test(s)) { scores.de += 1; scores.sv += 1; scores.fi += 1; }
+  if (/[èêëîïôûùÿœ]/.test(s)) scores.fr += 2;
+  if (/ç/.test(s)) { scores.fr += 1; scores.pt += 1; scores.tr += 1; }
+  if (/[àìò]/.test(s)) scores.it += 2;
+  return { scores: scores, toks: toks };
+}
+function detectLatinLang(text, docLang) {
+  var s = String(text || "");
+  if (!/[A-Za-zÀ-ÖØ-öø-ÿĀ-žƠơƯưĐđȘșȚțḀ-ỿ]/.test(s)) return null;
+  if (/[\u3040-\u30ff\uac00-\ud7af\u0400-\u04ff\u0370-\u03ff\u0590-\u05ff\u0600-\u06ff\u0900-\u097f\u0e00-\u0e7f\u3400-\u9fff]/.test(s)) return null;
+  var fromDoc = docLang ? docLangToRomanLang(docLang) : "";
+  var r = latinLangScores(s), scores = r.scores;
+  var best = "", bestScore = 0, second = 0, lang;
+  for (lang in scores) {
+    if (scores[lang] > bestScore) { second = bestScore; bestScore = scores[lang]; best = lang; }
+    else if (scores[lang] > second) second = scores[lang];
+  }
+  var enScore = 0;
+  r.toks.forEach(function (t) {
+    t.split(/['’-]/).forEach(function (p) { if (ENGLISH_WORDS[p]) enScore += 1; });
+  });
+  if (fromDoc && isLatinRomanLang(fromDoc) &&
+      (bestScore < 3 || scores[fromDoc] >= bestScore - 2)) {
+    return { lang: fromDoc, score: Math.max(bestScore, 3), docLang: true };
+  }
+  if (bestScore >= 3 && bestScore > second && enScore <= bestScore) {
+    return { lang: best, score: bestScore };
+  }
+  return null;
+}
+function isEnglishOnlySeg(segText, lang) {
+  var toks = latinTokensOf(segText);
+  if (!toks.length) return false;
+  var set = LATIN_LANG_WORD_SETS[lang] || {};
+  var hasTarget = false, allEnglish = true;
+  toks.forEach(function (tok) {
+    tok.split(/['’-]/).forEach(function (p) {
+      if (!p) return;
+      if (set[p] || /[à-öø-ÿā-žơưđșțḀ-ỿ]/.test(p)) hasTarget = true;
+      if (!ENGLISH_WORDS[p]) allEnglish = false;
+    });
+  });
+  return allEnglish && !hasTarget;
+}
+function latinSegNeedsRoman(segText, lang) {
+  if (!isLatinRomanLang(lang)) return false;
+  if (!/[A-Za-zÀ-ÖØ-öø-ÿĀ-žƠơƯưĐđȘșȚțḀ-ỿ]/.test(String(segText || ""))) return false;
+  return !isEnglishOnlySeg(segText, lang);
+}
+/* ---- 拼读转写：逐词规则，输出纯 ASCII ---- */
+function latinStripAccents(w) {
+  var map = { "œ": "eu", "æ": "e", "ø": "eu", "å": "o", "ß": "s",
+    "ł": "w", "đ": "d", "ð": "d", "þ": "th", "ı": "i", "ş": "sh",
+    "ğ": "", "ç": "s", "ñ": "ny", "ã": "an", "õ": "on", "ő": "eu",
+    "ű": "u", "ș": "sh", "ț": "ts", "ř": "rzh", "ů": "u" };
+  var out = String(w || "").toLowerCase().split("").map(function (c) {
+    return map[c] !== undefined ? map[c] : c;
+  }).join("");
+  try { out = out.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch (e) {}
+  return out.replace(/[^a-z]/g, "");
+}
+var LATIN_WORD_EXCEPTIONS = {
+  fr: { je: "zhe", est: "e", et: "e", les: "le", des: "de", mes: "me",
+    tes: "te", ses: "se", aux: "o", yeux: "yeu", coeur: "keur",
+    "cœur": "keur", soeur: "seur", "sœur": "seur", monsieur: "mesyeu",
+    femme: "fam", ville: "vil", mille: "mil", fils: "fis", tous: "tu",
+    nous: "nu", vous: "vu", merci: "mersi", bonjour: "bonzhur",
+    toujours: "tuzhur", amour: "amur", nuit: "nwi", vie: "vi" },
+  de: { ich: "ikh", mich: "mikh", dich: "dikh", sich: "zikh",
+    nicht: "nikht", liebe: "libe", herz: "herts", nacht: "nakht",
+    die: "di", für: "fur", "schön": "sheun", und: "unt" },
+  es: { "méxico": "mehiko", mexico: "mehiko", "corazón": "korason" },
+  pt: { "você": "vose", "coração": "korasang", "não": "nang" },
+  it: { gli: "lyi", voglio: "volyo", cuore: "kwore", cielo: "chelo" },
+  sv: { jag: "ya", mig: "mai", dig: "dai", sig: "sai", och: "ok",
+    "är": "er", "kärlek": "cherlek", "hjärta": "yerta" },
+  nl: { het: "het", mijn: "main", liefde: "lifde" },
+  vi: { "người": "nguoi", "thương": "tuong", "tiếng": "tieng",
+    "việt": "viet", "yêu": "yeu", "không": "khong" }
+};
+function latinWordRoman(word, lang) {
+  var w = String(word || "").toLowerCase();
+  try { w = w.normalize("NFC"); } catch (e) {}
+  w = w.replace(/^[^a-zà-öø-ÿā-žḀ-ỿ]+|[^a-zà-öø-ÿā-žḀ-ỿ]+$/g, "");
+  if (!w) return "";
+  var exc = LATIN_WORD_EXCEPTIONS[lang];
+  if (exc && exc[w]) return exc[w];
+  if (w.length === 1) return latinStripAccents(w);
+  if (w.indexOf("-") >= 0) {
+    return w.split("-").map(function (p) { return latinWordRoman(p, lang); })
+      .filter(Boolean).join("");
+  }
+  if (w.indexOf("'") >= 0 || w.indexOf("’") >= 0) {
+    return w.split(/['’]/).map(function (p) { return latinWordRoman(p, lang); })
+      .filter(Boolean).join("");
+  }
+  var s = w;
+  function rep(re, to) { s = s.replace(re, to); }
+  if (lang === "vi") {
+    rep(/ươi/g, "uoi"); rep(/ươu/g, "uou"); rep(/iêu/g, "ieu");
+    rep(/yêu/g, "yeu"); rep(/ươ/g, "uo"); rep(/ưa/g, "ua");
+    rep(/iê/g, "ie"); rep(/uô/g, "uo"); rep(/yê/g, "ye");
+    rep(/ngh/g, "ng"); rep(/nh$/g, "n"); rep(/nh/g, "NY");
+    rep(/ch$/g, "k"); rep(/tr/g, "CH"); rep(/ch/g, "CH"); rep(/ph/g, "f");
+    rep(/th/g, "t"); rep(/kh/g, "kh"); rep(/gh/g, "g");
+    rep(/gi(?=[aăâeêioôơuưy])/g, "z"); rep(/qu/g, "kw");
+    rep(/đ/g, "D"); rep(/s/g, "SH"); rep(/x/g, "s"); rep(/d/g, "z");
+    rep(/c/g, "k"); rep(/g(?=[eêi])/g, "z");
+    rep(/ây/g, "ei"); rep(/ay$/g, "ai"); rep(/uy/g, "wi");
+    s = latinStripAccents(s);
+    rep(/y$/g, "i");
+  } else if (lang === "id" || lang === "ms") {
+    rep(/sy/g, "sh"); rep(/ny/g, "ny"); rep(/ng/g, "ng");
+    rep(/kh/g, "kh"); rep(/c/g, "ch"); rep(/q/g, "k");
+    rep(/x/g, "ks"); rep(/v/g, "f"); rep(/eu/g, "eu");
+    s = latinStripAccents(s);
+  } else if (lang === "tl") {
+    rep(/sy/g, "sh"); rep(/ts/g, "ch"); rep(/dy/g, "j");
+    rep(/ñ/g, "ny"); rep(/qu/g, "kw"); rep(/x/g, "ks");
+    rep(/c(?=[eiy])/g, "s"); rep(/c/g, "k");
+    s = latinStripAccents(s);
+  } else if (lang === "fr") {
+    rep(/tion/g, "syon"); rep(/sion/g, "zyon");
+    rep(/eau/g, "o"); rep(/oeu/g, "eu"); rep(/œ/g, "eu"); rep(/æ/g, "e");
+    rep(/euil/g, "euy"); rep(/ouil/g, "uy"); rep(/ill/g, "iy");
+    rep(/ail/g, "ay"); rep(/eil/g, "ey");
+    rep(/oin/g, "wan"); rep(/ien/g, "yan");
+    rep(/(?:ain|ein|in|im|un|um)(?=$|[^aeiouyàâéèêëîïôùûü])/g, "an");
+    rep(/(?:an|en|am|em)(?=$|[^aeiouyàâéèêëîïôùûü])/g, "an");
+    rep(/(?:on|om)(?=$|[^aeiouyàâéèêëîïôùûü])/g, "on");
+    rep(/oi/g, "wa"); rep(/oy/g, "way"); rep(/ou/g, "u"); rep(/ui/g, "wi");
+    rep(/au/g, "o"); rep(/(?:ai|ei)/g, "e"); rep(/eu/g, "eu");
+    rep(/ch/g, "SH"); rep(/gn/g, "NY"); rep(/ph/g, "f"); rep(/th/g, "t");
+    rep(/qu/g, "k"); rep(/gu(?=[eiy])/g, "g");
+    rep(/c(?=[eiy])/g, "s"); rep(/ç/g, "s"); rep(/c/g, "k");
+    rep(/g(?=[eiy])/g, "zh"); rep(/j/g, "zh"); rep(/y/g, "i");
+    rep(/h/g, "");
+    s = latinStripAccents(s);
+    rep(/(.)\1+/g, "$1");
+    rep(/er$/g, "e"); rep(/ez$/g, "e"); rep(/ent$/g, "an");
+    rep(/e$/g, ""); rep(/[sxztdpg]$/g, "");
+    if (!s) s = "e";
+  } else if (lang === "de") {
+    rep(/sch/g, "sh"); rep(/chs/g, "ks"); rep(/ch/g, "kh");
+    rep(/ei/g, "ai"); rep(/ie/g, "i"); rep(/(?:eu|äu)/g, "oi");
+    rep(/ä/g, "e"); rep(/ö/g, "eu"); rep(/ü/g, "u"); rep(/ß/g, "s");
+    rep(/^sp/g, "shp"); rep(/^st/g, "sht");
+    rep(/w/g, "v"); rep(/v/g, "f"); rep(/z/g, "ts");
+    rep(/j/g, "y"); rep(/qu/g, "kv"); rep(/x/g, "ks");
+    rep(/ph/g, "f"); rep(/th/g, "t"); rep(/ig$/g, "ikh");
+    s = latinStripAccents(s);
+    rep(/b$/g, "p"); rep(/d$/g, "t"); rep(/g$/g, "k");
+  } else if (lang === "es") {
+    rep(/ll/g, "y"); rep(/ñ/g, "NY"); rep(/ch/g, "CH");
+    rep(/j/g, "h"); rep(/g(?=[ei])/g, "h"); rep(/h/g, "");
+    rep(/c(?=[ei])/g, "s"); rep(/z/g, "s"); rep(/qu/g, "k");
+    rep(/gü/g, "gw"); rep(/gu(?=[ei])/g, "g");
+    rep(/v/g, "b"); rep(/x/g, "ks");
+    rep(/^y$/g, "i"); rep(/y$/g, "i");
+    s = latinStripAccents(s);
+  } else if (lang === "pt") {
+    rep(/ão/g, "ang"); rep(/ã/g, "an"); rep(/õ/g, "on");
+    rep(/lh/g, "LY"); rep(/nh/g, "NY"); rep(/ch/g, "SH");
+    rep(/j/g, "zh"); rep(/g(?=[ei])/g, "zh"); rep(/x/g, "sh");
+    rep(/ç/g, "s"); rep(/c(?=[ei])/g, "s"); rep(/c/g, "k");
+    rep(/qu/g, "k"); rep(/gu(?=[ei])/g, "g");
+    rep(/^r/g, "h"); rep(/rr/g, "h");
+    rep(/([aeiouáéíóúâêôãõ])s(?=[aeiouáéíóúâêôãõ])/g, "$1z");
+    rep(/ou/g, "o");
+    rep(/de$/g, "ji"); rep(/te$/g, "chi");
+    rep(/^di/g, "ji"); rep(/^ti/g, "chi");
+    s = latinStripAccents(s);
+    rep(/o$/g, "u"); rep(/e$/g, "i"); rep(/l$/g, "u"); rep(/m$/g, "n");
+  } else if (lang === "it") {
+    rep(/gli/g, "ly"); rep(/gn/g, "ny");
+    rep(/sc(?=[ei])/g, "SH"); rep(/ch/g, "k"); rep(/gh/g, "g");
+    rep(/c(?=[ei])/g, "CH"); rep(/c/g, "k");
+    rep(/g(?=[ei])/g, "j"); rep(/h/g, "");
+    rep(/z/g, "ts"); rep(/qu/g, "kw"); rep(/j/g, "y"); rep(/x/g, "ks");
+    s = latinStripAccents(s);
+  } else if (lang === "nl") {
+    rep(/sch/g, "skh"); rep(/ch/g, "kh");
+    rep(/aai/g, "ai"); rep(/ooi/g, "oi"); rep(/eeu/g, "eu"); rep(/ieu/g, "iu");
+    rep(/(?:ij|ei)/g, "ai"); rep(/ui/g, "au"); rep(/(?:ou|au)/g, "au");
+    rep(/oe/g, "u"); rep(/ie/g, "i"); rep(/eu/g, "eu");
+    rep(/g/g, "kh"); rep(/j/g, "y"); rep(/qu/g, "kw"); rep(/x/g, "ks");
+    rep(/c(?=[eiy])/g, "s"); rep(/c/g, "k"); rep(/ph/g, "f"); rep(/th/g, "t");
+    s = latinStripAccents(s);
+    rep(/aa/g, "a"); rep(/ee/g, "e"); rep(/oo/g, "o"); rep(/uu/g, "u");
+    rep(/d$/g, "t");
+  } else if (lang === "sv") {
+    rep(/(?:skj|stj|sj)/g, "sh"); rep(/sk(?=[eiyäö])/g, "sh");
+    rep(/tj/g, "CH"); rep(/k(?=[eiyäö])/g, "CH");
+    rep(/g(?=[eiyäö])/g, "y"); rep(/(?:dj|hj|lj)/g, "y");
+    rep(/j/g, "y"); rep(/c(?=[eiy])/g, "s"); rep(/c/g, "k");
+    rep(/ch/g, "sh"); rep(/x/g, "ks");
+    rep(/å/g, "o"); rep(/ä/g, "e"); rep(/ö/g, "eu");
+    rep(/ig$/g, "i");
+    s = latinStripAccents(s);
+  } else if (lang === "tr") {
+    rep(/ş/g, "SH"); rep(/ç/g, "CH"); rep(/j/g, "ZH"); rep(/c/g, "J");
+    rep(/ğ/g, ""); rep(/ı/g, "i"); rep(/ö/g, "eu"); rep(/ü/g, "u");
+    s = latinStripAccents(s);
+  } else if (lang === "pl") {
+    rep(/dż/g, "J"); rep(/dź/g, "J"); rep(/sz/g, "SH"); rep(/cz/g, "CH");
+    rep(/rz/g, "ZH"); rep(/ś/g, "SH"); rep(/ć/g, "CH");
+    rep(/[żź]/g, "ZH"); rep(/ł/g, "w"); rep(/ń/g, "NY");
+    rep(/ą/g, "on"); rep(/ę/g, "en"); rep(/ch/g, "kh");
+    rep(/ci/g, "CH"); rep(/si/g, "SH"); rep(/zi/g, "ZH"); rep(/ni/g, "NY");
+    rep(/j/g, "y"); rep(/w/g, "v"); rep(/c/g, "ts"); rep(/ó/g, "u"); rep(/y/g, "i");
+    s = latinStripAccents(s);
+  } else if (lang === "cs") {
+    rep(/ch/g, "kh"); rep(/ř/g, "RZH"); rep(/š/g, "SH"); rep(/č/g, "CH");
+    rep(/ž/g, "ZH"); rep(/ň/g, "NY"); rep(/ť/g, "TY"); rep(/ď/g, "DY");
+    rep(/ě/g, "ye"); rep(/j/g, "y"); rep(/c/g, "ts"); rep(/w/g, "v"); rep(/x/g, "ks");
+    s = latinStripAccents(s);
+  } else if (lang === "da") {
+    rep(/sj/g, "sh"); rep(/^hv/g, "v"); rep(/^hj/g, "y");
+    rep(/j/g, "y"); rep(/æ/g, "e"); rep(/ø/g, "eu"); rep(/å/g, "o");
+    rep(/ch/g, "sh"); rep(/c(?=[eiy])/g, "s"); rep(/c/g, "k"); rep(/x/g, "ks");
+    s = latinStripAccents(s);
+    rep(/d$/g, "");
+  } else if (lang === "fi") {
+    rep(/ä/g, "e"); rep(/ö/g, "eu"); rep(/y/g, "u"); rep(/j/g, "y");
+    s = latinStripAccents(s);
+  } else if (lang === "ro") {
+    rep(/ș/g, "SH"); rep(/ț/g, "TS"); rep(/ă/g, "a"); rep(/[âî]/g, "i");
+    rep(/ch(?=[ei])/g, "k"); rep(/gh(?=[ei])/g, "g");
+    rep(/c(?=[ei])/g, "CH"); rep(/c/g, "k");
+    rep(/g(?=[ei])/g, "j"); rep(/j/g, "zh"); rep(/x/g, "ks");
+    s = latinStripAccents(s);
+    rep(/i$/g, "");
+    if (!s) s = "i";
+  } else if (lang === "hu") {
+    rep(/dzs/g, "J"); rep(/sz/g, "S"); rep(/zs/g, "ZH"); rep(/cs/g, "CH");
+    rep(/gy/g, "DY"); rep(/ty/g, "TY"); rep(/ny/g, "NY"); rep(/ly/g, "y");
+    rep(/s/g, "sh"); rep(/j/g, "y"); rep(/[öő]/g, "eu"); rep(/[üű]/g, "u");
+    rep(/c/g, "ts");
+    s = latinStripAccents(s);
+  } else {
+    s = latinStripAccents(s);
+  }
+  return s.replace(/[^a-z]/g, "");
+}
+function latinRomanize(text, lang) {
+  if (!isLatinRomanLang(lang)) return "";
+  var toks = latinTokensOf(text);
+  if (!toks.length) return "";
+  var out = [];
+  toks.forEach(function (tok) {
+    if (isEnglishOnlySeg(tok, lang)) return;
+    var r = latinWordRoman(tok, lang);
+    if (r) out.push(r);
+  });
+  return out.join(" ");
+}
 function scriptLangOf(text, docLang) {
   var s = String(text || ""), dl = String(docLang || "").toLowerCase();
   var kana = countScript(s, /[\u3040-\u30ff]/g);
@@ -4802,23 +5194,37 @@ function scriptLangOf(text, docLang) {
   if (cands.length && cands[0][1] >= Math.max(1, han)) {
     var lang = cands[0][0];
     if (lang === "ru") {
-      if (/[їєґЇЄҐ]/.test(s) || (/[іїІЇ]/.test(s) && !/[ыэъёЫЭЪЁ]/.test(s))) lang = "uk";
+      if (/[їєґЇЄҐ]/.test(s) || (/[іїІЇ]/.test(s) && !/[ыэъёЫЭЪЁўЎ]/.test(s))) lang = "uk";
+      else if (/[ђћџЂЋЏ]/.test(s)) lang = "sr";
+      else if (/[ѓќѕЃЌЅ]/.test(s)) lang = "mk";
+      else if (/[ўЎ]/.test(s)) lang = "be";
+      else if (/[ъЪ]/.test(s) && !/[ыэёЫЭЁ]/.test(s)) lang = "bg";
+      else if (/любов|сърце|нощ|винаги|благодаря|здравей/i.test(s)) lang = "bg";
+      else if (/љубав|срце|ноћ|увек|хвала|здраво/i.test(s)) lang = "sr";
+      else if (/љубов|ноќ|секогаш|благодарам/i.test(s)) lang = "mk";
+      else if (/каханне|сэрца|ноч|заўсёды|дзякуй|прывітанне/i.test(s)) lang = "be";
+      else if (/кохання|серце|ніч|завжди|дякую|привіт/i.test(s)) lang = "uk";
       else if (/[ыэъёЫЭЪЁ]/.test(s)) lang = "ru";
-      else if (/^uk(\b|-)/.test(dl)) lang = "uk";
-      else if (/^(bg|sr|mk|be)(\b|-)/.test(dl)) lang = dl.slice(0, 2);
+      else if (/^(uk|bg|sr|mk|be)(\b|-)/.test(dl)) lang = dl.slice(0, 2);
     }
-    if (lang === "ar" && /[پچگژ]/.test(s)) lang = "fa";
-    if (lang === "hi" && /^mr(\b|-)/.test(dl)) lang = "mr";
+    if (lang === "ar" && (/[پچگژ]/.test(s) || /[\u06cc\u06a9]/.test(s) ||
+        /(دوست|همیشه|من تو|را |می‌|نمی‌|عشق|قلبم|شب|زندگی)/.test(s))) lang = "fa";
+    if (lang === "hi" && (/^mr(\b|-)/.test(dl) || /(आहे|नाही|माझा|माझी|तुझा|प्रेम|हृदय|रात्र|नेहमी|धन्यवाद)/.test(s))) lang = "mr";
     return { lang: lang, confident: true, script: true };
   }
   if (miao > 0) return { lang: "hmn", confident: true, script: true };
   if (kana > 0) return { lang: "ja", confident: true, script: true };
   if (hangul > 0) return { lang: "ko", confident: true, script: true };
   if (isMiaoRpaText(s)) return { lang: "hmn", confident: true, script: true };
+  if (!han && !cyr && !greek && !arabic && !hebrew && !thai && !deva) {
+    var latin = detectLatinLang(s, dl);
+    if (latin) return { lang: latin.lang, confident: true, script: true, latin: true };
+  }
   return null;
 }
 function docLangToRomanLang(dl) {
   dl = String(dl || "").toLowerCase();
+  if (/^(sichuan|dongbei)(\b|-)/.test(dl)) return dl.split("-")[0];
   if (/^ja(\b|-)/.test(dl)) return "ja";
   if (/^(yue|zh-yue|zh-hk|zh-hant-hk|zh-mo)(\b|-)/.test(dl)) return "yue";
   if (/^(nan|zh-nan|min-nan)(\b|-)/.test(dl)) return "nan";
@@ -4828,7 +5234,9 @@ function docLangToRomanLang(dl) {
   if (/^(gan|zh-gan)(\b|-)/.test(dl)) return "gan";
   if (/^(cjy|zh-cjy)(\b|-)/.test(dl)) return "cjy";
   if (/^(hmn|mww)(\b|-)/.test(dl)) return "hmn";
-  if (/^(ko|ru|uk|el|ar|fa|he|iw|th|hi)(\b|-)/.test(dl)) {
+  if (/^(fil|tl)(\b|-)/.test(dl)) return "tl";
+  if (/^(in|id)(\b|-)/.test(dl)) return "id";
+  if (/^(ko|ru|uk|el|ar|fa|he|iw|th|hi|mr|bg|sr|mk|be|vi|ms|fr|de|es|pt|it|nl|sv|tr|pl|cs|da|fi|ro|hu)(\b|-)/.test(dl)) {
     return dl.indexOf("iw") === 0 ? "he" : dl.slice(0, 2);
   }
   if (/^(cmn|zh-cn|zh-hans|zh-sg)(\b|-)/.test(dl)) return "zh";
@@ -4951,7 +5359,8 @@ function romanScriptMismatch(text, lang) {
     han: /[\u3400-\u9fff\uf900-\ufaff]/.test(t), cyr: /[\u0400-\u04ff]/.test(t),
     greek: /[\u0370-\u03ff]/.test(t), arabic: /[\u0600-\u06ff\u0750-\u077f]/.test(t),
     hebrew: /[\u0590-\u05ff]/.test(t), thai: /[\u0e00-\u0e7f]/.test(t),
-    deva: /[\u0900-\u097f]/.test(t), miao: /\ud81b[\udf00-\udf9f]/.test(t)
+    deva: /[\u0900-\u097f]/.test(t), miao: /\ud81b[\udf00-\udf9f]/.test(t),
+    latin: /[A-Za-zÀ-ÖØ-öø-ÿĀ-žƠơƯưĐđȘșȚțḀ-ỿ]/.test(t)
   };
   /* a strong script pins the language family outright: kana is
      Japanese even next to kanji, hangul is Korean, Cyrillic is a
@@ -4971,6 +5380,7 @@ function romanScriptMismatch(text, lang) {
       return names0[strong[si][0]];
     }
   }
+  if (isLatinRomanLang(lang)) return has.latin ? "" : "非拉丁字母";
   var want = {
     ja: ["kana", "han"], ko: ["hangul", "han"],
     ru: ["cyr"], uk: ["cyr"], bg: ["cyr"], sr: ["cyr"], mk: ["cyr"], be: ["cyr"],
@@ -4979,6 +5389,7 @@ function romanScriptMismatch(text, lang) {
   }[lang];
   if (!want) want = ["han"]; /* zh + every Chinese dialect */
   if (want.some(function (k) { return has[k]; })) return "";
+  if (has.latin && lang !== "hmn") return "拉丁字母";
   var found = Object.keys(has).filter(function (k) { return has[k]; });
   if (!found.length) return "";
   var names = { kana: "日文假名", hangul: "韩文", han: "汉字", cyr: "西里尔字母",
@@ -5395,7 +5806,13 @@ function romanBodyUnits(line) {
    正文段的注音一律清空；混在同一正文段里的拉丁词，把注音里
    原样抄来的那个词去掉，只留目标语言读音。旧文件自带的英语
    注音也在这里被清掉，不再显示 / 导出。 */
-function romanPartClean(bodyText, part) {
+function romanPartClean(bodyText, part, lang) {
+  if (isLatinRomanLang(lang)) {
+    if (!segNeedsRoman(bodyText, lang)) return "";
+    return String(part || "").trim().split(/\s+/).filter(function (tok) {
+      return tok && !/^["\u201c\u201d\u2018\u2019\u00ab\u00bb]+$/.test(tok);
+    }).join(" ");
+  }
   if (!segNeedsRoman(bodyText)) return "";
   var out = String(part || "").trim();
   if (!out) return "";
@@ -5413,13 +5830,18 @@ function romanPartClean(bodyText, part) {
   }
   return out.trim();
 }
-function cleanRomanParts(parts, body) {
+function cleanRomanParts(parts, body, lang) {
   if (!parts || !body || parts.length !== body.length) return parts;
-  return parts.map(function (x, i) { return romanPartClean(body[i].text, x); });
+  return parts.map(function (x, i) { return romanPartClean(body[i].text, x, lang); });
 }
 /* 整行平注音里去掉原样抄来的拉丁词（Think fast 等），只留
    目标语言读音；正文里没有拉丁词时原样返回（苗语 RPA 不受影响） */
-function stripLatinCopiesFromRoman(roman, mainText) {
+function stripLatinCopiesFromRoman(roman, mainText, lang) {
+  if (isLatinRomanLang(lang)) {
+    return String(roman || "").trim().split(/\s+/).filter(function (tok) {
+      return tok && !/^["\u201c\u201d\u2018\u2019\u00ab\u00bb]+$/.test(tok);
+    }).join(" ");
+  }
   var latinWords = String(mainText || "").match(/[A-Za-z][A-Za-z'’-]*/g) || [];
   if (!latinWords.length) return String(roman || "").trim();
   var drop = {};
@@ -5434,7 +5856,7 @@ function stripLatinCopiesFromRoman(roman, mainText) {
 }
 /* 一行注音里还剩多少需要注音的正文段没注上（拉丁段不算） */
 function romanPartEmptyOk(bodyText, lang) {
-  return !segNeedsRoman(bodyText) ||
+  return !segNeedsRoman(bodyText, lang) ||
     (lang === "hmn" && miaoHanCount(bodyText) > 0 &&
      miaoEffectiveSyllables(bodyText) === 0);
 }
@@ -5466,7 +5888,7 @@ function romanAlignInfo(line) {
     exact: exact, cross: cross, missing: missing, empty: empty,
     aligned: body.length > 0 && timed.length === body.length &&
       cross === 0 && body.every(function (u, bi) {
-        return !segNeedsRoman(u.text) || bodyHit[bi];
+        return !segNeedsRoman(u.text, line && detectRomanLang(line).lang) || bodyHit[bi];
       })
   };
 }
@@ -5786,7 +6208,7 @@ function partitionGenericRoman(roman, units, lang) {
   }, 0);
   var infos = units.map(function (u) {
     /* 拉丁 / 符号段不注音：空占位，不偷吃目标语言注音流 */
-    if (!segNeedsRoman(u.text)) {
+    if (!segNeedsRoman(u.text, lang)) {
       return { regex: /^$/, candidate: "", expected: 0, wildcards: 0,
         trailingSokuon: false, nullable: true, fallbackText: "" };
     }
@@ -5794,7 +6216,7 @@ function partitionGenericRoman(roman, units, lang) {
     if (lang === "yue" && typeof jyutpingForText === "function") cand = jyutpingForText(u.text);
     else if (typeof dialectRomanize === "function" && isDialectLang(lang)) cand = dialectRomanize(u.text, lang);
     else if (typeof localRomanize === "function") cand = localRomanize(u.text, lang === "ja", lang) || null;
-    if (cand) cand = stripLatinCopiesFromRoman(cand, u.text)
+    if (cand) cand = stripLatinCopiesFromRoman(cand, u.text, lang)
       .replace(/["\u201c\u201d]/g, "").replace(/[\s-]+/g, "");
     var share = Math.max(1, String(u.text || "").replace(/\s+/g, "").length) / totalChars;
     return {
@@ -5891,9 +6313,10 @@ function splitRomanGroup(roman, units, line, lang, groupText) {
   /* 混排：英语 / 符号不注音，先去掉注音里原样抄来的拉丁词，
      剩下的注音流只对齐需要注音的正文段（苗语 RPA 本身是拉丁，
      正文为汉字时才清英语抄写） */
-  if (lang !== "hmn" || /[\u3400-\u9fff]/.test(units.map(function (u) { return u.text; }).join(""))) {
+  if (!isLatinRomanLang(lang) &&
+      (lang !== "hmn" || /[\u3400-\u9fff]/.test(units.map(function (u) { return u.text; }).join("")))) {
     text = stripLatinCopiesFromRoman(text,
-      units.map(function (u) { return u.text; }).join(" "));
+      units.map(function (u) { return u.text; }).join(" "), lang);
     if (!text) return units.map(function () { return ""; });
   }
   /* 苗语： one syllable per Han character, distributed across
@@ -5905,7 +6328,7 @@ function splitRomanGroup(roman, units, line, lang, groupText) {
     var miaoParts = miaoPartsForUnits(text, units);
     if (miaoParts) return miaoParts;
   }
-  if (units.length === 1) return [segNeedsRoman(units[0].text) ? text : ""];
+  if (units.length === 1) return [segNeedsRoman(units[0].text, lang) ? text : ""];
   var toks = text.split(/\s+/).filter(function (t) { return t !== ""; });
   /* Han languages （粤语 / 闽南语 / 客家话 / 吴语 / 四川话 / 湘语 /
      赣语 / 晋语 / 东北话 / 普通话）: one syllable token per han
@@ -5936,22 +6359,22 @@ function splitRomanGroup(roman, units, line, lang, groupText) {
     }
     if (typeof dialectRomanize === "function" && isDialectLang(lang)) {
       var derivedDial = units.map(function (u) {
-        return segNeedsRoman(u.text) ? dialectRomanize(u.text, lang) : "";
+        return segNeedsRoman(u.text, lang) ? dialectRomanize(u.text, lang) : "";
       });
-      if (derivedDial.every(function (x, xi) { return !!x || !segNeedsRoman(units[xi].text); }) &&
+      if (derivedDial.every(function (x, xi) { return !!x || !segNeedsRoman(units[xi].text, lang); }) &&
           foldRomanText(derivedDial.join("")).replace(/-/g, "") ===
             foldRomanText(text).replace(/-/g, "")) return derivedDial;
     }
     if (lang === "yue" && typeof jyutpingForText === "function") {
       var derivedYue = units.map(function (u) {
-        return segNeedsRoman(u.text) ? jyutpingForText(u.text) : "";
+        return segNeedsRoman(u.text, lang) ? jyutpingForText(u.text) : "";
       });
-      if (derivedYue.every(function (x, xi) { return !!x || !segNeedsRoman(units[xi].text); })) return derivedYue;
+      if (derivedYue.every(function (x, xi) { return !!x || !segNeedsRoman(units[xi].text, lang); })) return derivedYue;
     }
   }
   if (toks.length === units.length &&
-      units.every(function (u) { return segNeedsRoman(u.text); })) return toks;
-  var needIdx = units.map(function (u, ui) { return segNeedsRoman(u.text) ? ui : -1; })
+      units.every(function (u) { return segNeedsRoman(u.text, lang); })) return toks;
+  var needIdx = units.map(function (u, ui) { return segNeedsRoman(u.text, lang) ? ui : -1; })
     .filter(function (ui) { return ui >= 0; });
   if (needIdx.length && needIdx.length < units.length && toks.length === needIdx.length) {
     var needParts = units.map(function () { return ""; });
@@ -5989,14 +6412,14 @@ function splitRomanGroup(roman, units, line, lang, groupText) {
     var derived = units.map(function (u, ui) {
       var ut = String(u.text || "").trim();
       if (!ut) return "";
-      if (!segNeedsRoman(ut)) return "";
+      if (!segNeedsRoman(ut, lang)) return "";
       if (/^[ー〜～]+$/.test(ut)) return "-";
       if (/^[っッ]+$/.test(ut)) return "'";
       return (typeof localRomanize === "function" ? localRomanize(ut, true) : "") ||
         (typeof jaFallbackRomanize === "function" ? jaFallbackRomanize(ut) : null);
     });
     if (derived.every(function (x, xi) {
-      return !!x || !segNeedsRoman(units[xi].text);
+      return !!x || !segNeedsRoman(units[xi].text, lang);
     }) && derived.some(function (x) { return !!x; })) {
       for (var di = 1; di < derived.length; di++) {
         if (derived[di] === "-") {
@@ -6007,7 +6430,7 @@ function splitRomanGroup(roman, units, line, lang, groupText) {
       return derived;
     }
     var moras = splitJaMoras(streamRoman);
-    var needUnits = units.filter(function (u) { return segNeedsRoman(u.text); });
+    var needUnits = units.filter(function (u) { return segNeedsRoman(u.text, lang); });
     if (moras && needUnits.length && moras.length >= needUnits.length) {
       var weights = needUnits.map(function (u) {
         var ut = String(u.text || "").trim();
@@ -6034,7 +6457,7 @@ function splitRomanGroup(roman, units, line, lang, groupText) {
           allocNeed.every(function (x) { return !!x; })) {
         var alloc = units.map(function () { return ""; }), ak = 0;
         units.forEach(function (u, ui3) {
-          if (segNeedsRoman(u.text)) alloc[ui3] = allocNeed[ak++];
+          if (segNeedsRoman(u.text, lang)) alloc[ui3] = allocNeed[ak++];
         });
         return alloc;
       }
@@ -6044,13 +6467,13 @@ function splitRomanGroup(roman, units, line, lang, groupText) {
   var generic = partitionGenericRoman(text, units, lang);
   if (generic) return generic;
   var derivedG = units.map(function (u) {
-    if (!segNeedsRoman(u.text)) return "";
+    if (!segNeedsRoman(u.text, lang)) return "";
     if (lang === "yue" && typeof jyutpingForText === "function") return jyutpingForText(u.text);
     if (typeof dialectRomanize === "function" && isDialectLang(lang)) return dialectRomanize(u.text, lang);
     return typeof localRomanize === "function" ? localRomanize(u.text, false, lang) : "";
   });
   if (derivedG.every(function (x, xi) {
-    return !!x || !segNeedsRoman(units[xi].text);
+    return !!x || !segNeedsRoman(units[xi].text, lang);
   }) && derivedG.some(function (x) { return !!x; })) return derivedG;
   return null;
 }
@@ -6064,10 +6487,6 @@ function splitRomanToBodySpans(line, romanText, romanTimed) {
   var roman = romanText !== undefined ? String(romanText || "")
     : String(line.roman || "");
   if (!body.length || !roman.trim()) return null;
-  roman = stripLatinCopiesFromRoman(roman,
-    body.map(function (u) { return u.text; }).join(" "));
-  if (!roman) return body.map(function () { return ""; });
-  if (body.length === 1) return [romanPartClean(body[0].text, roman.trim())];
   var timed = romanTimed !== undefined ? (romanTimed || []) : (line.romanTimed || []);
   var edited = line.romanOrig !== null && line.romanOrig !== undefined &&
     String(line.roman || "") !== String(line.romanOrig);
@@ -6089,6 +6508,10 @@ function splitRomanToBodySpans(line, romanText, romanTimed) {
     var jaCand = jaFallbackRomanize(body.map(function (u) { return u.text; }).join(""));
     if (jaCand && foldRomanLoose(jaCand) === foldRomanLoose(roman)) lang = "ja";
   }
+  roman = stripLatinCopiesFromRoman(roman,
+    body.map(function (u) { return u.text; }).join(" "), lang);
+  if (!roman) return body.map(function () { return ""; });
+  if (body.length === 1) return [romanPartClean(body[0].text, roman.trim(), lang)];
   var cacheKey = lang + "|" + (edited ? "e" : "-") + "|" + roman + "|" +
     timed.map(function (t) { return t.begin + "-" + t.end + ":" + t.text; }).join(",") + "|" +
     body.map(function (u) { return u.begin + "-" + u.end + ":" + u.text; }).join(",");
@@ -6104,14 +6527,14 @@ function splitRomanToBodySpans(line, romanText, romanTimed) {
   if (lang === "hmn") {
     var miaoBodyParts = miaoPartsForUnits(roman, body);
     if (miaoBodyParts) {
-      miaoBodyParts = cleanRomanParts(miaoBodyParts, body);
+      miaoBodyParts = cleanRomanParts(miaoBodyParts, body, lang);
       line._romanSplitCache = { key: cacheKey, parts: miaoBodyParts };
       return miaoBodyParts;
     }
   }
   /* already 1:1 with the body: keep the authored parts verbatim */
   if (timed.length === body.length && timed.every(function (t, i) {
-    return (String(t.text || "").trim() || !segNeedsRoman(body[i].text)) &&
+    return (String(t.text || "").trim() || !segNeedsRoman(body[i].text, lang)) &&
       romanTimeEq(t.begin, body[i].begin) && romanTimeEq(t.end, body[i].end);
   })) {
     result = timed.map(function (t) { return String(t.text).trim(); });
@@ -6166,7 +6589,7 @@ function splitRomanToBodySpans(line, romanText, romanTimed) {
       cursor += subset.length;
     }
     if (okT && cursor === body.length && parts.every(function (x, xi) {
-      return !!x || !segNeedsRoman(body[xi].text);
+      return !!x || !segNeedsRoman(body[xi].text, lang);
     })) {
       result = parts;
     }
@@ -6181,7 +6604,7 @@ function splitRomanToBodySpans(line, romanText, romanTimed) {
      unrepairable from the stored text and needs 覆盖新注音,
      unless the local per-word readings reproduce it exactly. */
   if (!result && lang !== "ja" && line.timedSpans && line.timedSpans.length === body.length) {
-    var wgroups = wordGroupsForLine(line).filter(function (g) { return segNeedsRoman(g.text); });
+    var wgroups = wordGroupsForLine(line).filter(function (g) { return segNeedsRoman(g.text, lang); });
     var rtoks = roman.trim().split(/\s+/).filter(function (t) { return t !== ""; });
     var hanLine = lang === "zh" || isDialectLang(lang);
     if (wgroups.length >= 1 && rtoks.length === wgroups.length && !hanLine) {
@@ -6190,7 +6613,7 @@ function splitRomanToBodySpans(line, romanText, romanTimed) {
       allGroups.forEach(function (g) {
         if (!okW) return;
         var subU = body.slice(g.spanStart, g.spanStart + g.spanCount);
-        if (!segNeedsRoman(g.text)) {
+        if (!segNeedsRoman(g.text, lang)) {
           subU.forEach(function (u) { gparts.push(String(u.text || "").trim()); });
           return;
         }
@@ -6212,7 +6635,7 @@ function splitRomanToBodySpans(line, romanText, romanTimed) {
         wordGroupsForLine(line).forEach(function (g) {
           if (!okD) return;
           var subU2 = body.slice(g.spanStart, g.spanStart + g.spanCount);
-          if (!segNeedsRoman(g.text)) {
+          if (!segNeedsRoman(g.text, lang)) {
             subU2.forEach(function (u) { dparts.push(String(u.text || "").trim()); });
             return;
           }
@@ -6237,7 +6660,7 @@ function splitRomanToBodySpans(line, romanText, romanTimed) {
       line.timedSpans.length === body.length &&
       typeof romanWordCandidate === "function") {
     var allG = wordGroupsForLine(line);
-    var needG = allG.filter(function (g) { return segNeedsRoman(g.text); });
+    var needG = allG.filter(function (g) { return segNeedsRoman(g.text, lang); });
     if (needG.length) {
       var cands = needG.map(function (g) { return romanWordCandidate(g.text, lang); });
       var romanFold = foldRomanLoose(roman);
@@ -6258,7 +6681,7 @@ function splitRomanToBodySpans(line, romanText, romanTimed) {
         allG.forEach(function (g) {
           if (!okG2) return;
           var subU3 = body.slice(g.spanStart, g.spanStart + g.spanCount);
-          if (!segNeedsRoman(g.text)) {
+          if (!segNeedsRoman(g.text, lang)) {
             subU3.forEach(function () { gparts2.push(""); });
             return;
           }
@@ -6268,7 +6691,7 @@ function splitRomanToBodySpans(line, romanText, romanTimed) {
         });
         if (okG2 && gparts2.length === body.length &&
             gparts2.every(function (x, xi) {
-              return !!String(x || "").trim() || !segNeedsRoman(body[xi].text);
+              return !!String(x || "").trim() || !segNeedsRoman(body[xi].text, lang);
             })) result = gparts2;
       }
     }
@@ -6277,7 +6700,7 @@ function splitRomanToBodySpans(line, romanText, romanTimed) {
     result = splitRomanGroup(roman, body, line, lang,
       body.map(function (u) { return u.text; }).join(""));
   }
-  result = cleanRomanParts(result, body);
+  result = cleanRomanParts(result, body, lang);
   line._romanSplitCache = { key: cacheKey, parts: result };
   return result;
 }
@@ -6306,7 +6729,7 @@ function lineRomanAlignIssue(line, cheap) {
        even without timed spans to compare */
     if (lang && lang !== "ja" && lang !== "zh" && !isDialectLang(lang) &&
         line.timedSpans && line.timedSpans.length === body.length) {
-      var wg = wordGroupsForLine(line).filter(function (g) { return segNeedsRoman(g.text); });
+      var wg = wordGroupsForLine(line).filter(function (g) { return segNeedsRoman(g.text, lang); });
       var tk = String(line.roman).trim().split(/\s+/).filter(function (t) { return t !== ""; });
       if (wg.length > 1 && tk.length < wg.length &&
           !(typeof resegmentRomanForWords === "function" &&
@@ -6319,7 +6742,7 @@ function lineRomanAlignIssue(line, cheap) {
     }
     return null;
   }
-  if (lang || line.romanSource === "head" || romanCandidate(line.mainText || "")) {
+  if (lang || line.romanSource === "head" || romanCandidate(line.mainText || "", line)) {
     if (!splitRomanToBodySpans(line)) {
       return { bodyCount: body.length, romanCount: 0, exact: 0,
         cross: 0, missing: body.length, empty: 0, aligned: false,
@@ -6350,7 +6773,9 @@ function segmenterLangFor(text, line) {
   if (det) {
     if (det === "ja" || det === "ko" || det === "th" || det === "ru" ||
         det === "uk" || det === "el" || det === "ar" || det === "fa" ||
-        det === "he" || det === "hi" || det === "mr") return det;
+        det === "he" || det === "hi" || det === "mr" || det === "bg" ||
+        det === "sr" || det === "mk" || det === "be" ||
+        isLatinRomanLang(det)) return det;
     return "zh"; /* zh + Chinese dialects segment as Han */
   }
   if (/[\u3040-\u30ff]/.test(text)) return "ja";
@@ -6552,8 +6977,8 @@ function foldRomanLoose(s) {
 function romanWordCandidate(text, lang) {
   var t = String(text || "").trim();
   if (!t) return "";
-  if (!segNeedsRoman(t)) return t;
-  var srcT = romanSourceText(t) || t;
+  if (!segNeedsRoman(t, lang)) return isLatinRomanLang(lang) ? "" : t;
+  var srcT = isLatinRomanLang(lang) ? t : (romanSourceText(t) || t);
   if (lang === "yue" && typeof jyutpingForText === "function") return jyutpingForText(srcT) || "";
   if (typeof dialectRomanize === "function" && isDialectLang(lang)) {
     return dialectRomanize(srcT, lang) || "";
@@ -6561,7 +6986,7 @@ function romanWordCandidate(text, lang) {
   var local = (typeof localRomanize === "function")
     ? (localRomanize(t, lang === "ja", lang) ||
        localRomanize(srcT, lang === "ja", lang)) : "";
-  if (local) return stripLatinCopiesFromRoman(local, t)
+  if (local) return stripLatinCopiesFromRoman(local, t, lang)
     .replace(/["\u201c\u201d]/g, "");
   if (lang === "ja" && typeof jaFallbackRomanize === "function") {
     return jaFallbackRomanize(srcT) || "";
@@ -6623,7 +7048,7 @@ function jaRubyGroups(line) {
   if (isCreditLine(line)) return null;
   var detLang = detectRomanLang(line).lang;
   if (!detLang && !isJapaneseLine(line) && !isCantoneseLine(line) &&
-      !romanCandidate(line.mainText || "")) return null;
+      !romanCandidate(line.mainText || "", line)) return null;
   /* wrong-language romanization (pinyin in a Japanese line,
      Mandarin in a Cantonese line) is never shown as 注音.
      A Korean reading that is merely truncated / over-long in
@@ -6657,7 +7082,7 @@ function jaRubyGroups(line) {
       }
       return { text: u.text, begin: u.begin, end: u.end,
         spanStart: i, spanCount: 1,
-        roman: roman ? (romanPartClean(u.text, roman) || null) : null,
+        roman: roman ? (romanPartClean(u.text, roman, lang) || null) : null,
         spaceBefore: spanSpaceBefore(line, i) };
     });
     return sparse.some(function (g) { return !!g.roman; }) ? sparse : null;
@@ -6743,7 +7168,7 @@ function spacedRomanText(line) {
       resegmentMiaoRoman(out, miaoHanCount(line.mainText));
     if (miaoSyllDisp) return miaoSyllDisp.join(" ");
   }
-  out = stripLatinCopiesFromRoman(out, line.mainText || "");
+  out = stripLatinCopiesFromRoman(out, line.mainText || "", lang);
   if (!out) return out;
   var words = String(line.mainText || "").trim().split(/\s+/)
     .filter(function (w) { return w !== ""; });
@@ -7024,7 +7449,7 @@ function buildModel(doc, fileName) {
     if (!l.roman || !String(l.roman).trim()) return;
     var bodyU = romanBodyUnits(l);
     if (!bodyU.length) {
-      if (!romanCandidate(l.mainText || "")) {
+      if (!romanCandidate(l.mainText || "", l)) {
         l.roman = ""; l.romanOrig = ""; l.romanRaw = "";
         l.romanTimed = []; l.romanTimedRaw = null; l.romanTimedCover = false;
       }
@@ -7238,7 +7663,7 @@ function fillHeadRomanText(doc, textEl, line) {
   while (textEl.firstChild) textEl.removeChild(textEl.firstChild);
   if (!data) {
     /* 纯拉丁行 / 注音全是拉丁抄写：不写任何注音 */
-    if (!romanCandidate(line.mainText || "")) {
+    if (!romanCandidate(line.mainText || "", line)) {
       textEl.textContent = "";
       return true;
     }
@@ -7342,6 +7767,9 @@ function bodyLangTagForLine(line) {
     he: /[\u0590-\u05ff]/, th: /[\u0e00-\u0e7f]/,
     hi: /[\u0900-\u097f]/, mr: /[\u0900-\u097f]/
   };
+  if (isLatinRomanLang(lang)) {
+    return /[A-Za-zÀ-ÖØ-öø-ÿĀ-žƠơƯưĐđȘșȚțḀ-ỿ]/.test(text) ? lang : "";
+  }
   if (scriptRe[lang]) return scriptRe[lang].test(text) ? lang : "";
   if (lang === "sichuan" || lang === "dongbei") {
     return /[\u3400-\u9fff\uf900-\ufaff]/.test(text) ? "zh" : "";
@@ -7440,7 +7868,8 @@ function normalizeHeadRomanEntries(doc, model, ps) {
         for (var bi = 0; bi < bodyForEntry.length; bi++) {
           if (x.begin === bodyForEntry[bi].begin &&
               x.end === bodyForEntry[bi].end &&
-              !segNeedsRoman(bodyForEntry[bi].text)) return false;
+              !segNeedsRoman(bodyForEntry[bi].text,
+                hit && hit.line ? detectRomanLang(hit.line).lang : "")) return false;
         }
         return true;
       });
@@ -10750,7 +11179,7 @@ function romanTargetIndexes(model) {
   if (!model) return out;
   model.lines.forEach(function (line, i) {
     var src = (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText || "").trim();
-    if (src && romanCandidate(src) && !isCreditLine(line)) out.push(i);
+    if (src && romanCandidate(src, line) && !isCreditLine(line)) out.push(i);
   });
   return out;
 }
@@ -10856,7 +11285,7 @@ function syncComponentUI() {
       var counts2 = {}, amb2 = 0;
       file.model.lines.forEach(function (l) {
         var src2 = (l.editedMain !== null && l.editedMain !== undefined ? l.editedMain : l.mainText || "").trim();
-        if (!src2 || !romanCandidate(src2) || isCreditLine(l)) return;
+        if (!src2 || !romanCandidate(src2, l) || isCreditLine(l)) return;
         var d2 = detectRomanLang(l);
         if (d2.lang) counts2[d2.lang] = (counts2[d2.lang] || 0) + 1;
         else amb2++;
@@ -11185,7 +11614,7 @@ function repairValidateStagedRoman(staged, model) {
       if (seg && seg.timed && seg.timed.length === bodySpans.length) {
         seg.timed.forEach(function (t, ti) {
           var bw = String(bodySpans[ti].text || "").trim().split(/\s+/)
-            .filter(function (w) { return w !== ""; });
+            .filter(function (w) { return w !== "" && segNeedsRoman(w, item.gen.lang); });
           var tt = String(t.text || "").trim().split(/\s+/)
             .filter(function (w) { return w !== ""; });
           if (bw.length > 1 && tt.length < bw.length) {
@@ -11199,10 +11628,10 @@ function repairValidateStagedRoman(staged, model) {
         item.gen.rom = rom;
       } else {
         var refWords = String(item.src || "").trim().split(/\s+/)
-          .filter(function (w) { return w !== ""; });
+          .filter(function (w) { return w !== "" && segNeedsRoman(w, item.gen.lang); });
         if (refWords.length <= 1 && line.timedSpans && line.timedSpans.length) {
           refWords = wordGroupsForLine(line)
-            .filter(function (g) { return segNeedsRoman(g.text); })
+            .filter(function (g) { return segNeedsRoman(g.text, item.gen.lang); })
             .map(function (g) { return String(g.text || "").trim(); });
         }
         var romToks = rom.split(/\s+/).filter(function (w) { return w !== ""; });
@@ -11240,7 +11669,8 @@ function repairValidateStagedRoman(staged, model) {
         var segBody = line.timedSpans || body;
         var aligned = seg && seg.timed && seg.timed.length === segBody.length &&
           seg.timed.every(function (t, ti) {
-            return String(t.text || "").trim() &&
+            return (String(t.text || "").trim() ||
+              !segNeedsRoman(segBody[ti].text, item.gen.lang)) &&
               t.begin === segBody[ti].begin && t.end === segBody[ti].end;
           });
         if (!aligned || (line.syllUnits &&
@@ -11259,7 +11689,7 @@ function repairValidateStagedRoman(staged, model) {
             }
           }
           if (!split || split.some(function (x, xi) {
-            return !String(x || "").trim() && segNeedsRoman(body[xi].text);
+            return !String(x || "").trim() && segNeedsRoman(body[xi].text, item.gen.lang);
           })) {
             bad.push({ i: item.i, msg: "注音分段与正文对不齐，自动重切仍失败，旧注音保留" });
             return;
@@ -11929,7 +12359,7 @@ function lineMatchesFilterKey(line, key) {
     return !!(mp || bp);
   }
   if (key === "pendingRoman") {
-    return !isCreditLine(line) && romanCandidate(main || "") &&
+    return !isCreditLine(line) && romanCandidate(main || "", line) &&
       !(line.roman && String(line.roman).trim());
   }
   if (key === "romanIssue") {
@@ -11997,7 +12427,7 @@ function renderLines(opts) {
     } else if (line.hasRuby) badges += '<span class="badge py' + (opts.ruby ? " off" : "") + '">字上拼音</span>';
     var detBadge = detectRomanLang(line);
     if (skipReason) { /* 歌名 / 署名行不显示注音语言徽章 */ }
-    else if (romanCandidate(mainForLang || "")) {
+    else if (romanCandidate(mainForLang || "", line)) {
       badges += '<span class="badge py" title="' + (detBadge.manual ? "注音语言：手动选择" : "注音语言：自动识别") + '">' +
         (detBadge.lang ? esc(romanLangName(detBadge.lang)) + "注音" : "方言未识别") + "</span>";
     } else if (line.roman) badges += '<span class="badge py' + (opts.roman ? " off" : "") + '">音译</span>';
@@ -12022,7 +12452,7 @@ function renderLines(opts) {
     h += '<div class="line-head"><span class="idx">L' + (i + 1) + '</span>' +
          '<span class="time seekable" data-seek="' + i + '" title="点这里跳到歌曲中这一行开始的位置（需先添加歌曲文件）">' + esc(line.begin) + " → " + esc(line.end) + "</span>" + badges + "</div>";
     h += '<div class="line-main' + (opts.ruby && line.hasRuby ? "" : "") + '">' + mainDisplay + "</div>";
-    var showRomGen = romanCandidate(mainForLang || "") && !skipReason;
+    var showRomGen = romanCandidate(mainForLang || "", line) && !skipReason;
     h += '<div class="trans-row"><label for="rm-' + i + '">音译</label>' +
          '<input id="rm-' + i + '" data-roman="' + i + '" type="text" autocomplete="off" spellcheck="false" ' +
          (skipReason
@@ -14516,11 +14946,26 @@ function defaultRomanLang(text) {
   return "";
 }
 var ROMAN_CANDIDATE_RE = /[\u0370-\u03ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0750-\u077f\u0900-\u097f\u0e00-\u0e7f\u2e80-\u2fdf\u3040-\u30ff\uac00-\ud7af\u1100-\u11ff\u3130-\u318f\u3400-\u9fff\uf900-\ufaff]|\ud81b[\udf00-\udf9f]/;
-function romanCandidate(text) {
-  /* lines already written in Latin script need no romanization;
-     candidates are kana / hangul / Han / Cyrillic / Greek /
-     Arabic / Hebrew / Thai / Devanagari lines */
-  return ROMAN_CANDIDATE_RE.test(String(text || ""));
+function romanCandidate(text, line) {
+  var t = String(text || "");
+  if (ROMAN_CANDIDATE_RE.test(t)) return true;
+  /* 拉丁字母外语（越南语 / 法语等）也要注音；英语行不算。
+     手动选了拉丁语言、文件 xml:lang / 注音标签是拉丁语言、
+     整首歌上下文认出拉丁语言、或本行特征词够，都算候选 */
+  var modeEl = (typeof document !== "undefined") ? document.getElementById("romanLangMode") : null;
+  var mode = modeEl ? modeEl.value : "auto";
+  if (mode && mode !== "auto" && ROMAN_LANG_META[mode]) {
+    return segNeedsRoman(t, mode) || (mode === "hmn" && isMiaoRpaText(t));
+  }
+  if (isMiaoRpaText(t)) return true;
+  if (line) {
+    var det = detectRomanLang(line);
+    if (isLatinRomanLang(det.lang)) return latinSegNeedsRoman(t, det.lang);
+    var tag = String(line.romanLang || "").toLowerCase().split("-")[0];
+    if (isLatinRomanLang(tag)) return latinSegNeedsRoman(t, tag);
+  }
+  var latin = detectLatinLang(t, line ? (line._docLang || "") : "");
+  return !!latin && latinSegNeedsRoman(t, latin.lang);
 }
 /* Does this romaji string betray Chinese pinyin? Hepburn romaji
    never carries acute / grave / caron tone marks (á ǎ à … — macrons
@@ -14935,7 +15380,7 @@ function countRomanPending(model) {
     if (isCreditLine(line)) return;
     var src = (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText || "").trim();
     if (!src) return;
-    if (!line.roman && romanCandidate(src)) n++;
+    if (!line.roman && romanCandidate(src, line)) n++;
     else if (lineRomanNeedsFix(line)) n++;
     else if (line.romanMissing && line.romanMissing.length) n++;
   });
@@ -15118,7 +15563,8 @@ var CYRILLIC_LATIN = {
   /* sister Cyrillic scripts, so a Bulgarian / Serbian / Macedonian /
      Belarusian / Ukrainian line also converts fully offline */
   "ђ": "dj", "ћ": "c", "џ": "dz", "љ": "lj", "њ": "nj", "ѕ": "dz",
-  "і": "i", "ї": "yi", "є": "ye", "ґ": "g", "ў": "u", "ѣ": "e"
+  "і": "i", "ї": "yi", "є": "ye", "ґ": "g", "ў": "u", "ѣ": "e",
+  "ѓ": "gj", "ќ": "kj", "ѝ": "i", "ѐ": "e"
 };
 var UKRAINIAN_LATIN = {
   "а": "a", "б": "b", "в": "v", "г": "h", "ґ": "g", "д": "d", "е": "e", "є": "ye",
@@ -15498,6 +15944,7 @@ function devanagariToLatin(input) {
   return out;
 }
 function localRomanize(text, jaHint, lang) {
+  if (isLatinRomanLang(lang)) return latinRomanize(text, lang);
   var s = normalizeJaVariants(text);
   /* 苗语 already written in RPA Latin is its own romanization:
      keep it verbatim instead of sending it to a converter.
@@ -15532,6 +15979,7 @@ function localRomanize(text, jaHint, lang) {
   if (!lang || lang === "ru" || lang === "uk" || lang === "bg" ||
       lang === "sr" || lang === "mk" || lang === "be") {
     out = mapScript(out, lang === "uk" ? UKRAINIAN_LATIN : CYRILLIC_LATIN);
+    if (lang === "bg") out = out.replace(/srtse/g, "surtse");
   }
   if (!lang || lang === "el") out = greekToLatin(out);
   if (!lang || lang === "hi" || lang === "mr") out = devanagariToLatin(out);
@@ -16091,6 +16539,7 @@ function romanLangPrompt(lang) {
   else if (isDialectLang(lang)) extra = "这是" + meta.name + "发音，按该方言实际读音转写，绝对禁止用普通话拼音冒充；声调数字" + (jyutToneOn() ? "可以带" : "不要带") + "。";
   else if (lang === "zh") extra = "带声调符号，音节之间用空格分隔。";
   else if (lang === "ko") extra = "逐词转写并考虑连音（사람처럼＝saramcheoreom、올라＝olla、몰라＝molla）。";
+  else if (isLatinRomanLang(lang)) extra = "原文是拉丁字母，不要原样抄写：按" + meta.name + "实际读音写成纯 ASCII 拼读转写（去声调符号，如越南语 tiếng việt＝tieng viet、thương＝tuong，法语 amour＝amur、toujours＝tuzhur，西班牙语 corazón＝korason），逐词一个 token；混在里面的英语词和符号不要注音、直接略去。";
   else if (lang === "hmn") extra = "这是苗语，必须用苗语罗马字 RPA 转写：每个音节以声调字母结尾（b、s、m、v、j、g、d，或 y、e、i、o 等结尾标记）或不带标记（如 kuv 我、koj 你、hlub 爱、hmoob 苗、nkauj 姑娘、ntxhais 女儿）。原文是汉字时，汉字是按苗语演唱的，要写这些汉字在苗语里的实际读音，逐字一个音节、音节之间用空格分开，不要黏连成长串（格式例：今日祭此身为誓＝xiu ta lao yo pei yi nuo，不要写成 xiutalaoy ope iyi nuo），绝对禁止按普通话或汉语方言读汉字、禁止普通话拼音音节冒充，不要声调数字、不要 á ǎ à 等拼音声调符号。原文已是 RPA 拉丁苗文时原样输出。";
   return "源语言是" + (meta.name || lang) + "，用" + (meta.system || "通行拉丁转写") + "逐词转写，词与词之间用空格分隔。" + extra;
 }
@@ -16111,7 +16560,7 @@ async function romanizeLineLLM(text, lang) {
   var c = llmConfig();
   if (!c.key) throw new Error("选了大模型，还没填 Key");
   var out = await llmChat([
-    { role: "system", content: "你是一位歌词音译员。把用户给的一行歌词转写成拉丁字母音译。" + romanLangPrompt(lang) + "只输出音译这一行本身，不要编号、引号、解释或任何多余文字；本来就是拉丁字母的歌词原样输出。" },
+    { role: "system", content: "你是一位歌词音译员。把用户给的一行歌词转写成拉丁字母音译。" + romanLangPrompt(lang) + "只输出音译这一行本身，不要编号、引号、解释或任何多余文字；英语歌词原样输出，拉丁字母外语按读音拼读转写。" },
     { role: "user", content: "请音译这一行：\n" + normalizeJaVariants(text) }
   ]);
   var rom = cleanRomanText(out);
@@ -16174,8 +16623,9 @@ function romanGroupCached(lang, text, force) {
 function romanGroupStore(lang, text, part) {
   if (part) romanGroupCache[romanGroupCacheKey(lang, text)] = part;
 }
-function segNeedsRoman(segText) {
-  return ROMAN_CANDIDATE_RE.test(String(segText || ""));
+function segNeedsRoman(segText, lang) {
+  if (ROMAN_CANDIDATE_RE.test(String(segText || ""))) return true;
+  return latinSegNeedsRoman(segText, lang);
 }
 /* 混排词组里只留需要注音的文字（去英语词 / 引号 / 符号），
    本地读音按这部分查，英语部分不注音也不拖垮整组生成 */
@@ -16336,7 +16786,7 @@ async function romanizeSegmentsLLMGeneric(segTexts, lang, line) {
     }
   }
   var out = await llmChat([
-    { role: "system", content: "你是一位歌词注音员。用户会给出一行歌词的逐词组段列表（带序号，每段是一个完整的词或词组）。" + romanLangPrompt(lang) + styleNote + "严格按原顺序逐段转写，每段之间用 \" | \" 分隔，段数必须与给出的段数完全一致，每个词都要有注音，不要漏词，不要输出序号、引号、解释或任何多余文字。本来就是拉丁字母 / 数字 / 标点的段原样输出。" },
+    { role: "system", content: "你是一位歌词注音员。用户会给出一行歌词的逐词组段列表（带序号，每段是一个完整的词或词组）。" + romanLangPrompt(lang) + styleNote + "严格按原顺序逐段转写，每段之间用 \" | \" 分隔，段数必须与给出的段数完全一致，每个词都要有注音，不要漏词，不要输出序号、引号、解释或任何多余文字。数字 / 标点段原样输出；拉丁字母外语段按读音拼读转写、不要原样抄写，英语段原样输出。" },
     { role: "user", content: "请逐词组段注音这一行（共 " + segTexts.length + " 段）：\n" + numbered }
   ]);
   var parts = parseRomanParts(out, segTexts.length);
@@ -16357,7 +16807,7 @@ async function romanizeSegmentsLLMGeneric(segTexts, lang, line) {
    missing instead of falling back to Mandarin. */
 async function romanizeGroupsGeneric(segTexts, line, force, lang) {
   var parts = segTexts.map(function (t) {
-    if (!segNeedsRoman(t)) return String(t || "").trim();
+    if (!segNeedsRoman(t, lang)) return String(t || "").trim();
     var cached = romanGroupCached(lang, t, force);
     if (cached) return cached;
     if (isDialectLang(lang)) return dialectRomanize(t, lang) ||
@@ -16372,7 +16822,7 @@ async function romanizeGroupsGeneric(segTexts, line, force, lang) {
   }
   function storeAll() {
     parts.forEach(function (x, i) {
-      if (x && segNeedsRoman(segTexts[i])) romanGroupStore(lang, segTexts[i], x);
+      if (x && segNeedsRoman(segTexts[i], lang)) romanGroupStore(lang, segTexts[i], x);
     });
     return parts;
   }
@@ -16383,7 +16833,7 @@ async function romanizeGroupsGeneric(segTexts, line, force, lang) {
     if (whole) whole.forEach(function (t, i) { if (!parts[i] && t) parts[i] = t; });
     if (!missingIdx().length) return storeAll();
   }
-  if (!isDialectLang(lang)) {
+  if (!isDialectLang(lang) && !isLatinRomanLang(lang)) {
     var sl = (ROMAN_LANG_META[lang] && ROMAN_LANG_META[lang].sl) || "auto";
     await Promise.all(missingIdx().map(async function (i) {
       var g = await gtxRomanizeCached(segTexts[i], sl, force);
@@ -16463,13 +16913,13 @@ async function romanizeSegmentsForLine(line, force, lang) {
   });
   if (!units.length) return null;
   var segTexts = units.map(function (u) { return u.text; });
-  if (lang === "hmn" && !segTexts.some(function (t) { return segNeedsRoman(t); }) &&
+  if (lang === "hmn" && !segTexts.some(function (t) { return segNeedsRoman(t, lang); }) &&
       isMiaoRpaText(segTexts.join(" "))) {
     return buildSegResult(units, segTexts.map(function (t) {
       return miaoRpaNormalize(t);
     }), line, lang);
   }
-  if (!segTexts.some(function (t) { return segNeedsRoman(t); })) return null;
+  if (!segTexts.some(function (t) { return segNeedsRoman(t, lang); })) return null;
   /* 苗语： the file's own RPA romanization （原罗马音， e.g.
      xiutalaoy ope iyi nuo over 今日祭此 身 为 誓） is the
      authoritative reading — generation keeps it verbatim,
@@ -16510,7 +16960,7 @@ async function romanizeSegmentsForLine(line, force, lang) {
       ? !romanResultValidForLang(cachedParts.filter(function (x) { return !!x; }).join(" "),
           segTexts.join(""), "hmn")
       : cachedParts.some(function (x, i) {
-          return x && segNeedsRoman(segTexts[i]) && !romanResultValidForLang(x, segTexts[i], lang);
+          return x && segNeedsRoman(segTexts[i], lang) && !romanResultValidForLang(x, segTexts[i], lang);
         });
     if (!poisoned) return buildSegResult(units, cachedParts.slice(), line, lang);
     delete romanLineCache[cacheKey];
@@ -16546,7 +16996,7 @@ function buildSegResult(units, parts, line, lang) {
           miaoEffectiveSyllables(g.text) === 0) {
         subUnits.forEach(function (u, k) { timedParts[g.spanStart + k] = ""; });
       }
-      else if (segNeedsRoman(g.text)) missing.push(g.text);
+      else if (segNeedsRoman(g.text, lang)) missing.push(g.text);
       else subUnits.forEach(function (u, k) {
         timedParts[g.spanStart + k] = ""; /* 拉丁词不注音 */
       });
@@ -16554,14 +17004,14 @@ function buildSegResult(units, parts, line, lang) {
     }
     var sub = splitRomanGroup(parts[gi], subUnits, line, lang, g.text);
     if (!sub) {
-      if (!segNeedsRoman(g.text)) {
+      if (!segNeedsRoman(g.text, lang)) {
         subUnits.forEach(function (u, k) { timedParts[g.spanStart + k] = ""; });
       } else missing.push(g.text);
       return;
     }
     sub.forEach(function (x, k) {
       var at = g.spanStart + k;
-      x = romanPartClean(subUnits[k].text, x);
+      x = romanPartClean(subUnits[k].text, x, lang);
       /* 子词共用一个正文段：逐词注音以空格拼回该段，不互相覆盖；
          拉丁子词清掉后不留空占位 */
       if (g.subWord && timedParts[at] && x) timedParts[at] += " " + x;
@@ -16853,7 +17303,7 @@ async function romanizeForLine(line, text, force) {
      never auto/zh, so kanji/hanzi are never read as Mandarin.
      Dialects other than Cantonese have no reliable free endpoint,
      so they stop at local + LLM rather than Mandarin. */
-  if (!(isDialectLang(detLang) && detLang !== "yue")) {
+  if (!isLatinRomanLang(detLang) && !(isDialectLang(detLang) && detLang !== "yue")) {
     var sl = (ROMAN_LANG_META[detLang] && ROMAN_LANG_META[detLang].sl) || gtxSlForText(text);
     var g = "";
     try { g = await gtxRomanizeCached(text, sl, force); } catch (e) { g = ""; }
@@ -16974,7 +17424,9 @@ async function generateRomanForLine(line, src, force) {
             ? splitRomanGroup(wholeRom, body, line, lang,
                 body.map(function (u) { return u.text; }).join(""))
             : [wholeRom];
-          if (split && split.every(function (x) { return !!String(x || "").trim(); })) {
+          if (split && split.every(function (x, xi) {
+            return !!String(x || "").trim() || !segNeedsRoman(body[xi].text, lang);
+          })) {
             filled = {
               text: split.join(" "),
               timed: body.map(function (u, k) {
