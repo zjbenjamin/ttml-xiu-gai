@@ -1,9 +1,13 @@
 <p align="center">
-  <img alt="TTML 修改" src="assets/banner.svg" width="860">
+  <img alt="TTML 修改" src="assets/banner-v2.svg" width="860">
 </p>
 
+<p align="center"><code>// TTML 同步歌词处理工具 · 注音 / 翻译 / 简繁互转 / 直嵌歌曲 · 浏览器打开就能用</code></p>
+
+<p align="center">在浏览器里处理 TTML 同步歌词：补注音、做翻译、简繁互转，改完导出或嵌回 MP3 / FLAC。<br>不用安装、不用注册，文件不上传，打开就能用；还能搜歌词仓库、一键贡献歌词。</p>
+
 <p align="center">
-<a href="https://zjbenjamin.github.io/ttml-xiu-gai/"><img alt="当前版本 v2.5.1" src="assets/buttons/version.svg" width="88" height="32"></a>
+<a href="https://zjbenjamin.github.io/ttml-xiu-gai/"><img alt="当前版本 v3.0.0" src="assets/buttons/version.svg" width="88" height="32"></a>
 <a href="https://github.com/zjbenjamin/ttml-xiu-gai/commits/main"><img alt="Last Commit" src="assets/buttons/last-commit.svg" width="111" height="32"></a>
 <a href="https://github.com/zjbenjamin/ttml-xiu-gai"><img alt="Repo Size" src="assets/buttons/repo-size.svg" width="100" height="32"></a>
 </p>
@@ -14,8 +18,6 @@
 $ open ttml-xiu-gai --online   # 不用安装，打开就能用
 ```
 
-<p align="center">在浏览器里处理 TTML 同步歌词：补注音、做翻译、简繁互转，改完导出或嵌回 MP3 / FLAC。<br>不用安装、不用注册，文件不上传，打开就能用。</p>
-
 <p align="center"><img alt="在线使用" src="assets/heads/online.svg" width="142" height="44"></p>
 
 <p align="center">
@@ -24,21 +26,21 @@ $ open ttml-xiu-gai --online   # 不用安装，打开就能用
   <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/latest"><img alt="下载最新版" src="assets/buttons/release.svg" width="115" height="32"></a>
 </p>
 
-GitHub Pages 是最新版（当前 v2.5.1）；EdgeOne 暂时还是旧版。离线用下 Release 里的单文件版，双击打开。第一次用先看[使用须知](https://zjbenjamin.github.io/ttml-xiu-gai/notice.html)。
+GitHub Pages 是最新版（当前 v3.0.0）；EdgeOne 暂时还是旧版。离线用下 Release 里的单文件版，双击打开。第一次用先看[使用须知](https://zjbenjamin.github.io/ttml-xiu-gai/notice.html)。
 
 <p align="center"><img alt="功能一览" src="assets/heads/features.svg" width="142" height="44"></p>
 
 <p align="center">
-  <img alt="注音逐词对齐" src="assets/cards/roman.svg" width="380">
-  <img alt="翻译整行理解" src="assets/cards/trans.svg" width="380">
+  <img alt="注音逐词对齐" src="assets/cards/roman-v2.svg" width="380">
+  <img alt="翻译整行理解" src="assets/cards/trans-v2.svg" width="380">
 </p>
 <p align="center">
-  <img alt="歌曲文件置顶" src="assets/cards/load.svg" width="380">
-  <img alt="歌词板预览" src="assets/cards/board.svg" width="380">
+  <img alt="歌曲文件置顶" src="assets/cards/load-v2.svg" width="380">
+  <img alt="歌词板预览" src="assets/cards/board-v2.svg" width="380">
 </p>
 <p align="center">
-  <img alt="简繁互转" src="assets/cards/s2t.svg" width="380">
-  <img alt="导出与直嵌" src="assets/cards/embed.svg" width="380">
+  <img alt="简繁互转" src="assets/cards/s2t-v2.svg" width="380">
+  <img alt="导出与直嵌" src="assets/cards/embed-v2.svg" width="380">
 </p>
 
 - 注音、翻译各一个按钮各一条进度条；新生成成功才覆盖旧的，可撤销，失败行单独重试
@@ -68,7 +70,7 @@ GitHub Pages 是最新版（当前 v2.5.1）；EdgeOne 暂时还是旧版。离�
 
 翻译整行理解后再译，不搞拼贴；拉长唱法先还原（如 `Trou a a a ble` → Trouble），背景歌词也翻。默认免费翻译；填大模型 Key 走大模型（21 家 + 自定义 OpenAI 兼容接口，均为现行模型），Key 加密存在本机浏览器、刷新自动恢复，导出不带 Key。
 
-## 一键贡献
+<p align="center"><img alt="一键贡献与搜索歌词" src="assets/heads/contribute.svg" width="142" height="44"></p>
 
 右上角登录 GitHub 后，点「一键贡献」把歌词存进[歌词仓库](https://github.com/zjbenjamin/ttml-lyrics)：文件名统一「歌名 - 歌手.ttml」，贡献前自动查重，仓库主直写并自动生成发行版注明来源，其他人自动 fork 提 PR 审核合并。仓库里的歌词可直接下载，也能点「预览歌词」用歌词板看；**搜索歌词不用登录**，在工具的一键贡献区搜歌名 / 歌手即可，也可去[歌词仓库](https://github.com/zjbenjamin/ttml-lyrics#歌词列表)翻歌词列表。fork 本工具的站点会自动绑定 fork 者的歌词仓库。
 
