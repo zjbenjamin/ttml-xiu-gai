@@ -3922,6 +3922,17 @@
       .llm-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
       .llm-dot.a{background:#fa2c55}.llm-dot.b{background:#0a84ff}
       .llm-pie-note{font-size:11.5px;line-height:1.5;color:#aeaeb2}
+      .llm-mini-quota{display:inline-flex;align-items:center;gap:8px;margin-left:auto;
+        padding:5px 12px 5px 6px;border-radius:999px;background:#2c2c2e;
+        border:1px solid rgba(255,255,255,.08);color:#fff;cursor:pointer;
+        font:inherit;text-align:left;min-height:46px}
+      .llm-mini-quota[hidden]{display:none}
+      .llm-mini-pie{position:relative;width:36px;height:36px;flex:none;border-radius:50%;
+        background:conic-gradient(#48484a 0deg,#48484a 360deg)}
+      .llm-mini-pie::after{content:"";position:absolute;inset:8px;border-radius:50%;background:#2c2c2e}
+      .llm-mini-quota-text{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+      .llm-mini-quota-text b{font-size:13.5px;white-space:nowrap}
+      .llm-mini-quota-text span{font-size:10.5px;color:#aeaeb2;white-space:nowrap}
       .llm-collapse-row{margin-top:14px;display:flex}
       .llm-collapse-row .btn{width:100%}
       @media (max-width:380px){.llm-pie{width:88px;height:88px}}
@@ -5665,6 +5676,10 @@
               <div class="llm-toggle-row" id="llmToggleRow">
                 <button class="btn small" id="llmToggle" type="button" aria-expanded="false" aria-controls="llmBox"><span id="llmToggleIcon"></span><span id="llmToggleText">大模型设置</span></button>
                 <span id="llmToggleNote">不填就用免费翻译</span>
+                <button class="llm-mini-quota" id="llmMiniQuota" type="button" aria-controls="llmBox" aria-expanded="false" title="额度与用量，点开看详情">
+                  <span class="llm-mini-pie" id="llmMiniPie" aria-hidden="true"></span>
+                  <span class="llm-mini-quota-text"><b id="llmMiniQuotaValue">0</b><span id="llmMiniQuotaLabel">本机 tokens</span></span>
+                </button>
               </div>
               <div class="llm-box collapsed" id="llmBox">
                 <div class="llm-usage" id="llmUsage">
@@ -16483,6 +16498,14 @@ function syncTransModeUI(force) {
     }
   }
   if (tog) tog.setAttribute("aria-expanded", box.classList.contains("collapsed") ? "false" : "true");
+  /* 收起时常驻小饼图+数字；展开后详情里有大饼图，小的藏起来不重复。
+     免费模式不用大模型，也不显示。 */
+  var mini = $("llmMiniQuota");
+  if (mini) {
+    var isCollapsed = box.classList.contains("collapsed");
+    mini.hidden = mode === "free" || !isCollapsed;
+    mini.setAttribute("aria-expanded", isCollapsed ? "false" : "true");
+  }
   syncEngineBadge();
 }
 /* Presets set the four TEMPORARY switches as a group (enabled =
@@ -19966,6 +19989,17 @@ function renderLlmUsagePie(st) {
   $("llmUsagePieNote").textContent = spec.note;
   pie.setAttribute("aria-label", spec.centerLabel + " " + spec.center + "；" +
     spec.aLabel + " " + spec.aValue + "；" + spec.bLabel + " " + spec.bValue);
+  /* 收起态小饼图与大饼图同源同数，点开看详情 */
+  var miniPie = $("llmMiniPie");
+  if (miniPie) {
+    miniPie.style.background = pie.style.background;
+    $("llmMiniQuotaValue").textContent = spec.center;
+    $("llmMiniQuotaLabel").textContent = spec.centerLabel;
+    $("llmMiniQuota").setAttribute("aria-label",
+      "额度与用量：" + spec.centerLabel + " " + spec.center + "；" +
+      spec.aLabel + " " + spec.aValue + "；" + spec.bLabel + " " + spec.bValue +
+      "。点开看详情");
+  }
 }
 function llmSignedNum(v) {
   var n = typeof v === "string" ? Number(v) : v;
@@ -21029,6 +21063,7 @@ function applyLlmConfig(cfg) {
   syncTransModeUI();
   syncEngineBadge();
   syncVaultUI();
+  if (typeof syncLlmUsageUI === "function") syncLlmUsageUI();
 }
 var DEFAULT_GITHUB_REPO = BOUND_GITHUB_REPO;
 function applyGithubConfig(gh) {
@@ -24985,6 +25020,13 @@ $("llmToggle").addEventListener("click", function () {
   var box = $("llmBox");
   box.classList.toggle("collapsed");
   syncTransModeUI();
+});
+$("llmMiniQuota").addEventListener("click", function () {
+  var box = $("llmBox");
+  box.classList.remove("collapsed");
+  syncTransModeUI();
+  var usage = $("llmUsage");
+  if (usage && usage.scrollIntoView) usage.scrollIntoView({ behavior: "smooth", block: "center" });
 });
 $("llmCollapseBtn").addEventListener("click", function () {
   var box = $("llmBox");
