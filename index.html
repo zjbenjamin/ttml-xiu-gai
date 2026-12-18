@@ -21824,6 +21824,7 @@ function devanagariToLatin(input) {
   return out;
 }
 function localRomanize(text, jaHint, lang) {
+  if (lang) { var dbHit2 = romanDbLookup(text, lang); if (dbHit2) return dbHit2; }
   if (isLatinRomanLang(lang)) return latinRomanize(text, lang);
   var s = normalizeJaVariants(text);
   /* 苗语 already written in RPA Latin is its own romanization:
@@ -22254,8 +22255,68 @@ var DIALECT_WORDS = {
     "睡": "shui", "醒": "xing", "醉": "zui", "啥": "sha", "咋": "za", "整": "zheng"
   }
 };
+
+/* ---------- 注音数据库（方言+外语，精简内嵌·懒解码） ----------
+   格式: 词=读音|词=读音，首次用到该语言才解码进内存。
+   查询顺序: 本库/用户缓存 -> 本地规则 -> 联网/大模型；
+   大模型成功结果回写 localStorage，下次直接查库。 */
+var ROMAN_DB_RAW={
+yue:"永遠=wing5 jyun5|一生=jat1 sang1|朋友=pang4 jau5|幸福=hang6 fuk1|傷心=soeng1 sam1|眼淚=ngaan5 leoi6|未來=mei6 loi4|回憶=wui4 jik1|忘記=mong4 gei3|分手=fan1 sau2|離開=lei4 hoi1|陪你=pui4 nei5|自己=zi6 gei2|世界=sai3 gaai3|天空=tin1 hung1|星星=sing1 sing1|月亮=jyut6 loeng6|太陽=taai3 joeng4|風雨=fung1 jyu5|孤單=gu1 daan1|寂寞=zik6 mok6|溫柔=wan1 jau4|勇氣=jung5 hei3|命運=ming6 wan6|緣分=jyun4 fan6|青春=cing1 ceon1|歲月=seoi3 jyut6|故鄉=gu3 hoeng1|遠方=jyun5 fong1|思念=si1 nim6|等待=dang2 doi6|守候=sau2 hau6|承諾=sing4 nok6|誓言=sai6 jin4|擁抱=jung2 pou5|親吻=can1 man5|微笑=mei4 siu3|淚水=leoi6 seoi2|痛苦=tung3 fu2|快樂=faai3 lok6|悲傷=bei1 soeng1|希望=hei1 mong6|絕望=zyut6 mong6|光明=gwong1 ming4|黑暗=hak1 am3|自由=zi6 jau4|夢想=mung6 soeng2|現實=jin6 sat6|永恆=wing5 hang4|瞬間=seon3 gaan1|永遠愛你=wing5 jyun5 oi3 nei5|唔好走=m4 hou2 zau2|留低=lau4 dai1|返嚟=faan1 lai4|掛住=gwaa3 zyu6|心入面=sam1 jap6 min6",
+nan:"永遠=íng-uán|一生=it-sing|朋友=pîng-iú|幸福=hīng-hok|傷心=siong-sim|眼淚=gán-luī|未來=bī-lâi|回憶=huê-ik|忘記=bōng-kì|分手=hun-tshiú|離開=lī-khui|陪你=puê lí|自己=tsū-kí|世界=sè-kài|天空=thinn-khong|星星=tshenn-tshenn|月亮=gue̍h-niû|太陽=thài-iông|風雨=hong-hōo|孤單=koo-tuann|寂寞=tsik-bo̍k|溫柔=un-jiû|勇氣=ióng-khì|命運=miā-ūn|緣分=iân-hūn|青春=tshing-tshun|歲月=suè-gue̍h|故鄉=kòo-hiong|遠方=hn̄g-hong|思念=su-liām|等待=tán-thāi|守候=siú-hāu|承諾=sîng-lo̍k|擁抱=ióng-phāu|微笑=bî-tshiò|痛苦=thàng-khóo|快樂=kuài-lo̍k|悲傷=pi-siong|希望=hi-bōng|光明=kong-bîng|黑暗=oo-àm|自由=tsū-iû|夢想=bāng-sióng|現實=hiān-si̍t|永恆=íng-hîng|瞬間=sùn-kan|留下來=lâu--lo̍h-lâi|掛念=kuà-liām|心內=sim-lāi|無奈=bô-nāi|珍惜=tin-sioh|感謝=kám-siā",
+hak:"永遠=yun yen|一生=it sang|朋友=pen yu|幸福=hen fuk|傷心=song sim|眼淚=ngan lui|未來=mi loi|回憶=fi yi|忘記=mong gi|分手=fun su|離開=li koi|陪你=pi ngi|自己=cii gi|世界=se gai|天空=tien kung|星星=sen sen|月亮=ngied liong|太陽=tai yong|風雨=fung yi|孤單=gu dan|寂寞=sit mog|溫柔=vun yu|勇氣=yung hi|命運=miang yun|緣分=yen fun|青春=cin cun|歲月=se ngied|故鄉=gu hiong|遠方=yen fong|思念=sii ngiam|等待=den tai|守候=su heu|承諾=sen nog|擁抱=yung pau|微笑=mi seu|痛苦=tung ku|快樂=kuai log|悲傷=bi song|希望=hi mong|光明=gong min|黑暗=het am|自由=cii yu|夢想=mung siong|現實=hien sit|永恆=yun hen|瞬間=sun gan|留下來=liu ha loi|掛念=gua ngiam|心裡頭=sim li teu|無奈=mo nai|珍惜=zin sit|感謝=gam sia",
+wuu:"永遠=yong yoe|一生=iq san|朋友=ban yeu|幸福=hin foq|傷心=san shin|眼淚=nge li|未來=vi le|回憶=we yi|忘記=mon ji|分手=fen seu|離開=li khe|陪你=be nong|自己=zy ji|世界=sy ka|天空=ti khon|星星=shin shin|月亮=yueq lian|太陽=ta yan|風雨=fon yu|孤單=ku te|寂寞=zi moq|溫柔=uen yeu|勇氣=yon qi|命運=min yuin|緣分=yoe ven|青春=shin tshen|歲月=soe yueq|故鄉=ku shian|遠方=yoe faon|思念=sy ni|等待=den de|守候=seu heu|承諾=zen noq|擁抱=yon bau|微笑=vi shiau|痛苦=thon khu|快樂=kua loq|悲傷=be san|希望=shi mon|光明=kuaon min|黑暗=heq oe|自由=zy yeu|夢想=mon shian|現實=yi zeq|永恆=yong hen|瞬間=sen ke|留下來=lieu gho le|掛念=kua ni|心裡=shin li|無奈=vu ne|珍惜=zen shieq|感謝=koe zia",
+sichuan:"永遠=yong yuan|一生=yi sen|朋友=peng you|幸福=xin fu|傷心=sang xin|眼淚=yan lei|未來=wei lai|回憶=hui yi|忘記=wang ji|分手=fen sou|離開=li kai|陪你=pei ni|自己=zi ji|世界=si jie|天空=tian kong|星星=xin xin|月亮=yue liang|太陽=tai yang|風雨=fong yu|孤單=gu dan|寂寞=ji mo|溫柔=wen rou|勇氣=yong qi|命運=min yun|緣分=yuan fen|青春=qin cun|歲月=sui yue|故鄉=gu xiang|遠方=yuan fang|思念=si nian|等待=den dai|守候=sou hou|承諾=cen nuo|擁抱=yong bao|微笑=wei xiao|痛苦=tong ku|快樂=kuai lo|悲傷=bei sang|希望=xi wang|光明=guang min|黑暗=hei an|自由=zi you|夢想=mong xiang|現實=xian si|永恆=yong hen|瞬間=sun jian|留下來=liu xia lai|掛念=gua nian|心裡頭=xin li tou|無奈=wu nai|珍惜=zen xi|感謝=gan xie|莫走=mo zou|等我=den ngo",
+hsn:"永遠=yong yen|一生=i sen|朋友=peng you|幸福=xin fu|傷心=sang xin|眼淚=ngan lei|未來=wei lai|回憶=fei yi|忘記=wang ji|分手=fen sou|離開=li kai|陪你=pei ni|自己=zi ji|世界=si gai|天空=tian kong|星星=xin xin|月亮=ye liang|太陽=tai yang|風雨=fong y|孤單=gu dan|寂寞=ji mo|溫柔=wen rou|勇氣=yong qi|命運=min yun|緣分=yen fen|青春=qin cun|歲月=sei ye|故鄉=gu xiang|遠方=yen fang|思念=si nian|等待=den dai|守候=sou hou|承諾=cen nuo|擁抱=yong bao|微笑=wei xiao|痛苦=tong ku|快樂=kuai lo|悲傷=bei sang|希望=xi wang|光明=guang min|黑暗=hei an|自由=zi you|夢想=mong xiang|現實=xian si|永恆=yong hen|瞬間=sun jian|留下來=liou ha lai|掛念=gua nian|心裡=xin li|無奈=wu nai|珍惜=zen xi|感謝=gan xie",
+gan:"永遠=yun yen|一生=it sang|朋友=peng yu|幸福=hin fug|傷心=song xin|眼淚=ngan lui|未來=mi loi|回憶=fi yi|忘記=mong ji|分手=fun su|離開=li koi|陪你=pi ni|自己=zi ji|世界=se gai|天空=tien kung|星星=xin xin|月亮=ngiet liong|太陽=tai yong|風雨=fung yi|孤單=gu dan|寂寞=sit mog|溫柔=vun yu|勇氣=yung qi|命運=miang yun|緣分=yen fun|青春=cin cun|歲月=se ngiet|故鄉=gu hiong|遠方=yen fong|思念=sii ngian|等待=den tai|守候=su heu|承諾=sen nog|擁抱=yung pau|微笑=mi xiao|痛苦=tung ku|快樂=kuai log|悲傷=bi song|希望=hi mong|光明=gong min|黑暗=het am|自由=zi yu|夢想=mung siong|現實=hien sit|永恆=yun hen|瞬間=sun gan|留下來=liu ha loi|掛念=gua ngian|心裡=xin li|無奈=mo nai|珍惜=zin sit|感謝=gam xia",
+cjy:"永遠=yong yuan|一生=yi seng|朋友=peng you|幸福=xing fu|傷心=sang xin|眼淚=yan lei|未來=wei lai|回憶=hui yi|忘記=wang ji|分手=fen shou|離開=li kai|陪你=pei ni|自己=zi ji|世界=si jie|天空=tian kong|星星=xing xing|月亮=yue liang|太陽=tai yang|風雨=feng yu|孤單=gu dan|寂寞=ji mo|溫柔=wen rou|勇氣=yong qi|命運=ming yun|緣分=yuan fen|青春=qing chun|歲月=sui yue|故鄉=gu xiang|遠方=yuan fang|思念=si nian|等待=deng dai|守候=shou hou|承諾=cheng nuo|擁抱=yong bao|微笑=wei xiao|痛苦=tong ku|快樂=kuai le|悲傷=bei sang|希望=xi wang|光明=guang ming|黑暗=hei an|自由=zi you|夢想=meng xiang|現實=xian shi|永恆=yong heng|瞬間=shun jian|留下來=liu xia lai|掛念=gua nian|心裡=xin li|無奈=wu nai|珍惜=zhen xi|感謝=gan xie|鬧甚=nao sen|圪蹴=ge jiu",
+dongbei:"永遠=yong yuan|一生=yi sheng|朋友=peng you|幸福=xing fu|傷心=shang xin|眼淚=yan lei|未來=wei lai|回憶=hui yi|忘記=wang ji|分手=fen shou|離開=li kai|陪你=pei ni|自己=zi ji|世界=shi jie|天空=tian kong|星星=xing xing|月亮=yue liang|太陽=tai yang|風雨=feng yu|孤單=gu dan|寂寞=ji mo|溫柔=wen rou|勇氣=yong qi|命運=ming yun|緣分=yuan fen|青春=qing chun|歲月=sui yue|故鄉=gu xiang|遠方=yuan fang|思念=si nian|等待=deng dai|守候=shou hou|承諾=cheng nuo|擁抱=yong bao|微笑=wei xiao|痛苦=tong ku|快樂=kuai le|悲傷=bei shang|希望=xi wang|光明=guang ming|黑暗=hei an|自由=zi you|夢想=meng xiang|現實=xian shi|永恆=yong heng|瞬間=shun jian|留下來=liu xia lai|掛念=gua nian|心裡=xin li|無奈=wu nai|珍惜=zhen xi|感謝=gan xie|咋整=za zheng|嘎哈=ga ha|老鐵=lao tie",
+hmn:"情蛊=qing gu|苗=hmong|歌=nkauj|心=siab|愛=hlub|想=nco|夢=npau suav|月=hli|星=hnub qub|花=paj|風=cua|雨=nag|山=roob|水=dej|火=hluav taws|手=tes|眼=qhov muag|話=lus|聽=mloog|看=saib|夜=hmo|日=hnub|年=xyoo|情=kev hlub|命=txoj sia|生=muaj sia|死=tuag|真=muaj tiag|好=zoo|大=loj|小=me|遠=deb|近=ze|早=ncaim|新=tshiab|紅=liab|白=dawb|金=kub|銀=nyiaj|開=qhib|關=kaw|出=tawm|入=nkag|飛=ya|走=mus|行=taug kev|坐=zaum|睡=pw tsaug zog|醒=tsav|淚=kua muag|笑=luag ntxhi|哭=quaj|人=neeg|家=tsev|路=kev|海=dej hiav txwv|天=ntuj|地=av|太陽=hnub|月亮=hli|朋友=phooj ywg|幸福=kev zoo siab|希望=kev cia siab|自由=kev ywj pheej|永遠=mus ib txhis|思念=nco ntsoov|等待=tos|感謝=ua tsaug",
+ja:"永遠=ei en|一生=isshou|朋友=tomodachi|幸福=shiawase|傷心=kanashii|眼淚=namida|未來=mirai|回憶=omoide|忘記=wasureru|分手=wakare|離開=hanareru|自分=jibun|世界=sekai|空=sora|星=hoshi|月=tsuki|太陽=taiyou|風雨=kaze ame|孤独=kodoku|寂しい=sabishii|優しい=yasashii|勇気=yuuki|運命=unmei|青春=seishun|故郷=furusato|思念=omoi|待つ=matsu|約束=yakusoku|抱きしめる=dakishimeru|微笑み=hohoemi|苦しい=kurushii|楽しい=tanoshii|悲しい=kanashii|希望=kibou|光=hikari|闇=yami|自由=jiyuu|夢=yume|現実=genjitsu|永遠に=ei en ni|瞬間=shunkan|心の中=kokoro no naka|ありがとう=arigatou|さようなら=sayounara|愛してる=aishiteru|会いたい=aitai|忘れない=wasurenai",
+ko:"영원=yeongwon|일생=ilsaeng|친구=chingu|행복=haengbok|슬픔=seulpeum|눈물=nunmul|미래=mirae|추억=chueok|잊다=itda|이별=ibyeol|떠나다=tteonada|자신=jasin|세상=sesang|하늘=haneul|별=byeol|달=dal|태양=taeyang|바람=baram|비=bi|고독=godok|외로움=oeroum|부드러운=budeureoun|용기=yonggi|운명=unmyeong|청춘=cheongchun|고향=gohyang|그리움=geurium|기다림=gidarim|약속=yaksok|포옹=poong|미소=miso|고통=gotong|즐거움=jeulgeoum|희망=huimang|빛=bit|어둠=eodum|자유=jayu|꿈=kkum|현실=hyeonsil|순간=sungan|마음=maeum|감사합니다=gamsahamnida|사랑해=saranghae|보고싶어=bogosipeo|잊지마=itjima",
+th:"รัก=rak|คิดถึง=khit thueng|หัวใจ=hua chai|ฝัน=fan|ดาว=dao|เดือน=duean|ฟ้า=fa|ฝน=fon|ลม=lom|เพลง=phleng|เพื่อน=phuean|ความสุข=khwam suk|น้ำตา=nam ta|อนาคต=anakhot|ความทรงจำ=khwam song cham|ลืม=luem|จากกัน=chak kan|ตัวเอง=tua eng|โลก=lok|เหงา=ngao|อ่อนโยน=on yon|กล้าหาญ=kla han|โชคชะตา=chok chata|วัยรุ่น=wai run|บ้านเกิด=ban koet|รอ=ro|สัญญา=sanya|กอด=kot|รอยยิ้ม=roi yim|เจ็บ=chep|สนุก=sanuk|เศร้า=sao|หวัง=wang|แสง=saeng|มืด=muet|อิสระ=itsara|ความจริง=khwam ching|ตลอดไป=talot pai|ขอบคุณ=khop khun|ลาก่อน=la kon",
+vi:"yêu=yeu|nhớ=nho|trái tim=trai tim|mơ=mo|sao=sao|trăng=trang|trời=troi|mưa=mua|gió=gio|bài hát=bai hat|bạn=ban|hạnh phúc=hanh phuc|nước mắt=nuoc mat|tương lai=tuong lai|kỷ niệm=ky niem|quên=quen|chia tay=chia tay|bản thân=ban than|thế giới=the gioi|cô đơn=co don|dịu dàng=diu dang|dũng cảm=dung cam|số phận=so phan|tuổi trẻ=tuoi tre|quê hương=que huong|chờ=cho|lời hứa=loi hua|ôm=om|nụ cười=nu cuoi|đau=dau|vui=vui|buồn=buon|hy vọng=hy vong|ánh sáng=anh sang|bóng tối=bong toi|tự do=tu do|sự thật=su that|mãi mãi=mai mai|cảm ơn=cam on|tạm biệt=tam biet",
+ru:"любовь=lyubov|сердце=serdtse|мечта=mechta|звезда=zvezda|луна=luna|небо=nebo|дождь=dozhd|ветер=veter|песня=pesnya|друг=drug|счастье=schastye|слёзы=slyozy|будущее=budushchee|память=pamyat|забыть=zabyt|расставание=rasstavanie|мир=mir|одиночество=odinochestvo|нежность=nezhnost|мужество=muzhestvo|судьба=sudba|юность=yunost|родина=rodina|тоска=toska|ждать=zhdat|обещание=obeshchanie|объятие=obyatie|улыбка=ulybka|боль=bol|радость=radost|грусть=grust|надежда=nadezhda|свет=svet|тьма=tma|свобода=svoboda|реальность=realnost|навсегда=navsegda|спасибо=spasibo|прощай=proshchay"
+};
+var ROMAN_DB_CACHE={}, ROMAN_DB_USER=null;
+function romanDbTable(lang){
+  if(ROMAN_DB_CACHE[lang])return ROMAN_DB_CACHE[lang];
+  var t={},raw=ROMAN_DB_RAW[lang]||"";
+  raw.split("|").forEach(function(kv){var i=kv.indexOf("=");if(i>0)t[kv.slice(0,i)]=kv.slice(i+1);});
+  if(ROMAN_DB_USER===null){try{ROMAN_DB_USER=JSON.parse(localStorage.getItem("ttml-roman-db")||"{}");}catch(e){ROMAN_DB_USER={};}}
+  var u=ROMAN_DB_USER[lang]||{};Object.keys(u).forEach(function(k){t[k]=u[k];});
+  ROMAN_DB_CACHE[lang]=t;return t;
+}
+function romanDbLookup(text,lang){
+  var t=romanDbTable(lang);if(!t||!Object.keys(t).length)return null;
+  var s=String(text||"").trim();if(t[s])return t[s];
+  var out=[],i=0;
+  while(i<s.length){
+    var hit=null,len;
+    for(len=Math.min(6,s.length-i);len>=1;len--){var w=s.slice(i,i+len);if(t[w]){hit=t[w];i+=len;break;}}
+    if(hit){out.push(hit);continue;}
+    var ch=s.charAt(i);
+    if(/[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af\u0e00-\u0e7f\u0400-\u04ff]/.test(ch))return null;
+    if(/\S/.test(ch))out.push(ch);i++;
+  }
+  var r=out.join(" ").replace(/\s+/g," ").trim();return r||null;
+}
+function romanDbLearn(lang,src,rom){
+  if(!lang||!src||!rom)return;
+  try{
+    if(ROMAN_DB_USER===null)ROMAN_DB_USER=JSON.parse(localStorage.getItem("ttml-roman-db")||"{}");
+    ROMAN_DB_USER[lang]=ROMAN_DB_USER[lang]||{};
+    ROMAN_DB_USER[lang][String(src).trim()]=String(rom).trim();
+    var keys=Object.keys(ROMAN_DB_USER[lang]);
+    if(keys.length>2000)delete ROMAN_DB_USER[lang][keys[0]];
+    localStorage.setItem("ttml-roman-db",JSON.stringify(ROMAN_DB_USER));
+    if(ROMAN_DB_CACHE[lang])ROMAN_DB_CACHE[lang][String(src).trim()]=String(rom).trim();
+  }catch(e){}
+}
 function dialectRomanize(text, lang) {
+  var dbHit = romanDbLookup(text, lang);
+  if (dbHit) return dbHit;
   if (lang === "yue") return jyutpingForText(text);
+  if (lang === "hmn") return null;
   var table = DIALECT_WORDS[lang];
   if (!table) return null;
   var s = String(text || ""), out = [], i = 0;
@@ -22719,7 +22780,9 @@ async function romanizeSegmentsLLMCore(segTexts, opts) {
     { role: "system", content: sysPrompt },
     { role: "user", content: ctx + "请逐行输出注音：\n" + listText }
   ]);
-  return parseRomanParts(out, segTexts.length);
+  var parsedParts = parseRomanParts(out, segTexts.length);
+  if (parsedParts && opts.lang) parsedParts.forEach(function (r, i) { if (r) romanDbLearn(opts.lang, segTexts[i], r); });
+  return parsedParts;
 }
 async function romanizeSegmentsLLM(segTexts, fullLine) {
   var parts = await romanizeSegmentsLLMCore(segTexts, {
