@@ -3831,11 +3831,12 @@
         color:rgba(235,235,245,.60);white-space:nowrap}
       .audio-controls select{height:36px;padding:0 10px;font-size:13.5px;
         border-radius:999px;background-color:#3a3a3c !important}
-      .audio-nowline{font-size:13px;line-height:1.55;margin-top:10px;
-        padding:10px 12px;background:#2c2c2e;border-radius:12px}
-      .audio-nowline[data-jump]{cursor:pointer}
+      .audio-nowline{font-size:14px;font-weight:600;line-height:1.4;margin-top:10px;
+        padding:11px 12px;background:#2c2c2e;border-radius:12px;
+        text-align:center;color:rgba(235,235,245,.45)}
+      .audio-nowline[data-jump]{cursor:pointer;color:#fff}
       .audio-nowline[data-jump]:active{background:#3a3a3c}
-      .audio-nowline .jump-hint{color:#fa2c55;font-weight:600;white-space:nowrap}
+      .audio-nowline .jump-hint{color:#fa2c55;font-weight:700;white-space:nowrap}
       #lineList .line{scroll-margin-top:96px;scroll-margin-bottom:96px}
       #lineList .line.jump-flash{outline:2px solid #fa2c55;outline-offset:2px}
       .audio-empty,.audio-sync{font-size:12.5px;line-height:1.55;margin-top:8px}
@@ -4375,7 +4376,7 @@
               <label class="audio-sync"><input type="checkbox" id="audioSyncChk" checked /><span>自动高亮当前行</span></label>
               <span class="tcode"><b id="audioCur">00:00.000</b> / <span id="audioDur">00:00.000</span></span>
             </div>
-            <div class="audio-nowline" id="audioNowLine" title="点一下跳到对应 L 编号歌词">播放后这里显示当前行。</div>
+            <div class="audio-nowline" id="audioNowLine" title="点一下跳到对应 L 编号歌词">跳转对应歌词</div>
             <div class="audio-err" id="audioErr" hidden></div>
             <button class="btn small" id="audioReselect" type="button" hidden style="margin-top:8px;">重新选择歌曲</button>
           </div>
@@ -11922,43 +11923,21 @@ function updateAudioNowLine(t) {
   var box = $("audioNowLine");
   if (!box) return;
   var info = lineTimingInfo(t);
-  if (info) {
-    var jumpIdx = info.phase === "gap" ? info.nextIdx : info.idx;
-    box.setAttribute("data-jump", jumpIdx);
-    box.title = "点一下跳到 L" + (jumpIdx + 1) + " 歌词";
-  } else box.removeAttribute("data-jump");
   if (!info) {
-    if (pvState.lastNowKey !== "none") { pvState.lastNowKey = "none"; box.innerHTML = "这份歌词没有行时间，没法跟播放对照。"; }
+    box.removeAttribute("data-jump");
+    box.title = "跳转对应歌词";
+    if (pvState.lastNowKey !== "none") { pvState.lastNowKey = "none"; box.textContent = "跳转对应歌词"; }
     return;
   }
-  var file = state.files[state.active];
-  var line = file.model.lines[info.idx];
-  var txt = line ? (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText) : "";
-  /* innerHTML 每 timeupdate 重写会整块重排重绘：只在行/阶段/
-     整秒变化时更新 */
-  var nowKey = info.phase + "|" + info.idx + "|" + Math.floor(t) + "|" + txt;
+  /* 只做跳转入口：正在唱/还没唱到/行间空隙/已唱完都跳到
+     对应 L 编号（空隙跳下一行），不再显示整段对照文字 */
+  var jumpIdx = info.phase === "gap" ? info.nextIdx : info.idx;
+  box.setAttribute("data-jump", jumpIdx);
+  box.title = "点一下跳到 L" + (jumpIdx + 1) + " 歌词";
+  var nowKey = "jump|" + jumpIdx;
   if (nowKey === pvState.lastNowKey) return;
   pvState.lastNowKey = nowKey;
-  if (info.phase === "in") {
-    var pct = info.e > info.b ? Math.round((t - info.b) / (info.e - info.b) * 100) : 100;
-    var parallel = (info.actives && info.actives.length > 1)
-      ? "（对唱并行 " + info.actives.map(function (a) { return "L" + (a.i + 1); }).join(" + ") + " 同时唱）" : "";
-    box.innerHTML = "正在唱 <b>L" + (info.idx + 1) + "</b>：" + esc(txt) + parallel +
-      '<br><span class="mono">TTML ' + formatTime(info.b) + " → " + formatTime(info.e) +
-      " · 播放位置 " + formatTime(t) + "（行内 " + pct + "%）</span>" +
-      " —— 开头对上 " + formatTime(info.b) + " 就说明时间轴没偏。" +
-      ' <span class="jump-hint">点这里跳到 L' + (info.idx + 1) + " ↓</span>";
-  } else if (info.phase === "before") {
-    box.innerHTML = "还没唱到第一行：<b>L" + (info.idx + 1) + "</b> 开始于 <span class=\"mono\">" + formatTime(info.b) +
-      "</span>，还差 <b>" + (info.b - t).toFixed(1) + " 秒</b>。";
-  } else if (info.phase === "gap") {
-    box.innerHTML = "行间空隙：上一行 <b>L" + (info.idx + 1) + "</b> 已在 <span class=\"mono\">" + formatTime(info.e) +
-      "</span> 结束，下一行 <b>L" + (info.nextIdx + 1) + "</b> 将在 <span class=\"mono\">" + formatTime(info.nextB) +
-      "</span> 开始（还差 <b>" + (info.nextB - t).toFixed(1) + " 秒</b>）。";
-  } else {
-    box.innerHTML = "已唱完最后一行 <b>L" + (info.idx + 1) + "</b>（结束于 <span class=\"mono\">" + formatTime(info.e) +
-      "</span>），播放位置已超出歌词时间轴 <b>" + (t - info.e).toFixed(1) + " 秒</b>。";
-  }
+  box.innerHTML = '跳转对应歌词 <span class="jump-hint">L' + (jumpIdx + 1) + " ↓</span>";
 }
 function syncAudioHighlight(scroll) {
   if (!audioState.loaded) return;
