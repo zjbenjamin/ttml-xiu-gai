@@ -14540,9 +14540,10 @@ function pvTailClear() {
 }
 /* 背景歌词：开始前 320ms 提前展开，结束后延迟 420ms
    收起（窗口 [bgB-0.32, bgE+0.42)）；无背景时间轴的行
-   恒展开。展开/收起改变行高，焦点行变化时分两次重定
-   滚动目标，避免当前行被顶偏。只算时间邻域内的候选，
-   与已展开集合做差集，seek 前后都正确开关。 */
+   恒展开。pvSpringTarget 按行顶部视觉重心对齐，本行
+   底部展开背景和声不会顶偏当前行，不再定时重滚。
+   只算时间邻域内的候选，与已展开集合做差集，
+   seek 前后都正确开关。 */
 function applyPvBgVisibility(t) {
   var metas = pvCache.bgMeta || [];
   if (!metas.length) return;
@@ -14579,25 +14580,6 @@ function applyPvBgVisibility(t) {
     if (ch.open) openSet[mm.idx] = mm; else delete openSet[mm.idx];
     mm.el.classList.toggle("bg-open", ch.open);
     if (mm.lineEl) mm.lineEl.classList.toggle("has-bg-open", ch.open);
-    if (mm.idx === pvState.lastFocus &&
-        performance.now() >= pvUserScrollUntil && !pvUserHolding()) {
-      /* 高度动画进行中分两次重定目标，缓动顺着行高变化
-         连续跟位。定时器可取消且回调校验 token / 节点连接 /
-         焦点 / 开关状态未再变 / 用户未接管，旧定时器不乱滚。 */
-      pvCancelBgTimers();
-      var token = pvState.bgToken, wantOpen = ch.open;
-      [140, 440].forEach(function (ms) {
-        var id = setTimeout(function () {
-          if (token !== pvState.bgToken || mm.open !== wantOpen ||
-              !mm.lineEl || !mm.lineEl.isConnected ||
-              pvState.lastFocus !== mm.idx || pvUserHolding() ||
-              performance.now() < pvUserScrollUntil ||
-              !pvAutoHighlightOn()) return;
-          scrollPreviewToLine(mm.lineEl, false, false);
-        }, ms);
-        pvState.bgTimers.push(id);
-      });
-    }
   });
 }
 
