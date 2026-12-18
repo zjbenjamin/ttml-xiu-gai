@@ -3735,6 +3735,268 @@
       .gh-repo .gh-actions .btn#ghListBtn:hover,
       .gh-repo .gh-actions .btn#ghUndoBtn:hover{
         background:#3a3a3c !important}
+    
+      /* ---- 各功能区/操作区统一美化（歌词板不动） ----
+         Apple Music 分组列表风：黑底、#1c1c1e 分组卡、
+         #2c2c2e 卡内层、#3a3a3c 输入层；白标题、灰说明、
+         红只作强调。统一间距/字号/控件高度/圆角，
+         边框四边同一 1px、无边缘高光、无渐变色块。
+         #previewPanel 与 .gh-pv 全部排除。 */
+      .wrap{padding-left:16px;padding-right:16px}
+      header.top{padding:18px 2px 6px}
+      header.top h1{font-size:28px;line-height:1.15;margin:0}
+      header.top .sub{font-size:13.5px;line-height:1.55;margin-top:6px}
+      .steps{display:flex;align-items:center;gap:8px;padding:12px 14px;
+        margin:14px 0;border-radius:16px}
+      .step{display:flex;align-items:center;gap:8px;min-width:0}
+      .step .n{flex:none;width:26px;height:26px;border-radius:50%;
+        display:inline-flex;align-items:center;justify-content:center;
+        font-size:12.5px;font-weight:700}
+      .step b{font-size:13.5px;font-weight:700;white-space:nowrap}
+      .step span{font-size:12px;white-space:nowrap}
+      .step-arrow{flex:1;text-align:center;font-size:13px}
+
+      /* 载入区 */
+      .import-deck{margin:0 0 14px}
+      .import-head{padding:2px 2px 12px}
+      .import-head p{font-size:13.5px;line-height:1.55;margin:5px 0 0}
+      .import-grid{display:grid;gap:12px}
+      .dropzone{padding:26px 18px;text-align:center;border-radius:16px;
+        cursor:pointer}
+      .dropzone .dz-icon{width:46px;height:46px;border-radius:14px;
+        display:inline-flex;align-items:center;justify-content:center;
+        font-size:20px;margin-bottom:10px}
+      .dropzone .dz-title{font-size:16px;font-weight:700}
+      .dropzone .dz-sub{font-size:12.5px;line-height:1.55;margin-top:5px}
+      .pastebox{margin-top:12px}
+      .pastebox textarea{width:100%;box-sizing:border-box;min-height:92px;
+        padding:12px 14px;font-size:14px;line-height:1.55;resize:vertical}
+      .pastebox .paste-mini{margin-top:8px}
+
+      /* 一键贡献区 */
+      .gh-repo{padding:16px;border-radius:16px;margin-top:12px}
+      .gh-repo-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+      .gh-repo-head b{font-size:15px;font-weight:700}
+      .gh-repo-body{margin-top:10px}
+      .gh-login,.gh-device,.gh-keyrow{font-size:13.5px;line-height:1.55;
+        color:rgba(235,235,245,.60)}
+      .gh-device-code{font-family:var(--mono);font-size:22px;font-weight:700;
+        letter-spacing:.14em;color:#ffffff;background:#2c2c2e;
+        border-radius:12px;padding:12px;text-align:center;margin:10px 0}
+      .gh-status{font-size:13px;line-height:1.55;margin-top:10px;
+        color:rgba(235,235,245,.60)}
+      .gh-files{display:grid;gap:8px;margin-top:12px}
+      .gh-file{padding:12px 14px;border-radius:12px}
+      .gh-file .gh-ftitle{font-size:14.5px;font-weight:700;line-height:1.4;
+        overflow-wrap:anywhere}
+      .gh-file .gh-fartist,.gh-file .gh-fsize{font-size:12.5px;margin-top:2px}
+      .gh-advanced{margin-top:12px}
+      .gh-advanced summary{font-size:13px;font-weight:600;cursor:pointer;
+        padding:6px 0}
+
+      /* 功能一览 */
+      .intro-panel{padding:6px 16px;margin:0 0 14px;border-radius:16px}
+      .feat{display:flex;gap:12px;padding:14px 0;align-items:flex-start}
+      .feat+.feat{border-top:1px solid rgba(255,255,255,.08)}
+      .feat-ic{flex:none;width:38px;height:38px;border-radius:11px;
+        display:inline-flex;align-items:center;justify-content:center;
+        font-size:17px}
+      .feat b{font-size:14.5px;font-weight:700}
+      .feat p{font-size:13px;line-height:1.55;margin:3px 0 0}
+
+      /* 文件条与对轴操作区 */
+      .filebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+        padding:12px 14px;border-radius:16px;margin-bottom:12px}
+      .filebar .fname{font-size:14px;font-weight:700;overflow-wrap:anywhere}
+      .panel:not(#previewPanel){padding:16px;border-radius:16px}
+      .panel:not(#previewPanel) .hint{font-size:12.5px;line-height:1.55;
+        margin:4px 0 12px}
+      .audio-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+      .audio-head .a-meta{font-size:12.5px}
+      .audio-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+        margin-top:14px;padding:12px 14px;background:#2c2c2e;
+        border-radius:14px}
+      .audio-controls .playbtn{flex:none;width:48px;height:48px;
+        border-radius:50%;font-size:18px;display:inline-flex;
+        align-items:center;justify-content:center;cursor:pointer}
+      .audio-controls .tcode{font-family:var(--mono);font-size:12.5px;
+        color:rgba(235,235,245,.60);white-space:nowrap}
+      .audio-controls select{height:36px;padding:0 10px;font-size:13.5px;
+        border-radius:999px;background-color:#3a3a3c !important}
+      .audio-nowline{font-size:13px;line-height:1.55;margin-top:10px;
+        padding:10px 12px;background:#2c2c2e;border-radius:12px}
+      .audio-empty,.audio-sync{font-size:12.5px;line-height:1.55;margin-top:8px}
+      .audio-err{font-size:13px;line-height:1.55;margin-top:8px}
+
+      /* 处理选项分区 */
+      .ctrl-sec{font-size:13px;font-weight:700;letter-spacing:0;
+        margin:20px 0 10px;display:flex;align-items:center;gap:10px}
+      .ctrl-sec:first-of-type{margin-top:14px}
+      .presetrow{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+      .presetrow .plabel{width:100%;font-size:12.5px;font-weight:600;
+        margin-bottom:2px}
+      .preset,.fchip{height:34px;padding:0 14px;font-size:13px;
+        font-weight:600;display:inline-flex;align-items:center;
+        justify-content:center;cursor:pointer}
+      .compgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:10px;margin-top:2px}
+      .comp{padding:14px;border-radius:14px}
+      .comp.primary{grid-column:1/-1}
+      .comp .comp-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+      .comp .comp-top b{font-size:14.5px;font-weight:700}
+      .comp .comp-state{font-size:11px;font-weight:600;padding:3px 9px;
+        border-radius:999px}
+      .comp .comp-desc{font-size:12.5px;line-height:1.55;margin-top:6px}
+      .comp .comp-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+        margin-top:10px}
+      .comp .comp-cnt{font-size:12px}
+      .comp .comp-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+      .comp-note,.comp-summary{font-size:12.5px;line-height:1.55;margin-top:10px}
+      .comp.off,.comp.removing{background:#1c1c1e !important;
+        border:1px dashed rgba(255,255,255,.16) !important}
+      .trans-progress{margin-top:12px}
+      .trans-progress .prog-head{display:flex;justify-content:space-between;
+        font-size:12.5px;margin-bottom:6px}
+      .trans-progress .bar{height:5px;border-radius:999px;overflow:hidden}
+      .trans-progress .bar i{display:block;height:100%;border-radius:999px}
+      .overwrite-gate,.overwrite-partial,.roman-align-warn{padding:14px;
+        border-radius:14px;margin-top:12px;font-size:13.5px;line-height:1.6;
+        background:#2c2c2e !important;
+        border:1px solid rgba(255,255,255,.08) !important}
+      .gate-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+      .overwrite-status,.trans-status{font-size:13px;line-height:1.55;
+        margin-top:10px}
+
+      /* 翻译/大模型/注音/分音节/简繁设置盒 */
+      .translate-box{padding:14px;border-radius:14px;margin-top:2px}
+      .translate-box h3{font-size:14.5px;font-weight:700;margin:0 0 8px}
+      .translate-box .t-hint,.t-hint{font-size:12.5px;line-height:1.55;
+        margin-top:8px}
+      .field{margin-top:10px}
+      .field label,.translate-box .field label,.langrow label,
+      .trans-row label{font-size:12.5px;font-weight:600;display:block;
+        margin-bottom:6px}
+      .field input,.field select,.langrow input,.langrow select,
+      .translate-box .field input,.translate-box .field select,
+      .trans-row input,.linkrow input{
+        width:100%;box-sizing:border-box;height:40px;padding:0 12px;
+        font-size:14px;border-radius:10px;
+        background-color:#3a3a3c !important}
+      .langrow{display:grid;gap:10px;margin-top:12px}
+      .llm-toggle-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+        font-size:13.5px;font-weight:600}
+      .llm-box{margin-top:12px;padding:14px;border-radius:12px;
+        background:#1c1c1e !important;
+        border:1px solid rgba(255,255,255,.08) !important}
+      .llm-icon-wrap{display:inline-flex;align-items:center;gap:8px}
+      .llm-status{font-size:12.5px;line-height:1.55;margin-top:10px}
+      .llm-vault{margin-top:12px}
+      .vault-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+        margin-top:8px}
+      .vault-state,.llm-vault .vault-msg{font-size:12.5px;line-height:1.55}
+      .testrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+      .engine-badge{font-size:11px;font-weight:700;padding:3px 9px;
+        border-radius:999px}
+      .seg{display:inline-flex;padding:3px;border-radius:999px;gap:2px}
+      .seg button{height:32px;padding:0 16px;border:none;border-radius:999px;
+        font-size:13px;font-weight:600;cursor:pointer}
+      .zh-btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+      .opt{display:flex;align-items:center;gap:10px;padding:10px 0;
+        font-size:13.5px;cursor:pointer}
+      .opt .txt span{font-size:12.5px}
+      .opt .cnt{font-size:12px;margin-left:auto}
+      .comp input[type="checkbox"],.opt input[type="checkbox"]{
+        accent-color:#fa2c55}
+      .overwrite{display:flex;align-items:center;gap:8px;font-size:13px;
+        margin-top:10px;cursor:pointer}
+
+      /* 导出统计 */
+      .statgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;
+        margin-top:2px}
+      .stat{padding:12px 14px;border-radius:12px}
+      .stat .k{font-size:12px;font-weight:600}
+      .stat .v{font-size:16px;font-weight:700;margin-top:3px;
+        overflow-wrap:anywhere}
+      .stat .v.stat-change{font-size:13.5px;line-height:1.5;font-weight:600}
+      .embed-note{font-size:12.5px;line-height:1.6;margin-top:12px;
+        padding:12px 14px;background:#2c2c2e;border-radius:12px}
+
+      /* 逐行编辑区 */
+      .ed-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+        padding:10px;border-radius:14px;margin-bottom:12px}
+      .ed-toolbar .search{flex:1 1 180px;display:flex;align-items:center;
+        gap:8px;height:40px;padding:0 14px;box-sizing:border-box;
+        background-color:#3a3a3c !important}
+      .ed-toolbar .search input{flex:1;min-width:0;font-size:14.5px}
+      .ed-note{font-size:12.5px;line-height:1.55;margin:0 0 10px}
+      .line{padding:12px 14px;border-radius:12px;margin-bottom:8px}
+      .line-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+      .line-head .idx{font-size:11px;font-weight:700;padding:2px 8px;
+        border-radius:999px}
+      .line-head .time{font-family:var(--mono);font-size:12px}
+      .line-main{font-size:15.5px;line-height:1.65;margin-top:6px;
+        overflow-wrap:anywhere}
+      .line-bg{font-size:13px;line-height:1.6;margin-top:4px}
+      .line summary{font-size:12.5px;font-weight:600;cursor:pointer;
+        padding:6px 0 2px}
+      .line .editmain{width:100%;box-sizing:border-box;padding:10px 12px;
+        font-size:14px;line-height:1.6;border-radius:10px;
+        background-color:#3a3a3c !important}
+      .line .editnote{font-size:12px;line-height:1.55;margin-top:6px}
+      .badge{font-size:11px;font-weight:600;padding:3px 9px;
+        border-radius:999px}
+      .alert{padding:12px 14px;border-radius:12px;font-size:13.5px;
+        line-height:1.6;margin:12px 0}
+      .undo-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+      /* 按钮统一尺寸 */
+      body .btn:not(#previewPanel .btn):not(.gh-pv .btn){
+        min-height:40px;padding:0 18px;font-size:14px;font-weight:600;
+        display:inline-flex;align-items:center;justify-content:center;
+        gap:6px;cursor:pointer;line-height:1}
+      body .btn.small:not(#previewPanel .btn):not(.gh-pv .btn){
+        min-height:34px;padding:0 14px;font-size:13px}
+      body .btn:active:not(#previewPanel .btn):not(.gh-pv .btn){
+        transform:scale(.98)}
+      .chip{font-size:11.5px;font-weight:600;padding:4px 10px;
+        border-radius:999px;display:inline-flex;align-items:center;gap:4px}
+      select:not(#previewPanel select){cursor:pointer}
+      details summary{cursor:pointer}
+      .mono{font-family:var(--mono)}
+
+      /* 底栏操作区 */
+      .actionbar{padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));
+        border-top:1px solid rgba(255,255,255,.08) !important}
+      .actionbar .inner{display:flex;align-items:center;gap:10px;
+        max-width:1320px;margin:0 auto}
+      .actionbar .summary{font-size:12.5px;line-height:1.45}
+      .actionbar .btn{min-height:44px;padding:0 20px;font-size:14.5px;
+        font-weight:700;white-space:nowrap}
+
+      /* 页脚运营者 */
+      footer{margin-top:22px;font-size:12.5px;line-height:1.6}
+      .operator{padding:16px;border-radius:16px}
+      .operator .op-label{font-size:11.5px;font-weight:700;
+        letter-spacing:.04em}
+      .operator .op-name{font-size:16px;font-weight:800;margin-top:3px}
+      .operator .op-desc{font-size:12.5px;margin-top:4px}
+      .op-chip{min-height:34px;padding:0 14px;font-size:13px;font-weight:600;
+        display:inline-flex;align-items:center;gap:6px}
+      .toast{border-radius:999px;padding:10px 18px;font-size:13.5px;
+        font-weight:600}
+      .gh-top-menu{border-radius:14px;padding:8px}
+      .gh-top-menu button{width:100%;text-align:left;padding:10px 12px;
+        border-radius:10px;font-size:13.5px;background:transparent;
+        border:none;cursor:pointer}
+      .gh-top-menu button:hover{background:#2c2c2e}
+      @media (max-width:640px){
+        header.top h1{font-size:24px}
+        .step span{display:none}
+        .compgrid{grid-template-columns:1fr}
+        .actionbar .summary{display:none}
+        .actionbar .btn{flex:1;padding:0 10px;font-size:13.5px}
+        .panel:not(#previewPanel){padding:14px}
+      }
     </style>
   </head>
   <body>
