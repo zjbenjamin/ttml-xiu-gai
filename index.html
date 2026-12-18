@@ -4529,6 +4529,27 @@
         min-width:min(calc(var(--rw-min,0px) * .92),
                       calc(var(--rw-base,1) * 1em + 4px));
         margin-right:0}
+
+      /* ---- 多语言歌词板空格整理 ----
+         日/中/韩已连成一句；其余语言（英/越/法/俄/泰/阿等）
+         词间空格是真词距、不能删，但之前三种宽度并存：
+         字面空格约 .25em、注音盒 rw-sp .16em、整行注音等宽
+         字体空格 .6em，一行里忽宽忽窄很散。统一收成一线
+         词距（约 .12em）：字面空格靠 word-spacing 压窄，
+         rw-sp 边距与之对齐；整行注音改回正文字体，不再用
+         等宽字体把每个空格撑成一格。译文行（多语言译文）
+         同步。只改显示间距，不改存储与导出。 */
+      #previewPanel .pv-line .pv-main,
+      #previewPanel .pv-line .pv-bg,
+      .ghx-main,.ghx-bg{word-spacing:-.13em}
+      #previewPanel .pv-line .pv-main .rw-sp,
+      #previewPanel .pv-line .pv-bg .rw-sp,
+      .ghx-main .rw-sp,.ghx-bg .rw-sp{margin-left:.12em}
+      #previewPanel .pv-line .pv-roman,
+      #previewPanel .pv-line .pv-bg-roman,
+      .ghx-roman,.ghx-bg-roman{
+        font-family:inherit;word-spacing:-.04em}
+      #previewPanel .pv-line .pv-tr,.ghx-tr{word-spacing:-.06em}
     </style>
   </head>
   <body>
@@ -12827,13 +12848,25 @@ function cjkDominantText(t) {
 }
 function rwHTML(innerHTML, roman, baseText, spaceBefore) {
   if (!roman) return innerHTML;
-  if (cjkDominantText(baseText)) spaceBefore = false;
+  /* 中日韩词前不留空格；但混排边界（英文词后接韩语词等）
+     调用方传 "force" 保留一线词距，不黏连 */
+  if (spaceBefore !== "force" && cjkDominantText(baseText)) spaceBefore = false;
   var base = String(baseText || "").replace(/\s+/g, "");
+  /* 原文宽按文字系统估：组合符号（泰/希伯来/阿拉伯/天城文
+     的元音与声调记号）零宽，窄拉丁字母按窄算。之前一律
+     .55em/字，泰语等带组合符号的词盒宽被高估，原文在盒内
+     居中、两侧留白，看起来词间空格忽大忽小。 */
   var baseEm = 0, i, ch;
-  for (i = 0; i < base.length; i++) {
-    ch = base.charAt(i);
-    baseEm += /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/.test(ch)
-      ? 1 : 0.55;
+  var baseChars = Array.from ? Array.from(base) : base.split("");
+  for (i = 0; i < baseChars.length; i++) {
+    ch = baseChars[i];
+    if (/[\u0300-\u036f\u0591-\u05bd\u05bf\u05c1-\u05c2\u05c4-\u05c7\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06dc\u06df-\u06e4\u06e7-\u06e8\u06ea-\u06ed\u0900-\u0902\u093a\u093c\u0941-\u0948\u094d\u0951-\u0957\u0962-\u0963\u0e31\u0e34-\u0e3a\u0e47-\u0e4e\u0eb1\u0eb4-\u0ebc\u0ec8-\u0ecd\u3099-\u309a\ufe00-\ufe0f\ufe20-\ufe2f]/.test(ch)) continue;
+    if (/[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/.test(ch)) baseEm += 1;
+    else if (/[iljtf.,'\u2019!|:;]/.test(ch)) baseEm += 0.28;
+    else if (/[mwMW]/.test(ch)) baseEm += 0.86;
+    else if (/[A-Z\u00c0-\u00de\u0391-\u03a9\u0400-\u042f]/.test(ch)) baseEm += 0.68;
+    else if (/[0-9]/.test(ch)) baseEm += 0.56;
+    else baseEm += 0.52;
   }
   if (!baseEm) baseEm = 1;
   /* estimate the 注音 text width in px at the editor's 11.5px
@@ -12885,6 +12918,14 @@ function segmentsHTML(segs, rubyOff) {
    trailing space INSIDE the previous span ("너도 " — the shape
    Apple / TME files use, and the one that used to lose every
    word gap in the annotation view), or leading the span itself. */
+/* 段间原文（多为标点+空格）显示时收紧：连续空白并成一个，
+   标点前不留空格、开括号后不留空格，避免多语言行里
+   "word , word" 式的散空格。只改显示。 */
+function escGap(gap) {
+  return esc(String(gap || "").replace(/\s+/g, " ")
+    .replace(/\s+([,.!?;:%\u3001\u3002\uff0c\uff01\uff1f\uff1b\uff1a\)\]])/g, "$1")
+    .replace(/([(\[])\s+/g, "$1"));
+}
 function spanSpaceBefore(line, i) {
   if (!line || i <= 0) return false;
   var gaps = line.timedGaps || [];
@@ -12907,33 +12948,40 @@ function unitsHTML(line, forPreview, opts) {
      <rt>, so the 字上拼音 switch does not hide it */
   var jaGroups = !opts.roman ? jaRubyGroups(line) : null;
   if (jaGroups) {
-    jaGroups.forEach(function (g) {
+    jaGroups.forEach(function (g, gIdx) {
       /* 词间空格保留为词组间距，不并入注音文本 */
       var gap = g.subWord ? "" : (gaps[g.spanStart] || "");
       var spaceBefore = !!g.spaceBefore;
       if (gap) {
         if (/^\s+$/.test(gap)) spaceBefore = true;
-        else out += esc(gap);
+        else out += escGap(gap);
       }
       var inner = "", k, u2;
       if (g.subWord) inner = esc(g.text);
       else for (k = 0; k < g.spanCount; k++) {
         u2 = line.timedSpans[g.spanStart + k];
-        if (k > 0 && gaps[g.spanStart + k]) inner += esc(gaps[g.spanStart + k]);
+        if (k > 0 && gaps[g.spanStart + k]) inner += escGap(gaps[g.spanStart + k]);
         if (forPreview && opts.ruby) inner += esc(u2.text);
         else inner += segmentsHTML(u2.segs, opts.ruby);
       }
-      if (!g.roman && spaceBefore && !cjkDominantText(g.text)) out += " ";
-      out += rwHTML(inner, g.roman, g.text, spaceBefore);
+      var prevG = gIdx > 0 ? jaGroups[gIdx - 1].text : "";
+      var mixedPrev = !!(prevG && !cjkDominantText(prevG) &&
+        /[A-Za-z\u00c0-\u024f\u0370-\u04ff\u0590-\u06ff\u0900-\u097f\u0e00-\u0e7f\u1e00-\u1eff]/.test(prevG));
+      if (!g.roman && spaceBefore && (!cjkDominantText(g.text) || mixedPrev)) out += " ";
+      out += rwHTML(inner, g.roman, g.text,
+        spaceBefore && cjkDominantText(g.text) && mixedPrev ? "force" : spaceBefore);
     });
-    if (gaps.length > line.timedSpans.length && gaps[gaps.length - 1]) out += esc(gaps[gaps.length - 1]);
+    if (gaps.length > line.timedSpans.length && gaps[gaps.length - 1]) out += escGap(gaps[gaps.length - 1]);
     return out;
   }
   line.timedSpans.forEach(function (u, ui) {
     /* word boundary wherever the file parked the space —
-       between spans or trailing inside the previous span */
-    if (gaps[ui] && !/^\s+$/.test(gaps[ui])) out += esc(gaps[ui]);
-    else if (spanSpaceBefore(line, ui) && !cjkDominantText(u.text)) out += " ";
+       between spans or trailing inside the previous span;
+       混排边界（拉丁词后接中日韩词）保留一线词距 */
+    if (gaps[ui] && !/^\s+$/.test(gaps[ui])) out += escGap(gaps[ui]);
+    else if (spanSpaceBefore(line, ui) && (!cjkDominantText(u.text) ||
+      (ui > 0 && !cjkDominantText(line.timedSpans[ui - 1].text) &&
+       /[A-Za-z\u00c0-\u024f\u0370-\u04ff\u0590-\u06ff\u0900-\u097f\u0e00-\u0e7f\u1e00-\u1eff]/.test(line.timedSpans[ui - 1].text || "")))) out += " ";
     var rep = line.syllUnits && line.syllUnits[ui];
     if (rep) {
       rep.forEach(function (s) {
@@ -12946,7 +12994,7 @@ function unitsHTML(line, forPreview, opts) {
     out += segmentsHTML(u.segs, opts.ruby || isCreditLine(line));
   });
   if (gaps.length > line.timedSpans.length && gaps[gaps.length - 1] &&
-      !/^\s+$/.test(gaps[gaps.length - 1])) out += esc(gaps[gaps.length - 1]);
+      !/^\s+$/.test(gaps[gaps.length - 1])) out += escGap(gaps[gaps.length - 1]);
   return out;
 }
 
@@ -14684,7 +14732,7 @@ function pvTextKwHTML(text, b, e, forceLong) {
   var total = weights.reduce(function (a, w) { return a + w; }, 0);
   var acc = 0, ui = 0, out = "";
   toks.forEach(function (t) {
-    if (!/\S/.test(t)) { out += " "; return; }
+    if (!/\S/.test(t)) { if (out && !/ $/.test(out)) out += " "; return; }
     var w = weights[ui++];
     var t0 = bb + (ee - bb) * acc / total;
     acc += w;
@@ -14822,7 +14870,7 @@ function pvUnitsHTML(line, opts) {
       var spaceBefore = !!g.spaceBefore;
       if (gap) {
         if (/^\s+$/.test(gap)) spaceBefore = true;
-        else out += esc(gap);
+        else out += escGap(gap);
       }
       var inner = "", k, u2;
       if (g.subWord) {
@@ -14833,22 +14881,28 @@ function pvUnitsHTML(line, opts) {
           : pvTextKwHTML(String(g.text || "").trim(), pvT(u2.begin), pvT(u2.end));
       } else for (k = 0; k < g.spanCount; k++) {
         u2 = line.timedSpans[g.spanStart + k];
-        if (k > 0 && gaps[g.spanStart + k]) inner += esc(gaps[g.spanStart + k]);
+        if (k > 0 && gaps[g.spanStart + k]) inner += escGap(gaps[g.spanStart + k]);
         inner += opts.ruby ? pvTextKwHTML(String(u2.text || "").trim(), pvT(u2.begin), pvT(u2.end))
           : pvSegKwHTML(u2.segs, pvT(u2.begin), pvT(u2.end));
       }
-      if (!g.roman && spaceBefore && !cjkDominantText(g.text)) out += " ";
-      out += rwHTML(inner, g.roman, g.text, spaceBefore);
+      var prevG = gIdx > 0 ? jaGroups[gIdx - 1].text : "";
+      var mixedPrev = !!(prevG && !cjkDominantText(prevG) &&
+        /[A-Za-z\u00c0-\u024f\u0370-\u04ff\u0590-\u06ff\u0900-\u097f\u0e00-\u0e7f\u1e00-\u1eff]/.test(prevG));
+      if (!g.roman && spaceBefore && (!cjkDominantText(g.text) || mixedPrev)) out += " ";
+      out += rwHTML(inner, g.roman, g.text,
+        spaceBefore && cjkDominantText(g.text) && mixedPrev ? "force" : spaceBefore);
     });
-    if (gaps.length > line.timedSpans.length && gaps[gaps.length - 1]) out += esc(gaps[gaps.length - 1]);
+    if (gaps.length > line.timedSpans.length && gaps[gaps.length - 1]) out += escGap(gaps[gaps.length - 1]);
     return out;
   }
   line.timedSpans.forEach(function (u, ui) {
     /* word gap between the .kw boxes, wherever the file parked
        the space (between spans / trailing inside the previous
        span — inside the inline-block it would collapse) */
-    if (gaps[ui] && !/^\s+$/.test(gaps[ui])) out += esc(gaps[ui]);
-    else if (spanSpaceBefore(line, ui) && !cjkDominantText(u.text)) out += " ";
+    if (gaps[ui] && !/^\s+$/.test(gaps[ui])) out += escGap(gaps[ui]);
+    else if (spanSpaceBefore(line, ui) && (!cjkDominantText(u.text) ||
+      (ui > 0 && !cjkDominantText(line.timedSpans[ui - 1].text) &&
+       /[A-Za-z\u00c0-\u024f\u0370-\u04ff\u0590-\u06ff\u0900-\u097f\u0e00-\u0e7f\u1e00-\u1eff]/.test(line.timedSpans[ui - 1].text || "")))) out += " ";
     var rep = line.syllUnits && line.syllUnits[ui];
     if (rep) {
       var uB = parseTime(u.begin), uE = parseTime(u.end);
@@ -14864,7 +14918,7 @@ function pvUnitsHTML(line, opts) {
       : pvSegKwHTML(u.segs, pvT(u.begin), pvT(u.end));
   });
   if (gaps.length > line.timedSpans.length && gaps[gaps.length - 1] &&
-      !/^\s+$/.test(gaps[gaps.length - 1])) out += esc(gaps[gaps.length - 1]);
+      !/^\s+$/.test(gaps[gaps.length - 1])) out += escGap(gaps[gaps.length - 1]);
   return out;
 }
 
@@ -14880,7 +14934,7 @@ function pvRomanHTML(line) {
     /* 注音词间永远有空格：源文件 span 间没空格、或空格藏在
        span 内部，都在这里恢复成词间间隔 */
     if (out) {
-      if (gaps[ui] && !/^\s+$/.test(gaps[ui])) out += esc(gaps[ui]);
+      if (gaps[ui] && !/^\s+$/.test(gaps[ui])) out += escGap(gaps[ui]);
       else out += " ";
     }
     var romText = String(u.text || "").replace(/\s+/g, " ").trim();
