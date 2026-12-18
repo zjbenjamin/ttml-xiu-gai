@@ -19904,7 +19904,7 @@ var LLM_QUOTA_OFFICIAL = {
   gemini: "官方口径：按项目限额 RPM/TPM/RPD（RPD 太平洋时间午夜重置）+ 付费账单；普通 Key 没有余额接口，这里不查，饼图显示本机用量，限额去 AI Studio 看。",
   xai: "官方口径：团队预付 credits，要 Management Key + team_id；普通推理 Key 查不到余额，这里不查，饼图显示本机用量，余额去官方控制台看。",
   qwen: "官方口径：百炼免费额度按模型（快照）独立发放、各自看剩余与到期，另有 Token Plan Credits 与阿里云账户余额；DashScope 的 sk- 模型 Key 没有余额/额度查询接口，账户余额要阿里云 AccessKey 走 BSS 接口，这里不查，饼图显示本机用量，免费余量去百炼控制台「免费额度」页看。",
-  mimo: "官方口径：按量 sk- Key 查账户余额（现金+赠金+可用授信，冻结部分不可用）；Token Plan 的 tp-/ttp- Key 查本周期积分总额/已用/剩余。点按钮按 Key 类型自动选官方接口；小米财务接口未开放浏览器跨域，被拦时去 MiMo 平台看，饼图显示本机用量。",
+  mimo: "官方口径：按量 sk- Key 查账户余额（现金+赠金+可用授信，冻结部分不可用）；Token Plan 的 tp-/ttp- Key 查本周期积分总额/已用/剩余。点按钮按 Key 类型自动选官方接口；小米财务接口未开放浏览器跨域，经本站代理转发查询（Key 只透传、不保存）。",
   hunyuan: "官方口径：混元在腾讯云 TokenHub 按 token 后付费/资源包抵扣（免费包优先），Token Plan 套餐另有周期积分；额度/用量查询要腾讯云 SecretId+SecretKey 签名，模型 API Key 查不到，这里不查，饼图显示本机用量，资源包与账单去腾讯云控制台看。",
   doubao: "官方口径：方舟按 token 后付费，免费额度/资源包与 Coding/Agent Plan 套餐窗口（5 小时/周/月）分开算；余额与套餐用量要火山引擎 AK/SK 签名查 OpenAPI，ark- 模型 Key 查不到，这里不查，饼图显示本机用量，去火山方舟控制台看。",
   ernie: "官方口径：千帆免费额度按模型独立发放（各模型剩余与有效期分开），超出按 token 后付费扣百度智能云账户；千帆模型 Key 没有公开余额/额度查询接口，这里不查，饼图显示本机用量，免费余量去千帆控制台模型详情/配额页看。",
@@ -19930,16 +19930,16 @@ function llmBalanceSpec(c) {
   if (c.provider === "glm")
     return { url: origin + "/api/monitor/usage/quota/limit", label: "查套餐额度", auth: "raw" };
   if (c.provider === "mimo") {
-    /* 官方账务接口：sk- 查余额，tp-/ttp- 查套餐积分，两把 Key 不通用。 */
+    /* 官方账务接口：sk- 查余额，tp-/ttp- 查套餐积分，两把 Key 不通用。
+       小米财务端点不发跨域头，网页直查被浏览器拦，改走自有 Netlify
+       白名单代理（只转余额/套餐两路径，Key 透传不存不记）。 */
+    var proxy = "https://ttml-github-login.netlify.app/.netlify/functions/mimo-balance?kind=";
     var isPlan = /^(tp|ttp)-/.test(String(c.key || "")) || /token-plan/.test(base);
     if (isPlan) {
-      var planBase = /token-plan/.test(base) ? base
-        : "https://token-plan-cn.xiaomimimo.com/v1";
-      return { url: planBase + "/platform/token_plan", label: "查套餐额度", auth: "bearer" };
+      var cluster = /token-plan-sgp/.test(base) ? "token-plan-sgp" : "token-plan-cn";
+      return { url: proxy + cluster, label: "查套餐额度", auth: "bearer" };
     }
-    var payBase = /xiaomimimo\.com/.test(base) && !/token-plan/.test(base) ? base
-      : "https://api.xiaomimimo.com/v1";
-    return { url: payBase + "/platform/balance", label: "查余额", auth: "bearer" };
+    return { url: proxy + "balance", label: "查余额", auth: "bearer" };
   }
   if (c.provider === "minimax") {
     var host = origin.indexOf("minimaxi.com") >= 0 ? "https://api.minimaxi.com"
@@ -20382,7 +20382,7 @@ async function queryLlmBalance() {
     var hint = (c.provider === "glm" || c.provider === "minimax")
       ? "这项只支持套餐 Key，普通按量 Key 查不到。"
       : c.provider === "mimo"
-      ? "MiMo 官方财务接口未开放浏览器跨域，网页直查可能被浏览器拦下；余额/套餐去 MiMo 平台看。sk- 与 tp- Key 也不能混查。"
+      ? "MiMo 查询经本站代理转发官方接口；查不到先核对 sk- 与 tp- Key 没混用，或去 MiMo 平台看余额/套餐。"
       : "";
     if (llmQuotaPieFor === llmUsageKeyOf(c)) { llmQuotaPie = null; llmQuotaPieFor = ""; }
     syncLlmUsageUI();
