@@ -4396,6 +4396,94 @@
         #previewPanel .pv-line .pv-roman .kw,
         #previewPanel .pv-line .pv-bg .kw,
         #previewPanel .pv-line .pv-bg-roman .kw{transition:none !important}}
+
+      /* ---- 倍速胶囊与小弹窗：与回到当前行同款玻璃 ----
+         胶囊收小（38px 高、小字、半透明白玻璃、均匀细边），
+         不再是大椭圆；弹窗从胶囊左下角优雅升起：淡入+
+         上浮+微缩放（弹簧感缓动），选项逐个错落浮现，
+         关闭时同样平滑收回，不再 display 硬切。 */
+      #previewPanel .pv-deck .pv-rate-btn{
+        min-width:0;min-height:38px;padding:0 14px;gap:5px;
+        border-radius:999px;
+        font-size:13px;font-weight:600;letter-spacing:.01em;
+        font-variant-numeric:tabular-nums;
+        color:rgba(255,255,255,.92);
+        background:rgba(255,255,255,.08);
+        border:1px solid rgba(255,255,255,.14);
+        box-shadow:none;
+        backdrop-filter:blur(14px) saturate(1.4);
+        -webkit-backdrop-filter:blur(14px) saturate(1.4);
+        transition:background .18s ease,color .18s ease,transform .14s ease}
+      #previewPanel .pv-deck .pv-rate-btn:hover{
+        background:rgba(255,255,255,.14);color:#ffffff}
+      #previewPanel .pv-deck .pv-rate-btn:active{transform:scale(.95)}
+      #previewPanel .pv-deck .pv-rate-btn:focus-visible{
+        outline:2px solid rgba(255,255,255,.55);outline-offset:2px}
+      #previewPanel .pv-deck .pv-rate-wrap.open .pv-rate-btn{
+        background:rgba(255,255,255,.18);color:#ffffff}
+      #previewPanel .pv-deck .pv-rate-btn .chev{
+        display:inline-flex;align-items:center;opacity:.65;
+        transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .18s ease}
+      #previewPanel .pv-deck .pv-rate-btn .chev svg{
+        width:11px;height:11px;display:block}
+      #previewPanel .pv-deck .pv-rate-wrap.open .chev{
+        transform:rotate(180deg);opacity:.95}
+      #previewPanel .pv-deck .pv-rate-menu{
+        display:block;left:0;bottom:calc(100% + 8px);
+        min-width:148px;padding:6px;border-radius:20px;
+        background:rgba(28,28,30,.72);
+        border:1px solid rgba(255,255,255,.14);
+        box-shadow:0 16px 40px rgba(0,0,0,.42);
+        backdrop-filter:blur(24px) saturate(1.6);
+        -webkit-backdrop-filter:blur(24px) saturate(1.6);
+        opacity:0;visibility:hidden;pointer-events:none;
+        transform:translateY(10px) scale(.92);
+        transform-origin:24px 100%;
+        transition:opacity .2s ease,
+                   transform .3s cubic-bezier(.22,1.28,.36,1),
+                   visibility 0s linear .3s}
+      #previewPanel .pv-deck .pv-rate-wrap.open .pv-rate-menu{
+        opacity:1;visibility:visible;pointer-events:auto;
+        transform:translateY(0) scale(1);
+        transition:opacity .22s ease,
+                   transform .36s cubic-bezier(.22,1.28,.36,1),
+                   visibility 0s}
+      #previewPanel .pv-deck .pv-rate-opt{
+        min-height:40px;padding:0 12px;border-radius:14px;
+        font-size:14px;font-weight:600;
+        font-variant-numeric:tabular-nums;
+        color:rgba(255,255,255,.82);
+        transition:background .15s ease,color .15s ease,transform .12s ease}
+      #previewPanel .pv-deck .pv-rate-wrap.open .pv-rate-opt{
+        animation:pvRateOptIn .34s cubic-bezier(.22,1,.36,1) both}
+      #previewPanel .pv-deck .pv-rate-wrap.open .pv-rate-opt:nth-child(1){animation-delay:.02s}
+      #previewPanel .pv-deck .pv-rate-wrap.open .pv-rate-opt:nth-child(2){animation-delay:.05s}
+      #previewPanel .pv-deck .pv-rate-wrap.open .pv-rate-opt:nth-child(3){animation-delay:.08s}
+      #previewPanel .pv-deck .pv-rate-wrap.open .pv-rate-opt:nth-child(4){animation-delay:.11s}
+      #previewPanel .pv-deck .pv-rate-wrap.open .pv-rate-opt:nth-child(5){animation-delay:.14s}
+      #previewPanel .pv-deck .pv-rate-wrap.open .pv-rate-opt:nth-child(6){animation-delay:.17s}
+      @keyframes pvRateOptIn{
+        from{opacity:0;transform:translateY(6px)}
+        to{opacity:1;transform:translateY(0)}}
+      #previewPanel .pv-deck .pv-rate-opt:hover{
+        background:rgba(255,255,255,.10);color:#ffffff}
+      #previewPanel .pv-deck .pv-rate-opt:active{transform:scale(.98)}
+      #previewPanel .pv-deck .pv-rate-opt::after{
+        content:"\2713";font-size:13px;font-weight:700;color:#ffffff;
+        opacity:0;transform:scale(.6);
+        transition:opacity .18s ease,transform .24s cubic-bezier(.22,1.4,.36,1)}
+      #previewPanel .pv-deck .pv-rate-opt.on::after{
+        opacity:1;transform:scale(1)}
+      @media (prefers-reduced-motion:reduce){
+        #previewPanel .pv-deck .pv-rate-btn,
+        #previewPanel .pv-deck .pv-rate-btn .chev,
+        #previewPanel .pv-deck .pv-rate-menu,
+        #previewPanel .pv-deck .pv-rate-wrap.open .pv-rate-menu,
+        #previewPanel .pv-deck .pv-rate-opt,
+        #previewPanel .pv-deck .pv-rate-opt::after{transition:none}
+        #previewPanel .pv-deck .pv-rate-wrap.open .pv-rate-opt{animation:none}
+        #previewPanel .pv-deck .pv-rate-menu{transform:none}
+        #previewPanel .pv-deck .pv-rate-opt{opacity:1;transform:none}}
     </style>
   </head>
   <body>
@@ -4908,7 +4996,7 @@
               </div>
               <div class="pv-bottomrow">
                 <div class="pv-rate-wrap" id="pvRateWrap">
-                  <button type="button" class="pv-rate-btn" id="pvRateBtn" aria-haspopup="menu" aria-expanded="false" aria-label="播放速度"><span id="pvRateLabel">1×</span><span class="chev">▾</span></button>
+                  <button type="button" class="pv-rate-btn" id="pvRateBtn" aria-haspopup="menu" aria-expanded="false" aria-label="播放速度"><span id="pvRateLabel">1×</span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></svg></span></button>
                   <div class="pv-rate-menu" role="menu" aria-label="选择播放速度">
                     <button type="button" class="pv-rate-opt" data-rate="0.5" role="menuitemradio" aria-checked="false">0.5×</button>
                     <button type="button" class="pv-rate-opt" data-rate="0.75" role="menuitemradio" aria-checked="false">0.75×</button>
