@@ -19058,15 +19058,15 @@ function stripOuterParens(zh, src) {
   return t;
 }
 var LLM_TRANS_RULES =
-  "翻译规则（先分析整行意思，再下笔，不要逐段拼接）：\n" +
-  "1. 整行语义翻译：先理解整行在唱什么，再译成一句自然的中文歌词。原行混排的中文也要融入整句语义重新组织，不要原样保留中文、只把外文段换掉拼回去——那会拼出「我是 Trou a a a ble Trouble」这种中英韩拼贴；\n" +
-  "2. 还原拉长与重复唱法：Trou a a a ble、Trou 这类拆音节/拉长写法是 Trouble 的唱法，按 Trouble 理解；重复音节、拟声拉长不要逐字译成怪中文（如把 Trouble Maker 拆成「麻麻 烦 制造者」）；\n" +
-  "3. 译文全中文：除歌名、人名、地名、品牌等专有名词外，不要残留英文/韩文/日文词组。歌名钩子（如 Trouble Maker）要么全曲保留原文、要么译成「麻烦制造者」，前后一致，不要一会儿保留一会儿拆译；\n" +
-  "4. 像歌词：意译保留情绪画面，不要逐字直译和机翻腔，避免「将会」「正在……着」「我的心灵」「让我们一起」这类生硬书面说法，长度贴近原行，末尾不加句号；\n" +
-  "5. 背景歌词原行带整行外层括号（）时，译文不要带外层括号；语气词（oh、yeah 等）可自然处理为「哦」「耶」或省略；\n" +
-  "6. 歌曲信息 / 署名行（Music produced by、Recorded by、Mixed by 等）：只把标签译成中文（音乐制作 / 录音 / 混音），人名和机构名原样保留，不要音译或改写。\n" +
-  "示例：난 Trou a a a ble Trouble → 我是麻烦，麻烦制造者；멀리 달아나버려 → 远远地逃开吧。\n" +
-  "禁止输出「我 Trouble a a a ble Trouble」「我是 Trou a a a ble Trouble」这类把原文词组留在译文里的拼贴；输出前自查：译文里除专有名词外不应再出现英文/韩文/日文词。";
+  "硬规则：\n" +
+  "1. 先懂整行再译成一句自然中文歌词；混排中文融入整句，禁止中文加原文拼贴。\n" +
+  "2. 拉长/重复/拆音节先还原（如 Trou a a a ble=Trouble），不要逐字怪译。\n" +
+  "3. 译文全中文；仅歌名、人名、地名、品牌可保留原文，且全曲一致。\n" +
+  "4. 像歌词不像机翻：保留情绪画面，长度贴近原行，末尾不加句号；背景行不带整行外层括号。\n" +
+  "5. 署名行只译标签（Music produced by=音乐制作），人名/机构原样保留。\n" +
+  "例：난 Trouble Trouble → 我是麻烦，麻烦制造者\n" +
+  "例：멀리 달아나버려 → 远远地逃开吧\n" +
+  "输出前自查：除专有名词外无外文残留、无解释、无引号。";
 
 /* Translate a line into Chinese. Whole-line semantic translation;
    mixed lines keep their Chinese segments untouched and only the foreign
@@ -19691,7 +19691,7 @@ function cleanLLMText(s) {
   t = t.replace(/^```[a-zA-Z]*\s*/, "").replace(/\s*```$/, "");
   var lines = t.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x !== ""; });
   t = lines.length ? lines[0] : "";
-  t = t.replace(/^\[\d+\]\s*/, "").replace(/^\d+\s*[.、．:：)]\s*/, "");
+  t = t.replace(/^\[\d+\]\s*/, "").replace(/^\d+\s*[|｜.、．:：)]\s*/, "");
   t = t.replace(/^(译文|翻译|中文译文)\s*[:：]\s*/, "");
   if ((t.charAt(0) === "「" && t.charAt(t.length - 1) === "」") ||
       (t.charAt(0) === "“" && t.charAt(t.length - 1) === "”") ||
@@ -19707,7 +19707,7 @@ function cleanLLMText(s) {
 async function translateLineLLM(text, context) {
   var c = llmConfig();
   if (!c.key) throw new Error("选了大模型，还没填 Key");
-  var sys = "你是一位专业歌词译者，把歌曲歌词译成简体中文。只输出译文这一行本身，不要编号、引号、解释或任何多余文字。\n" + LLM_TRANS_RULES;
+  var sys = "你是歌词译者，只输出一行简体中文译文。\n" + LLM_TRANS_RULES;
   var norm = normalizeLyricForTranslate(text);
   var user = "";
   if (context) user += "这首歌相邻几行歌词（仅供理解语境，不要翻译它们）：\n" + context + "\n\n";
@@ -19729,7 +19729,7 @@ async function translateLineLLM(text, context) {
     var bad = residualForeignRuns(zh, text).join("、");
     var out2 = await llmChat([
       { role: "system", content: sys },
-      { role: "user", content: "上一版译文「" + zh + "」残留了未翻译的外文（" + bad + "），是中文加原文的拼贴，不合格。\n请重新整行翻译下面这行，译文全中文（专有名词除外），不要把原文词组留在译文里，只输出译文一行：\n" + (norm || text) }
+      { role: "user", content: "重试：上版不合格，残留外文「" + bad + "」。整行重译，禁止拼贴，只输出一行全中文译文。\n原文：" + (norm || text) }
     ]);
     var zh2 = stripOuterParens(cleanLLMText(out2), text);
     if (zh2) zh = zh2;
@@ -19784,7 +19784,7 @@ function parseTranslationBatch(out, sources) {
   var lines = text.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
   var numbered = 0;
   lines.forEach(function (line) {
-    var m = line.match(/^\s*(?:\[(\d+)\]|(\d+)\s*[.、．:：)])\s*(.+)$/);
+    var m = line.match(/^\s*(?:\[(\d+)\]|(\d+)\s*[|｜.、．:：)])\s*(.+)$/);
     if (!m) return;
     var idx = parseInt(m[1] || m[2], 10) - 1;
     if (idx >= 0 && idx < n) { result[idx] = validZhResult(m[3], sources[idx]); numbered++; }
@@ -19827,13 +19827,29 @@ async function translateFreeMixed(text) {
 }
 
 async function translateBatchLLM(groups) {
-  var numbered = groups.map(function (g, i) { return (i + 1) + ". " + normalizeLyricForTranslate(g.src); }).join("\n");
-  var sys = "你是一位专业歌词译者，把歌曲歌词逐行译成简体中文。输入是带序号的歌词行（拉长/重复唱法已还原），输出必须逐行对应，每行格式严格为「序号. 译文」，序号与输入完全一致，不要漏行、不要合并、不要解释、不要代码块。\n" + LLM_TRANS_RULES;
-  var out = await llmChat([
-    { role: "system", content: sys },
-    { role: "user", content: "请逐行翻译以下 " + groups.length + " 行：\n" + numbered }
-  ], { maxTokens: Math.max(1024, groups.length * 220), requireComplete: true });
-  return parseTranslationBatch(out, groups.map(function (g) { return g.src; }));
+  var srcs = groups.map(function (g) { return g.src; });
+  async function ask(list, retryNote) {
+    var numbered = list.map(function (g, i) { return (i + 1) + "|" + normalizeLyricForTranslate(g.src); }).join("\n");
+    var sys = "你是歌词译者。输入「序号|原文」，输出同构「序号|译文」，共 " + list.length + " 行，序号一一对应，不漏行不合并。\n" +
+      LLM_TRANS_RULES + "\n格式例：1|멀리 달아나버려 → 1|远远地逃开吧";
+    var out = await llmChat([
+      { role: "system", content: sys },
+      { role: "user", content: (retryNote || "") + "逐行翻译：\n" + numbered }
+    ], { maxTokens: Math.max(1024, list.length * 220), requireComplete: true });
+    return parseTranslationBatch(out, list.map(function (g) { return g.src; }));
+  }
+  var parsed = await ask(groups, "");
+  var missing = [];
+  groups.forEach(function (g, i) { if (!parsed[i]) missing.push(i); });
+  if (missing.length) {
+    /* 失败只重试缺失行，并明说上次缺哪几行 */
+    try {
+      var retry = await ask(missing.map(function (i) { return groups[i]; }),
+        "重试：上次缺失/不合格 " + missing.length + " 行。只译下面行，严格同构输出。\n");
+      retry.forEach(function (zh, k) { if (zh) parsed[missing[k]] = zh; });
+    } catch (e) { /* 缺失行交外层拆批/单行兜底 */ }
+  }
+  return parsed;
 }
 async function translateGroupSingle(g, context) {
   var creditZh = creditTranslationOf(g.src);
@@ -22495,9 +22511,9 @@ function romanLangPrompt(lang) {
   else if (lang === "nan") extra = "用台罗 Tai-lo 并保留声调符号（阮＝gún、啥物＝siánn-mih、袂＝bē、佇＝tī），绝对禁止普通话拼音。";
   else if (isDialectLang(lang)) extra = "这是" + meta.name + "发音，按该方言实际读音转写，绝对禁止用普通话拼音冒充；声调数字" + (jyutToneOn() ? "可以带" : "不要带") + "。";
   else if (lang === "zh") extra = "带声调符号，音节之间用空格分隔。";
-  else if (lang === "ko") extra = "采用韩国国立国语院 Revised Romanization，以标准韩语实际发音为准，逐词转写并处理连音、鼻音化、流音化、腭音化和 ㄴ 插入；例如 사람처럼＝saramcheoreom、올라＝olla、몰라＝molla、독립＝dongnip、십리＝simni、종로＝jongno、왕십리＝wangsimni、같이＝gachi、굳히다＝guchida、학여울＝hangnyeoul、알약＝allyak。不要机械地逐个谚文字母替换，也不要省略音节。";
-  else if (isLatinRomanLang(lang)) extra = "原文是拉丁字母，不要原样抄写：按" + meta.name + "实际读音写成纯 ASCII 拼读转写（去声调符号，如越南语 tiếng việt＝tieng viet、thương＝tuong，法语 amour＝amur、toujours＝tuzhur，西班牙语 corazón＝korason），逐词一个 token；混在里面的英语词和符号不要注音、直接略去。";
-  else if (lang === "hmn") extra = "这是苗语，必须用苗语罗马字 RPA 转写：每个音节以声调字母结尾（b、s、m、v、j、g、d，或 y、e、i、o 等结尾标记）或不带标记（如 kuv 我、koj 你、hlub 爱、hmoob 苗、nkauj 姑娘、ntxhais 女儿）。原文是汉字时，汉字是按苗语演唱的，要写这些汉字在苗语里的实际读音，逐字一个音节、音节之间用空格分开，不要黏连成长串（格式例：今日祭此身为誓＝xiu ta lao yo pei yi nuo，不要写成 xiutalaoy ope iyi nuo），绝对禁止按普通话或汉语方言读汉字、禁止普通话拼音音节冒充，不要声调数字、不要 á ǎ à 等拼音声调符号。原文已是 RPA 拉丁苗文时原样输出。";
+  else if (lang === "ko") extra = "用 Revised Romanization 按实际发音转写，处理连音/鼻音化/流音化/腭音化（如 같이＝gachi、독립＝dongnip、종로＝jongno、알약＝allyak），不逐字母机械替换、不漏音节。";
+  else if (isLatinRomanLang(lang)) extra = "不要抄原文：按" + meta.name + "读音写纯 ASCII 拼读（去声调，如 tiếng việt＝tieng viet、amour＝amur、corazón＝korason），逐词一 token；混排英语/符号略去。";
+  else if (lang === "hmn") extra = "用苗语 RPA：音节以声调字母结尾或无标记（kuv、koj、hlub、hmoob）。汉字按苗语读音逐字一音节、空格分开（今日祭此身为誓＝xiu ta lao yo pei yi nuo），禁普通话拼音/声调数字/拼音声调符号；原文已是 RPA 时原样输出。";
   return "源语言是" + (meta.name || lang) + "，用" + (meta.system || "通行拉丁转写") + "逐词转写，词与词之间用空格分隔。" + extra;
 }
 function romanResultValidForLang(text, src, lang) {
@@ -22622,20 +22638,26 @@ function stripLlmNoise(out) {
    只回注音、逐词空格、词数一致；具体输出格式（整行 / 序号|
    注音）由各调用处在基底后追加，避免同构对齐被示例带偏。 */
 var ROMAN_LLM_SYSTEM_BASE =
-  "你是歌词注音员。我会一句一句发歌词，你只回注音。" +
-  "逐词空格分开，词数必须与原文词段一致。" +
-  "日语用 Hepburn，助词は=wa を=o へ=e；粤语用粤拼带声调数字；" +
-  "韩语用罗马字；英语原样保留。不要解释，不要代码块。" +
-  "例：君の名前を呼んでいる → kimi no namae o yonde iru。";
+  "你是歌词注音员，只回注音，不解释、不加引号/代码块。" +
+  "硬规则：不增删、不合并、不调序；不猜语言；英语/数字/标点原样；输出前核对数量与顺序。";
 async function romanizeLineLLM(text, lang) {
   var c = llmConfig();
   if (!c.key) throw new Error("选了大模型，还没填 Key");
-  var out = await llmChat([
-    { role: "system", content: ROMAN_LLM_SYSTEM_BASE + romanLangPrompt(lang) + "只输出音译结果本身，不要序号、引号或解释；拉丁字母外语按读音拼读转写。" },
-    { role: "user", content: normalizeJaVariants(text) }
-  ]);
-  var rom = cleanRomanText(stripLlmNoise(out));
+  var sys = ROMAN_LLM_SYSTEM_BASE + romanLangPrompt(lang) +
+    "只输出一行注音，逐词空格分开。例：君の名前を呼んでいる → kimi no namae o yonde iru";
+  async function ask(note) {
+    var out = await llmChat([
+      { role: "system", content: sys },
+      { role: "user", content: (note || "") + "原文：" + normalizeJaVariants(text) + "\n注音：" }
+    ]);
+    return cleanRomanText(stripLlmNoise(out));
+  }
+  var rom = await ask("");
   if (!rom) throw new Error("大模型返回的音译为空");
+  if (ROMAN_LANG_META[lang] && !romanResultValidForLang(rom, text, lang)) {
+    var rom2 = await ask("重试：上版「" + rom + "」语言/格式不合格。严格按上规则重做，只回注音。\n");
+    if (rom2) rom = rom2;
+  }
   return rom;
 }
 /* ---------- per-segment romanization （逐段转写） ----------
@@ -22794,25 +22816,52 @@ async function romanizeSegmentsLLMCore(segTexts, opts) {
   opts = opts || {};
   var isJa = opts.lang === "ja";
   var norm = function (x) { return isJa ? normalizeJaVariants(x) : String(x || ""); };
-  var listText = segTexts.map(function (t, i) { return (i + 1) + "|" + norm(t); }).join("\n");
-  var ctx = opts.fullLine ? ("整行上下文（仅用于判断多音字/读音，不要输出整行）：" + norm(opts.fullLine) + "\n\n") : "";
-  var sysPrompt = ROMAN_LLM_SYSTEM_BASE + "\n按要求将每行「序号|词段」转写成拉丁字母注音。\n【规则】\n1. " +
-    (opts.langRule || romanLangPrompt(opts.lang)) + "\n" +
-    (opts.styleNote ? ("2. " + opts.styleNote + "\n") : "") +
-    "3. 严格按「序号|注音」格式逐行输出，共 " + segTexts.length + " 行，序号与输入一一对应。\n" +
-    "4. 英语/数字/标点段原样输出；不要解释、不要引号、不要代码块。";
-  var out = await llmChat([
-    { role: "system", content: sysPrompt },
-    { role: "user", content: ctx + "请逐行输出注音：\n" + listText }
-  ]);
-  var parsedParts = parseRomanParts(out, segTexts.length);
-  if (parsedParts && opts.lang) parsedParts.forEach(function (r, i) { if (r) romanDbLearn(opts.lang, segTexts[i], r); });
-  return parsedParts;
+  var ctx = opts.fullLine ? ("上下文（只判读音，不输出）： " + norm(opts.fullLine) + "\n") : "";
+  function badIdx(parts) {
+    var bad = [];
+    segTexts.forEach(function (t, i) {
+      var v = parts && parts[i];
+      if (!v || (opts.validate && segNeedsRoman(t, opts.lang) && !opts.validate(v, t))) bad.push(i);
+    });
+    return bad;
+  }
+  async function ask(idxs, note) {
+    var listText = idxs.map(function (idx, k) { return (k + 1) + "|" + norm(segTexts[idx]); }).join("\n");
+    var sysPrompt = ROMAN_LLM_SYSTEM_BASE + "\n" +
+      "输入「序号|词段」，输出同构「序号|注音」，共 " + idxs.length + " 行。\n" +
+      "1. " + (opts.langRule || romanLangPrompt(opts.lang)) + "\n" +
+      (opts.styleNote ? ("2. " + opts.styleNote + "\n") : "") +
+      "格式例：1|君 → 1|kimi";
+    var out = await llmChat([
+      { role: "system", content: sysPrompt },
+      { role: "user", content: ctx + (note || "") + "逐行注音：\n" + listText }
+    ]);
+    return parseRomanParts(out, idxs.length);
+  }
+  var all = segTexts.map(function (_, i) { return i; });
+  var parts = await ask(all, "");
+  var bad = badIdx(parts);
+  if (bad.length) {
+    /* 失败只重试缺失/不合格段，明说原因，不连累已对齐段 */
+    if (!parts) parts = new Array(segTexts.length).fill(null);
+    try {
+      var retry = await ask(bad, "重试：上次 " + bad.length + " 段缺失/不合格，只重做下面段，严格同构。\n");
+      if (retry) retry.forEach(function (v, k) {
+        var idx = bad[k];
+        if (v && (!opts.validate || !segNeedsRoman(segTexts[idx], opts.lang) || opts.validate(v, segTexts[idx]))) parts[idx] = v;
+      });
+    } catch (e) { /* 保留首轮结果，缺失交外层兜底 */ }
+  }
+  if (parts && opts.lang) parts.forEach(function (r, i) {
+    if (r && (!opts.validate || !segNeedsRoman(segTexts[i], opts.lang) || opts.validate(r, segTexts[i]))) romanDbLearn(opts.lang, segTexts[i], r);
+  });
+  return parts;
 }
 async function romanizeSegmentsLLM(segTexts, fullLine) {
   var parts = await romanizeSegmentsLLMCore(segTexts, {
     lang: "ja", fullLine: fullLine,
-    langRule: "使用 Hepburn 罗马字；汉字必须结合上下文按日语实际音读/训读/熟字训转写（如 逃避行=touhikou、昨日=kinou、二人=futari、明日=ashita；助词 は=wa、を=o、へ=e）；严禁输出汉语拼音或带声调符号。"
+    langRule: "Hepburn；汉字按日语实际读音（逃避行=touhikou、昨日=kinou、二人=futari）；は=wa、を=o、へ=e；禁汉语拼音/声调符号。",
+    validate: function (v, t) { return !romanHasPinyinLeak(v, t) && !romanIsMandarinFor(t, v); }
   });
   if (!parts) return null;
   for (var i = 0; i < parts.length; i++) {
@@ -22864,8 +22913,10 @@ async function romanizeSegmentsLLMGeneric(segTexts, lang, line) {
   var fullLine = (line && (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText)) || segTexts.join("");
   var parts = await romanizeSegmentsLLMCore(segTexts, {
     lang: lang, fullLine: fullLine,
-    langRule: romanLangPrompt(lang) + " 拉丁字母外语按读音拼读转写，不要原样抄写。",
-    styleNote: styleNote
+    langRule: romanLangPrompt(lang),
+    styleNote: styleNote,
+    /* 苗语按整行判定，逐段校验会误杀，不传 validate */
+    validate: lang === "hmn" ? null : function (v, t) { return romanResultValidForLang(v, t, lang); }
   });
   if (!parts) return null;
   var validParts = romanPartsValidForLang(parts, segTexts, lang);
@@ -23271,7 +23322,8 @@ async function romanizeGroups(segTexts, line, force, units) {
 async function romanizeSegmentsLLMYue(segTexts, fullLine) {
   var parts = await romanizeSegmentsLLMCore(segTexts, {
     lang: "yue", fullLine: fullLine,
-    langRule: "使用香港语言学学会粤拼 Jyutping，每音节带声调数字 1-6 并以空格分隔（如 喜歡=hei2 fun1、音樂=jam1 ngok6）；严禁输出普通话拼音。"
+    langRule: "粤拼 Jyutping，每音节带声调数字 1-6、空格分隔（喜歡=hei2 fun1）；禁普通话拼音。",
+    validate: function (v, t) { return romanResultValidForLang(v, t, "yue"); }
   });
   if (!parts) return null;
   for (var i = 0; i < parts.length; i++) {
