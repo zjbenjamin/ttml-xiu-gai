@@ -1192,12 +1192,12 @@
       .import-deck .dz-btns { justify-content: flex-start; }
       .import-deck #embedStatus { max-width: none; margin: 10px 0 0; text-align: left; }
       .import-deck .alert { margin-top: 10px; }
-      .gh-repo { margin-top: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; background: var(--bg-raise); }
-      .gh-repo-head { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 4px 10px; }
-      .gh-repo-head b { font-size: 14px; text-align: left; }
-      .gh-repo-head .t-hint { grid-column: 1 / -1; text-align: left; line-height: 1.55; }
-      .gh-repo-head #ghToggle { justify-self: end; }
-      .gh-repo-body { margin-top: 8px; }
+      .gh-repo { margin-top: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: var(--bg-raise); }
+      .gh-repo-head { display: grid; grid-template-columns: minmax(0,1fr) auto; grid-template-areas: "title toggle" "hint hint"; align-items: center; gap: 3px 12px; }
+      .gh-repo-head b { grid-area: title; font-size: 14px; text-align: left; }
+      .gh-repo-head .t-hint { grid-area: hint; text-align: left; line-height: 1.55; }
+      .gh-repo-head #ghToggle { grid-area: toggle; justify-self: end; }
+      .gh-repo-body { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
       .gh-repo-body[hidden] { display: none; }
       .gh-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
       .gh-grid .field label { font-size: 12px; color: var(--ink-2); display: block; margin-bottom: 5px; }
@@ -1206,11 +1206,17 @@
       .gh-keyrow { display: flex; gap: 8px; align-items: flex-end; }
       .gh-keyrow .field { flex: 1; min-width: 0; }
       .gh-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+      .gh-search { display: flex; gap: 8px; margin-top: 12px; align-items: stretch; }
+      .gh-search input { flex: 1 1 auto; min-width: 0; min-height: 40px; box-sizing: border-box; }
+      .gh-search .btn { flex: none; }
+      .gh-file[hidden] { display: none; }
       .gh-status { font-size: 13px; margin-top: 8px; overflow-wrap: anywhere; }
       .gh-status.err { color: var(--err, #c0392b); }
       .gh-status.ok { color: var(--ok, #1e7d32); }
       .gh-files { margin-top: 8px; display: grid; gap: 6px; }
-      .gh-login { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+      .gh-login { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .gh-bound-repo { margin: 0 0 10px; font-size: 12.5px; color: var(--ink-2); line-height: 1.55; overflow-wrap: anywhere; }
+      .gh-bound-repo a { color: var(--ink-2); text-underline-offset: 3px; }
       .gh-login .gh-avatar { width: 30px; height: 30px; border-radius: 50%; }
       .gh-device { margin-top: 10px; text-align: left; }
       .gh-device[hidden] { display: none; }
@@ -3150,12 +3156,11 @@
         </div>
         <div class="gh-repo" id="ghRepoPanel">
           <div class="gh-repo-head">
-            <b>一键贡献 · GitHub 仓库</b>
-            <span class="t-hint">贡献到仓库自动发发行版；也可下载、载入贡献歌词。</span>
+            <b>一键贡献</b>
             <button class="btn small" id="ghToggle" type="button" aria-expanded="false">展开</button>
+            <span class="t-hint">贡献后自动发发行版；也可查看、下载已有歌词。</span>
           </div>
           <div class="gh-repo-body" id="ghRepoBody" hidden>
-<p class="t-hint" style="margin:0;">仓库：<a id="ghBoundRepoLink" href="https://github.com/zjbenjamin/ttml-lyrics" target="_blank" rel="noopener noreferrer"><b id="ghBoundRepo">zjbenjamin/ttml-lyrics</b></a>（main）<span id="ghBoundRepoNote"></span></p>
             <div class="gh-login" id="ghLoginRow">
               <span class="t-hint">未登录：点右上角「GitHub 登录」。</span>
             </div>
@@ -3171,15 +3176,21 @@
               <div class="t-hint" id="ghDeviceHint" style="margin-top:6px;">等待授权…切回本页自动完成。</div>
             </div>
             <details class="gh-advanced" id="ghAdvanced">
-              <summary>高级设置：改用访问令牌</summary>
+              <summary>高级设置</summary>
+              <p class="gh-bound-repo" style="margin-top:8px;">目标仓库：<a id="ghBoundRepoLink" href="https://github.com/zjbenjamin/ttml-lyrics" target="_blank" rel="noopener noreferrer"><span id="ghBoundRepo">zjbenjamin/ttml-lyrics</span></a>（main）<span id="ghBoundRepoNote"></span></p>
               <div class="gh-keyrow" style="margin-top:8px;">
                 <div class="field"><label for="ghToken">访问令牌（一键贡献时需要）</label><input id="ghToken" class="mono" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…（公开仓库载入可不填）" /></div>
                 <button class="btn small" id="ghTokenToggle" type="button">显示</button>
               </div>
               <p class="t-hint" style="margin:6px 0 0;">fine-grained PAT：仓库主选目标仓库给 Contents 读写；别人 fork 后给 Contents 与 Pull requests 读写，贡献自动提 PR。凭据加密存在本机。</p>
             </details>
+            <div class="gh-search" role="search">
+              <input id="ghSearchInput" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="搜歌名 / 歌手，登录后可搜" aria-label="搜索贡献歌词（歌名或歌手）" />
+              <button class="btn small primary" id="ghSearchBtn" type="button">搜索</button>
+              <button class="btn small ghost" id="ghSearchClear" type="button" hidden>清除</button>
+            </div>
             <div class="gh-actions">
-              <button class="btn small primary" id="ghListBtn" type="button">查看贡献歌词</button>
+              <button class="btn small" id="ghListBtn" type="button">查看全部歌词</button>
               <button class="btn small ghost" id="ghUndoBtn" type="button" hidden>撤销载入</button>
             </div>
             <div class="gh-status" id="ghStatus" role="status"></div>
@@ -3681,7 +3692,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.3.8";
+var APP_VERSION = "v2.3.9";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 /* Fork 绑定：工具被 fork 后部署到 owner.github.io/<tool-repo>/ 时，
    一键贡献自动改绑 fork 者自己的 owner/ttml-lyrics；原站与本地/
@@ -3716,8 +3727,8 @@ function syncGhBoundRepoUI() {
   if (name) name.textContent = BOUND_GITHUB_REPO;
   if (link) link.href = "https://github.com/" + BOUND_GITHUB_REPO;
   if (note) note.textContent = BOUND_GITHUB.isFork
-    ? "已按当前 Pages 地址（" + BOUND_GITHUB.owner + ".github.io/" + BOUND_GITHUB.toolRepo + "）自动绑定 fork 仓库。"
-    : "原站绑定。";
+    ? "，已按当前 Pages 地址自动绑定。"
+    : "";
 }
 function parseAppVersion(html) {
   var m = String(html || "").match(/APP_VERSION\s*=\s*"(v\d+(?:\.\d+)*)"/) ||
@@ -17836,12 +17847,62 @@ async function ghListFiles() {
       row.appendChild(head); row.appendChild(actions);
       list.appendChild(row);
     });
-    setGhStatus("找到 " + items.length + " 个 TTML，点「预览」在歌词板看样式，「下载文件」或「发行版下载」直接存到本地，或「载入编辑」进编辑区。无需登录。", "ok");
+    setGhStatus("找到 " + items.length + " 个 TTML，点「下载文件」直接存到本地，也可预览或载入编辑。", "ok");
     return items;
   } catch (err) {
     setGhStatus(err.message || "列目录失败。", "err");
   } finally { btn.disabled = false; }
   return [];
+}
+
+/* ---- 搜索仓库内贡献歌词（登录后；结果可直接下载/预览/载入） ---- */
+function ghSearchNormalize(s) {
+  return String(s || "").toLowerCase().normalize("NFKC")
+    .replace(/\.ttml$/i, "").replace(/[\s\-_·•・,，.。/\\|()（）【】\[\]&＆'’"]+/g, "");
+}
+function ghApplySearchFilter(query) {
+  var terms = String(query || "").trim().split(/\s+/).filter(Boolean)
+    .map(ghSearchNormalize).filter(Boolean);
+  var rows = document.querySelectorAll("#ghFileList .gh-file");
+  var shown = 0;
+  rows.forEach(function (row) {
+    var hay = ghSearchNormalize(row.dataset.ghName || row.textContent);
+    var hit = !terms.length || terms.every(function (t) { return hay.indexOf(t) >= 0; });
+    row.hidden = !hit;
+    if (hit) shown++;
+  });
+  /* 预览板若属于被过滤掉的歌，一并收起，避免悬空。 */
+  if (ghPreviewState.row && ghPreviewState.row.hidden) ghClosePreview(false);
+  var clear = $("ghSearchClear");
+  if (clear) clear.hidden = !terms.length;
+  return { shown: shown, total: rows.length };
+}
+async function ghSearchFiles() {
+  var input = $("ghSearchInput");
+  var query = input ? input.value.trim() : "";
+  if (!currentGithubConfig().token) {
+    setGhStatus("搜索需要先登录 GitHub：点页面右上角「GitHub 登录」，登录后再搜歌名 / 歌手下载。", "err");
+    var top = $("ghTopLoginBtn");
+    if (top) top.focus();
+    return;
+  }
+  if (!query) {
+    var all = ghApplySearchFilter("");
+    if (!all.total) await ghListFiles();
+    else setGhStatus("已显示全部 " + all.total + " 首，点「下载文件」直接存到本地。", "ok");
+    return;
+  }
+  var btn = $("ghSearchBtn");
+  if (btn) btn.disabled = true;
+  try {
+    if (!document.querySelector("#ghFileList .gh-file")) await ghListFiles();
+    var r = ghApplySearchFilter(query);
+    if (!r.total) return; /* 列表加载失败时保留原错误提示 */
+    setGhStatus(r.shown
+      ? ("搜到 " + r.shown + " 首（共 " + r.total + " 首），点「下载文件」直接存到本地，也可预览或载入编辑。")
+      : ("没搜到「" + query + "」，换歌名或歌手关键词试试，或点「查看全部歌词」。"),
+      r.shown ? "ok" : "err");
+  } finally { if (btn) btn.disabled = false; }
 }
 
 /* ---- 贡献歌词歌词板预览（只读） ----
@@ -19109,7 +19170,29 @@ async function ghFinishLogin(accessToken) {
     k.type = "text"; tt.textContent = "隐藏";
   });
   var listBtn = $("ghListBtn");
-  if (listBtn) listBtn.addEventListener("click", ghListFiles);
+  if (listBtn) listBtn.addEventListener("click", function () {
+    var si = $("ghSearchInput");
+    if (si) si.value = "";
+    ghApplySearchFilter("");
+    ghListFiles();
+  });
+  var searchBtn = $("ghSearchBtn");
+  if (searchBtn) searchBtn.addEventListener("click", ghSearchFiles);
+  var searchInput = $("ghSearchInput");
+  if (searchInput) {
+    searchInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); ghSearchFiles(); }
+    });
+    searchInput.addEventListener("input", function () {
+      if (!searchInput.value.trim()) ghApplySearchFilter("");
+    });
+  }
+  var searchClear = $("ghSearchClear");
+  if (searchClear) searchClear.addEventListener("click", function () {
+    if (searchInput) { searchInput.value = ""; searchInput.focus(); }
+    var r = ghApplySearchFilter("");
+    if (r.total) setGhStatus("已清除搜索，显示全部 " + r.total + " 首。", "ok");
+  });
   /* ?preview=<歌词文件名>：从歌词仓库「预览歌词」按钮直达，
      自动展开贡献板块、列歌词并歌词板预览该歌（只读）。 */
   try {
