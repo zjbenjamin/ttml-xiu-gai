@@ -5596,6 +5596,8 @@
                 <button type="button" class="btn small ghost" id="overwriteGateCancelBtn">取消</button>
               </div>
             </div>
+            <div class="roman-align-warn" id="romanAlignWarn" hidden>
+              <div id="romanAlignWarnText" role="status"></div>
               <button type="button" class="btn small primary" id="romanAlignFixBtn">按正文分段修注音</button>
             </div>
             <p class="overwrite-status" id="overwriteStatus" role="status"></p>
@@ -5973,7 +5975,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v3.0.1";
+var APP_VERSION = "v3.0.2";
 /* Brand logos: inline SVG marks per LLM provider (no external
    requests). Official brand marks (Simple Icons / Lobe Icons paths) so each provider /
    model is recognisable at chip size. */
@@ -9303,6 +9305,30 @@ function segmenterLangFor(text, line) {
 var JA_VARIANT_MAP = { "⻑": "長", "⻔": "門", "⻝": "食", "⻘": "青", "⻢": "馬", "⻣": "骨", "⻤": "鬼", "⻥": "魚", "⻦": "鳥", "⻨": "麦", "⻩": "黄", "⻜": "飛" };
 function normalizeJaVariants(text) {
   return String(text || "").replace(/[\u2e80-\u2fdf]/g, function (c) { return JA_VARIANT_MAP[c] || c; });
+}
+/* Kana input normalisation for romanization only: NFKC folds half-width
+   kana (ﾃｨ → ティ) without changing the lyric text stored in the TTML. */
+function normalizeJaRomanInput(text) {
+  var s = normalizeJaVariants(text);
+  if (/[\uff61-\uff9f]/.test(s) && typeof s.normalize === "function") {
+    try { s = s.normalize("NFKC"); } catch (e) { /* older JS engines */ }
+  }
+  return s;
+}
+/* は / へ have particle readings only in grammatical position. A small
+   contextual check fixes common lyric forms (僕は, あなたは, 未来へ)
+   while protecting lexical words such as はな, はじめ, こんにちは. */
+function isJaParticleAt(text, index, kana) {
+  var s = String(text || ""), before = s.slice(0, index), after = s.slice(index + 1);
+  if ((kana !== "は" && kana !== "へ") || index <= 0) return false;
+  if (!before || /[\s「『（([{]$/.test(before)) return false;
+  if (/^(?:こんにちは|こんばんは|こんちは|ちはや|はは|ははは|へへ+|へえ|へぇ)$/.test(s)) return false;
+  var prev = before.charAt(before.length - 1), next = after.charAt(0);
+  if (/[\u3400-\u9fff\u3005\u30a0-\u30ff]/.test(prev)) return true;
+  if (/(?:あなた|わたし|ぼく|きみ|かれ|かのじょ|だれ|なに|これ|それ|あれ|ここ|そこ|どこ|みんな|ふたり|ひとり|いま|こころ|ゆめ|あい|そら|よる|あした|きょう|では|には|とは|から|まで|だけ|さえ|ほど|より|でも|なら|そして|それでも)$/.test(before)) return true;
+  if (!after.trim() || /^[、。！？!?…」』）)\]}]/.test(after)) return true;
+  if (/[\u3400-\u9fff\u3005]/.test(next || "")) return true;
+  return false;
 }
 function jaUnitClass(t) {
   var s = normalizeJaVariants(t);
@@ -16645,6 +16671,22 @@ function syncComponentUI() {
       detEl.textContent = "载入后这里显示认出的语言，认错了手动改。";
     }
   }
+  /* merged 注音 spans are invisible in 光锥音乐: warn in place
+     with the one-click per-body-span repair */
+  var alignWarn = $("romanAlignWarn");
+  if (alignWarn) {
+    var alignBad = file && file.model ? romanAlignIssueLines(file.model, true) : [];
+    alignWarn.hidden = !alignBad.length;
+    if (alignBad.length) {
+      var alignText = $("romanAlignWarnText");
+      if (alignText) {
+        alignText.textContent = "注音分段与正文不一致（" + alignBad.length +
+          " 行）：注音合并跨了多段正文，光锥音乐只显示与正文单段完全对齐的注音，所以只剩零星几段。导出时会自动拆分，也可以先一键修复，歌词板立刻按正文逐段显示。";
+      }
+      var alignBtn = $("romanAlignFixBtn");
+      if (alignBtn) alignBtn.disabled = busyAny;
+    }
+  }
 }
 function snapshotOverwrite(file, scope) {
   return {
@@ -16762,51 +16804,6 @@ function romanAlignIssueLines(model, cheap) {
     }
   });
   return out;
-}
-/* 注音分段不一致静默自动修复：载入/预览时直接按正文逐段拆分，
-   不弹提示、不出警告框；拆不出的保留原样，导出时再自动拆。 */
-function autoRepairRomanAlignmentSilent(model) {
-  if (!model || !model.lines) return 0;
-  var fixed = 0;
-  model.lines.forEach(function (line) {
-    [["main", line], ["bg", bgRomanLine(line)]].forEach(function (pair) {
-      var part = pair[0], job = pair[1];
-      if (!job || !lineRomanAlignIssue(job, false)) return;
-      var parts = splitRomanToBodySpans(job);
-      if (!parts) return;
-      var body = romanBodyUnits(job);
-      if (!body || body.length !== parts.length) return;
-      var rlang = detectRomanLang(job).lang;
-      if (romanToneStripApplies(rlang) && !jyutToneOn())
-        parts = parts.map(function (x) { return stripJyutTones(x); });
-      var timedNew = body.map(function (u, k) {
-        return { text: parts[k], begin: u.begin, end: u.end };
-      });
-      if (part === "bg") {
-        if (rlang) line.bgRomanLang = romanLangTag(rlang);
-        line.bgRoman = parts.filter(function (x) { return !!x; }).join(" ");
-        line.bgRomanOrig = line.bgRoman;
-        line.bgRomanTimed = timedNew;
-        line.bgRomanGaps = spacedGaps(body.length);
-        line.bgRomanTimedCover = true;
-        line.bgRomanMissing = [];
-        if (line.bgRomanSource !== "head") line.bgRomanSource = "generated";
-        line._bgRomanSplitCache = null;
-      } else {
-        if (rlang) job.romanLang = romanLangTag(rlang);
-        job.roman = parts.join(" ");
-        job.romanOrig = job.roman;
-        job.romanTimed = timedNew;
-        job.romanGaps = spacedGaps(body.length);
-        job.romanTimedCover = true;
-        job.romanMissing = [];
-        if (job.romanSource !== "head") job.romanSource = "generated";
-        job._romanSplitCache = null;
-      }
-      fixed++;
-    });
-  });
-  return fixed;
 }
 function repairRomanAlignment() {
   var file = state.files[state.active];
@@ -17929,8 +17926,10 @@ function renderLines(opts) {
         (detBadge.lang ? esc(romanLangName(detBadge.lang)) + "注音" : "方言未识别") + "</span>";
     } else if (line.roman) badges += '<span class="badge py' + (opts.roman ? " off" : "") + '">音译</span>';
     if (lineRomanNeedsFix(line)) badges += '<span class="badge py" title="原注音疑似错语言或读音不准（如日语混入拼音、韩语截断），点「覆盖新注音」纠正">注音待纠正</span>';
+    if (lineRomanAlignIssue(line, true)) badges += '<span class="badge py" title="注音合并跨了多段正文，光锥音乐只显示与正文单段完全对齐的注音。点「1 · 注音和翻译」里的「按正文分段修注音」，或直接导出（导出时自动拆分）">注音分段不一致</span>';
     var pseudoBadge = bgRomanLine(line);
     if (pseudoBadge && lineRomanNeedsFix(pseudoBadge)) badges += '<span class="badge py" title="背景注音疑似错语言或读音不准，点「覆盖新注音」纠正">背景注音待纠正</span>';
+    if (pseudoBadge && lineRomanAlignIssue(pseudoBadge, true)) badges += '<span class="badge py" title="背景注音合并跨了多段背景歌词，点「按正文分段修注音」或直接导出自动拆分">背景注音分段不一致</span>';
     if (line.translation && !isChineseMetaLine(line)) badges += '<span class="badge tr">翻译</span>';
     if (line.bg !== null) badges += '<span class="badge bg">背景人声</span>';
     if (line.syllUnits) badges += '<span class="badge tr">已分音节 ' + line.syllCount + ' 段</span>';
@@ -18552,6 +18551,16 @@ function renderPreview(opts) {
     var label = needRoman && needTrans ? "暂无注音和翻译" : needRoman ? "暂无注音" : "还没翻译";
     html += '<div class="pv-empty"><div>' + label + '，在「1 · 注音和翻译」里生成。</div></div>';
   })();
+  /* merged 注音 spans render sparse here exactly as in 光锥音乐；
+     say so on the board and offer the per-body-span repair */
+  (function () {
+    var alignBad = romanAlignIssueLines(model, true);
+    if (!alignBad.length) return;
+    var busy = typeof overwriteJob !== "undefined" && !!overwriteJob;
+    html += '<div class="pv-empty"><div>注音分段与正文不一致（' + alignBad.length +
+      ' 行），光锥可能不显示合并的注音，下面只显示与正文单段对齐的几段。</div>' +
+      '</div>';
+  })();
   /* duet view: V1 / chorus left, V2 right, unmarked centre;
      注音 / 原文 / 背景 / 翻译 move as one block with the voice */
   var voiceInfo = voiceInfoForModel(model);
@@ -18607,6 +18616,7 @@ function renderPreview(opts) {
                 : (pvDet.lang ? "无" + romanLangName(pvDet.lang) + "注音" : "方言未识别")) + "</span>";
     }
     if (lineRomanNeedsFix(line)) st += '<span class="pv-chip warn">注音待纠正</span>';
+    if (lineRomanAlignIssue(line, true)) st += '<span class="pv-chip warn">注音分段不一致 · 光锥可能不显示</span>';
     if (line.bg !== null) st += '<span class="pv-chip bgc">含背景歌词</span>';
     st += "</div>";
     h += st;
@@ -21189,12 +21199,28 @@ var KANA_ROMAJI = {
   "てゅ": "tyu", "でゅ": "dyu", "ふゅ": "fyu", "ゕ": "ka", "ゖ": "ke"
 };
 function kanaToRomaji(input) {
-  var s = String(input || "");
+  var s = normalizeJaRomanInput(input);
+  var lexicalKana = { "こんにちは": "konnichiwa", "こんばんは": "konbanwa", "こんちは": "konchiwa" };
+  if (lexicalKana[s]) return lexicalKana[s];
   var out = "", sokuon = false, lastVowel = "", i;
   for (i = 0; i < s.length; i++) {
     var ch = s.charAt(i), code = s.charCodeAt(i);
     if (ch === "ー") { if (lastVowel) out += lastVowel; continue; }
     if (code >= 0x30a1 && code <= 0x30f6) ch = String.fromCharCode(code - 0x60);
+    if ((ch === "は" || ch === "へ") && isJaParticleAt(s, i, ch)) {
+      out += ch === "は" ? "wa" : "e";
+      lastVowel = ch === "は" ? "a" : "e";
+      continue;
+    }
+    if (ch === "ん") {
+      var nxN = s.charAt(i + 1), nxCode = s.charCodeAt(i + 1);
+      if (nxCode >= 0x30a1 && nxCode <= 0x30f6) nxN = String.fromCharCode(nxCode - 0x60);
+      /* Hepburn uses n' before a vowel or y, so しんよう becomes shin'you
+         instead of the ambiguous shinyou. */
+      out += /[あいうえおやゆよぁぃぅぇぉ]/.test(nxN) ? "n'" : "n";
+      lastVowel = "";
+      continue;
+    }
     if (ch === "っ") { sokuon = true; continue; }
     var r = null;
     if (i + 1 < s.length) {
@@ -21253,6 +21279,9 @@ function hangulToRR(input) {
   var K_JONG = { 1: 1, 2: 1, 3: 1, 9: 1, 24: 1 };
   var T_JONG = { 7: 1, 19: 1, 20: 1, 22: 1, 23: 1, 25: 1, 27: 1 };
   var P_JONG = { 14: 1, 17: 1, 18: 1, 26: 1 };
+  /* ㅑ/ㅕ/ㅛ/ㅠ/ㅣ after a coda can trigger an epenthetic ㄴ/ㄹ:
+     학여울 → hangnyeoul, 알약 → allyak. */
+  var KO_YOD_INSERT = { 2: 1, 3: 1, 6: 1, 7: 1, 12: 1, 17: 1, 20: 1 };
   for (i = 0; i < s.length; i++) {
     var cur = syl[i];
     if (!cur) { out += s.charAt(i); continue; }
@@ -21268,6 +21297,35 @@ function hangulToRR(input) {
       final = "l"; next.liaised = "l";
     } else if (next && cur.jong === 8 && next.cho === 2) {
       next.liaised = "l";
+    } else if (next && next.cho === 11 && (cur.jong === 7 || cur.jong === 25) &&
+               (next.jung === 20 || next.jung === 6 || next.jung === 2 || next.jung === 3 || next.jung === 7 || next.jung === 12 || next.jung === 17)) {
+      /* ㄷ/ㅌ + 이/여/야 계列先腭音化：같이 gachi、굳이 guji。 */
+      final = "";
+      next.liaised = cur.jong === 7 ? "j" : "ch";
+    } else if (next && next.cho === 5 && cur.jong > 0) {
+      /* ㄹ after a coda undergoes liquid/nasal assimilation:
+         독립 dongnip, 십리 simni, 종로 jongno, 신라 silla. */
+      if (K_JONG[cur.jong]) final = "ng";
+      else if (P_JONG[cur.jong]) final = "m";
+      else if (T_JONG[cur.jong] || cur.jong === 5 || cur.jong === 6) final = "n";
+      if (final === "l") next.liaised = "l";
+      else next.liaised = "n";
+    } else if (next && next.cho === 11 && cur.jong > 0 && KO_YOD_INSERT[next.jung] &&
+               (K_JONG[cur.jong] || P_JONG[cur.jong] || T_JONG[cur.jong] ||
+                cur.jong === 8 || RR_FINAL[cur.jong] === "l")) {
+      /* ㄴ/ㄹ insertion before yod-vowels is distinct from ordinary liaison;
+         nasal codas such as ㅁ in 사람이 keep ordinary liaison (sarami). */
+      if (cur.jong === 8 || RR_FINAL[cur.jong] === "l") {
+        final = "l"; next.liaised = "l";
+      } else if (K_JONG[cur.jong]) {
+        final = "ng"; next.liaised = "n";
+      } else if (P_JONG[cur.jong]) {
+        final = "m"; next.liaised = "n";
+      } else if (T_JONG[cur.jong] || cur.jong === 5 || cur.jong === 6) {
+        final = "n"; next.liaised = "n";
+      } else {
+        next.liaised = "n";
+      }
     } else if (next && (cur.jong === 27 || cur.jong === 6 || cur.jong === 15) && ASP_MAP[next.cho]) {
       /* 激音化：ㅎ/ㄶ/ㅀ + ㄱ/ㄷ/ㅂ/ㅈ（놓고 noko、많고 manko） */
       final = cur.jong === 6 ? "n" : cur.jong === 15 ? "l" : "";
@@ -21275,6 +21333,9 @@ function hangulToRR(input) {
     } else if (next && next.cho === 18 && (K_JONG[cur.jong] || T_JONG[cur.jong] || P_JONG[cur.jong])) {
       /* 激音化：ㄱ/ㄷ/ㅂ/ㅈ + ㅎ（축하 chuka、못해 motae、입학 ipak） */
       var asp2 = K_JONG[cur.jong] ? "k" : P_JONG[cur.jong] ? "p" : (cur.jong === 22 ? "ch" : "t");
+      /* ㄷ/ㅌ + ㅎ + 이 계列: 굳히다 is guchida, not gutida. */
+      if (asp2 === "t" && (next.jung === 20 || next.jung === 6 || next.jung === 2 ||
+          next.jung === 3 || next.jung === 7 || next.jung === 12 || next.jung === 17)) asp2 = "ch";
       final = "";
       next.liaised = asp2;
     } else if (next && (next.cho === 2 || next.cho === 6)) {
@@ -21365,6 +21426,7 @@ var JA_WORD_ROMAJI = {
   "混ざり": "mazari", "溺れて": "oborete", "溺れる": "oboreru",
   "愛して": "aishite", "踊ろう": "odorou", "踊る": "odoru",
   "音楽": "ongaku", "音樂": "ongaku", "明日": "ashita", "今日": "kyou", "昨日": "kinou", "今にも": "imanimo",
+  "こんにちは": "konnichiwa", "こんばんは": "konbanwa", "こんちは": "konchiwa",
   "二人": "futari", "一人": "hitori", "大人": "otona", "子供": "kodomo",
   "長い": "nagai", "長く": "nagaku", "一度": "ichido", "余所": "yoso",
   "部屋": "heya", "言葉": "kotoba", "気持ち": "kimochi", "願い": "negai", "願って": "negatte",
@@ -21445,12 +21507,18 @@ var JA_WORD_ROMAJI = {
 /* Japanese text → romaji via the word table + kana conversion.
    Returns null when a kanji has no known reading here. */
 function jaDictRomanize(text) {
-  var s = normalizeJaVariants(text);
+  var s = normalizeJaRomanInput(text);
   if (s === "は") return "wa";
   if (s === "へ") return "e";
   if (s === "を") return "o";
   var out = "", i = 0;
   while (i < s.length) {
+    var ch0 = s.charAt(i);
+    if ((ch0 === "は" || ch0 === "へ") && isJaParticleAt(s, i, ch0)) {
+      out += ch0 === "は" ? "wa" : "e";
+      i++;
+      continue;
+    }
     var hit = null, len;
     for (len = Math.min(6, s.length - i); len >= 1; len--) {
       var w = s.slice(i, i + len);
@@ -21598,12 +21666,18 @@ var JA_KANJI_FALLBACK = {
   "呟": "tsubuya", "囁": "sasaya", "丈": "jou", "夫": "bu"
 };
 function jaFallbackRomanize(text) {
-  var s = normalizeJaVariants(text);
+  var s = normalizeJaRomanInput(text);
   if (s === "は") return "wa";
   if (s === "へ") return "e";
   if (s === "を") return "o";
   var out = "", i = 0;
   while (i < s.length) {
+    var ch0 = s.charAt(i);
+    if ((ch0 === "は" || ch0 === "へ") && isJaParticleAt(s, i, ch0)) {
+      out += ch0 === "は" ? "wa" : "e";
+      i++;
+      continue;
+    }
     var hit = null, len;
     for (len = Math.min(6, s.length - i); len >= 1; len--) {
       var w = s.slice(i, i + len);
@@ -22279,12 +22353,12 @@ function cleanRomanText(s) {
 function romanLangPrompt(lang) {
   var meta = ROMAN_LANG_META[lang] || {};
   var extra = "";
-  if (lang === "ja") extra = "日语歌词里的汉字必须按日语实际读音转写（長く＝nagaku、僕＝boku、頭＝atama、願って＝negatte），绝对禁止汉语拼音和 á ǎ à 等拼音声调符号。";
+  if (lang === "ja") extra = "日语歌词里的汉字必须按日语实际读音转写（長く＝nagaku、僕＝boku、頭＝atama、願って＝negatte）；助词は读 wa、へ读 e、を读 o；拨音ん在元音或 y 前写作 n'（如 しんよう＝shin'you）；长音统一用纯 ASCII 的 ou / oo / uu 写法，禁止汉语拼音和 á ǎ à 等拼音声调符号。";
   else if (lang === "yue") extra = "每个音节带声调数字 1-6（我唔知＝ngo5 m4 zi1、喜歡＝hei2 fun1），绝对禁止普通话拼音。";
   else if (lang === "nan") extra = "用台罗 Tai-lo 并保留声调符号（阮＝gún、啥物＝siánn-mih、袂＝bē、佇＝tī），绝对禁止普通话拼音。";
   else if (isDialectLang(lang)) extra = "这是" + meta.name + "发音，按该方言实际读音转写，绝对禁止用普通话拼音冒充；声调数字" + (jyutToneOn() ? "可以带" : "不要带") + "。";
   else if (lang === "zh") extra = "带声调符号，音节之间用空格分隔。";
-  else if (lang === "ko") extra = "逐词转写并考虑连音（사람처럼＝saramcheoreom、올라＝olla、몰라＝molla）。";
+  else if (lang === "ko") extra = "采用韩国国立国语院 Revised Romanization，以标准韩语实际发音为准，逐词转写并处理连音、鼻音化、流音化、腭音化和 ㄴ 插入；例如 사람처럼＝saramcheoreom、올라＝olla、몰라＝molla、독립＝dongnip、십리＝simni、종로＝jongno、왕십리＝wangsimni、같이＝gachi、굳히다＝guchida、학여울＝hangnyeoul、알약＝allyak。不要机械地逐个谚文字母替换，也不要省略音节。";
   else if (isLatinRomanLang(lang)) extra = "原文是拉丁字母，不要原样抄写：按" + meta.name + "实际读音写成纯 ASCII 拼读转写（去声调符号，如越南语 tiếng việt＝tieng viet、thương＝tuong，法语 amour＝amur、toujours＝tuzhur，西班牙语 corazón＝korason），逐词一个 token；混在里面的英语词和符号不要注音、直接略去。";
   else if (lang === "hmn") extra = "这是苗语，必须用苗语罗马字 RPA 转写：每个音节以声调字母结尾（b、s、m、v、j、g、d，或 y、e、i、o 等结尾标记）或不带标记（如 kuv 我、koj 你、hlub 爱、hmoob 苗、nkauj 姑娘、ntxhais 女儿）。原文是汉字时，汉字是按苗语演唱的，要写这些汉字在苗语里的实际读音，逐字一个音节、音节之间用空格分开，不要黏连成长串（格式例：今日祭此身为誓＝xiu ta lao yo pei yi nuo，不要写成 xiutalaoy ope iyi nuo），绝对禁止按普通话或汉语方言读汉字、禁止普通话拼音音节冒充，不要声调数字、不要 á ǎ à 等拼音声调符号。原文已是 RPA 拉丁苗文时原样输出。";
   return "源语言是" + (meta.name || lang) + "，用" + (meta.system || "通行拉丁转写") + "逐词转写，词与词之间用空格分隔。" + extra;
@@ -22794,7 +22868,7 @@ async function romanizeSegmentsForLine(line, force, lang) {
       }
     }
   }
-  var cacheKey = "v6|" + lang + "|" + (llmActive() ? "llm:" + (llmConfig().model || "") : "free") + "\n" + segTexts.join("\u0001") +
+  var cacheKey = "v7|" + lang + "|" + (llmActive() ? "llm:" + (llmConfig().model || "") : "free") + "\n" + segTexts.join("\u0001") +
     "\n" + (line.hasRuby ? romanFromRuby(line) : "");
   if (!force && romanLineCache[cacheKey]) {
     var cachedParts = await romanLineCache[cacheKey];
@@ -23430,7 +23504,6 @@ function loadTextInto(name, text, silent) {
   text = raw;
   var model = buildModel(parsed.doc, name);
   if (!model.lines.length) { showError("没有找到歌词行。"); return false; }
-  autoRepairRomanAlignmentSilent(model);
   var existing = -1, i;
   for (i = 0; i < state.files.length; i++) if (state.files[i].name === name) existing = i;
   var entry = { name: name, text: text, baseDoc: parsed.doc, baseDocText: text, _byteLen: byteLen(text), model: model, replaceBackup: null, _baseCounts: liveCompCounts(model), _baseContent: modelContentSnapshot(model), _reloadBackup: null };
@@ -23448,11 +23521,16 @@ function loadTextInto(name, text, silent) {
   if (toneEl) toneEl.checked = false;
   $("workspace").hidden = false;
   $("actionbar").hidden = false;
+  var alignBad = romanAlignIssueLines(model, true);
   if (existing >= 0 && !silent) {
     setOverwriteStatus("同名文件「" + name + "」已重载，上一版（含编辑）可点「撤销重载」恢复。", "ok");
   }
-  if (!silent) showOk("已载入「" + name + "」" + (convertedFrom ? "（由 " + convertedFrom + " 转成 TTML）" : "") + "：" + model.lines.length + " 行歌词，拼音 " + (model.counts.ruby + model.counts.roman) + " 处，翻译 " + model.counts.trans + " 行。");
+  if (!silent) showOk("已载入「" + name + "」" + (convertedFrom ? "（由 " + convertedFrom + " 转成 TTML）" : "") + "：" + model.lines.length + " 行歌词，拼音 " + (model.counts.ruby + model.counts.roman) + " 处，翻译 " + model.counts.trans + " 行。" +
+    (alignBad.length ? "注意：注音分段与正文不一致（" + alignBad.length + " 行），光锥可能不显示合并的注音，可按正文分段修。" : ""));
   renderAll();
+  if (alignBad.length) {
+    setRomanStatus("注音分段与正文不一致（" + alignBad.length + " 行）：合并跨段的注音在光锥音乐里不会显示。点「按正文分段修注音」，或直接导出（导出时自动拆分）。", "err");
+  }
   return true;
 }
 
@@ -23821,6 +23899,7 @@ $("overwriteApplyPartialBtn").addEventListener("click", function () { applyPendi
 $("overwriteRetryFailedBtn").addEventListener("click", function () { retryFailedOnly(); });
 $("overwriteCancelPartialBtn").addEventListener("click", function () { cancelPendingPartial(); });
 $("overwriteUndoBtn").addEventListener("click", function () { undoOverwrite(); });
+$("romanAlignFixBtn").addEventListener("click", function () { repairRomanAlignment(); });
 $("overwriteRetryBtn").addEventListener("click", function () { retryFailedOnly(); });
 $("overwriteGateConfigBtn").addEventListener("click", function () { openLlmConfigForOverwrite(); });
 $("overwriteGateContinueBtn").addEventListener("click", function () {
@@ -24510,7 +24589,7 @@ function guardExport(file) {
   var bad = exportRomanProblems(file);
   if (!bad.length) return true;
   var names = bad.map(function (n) { return "第 " + n + " 行"; }).join("、");
-  setRomanStatus(names + " 注音错语言 / 读音不准、未补全或分段无法修复，点「覆盖新注音」纠正，或关掉注音开关再导出。", "err");
+  setRomanStatus(names + " 注音错语言 / 读音不准、未补全或分段无法修复，先点「按正文分段修注音」或「覆盖新注音」纠正，或关掉注音开关再导出。", "err");
   toast("注音有问题，已拦下导出：" + names);
   return false;
 }
@@ -25054,7 +25133,6 @@ async function ghPreviewFile(item, btn, row) {
     var parsed = parseXML(text);
     if (parsed.error) throw new Error("这份歌词解析失败：" + parsed.error);
     var model = buildModel(parsed.doc, item.name);
-    autoRepairRomanAlignmentSilent(model);
     if (!model.lines.length) throw new Error("这份歌词里没有歌词行。");
     ghClosePreview(false, true);
     var pvParsed = ghParseSongName(item.name);
