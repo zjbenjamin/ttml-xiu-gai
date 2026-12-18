@@ -5673,6 +5673,7 @@
                     <button class="btn small" id="llmBalanceBtn" type="button">查余额</button>
                     <button class="btn small ghost" id="llmUsageClearBtn" type="button">清空统计</button>
                   </div>
+                  <div class="llm-usage-line" id="llmQuotaOfficial">官方口径：按服务商的余额 / 套餐窗口 / 用量周期显示；查不到就明说，饼图改显本机用量，不编官方额度。</div>
                   <div class="llm-usage-pie-row">
                     <div class="llm-pie" id="llmUsagePie" role="img" aria-label="额度与用量饼图">
                       <div class="llm-pie-center"><b id="llmUsagePiePct">0%</b><span id="llmUsagePieLabel">输出占比</span></div>
@@ -5680,7 +5681,7 @@
                     <div class="llm-pie-legend">
                       <div><i class="llm-dot a"></i><span id="llmPieRowALabel">输出</span> <b id="llmPieRowA">0</b> <span id="llmPieRowAPct">0%</span></div>
                       <div><i class="llm-dot b"></i><span id="llmPieRowBLabel">输入</span> <b id="llmPieRowB">0</b> <span id="llmPieRowBPct">0%</span></div>
-                      <div class="llm-pie-note" id="llmUsagePieNote">还没有用量；调用一次后显示输入/输出占比，点「查余额」后显示额度占比。</div>
+                      <div class="llm-pie-note" id="llmUsagePieNote">还没有本机用量；调用一次后显示输入/输出占比。官方额度查不到时就看本机占比，不空白、不编数。</div>
                     </div>
                   </div>
                   <div class="llm-usage-grid">
@@ -19619,6 +19620,7 @@ function renderLlmTiers() {
     b.setAttribute("data-tier-model", t.model);
     b.addEventListener("click", function () {
       $("llmModel").value = t.model;
+      if (typeof syncLlmUsageUI === "function") syncLlmUsageUI();
       syncLlmTierActive();
       syncEngineBadge();
       setLlmStatus("");
@@ -19829,6 +19831,38 @@ function fmtLlmMoney(amount, currency) {
   var a = Number(amount) || 0;
   return sym + (Math.abs(a) > 0 && Math.abs(a) < 0.01 ? a.toFixed(6) : a.toFixed(2));
 }
+/* 官方口径（按各家官网/官方文档的计费方式，不套统一模板）：
+   - 余额型（DeepSeek/Kimi/阶跃）：只有当前余额、没有总额度，
+     饼图只能画余额构成，绝不把余额冒充「已用百分比」；
+     阶跃的累计充值/赠送是累计额、不是剩余，连构成都不能画。
+   - Key 上限型（OpenRouter）：上限按 daily/weekly/monthly/不重置
+     窗口算，本窗已用 = limit - limit_remaining，不是累计 usage。
+   - 套餐窗口型（智谱 Coding Plan / MiniMax Token·M Plan）：
+     5 小时 + 每周两层窗口，饼图画较紧的那层，文字列全两层。
+   - 组织报表型（OpenAI/Anthropic）：官方用量/费用要 Admin Key
+     按日出报表，普通模型 Key 查不到余额，明说不查。
+   - 项目限额型（Gemini）：RPM/TPM/RPD 按项目算、RPD 太平洋
+     时间午夜重置，普通 Key 没有余额接口，去 AI Studio 看。
+   - 团队预付型（xAI）：credits 在团队账上，要 Management Key
+     + team_id，普通推理 Key 查不到。
+   其余服务商：这里还没接官方额度接口（不等于官方没有），
+   明说并以控制台为准，饼图显示本机用量占比。 */
+var LLM_QUOTA_OFFICIAL = {
+  deepseek: "官方口径：预付余额（充值 + 赠送，赠送先扣），没有总额度/周期；饼图是余额构成，不是已用比例。",
+  kimi: "官方口径：可用余额 = 现金 + 代金券（现金可为负=欠费），没有总额度/周期；饼图是余额构成。日账单次日更新。",
+  stepfun: "官方口径：账户可用余额；累计充值/累计赠送是累计额、不是剩余，不能画占比，饼图显示本机用量。Step Plan 额度与账户余额是两套，不在此接口里。",
+  openrouter: "官方口径：这把 Key 的消费上限（美元）+ 重置周期（每日/每周/每月/不重置，UTC）；饼图是当前窗口已用，累计/今日/本周/本月用量另列。",
+  glm: "官方口径：GLM Coding Plan 套餐积分，5 小时 + 每周两层窗口；饼图画较紧的一层。普通按量账户余额不在此接口里。",
+  minimax: "官方口径：MiniMax 套餐 5 小时 + 每周两层窗口（部分档位/模型只有周窗口）；饼图画较紧的一层。按量余额不在此接口里。",
+  openai: "官方口径：组织用量/费用报表（按日），要组织 Admin Key；普通项目 Key 查不到余额，这里不查，饼图显示本机用量，余额去官方控制台看。",
+  anthropic: "官方口径：组织用量/费用报表，要 Admin API Key；普通模型 Key 查不到余额，这里不查，饼图显示本机用量，余额去官方控制台看。",
+  gemini: "官方口径：按项目限额 RPM/TPM/RPD（RPD 太平洋时间午夜重置）+ 付费账单；普通 Key 没有余额接口，这里不查，饼图显示本机用量，限额去 AI Studio 看。",
+  xai: "官方口径：团队预付 credits，要 Management Key + team_id；普通推理 Key 查不到余额，这里不查，饼图显示本机用量，余额去官方控制台看。"
+};
+function llmQuotaOfficialText(c) {
+  return LLM_QUOTA_OFFICIAL[c.provider] ||
+    "官方口径：这里还没接这家的官方余额/套餐查询接口（不等于官方没有），不编官方额度；饼图显示本机用量占比，余额/套餐以官方控制台为准。";
+}
 function llmBalanceSpec(c) {
   var base = String(c.base || "").replace(/\/+$/, "");
   if (!base) return null;
@@ -19855,23 +19889,54 @@ function llmBalanceSpec(c) {
 function renderLlmUsagePie(st) {
   var pie = $("llmUsagePie");
   if (!pie) return;
+  var c = llmConfig();
   var spec;
-  if (llmQuotaPie && llmQuotaPieFor === llmUsageKeyOf(llmConfig())) {
+  if (llmQuotaPie && llmQuotaPieFor === llmUsageKeyOf(c)) {
     spec = llmQuotaPie;
   } else {
+    /* 查不到官方额度（没接接口/查询失败/官方只给余额不给占比）：
+       任何模型都显示本机用量进度/占比，不空白、不冒充官方额度。 */
     var inp = st.input || 0, out = st.output || 0, tot = inp + out;
-    var outPct = tot ? out / tot * 100 : 0;
-    spec = { empty: !tot, pct: outPct, center: (tot ? Math.round(outPct) + "%" : "0%"),
-      centerLabel: "输出占比", aLabel: "输出", aValue: fmtLlmCount(out),
-      aPct: tot ? Math.round(outPct) + "%" : "0%", bLabel: "输入",
-      bValue: fmtLlmCount(inp), bPct: tot ? Math.round(100 - outPct) + "%" : "0%",
-      note: tot ? "本机累计输入/输出 tokens 占比；点「查余额/查额度」后这里换成额度占比。"
-                : "还没有用量；调用一次后显示输入/输出占比，点「查余额」后显示额度占比。" };
+    var calls = st.calls || 0, unknown = st.unknownUsage || 0;
+    var canQuery = !!llmBalanceSpec(c);
+    var tail = canQuery
+      ? "点上方按钮可查官方额度，查到后饼图换成官方口径。"
+      : "这家官方额度这里查不到，饼图就是本机用量，不编官方数。";
+    if (tot > 0) {
+      var outPct = out / tot * 100;
+      spec = { pct: outPct, center: Math.round(outPct) + "%",
+        centerLabel: "本机输出占比", aLabel: "输出", aValue: fmtLlmCount(out),
+        aPct: Math.round(outPct) + "%", bLabel: "输入",
+        bValue: fmtLlmCount(inp), bPct: Math.round(100 - outPct) + "%",
+        note: "本机累计输入/输出 tokens 占比（共 " + fmtLlmCount(st.total || tot) +
+          " tokens · " + fmtLlmCount(calls) + " 次调用）。" + tail };
+    } else if ((st.total || 0) > 0) {
+      spec = { pct: 100, center: fmtLlmCount(st.total),
+        centerLabel: "本机总 tokens", aLabel: "总 tokens（接口未拆分）",
+        aValue: fmtLlmCount(st.total), aPct: "100%", bLabel: "输入/输出",
+        bValue: "接口未回", bPct: "",
+        note: "接口只回了总 tokens、没拆输入/输出，按总量显示。" + tail };
+    } else if (calls > 0) {
+      var known = Math.max(0, calls - unknown);
+      var unkPct = calls ? unknown / calls * 100 : 0;
+      spec = { pct: unkPct, center: fmtLlmCount(calls) + " 次",
+        centerLabel: "本机调用", aLabel: "接口未回 usage",
+        aValue: fmtLlmCount(unknown) + " 次", aPct: Math.round(unkPct) + "%",
+        bLabel: "已回 usage", bValue: fmtLlmCount(known) + " 次",
+        bPct: Math.round(100 - unkPct) + "%",
+        note: "已调用但接口没回 tokens，按调用次数显示，不估算 tokens。" + tail };
+    } else {
+      spec = { empty: true, pct: 0, center: "0",
+        centerLabel: "本机 tokens", aLabel: "输出", aValue: "0", aPct: "0%",
+        bLabel: "输入", bValue: "0", bPct: "0%",
+        note: "这个模型在本机还没有用量，调用一次后自动累计输入/输出占比。" + tail };
+    }
   }
   var pct = Math.max(0, Math.min(100, Number(spec.pct) || 0));
   pie.style.background = "conic-gradient(#fa2c55 0deg " + (pct * 3.6) +
     "deg, #0a84ff " + (pct * 3.6) + "deg 360deg)";
-  if (spec.empty) pie.style.background = "#48484a";
+  if (spec.empty) pie.style.background =
+    "conic-gradient(#48484a 0deg 360deg)";
   $("llmUsagePiePct").textContent = spec.center;
   $("llmUsagePieLabel").textContent = spec.centerLabel;
   $("llmPieRowALabel").textContent = spec.aLabel;
@@ -19883,6 +19948,10 @@ function renderLlmUsagePie(st) {
   $("llmUsagePieNote").textContent = spec.note;
   pie.setAttribute("aria-label", spec.centerLabel + " " + spec.center + "；" +
     spec.aLabel + " " + spec.aValue + "；" + spec.bLabel + " " + spec.bValue);
+}
+function llmSignedNum(v) {
+  var n = typeof v === "string" ? Number(v) : v;
+  return (typeof n === "number" && isFinite(n)) ? n : null;
 }
 function llmBalanceQuota(c, j) {
   if (!j || typeof j !== "object") return null;
@@ -19901,57 +19970,103 @@ function llmBalanceQuota(c, j) {
     var x = infos[0];
     return moneySpec("充值余额", llmNum(x.topped_up_balance) || 0,
       "赠送余额", llmNum(x.granted_balance) || 0, x.currency || "",
-      "DeepSeek 只回余额、不回总额度，饼图是充值/赠送构成；总余额 " +
+      "DeepSeek 是预付余额、没有总额度，饼图是充值/赠送构成（赠送先扣），不是已用比例；总余额 " +
       fmtLlmMoney(x.total_balance, x.currency || "") + "。");
   }
   if (c.provider === "kimi") {
     var d = j.data || {}, cur2 = /moonshot\.ai/.test(c.base) ? "USD" : "CNY";
-    return moneySpec("现金余额", llmNum(d.cash_balance) || 0,
-      "代金券", llmNum(d.voucher_balance) || 0, cur2,
-      "Kimi 只回余额、不回总额度，饼图是现金/代金券构成。");
+    var cash = llmSignedNum(d.cash_balance), vou = llmNum(d.voucher_balance),
+        avail = llmSignedNum(d.available_balance);
+    if (cash === null && vou === null && avail === null) return null;
+    cash = cash || 0; vou = vou || 0;
+    if (avail === null) avail = cash < 0 ? vou : cash + vou;
+    var posTot = Math.max(0, cash) + vou;
+    var cashPct = posTot > 0 ? Math.max(0, cash) / posTot * 100 : 0;
+    return { empty: !(posTot > 0), pct: cashPct,
+      center: fmtLlmMoney(avail, cur2), centerLabel: "可用余额",
+      aLabel: "现金余额", aValue: fmtLlmMoney(cash, cur2),
+      aPct: posTot > 0 ? Math.round(cashPct) + "%" : "",
+      bLabel: "代金券", bValue: fmtLlmMoney(vou, cur2),
+      bPct: posTot > 0 ? Math.round(100 - cashPct) + "%" : "",
+      note: cash < 0
+        ? "现金为负是欠费，可用余额只剩代金券；饼图按正数部分画构成。Kimi 没有总额度，不算已用比例。"
+        : "Kimi 只回余额、没有总额度，饼图是现金/代金券构成，不是已用比例。" };
   }
   if (c.provider === "stepfun") {
-    return moneySpec("可用余额", llmNum(j.balance) || 0,
-      "累计赠送", llmNum(j.total_voucher_balance) || 0, "CNY",
-      "阶跃只回余额，饼图按可用余额/累计赠送显示。");
+    /* 官方字段：balance=可用余额，total_cash/voucher=累计充值/赠送。
+       累计额不是剩余额度，画占比会误导，返回 null 走本机饼图。 */
+    return null;
   }
   if (c.provider === "openrouter") {
     var d2 = j.data || j, used = llmNum(d2.usage), limit = llmNum(d2.limit),
         rem = llmNum(d2.limit_remaining);
-    if (used === null) return null;
-    if (limit !== null && limit > 0) {
-      var pct2 = used / limit * 100;
-      return { pct: pct2, center: Math.round(pct2) + "%", centerLabel: "额度已用",
-        aLabel: "已用", aValue: fmtLlmMoney(used, "USD"), aPct: Math.round(pct2) + "%",
-        bLabel: "剩余", bValue: fmtLlmMoney(rem !== null ? rem : Math.max(0, limit - used), "USD"),
+    if (used === null && rem === null) return null;
+    var resetName = d2.limit_reset === "daily" ? "每日窗口（UTC）"
+      : d2.limit_reset === "weekly" ? "每周窗口（UTC 周一重置）"
+      : d2.limit_reset === "monthly" ? "每月窗口（UTC 1 日重置）"
+      : "不重置（累计上限）";
+    if (limit !== null && limit > 0 && rem !== null) {
+      /* 官方口径：limit_remaining 是当前重置窗口的剩余，
+         本窗已用 = limit - limit_remaining；usage 是累计，不能直接除。 */
+      var winUsed = Math.max(0, limit - rem);
+      var pct2 = winUsed / limit * 100;
+      return { pct: pct2, center: Math.round(pct2) + "%",
+        centerLabel: "本窗额度已用",
+        aLabel: "本窗已用", aValue: fmtLlmMoney(winUsed, "USD"),
+        aPct: Math.round(pct2) + "%",
+        bLabel: "本窗剩余", bValue: fmtLlmMoney(rem, "USD"),
         bPct: Math.round(100 - pct2) + "%",
-        note: "这把 Key 上限 " + fmtLlmMoney(limit, "USD") + "。" };
+        note: "这把 Key 上限 " + fmtLlmMoney(limit, "USD") + " · " + resetName +
+          "；累计已用 " + fmtLlmMoney(used || 0, "USD") + " 是另一口径，不混算。" };
     }
-    return { pct: 100, center: fmtLlmMoney(used, "USD"), centerLabel: "已用（无上限）",
-      aLabel: "已用", aValue: fmtLlmMoney(used, "USD"), aPct: "",
-      bLabel: "上限", bValue: "未设", bPct: "",
-      note: "这把 Key 没设消费上限，没有可算的剩余额度占比。" };
+    if (used === null) return null;
+    return { pct: 100, center: fmtLlmMoney(used, "USD"),
+      centerLabel: "累计已用（无上限）",
+      aLabel: "累计已用", aValue: fmtLlmMoney(used, "USD"), aPct: "",
+      bLabel: "Key 上限", bValue: "未设", bPct: "",
+      note: "这把 Key 没设消费上限，没有可算的剩余额度占比；账户总余额要 Management Key 查，这里不编。" };
   }
   if (c.provider === "glm") {
     var limits = (j.data && Array.isArray(j.data.limits)) ? j.data.limits : [];
-    for (var i = 0; i < limits.length; i++) {
-      var pct3 = llmNum(limits[i].percentage);
-      if (pct3 !== null) return { pct: pct3, center: Math.round(pct3) + "%",
-        centerLabel: "套餐已用", aLabel: "已用", aValue: Math.round(pct3) + "%", aPct: "",
-        bLabel: "剩余", bValue: Math.round(100 - pct3) + "%", bPct: "",
-        note: "智谱套餐额度占比（接口返回 percentage）。" };
-    }
-    return null;
+    var best = null;
+    limits.forEach(function (x) {
+      var p = llmNum(x.percentage);
+      if (p === null) return;
+      var name = x.type === "TOKENS_LIMIT" ? (x.unit === 6 ? "每周积分" : "5 小时积分")
+        : x.type === "TIME_LIMIT" ? "工具次数" : (x.type || "套餐额度");
+      if (!best || p > best.pct) best = { pct: p, name: name };
+    });
+    if (!best) return null;
+    return { pct: best.pct, center: Math.round(best.pct) + "%",
+      centerLabel: best.name + "已用",
+      aLabel: "已用（较紧窗口）", aValue: Math.round(best.pct) + "%", aPct: "",
+      bLabel: "该窗口剩余", bValue: Math.round(100 - best.pct) + "%", bPct: "",
+      note: "智谱 Coding Plan 是 5 小时 + 每周两层积分窗口，饼图画较紧的一层（" +
+        best.name + "），两层数字见下方文字。" };
   }
   if (c.provider === "minimax") {
     var remains = Array.isArray(j.model_remains) ? j.model_remains : [];
     var row = remains.filter(function (x) { return x.model_name === "general"; })[0] || remains[0];
-    var remPct = row ? llmNum(row.current_interval_remaining_percent) : null;
-    if (remPct === null) return null;
-    return { pct: 100 - remPct, center: Math.round(100 - remPct) + "%",
-      centerLabel: "5 小时已用", aLabel: "已用", aValue: Math.round(100 - remPct) + "%", aPct: "",
-      bLabel: "剩余", bValue: Math.round(remPct) + "%", bPct: "",
-      note: "MiniMax Token Plan 5 小时窗口占比。" };
+    if (!row) return null;
+    function winUsed(usedPct, remPct, status) {
+      if (status === 3) return null; /* 官方：3 = 该窗口无限制 */
+      var u = llmNum(usedPct);
+      if (u !== null) return u;
+      var r = llmNum(remPct);
+      return r === null ? null : 100 - r;
+    }
+    var w5 = winUsed(row.current_interval_used_percent,
+      row.current_interval_remaining_percent, row.current_interval_status);
+    var w7 = winUsed(row.current_weekly_used_percent,
+      row.current_weekly_remaining_percent, row.current_weekly_status);
+    if (w5 === null && w7 === null) return null;
+    var useWeekly = w7 !== null && (w5 === null || w7 > w5);
+    var pct4 = useWeekly ? w7 : w5;
+    return { pct: pct4, center: Math.round(pct4) + "%",
+      centerLabel: (useWeekly ? "每周" : "5 小时") + "已用",
+      aLabel: "已用（较紧窗口）", aValue: Math.round(pct4) + "%", aPct: "",
+      bLabel: "该窗口剩余", bValue: Math.round(100 - pct4) + "%", bPct: "",
+      note: "MiniMax 套餐是 5 小时 + 每周两层窗口（部分档位/模型只有周窗口），饼图画较紧的一层，两层数字见下方文字。" };
   }
   return null;
 }
@@ -19965,6 +20080,8 @@ function syncLlmUsageUI() {
   $("llmUsageTotal").textContent = fmtLlmCount(st.total);
   $("llmUsageInput").textContent = fmtLlmCount(st.input);
   $("llmUsageOutput").textContent = fmtLlmCount(st.output);
+  var officialEl = $("llmQuotaOfficial");
+  if (officialEl) officialEl.textContent = llmQuotaOfficialText(c);
   renderLlmUsagePie(st);
   var all = llmUsageEmpty();
   Object.keys(data.byKey).forEach(function (k) {
@@ -19998,13 +20115,15 @@ function syncLlmUsageUI() {
   var spec = llmBalanceSpec(c);
   var btn = $("llmBalanceBtn");
   if (btn) {
-    btn.hidden = !spec;
-    if (spec && !llmBalanceBusy) btn.textContent = spec.label;
+    /* 任何模型都留这个按钮：能查的查官方，查不到的点一下明说原因，
+       饼图始终显示本机用量，不空白。 */
+    btn.hidden = false;
+    if (!llmBalanceBusy) btn.textContent = spec ? spec.label : "查官方额度";
   }
   var result = $("llmBalanceResult");
   if (result && llmBalanceFor !== llmUsageKeyOf(c)) {
     result.textContent = spec ? "" :
-      "这家没有公开的余额查询接口，只能看上面的本机累计；余额请到服务商控制台看。";
+      "官方额度这里查不到（原因见上方官方口径），饼图显示本机用量占比；余额/套餐请到官方控制台看。";
     result.className = "llm-usage-line";
   }
 }
@@ -20034,18 +20153,20 @@ function llmBalanceText(c, j) {
     if (llmNum(j.balance) === null) return "";
     var t3 = "可用余额 " + fmtLlmMoney(j.balance, "CNY");
     if (j.type) t3 += "（" + (j.type === "prepaid" ? "预付费" : j.type === "postpaid" ? "后付费" : j.type) + "）";
-    if (llmNum(j.total_cash_balance) !== null) t3 += "；累计充值 " + fmtLlmMoney(j.total_cash_balance, "CNY");
-    if (llmNum(j.total_voucher_balance) !== null) t3 += "；累计赠送 " + fmtLlmMoney(j.total_voucher_balance, "CNY");
+    if (llmNum(j.total_cash_balance) !== null) t3 += "；累计充值 " + fmtLlmMoney(j.total_cash_balance, "CNY") + "（累计额，不是剩余）";
+    if (llmNum(j.total_voucher_balance) !== null) t3 += "；累计赠送 " + fmtLlmMoney(j.total_voucher_balance, "CNY") + "（累计额，不是剩余）";
     return t3;
   }
   if (c.provider === "openrouter") {
     var d2 = j.data || j;
     if (!d2 || (llmNum(d2.usage) === null && llmNum(d2.limit_remaining) === null)) return "";
-    var t4 = "这把 Key 已用 " + fmtLlmMoney(d2.usage || 0, "USD");
+    var t4 = "这把 Key 累计已用 " + fmtLlmMoney(d2.usage || 0, "USD");
     if (llmNum(d2.limit) !== null) t4 += "；上限 " + fmtLlmMoney(d2.limit, "USD");
     else t4 += "；Key 未设消费上限";
     if (llmNum(d2.limit_remaining) !== null) t4 += "；剩余额度 " + fmtLlmMoney(d2.limit_remaining, "USD");
+    if (d2.limit_reset) t4 += "；重置周期 " + ({ daily: "每日", weekly: "每周", monthly: "每月" }[d2.limit_reset] || d2.limit_reset) + "（UTC）";
     if (llmNum(d2.usage_daily) !== null) t4 += "；今日 " + fmtLlmMoney(d2.usage_daily, "USD");
+    if (llmNum(d2.usage_weekly) !== null) t4 += "；本周 " + fmtLlmMoney(d2.usage_weekly, "USD");
     if (llmNum(d2.usage_monthly) !== null) t4 += "；本月 " + fmtLlmMoney(d2.usage_monthly, "USD");
     return t4;
   }
@@ -20066,12 +20187,23 @@ function llmBalanceText(c, j) {
     var remains = Array.isArray(j.model_remains) ? j.model_remains : [];
     var row = remains.filter(function (x) { return x.model_name === "general"; })[0] || remains[0];
     if (!row) return "";
-    var rows2 = [];
-    if (llmNum(row.current_interval_remaining_percent) !== null)
-      rows2.push("5 小时剩余 " + row.current_interval_remaining_percent + "%");
-    if (llmNum(row.current_weekly_remaining_percent) !== null)
-      rows2.push("周剩余 " + row.current_weekly_remaining_percent + "%");
-    return rows2.length ? "Token Plan：" + rows2.join("；") : "";
+    function winText(label, usedPct, remPct, status, endMs) {
+      if (status === 3) return label + "无限制";
+      var u = llmNum(usedPct), r = llmNum(remPct);
+      if (u === null && r !== null) u = 100 - r;
+      if (u === null) return "";
+      var t = label + "已用 " + Math.round(u) + "%（剩余 " + Math.round(100 - u) + "%）";
+      if (llmNum(endMs)) t += "，重置 " + new Date(endMs).toLocaleString("zh-CN",
+        { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+      return t;
+    }
+    var rows2 = [
+      winText("5 小时窗口", row.current_interval_used_percent,
+        row.current_interval_remaining_percent, row.current_interval_status, row.end_time),
+      winText("每周窗口", row.current_weekly_used_percent,
+        row.current_weekly_remaining_percent, row.current_weekly_status, row.weekly_end_time)
+    ].filter(Boolean);
+    return rows2.length ? "套餐额度：" + rows2.join("；") : "";
   }
   return "";
 }
@@ -20079,7 +20211,19 @@ async function queryLlmBalance() {
   var c = llmConfig();
   var spec = llmBalanceSpec(c);
   var result = $("llmBalanceResult"), btn = $("llmBalanceBtn");
-  if (!spec || !result) return;
+  if (!result) return;
+  if (!spec) {
+    llmBalanceFor = llmUsageKeyOf(c);
+    if (llmQuotaPieFor === llmBalanceFor) { llmQuotaPie = null; llmQuotaPieFor = ""; }
+    result.textContent = "查不到官方额度：" + llmQuotaOfficialText(c) +
+      " 饼图已显示本机用量占比。";
+    result.className = "llm-usage-line err";
+    syncLlmUsageUI();
+    result.textContent = "查不到官方额度：" + llmQuotaOfficialText(c) +
+      " 饼图已显示本机用量占比。";
+    result.className = "llm-usage-line err";
+    return;
+  }
   if (!c.key) {
     result.textContent = "先填 API Key 再查。";
     result.className = "llm-usage-line err";
@@ -20103,16 +20247,19 @@ async function queryLlmBalance() {
     }
     var text = llmBalanceText(c, j);
     if (!text) throw new Error("接口回了，但没有认出余额字段");
-    result.textContent = text + "（刚查）";
-    result.className = "llm-usage-line";
     llmQuotaPie = llmBalanceQuota(c, j);
-    llmQuotaPieFor = llmUsageKeyOf(c);
+    llmQuotaPieFor = llmQuotaPie ? llmUsageKeyOf(c) : "";
     syncLlmUsageUI();
+    result.textContent = text + "（刚查）" + (llmQuotaPie ? "" :
+      "。官方只给余额、没给可算占比，饼图显示本机用量占比，不编百分比。");
+    result.className = "llm-usage-line";
   } catch (err) {
     var hint = (c.provider === "glm" || c.provider === "minimax")
       ? "这项只支持套餐 Key，普通按量 Key 查不到。" : "";
-    result.textContent = "查不到：" + (err && err.message ? err.message : "网络错误") +
-      "。" + hint + "本机累计不受影响。";
+    if (llmQuotaPieFor === llmUsageKeyOf(c)) { llmQuotaPie = null; llmQuotaPieFor = ""; }
+    syncLlmUsageUI();
+    result.textContent = "查不到官方额度：" + (err && err.message ? err.message : "网络错误") +
+      "。" + hint + "饼图已切回本机用量占比，不空白、不编官方数。";
     result.className = "llm-usage-line err";
   } finally {
     llmBalanceBusy = false;
@@ -21183,6 +21330,7 @@ function disconnectLlm() {
     usageClear.textContent = "清空统计";
     try { window.localStorage.removeItem(LLM_USAGE_KEY); } catch (e) {}
     llmBalanceFor = "";
+    llmQuotaPie = null; llmQuotaPieFor = "";
     syncLlmUsageUI();
   });
   ["llmProvider", "llmBase", "llmModel", "llmKey"].forEach(function (id) {
