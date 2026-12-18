@@ -5808,12 +5808,18 @@
                     <option value="nan">闽南语 / 台语（台罗 Tai-lo）</option>
                     <option value="hak">客家话（客家话拼音）</option>
                     <option value="wuu">吴语 / 上海话等</option>
+                    <option value="zhuji">蛮讲话（诸暨 / 临绍小片）</option>
+                    <option value="shaoxing">绍兴话</option>
+                    <option value="suzhou">苏州话</option>
+                    <option value="shanghai">上海话</option>
+                    <option value="yuebai">越白（越语读白）</option>
                     <option value="sichuan">四川话 / 西南官话</option>
                     <option value="hsn">湘语</option>
                     <option value="gan">赣语</option>
                     <option value="cjy">晋语</option>
                     <option value="dongbei">东北话 / 北方方言</option>
                     <option value="hmn">苗语（罗马字 RPA）</option>
+                    <option value="gumiao">古苗语（古歌罗马字）</option>
                     <option value="zh">普通话（汉语拼音）</option>
                   </optgroup>
                   <optgroup label="其他语言">
@@ -6795,12 +6801,18 @@ var ROMAN_LANG_META = {
   nan: { name: "闽南语 / 台语", tag: "nan-Latn", sl: "nan", system: "台罗 Tai-lo（带声调符号）", dialect: true },
   hak: { name: "客家话", tag: "hak-Latn", sl: "hak", system: "客家话拼音", dialect: true },
   wuu: { name: "吴语", tag: "wuu-Latn", sl: "wuu", system: "吴语罗马字（上海话等）", dialect: true },
+  zhuji: { name: "蛮讲话", tag: "wuu-Latn", sl: "wuu", system: "诸暨蛮讲话罗马字（吴语太湖片临绍小片）", dialect: true },
+  shaoxing: { name: "绍兴话", tag: "wuu-Latn", sl: "wuu", system: "绍兴话罗马字（吴语太湖片临绍小片）", dialect: true },
+  suzhou: { name: "苏州话", tag: "wuu-Latn", sl: "wuu", system: "苏州话罗马字（吴语太湖片苏沪嘉小片）", dialect: true },
+  shanghai: { name: "上海话", tag: "wuu-Latn", sl: "wuu", system: "上海话罗马字（吴语太湖片苏沪嘉小片）", dialect: true },
+  yuebai: { name: "越白", tag: "wuu-Latn", sl: "wuu", system: "越语读白罗马字（绍兴越语白读）", dialect: true },
   sichuan: { name: "四川话 / 西南官话", tag: "cmn-Latn", sl: "zh-CN", system: "四川话罗马字", dialect: true },
   hsn: { name: "湘语", tag: "hsn-Latn", sl: "hsn", system: "湘语罗马字", dialect: true },
   gan: { name: "赣语", tag: "gan-Latn", sl: "gan", system: "赣语罗马字", dialect: true },
   cjy: { name: "晋语", tag: "cjy-Latn", sl: "cjy", system: "晋语罗马字", dialect: true },
   dongbei: { name: "东北话 / 北方方言", tag: "cmn-Latn", sl: "zh-CN", system: "东北话罗马字", dialect: true },
   hmn: { name: "苗语", tag: "hmn-Latn", sl: "hmn", system: "苗语罗马字 RPA（声调字母结尾）" },
+  gumiao: { name: "古苗语", tag: "hmn-Latn", sl: "hmn", system: "古苗语古歌罗马字（声调字母结尾）", dialect: true },
   zh:  { name: "普通话", tag: "cmn-Latn", sl: "zh-CN", system: "汉语拼音" },
   ru:  { name: "俄语", tag: "ru-Latn", sl: "ru", system: "俄语拉丁转写" },
   uk:  { name: "乌克兰语", tag: "uk-Latn", sl: "uk", system: "乌克兰语拉丁转写" },
@@ -6834,7 +6846,7 @@ var ROMAN_LANG_META = {
   ro:  { name: "罗马尼亚语", tag: "ro-Latn", sl: "ro", system: "罗马尼亚语拼读转写", latin: true },
   hu:  { name: "匈牙利语", tag: "hu-Latn", sl: "hu", system: "匈牙利语拼读转写", latin: true }
 };
-var ROMAN_DIALECTS = { yue: 1, nan: 1, hak: 1, wuu: 1, sichuan: 1, hsn: 1, gan: 1, cjy: 1, dongbei: 1 };
+var ROMAN_DIALECTS = { yue: 1, nan: 1, hak: 1, wuu: 1, zhuji: 1, shaoxing: 1, suzhou: 1, shanghai: 1, yuebai: 1, sichuan: 1, hsn: 1, gan: 1, cjy: 1, dongbei: 1, gumiao: 1 };
 function romanLangName(lang) {
   return (ROMAN_LANG_META[lang] && ROMAN_LANG_META[lang].name) || lang || "未识别";
 }
@@ -6850,6 +6862,7 @@ function normalizeRomanLangTag(tag) {
   var s = String(tag || "").trim().toLowerCase().replace(/_/g, "-");
   if (!s) return "";
   if (/sichuan|dongbei/.test(s)) return "cmn-Latn";
+  if (/zhuji|manjiang|shaoxing|suzhou|shanghai|yuebai|gumiao|ancient-miao/.test(s)) return /gumiao|ancient-miao/.test(s) ? "hmn-Latn" : "wuu-Latn";
   var base = s.split("-")[0];
   if (base === "zh" || base === "cmn") return "cmn-Latn";
   if (base === "iw") base = "he";
@@ -6867,7 +6880,13 @@ var DIALECT_FEATURES = {
   yue: [["唔",2],["嘅",3],["咗",3],["喺",3],["佢",1],["冇",2],["嚟",3],["啲",3],["咁",2],["乜嘢",3],["乜",2],["哋",3],["畀",2],["諗",2],["睇",2],["瞓",3],["攰",3],["靚",2],["叻",2],["啱",3],["晒",1],["啫",2],["喎",3],["掂",2],["撳",3]],
   nan: [["阮",3],["恁",3],["啥物",3],["袂",3],["佇",3],["遮",1],["遐",1],["毋",2],["攏",2],["佮",3],["甲",1],["閣",1],["猶",1],["著",1],["欲",1],["伊",1],["歡喜",1],["心肝",1],["目屎",3],["月娘",2],["天公",1],["講話",1],["食飯",1],["轉去",2],["來去",1],["啥人",2],["按呢",3],["按怎",3],["敢",1]],
   hak: [["𠊎",4],["𠊎兜",4],["你兜",3],["佢兜",3],["麼個",3],["么个",3],["唔曾",3],["毋曾",3],["兜",1],["分𠊎",3],["講麼個",3],["食飯",1],["轉屋",2],["屋下",2],["阿姆",2],["老弟",1],["細妹",1],["打鬥敘",3]],
-  wuu: [["阿拉",3],["侬",3],["覅",4],["辰光",3],["勿",1],["迭个",3],["搿",3],["伊拉",2],["倷",3],["啥体",3],["为啥",1],["老早",1],["夜到",1],["今朝",1],["明朝",1],["欢喜",1],["晓得",1],["物事",1],["事体",1],["汏",3]],
+  wuu: [["阿拉",3],["侬",3],["覅",4],["辰光",3],["勿",1],["迭个",3],["搿",3],["伊拉",2],["倷",3],["啥体",3],["为啥",1],["老早",1],["夜到",1],["今朝",1],["明朝",1],["欢喜",1],["晓得",1],["物事",1],["事体",1],["汏",3],["一道",2]],
+  zhuji: [["蛮讲话",4],["诸暨谈头",4],["诸暨闲话",4],["讨相骂",4],["小人头",3],["早间头",3],["夜头时",3],["前半日",3],["后半日",3],["𠊎",3],["偌",3],["伽",3],["渠",2],["倷",2],["弗",2],["煞",2],["嗟",2],["晏",2],["囡",2],["回转",2],["去还",2],["辰光",1],["明朝",1],["欢喜",1]],
+  gumiao: [["古苗语",4],["苗族古歌",4],["古歌苗语",4],["蝴蝶妈妈",4],["枫树种",3],["姜央",3],["妹榜妹留",4],["沿河西迁",3],["古苗文",3],["苗古歌",4]],
+  shaoxing: [["绍兴话",4],["越语",3],["真当",3],["哉",2],["咯",2],["拨",2],["介",2],["啥西",3],["𠊎",2],["倷",2],["渠",2],["弗",2],["煞",2],["嗟",2],["晏昼",3],["小伢儿",3]],
+  suzhou: [["苏州闲话",4],["苏州话",4],["俚笃",4],["唔笃",4],["俚倷",4],["啥场化",3],["啥物事",3],["纳哼",3],["哀搭",3],["哀歇",3],["伲",3],["倷",2],["俚",2],["弗",2],["覅",2],["辰光",1]],
+  shanghai: [["上海闲话",4],["上海话",4],["阿拉",2],["伊拉",2],["哪能",3],["结棍",3],["小赤佬",4],["搿",3],["侬",2],["伊",1],["勿",2],["覅",2],["辰光",1],["今朝",1],["夜到",1]],
+  yuebai: [["越白",4],["越语读白",4],["读白",3],["道白",3],["越剧道白",4],["真当",2],["哉",2],["咯",2],["拨",2],["介",2],["啥西",2],["弗",2],["煞",2],["嗟",2]],
   sichuan: [["啥子",3],["莫得",3],["巴适",3],["咋个",3],["啷个",3],["勒个",2],["阔以",2],["要得",2],["安逸",2],["摆龙门阵",4],["瓜娃子",3],["雄起",2],["耍",1],["晓得",1],["不得",1],["咋子",3],["好生",1],["遭",1]],
   hsn: [["冒得",3],["么子",3],["咯",1],["啵",1],["哒",1],["恰饭",2],["韵味",1],["堂客",2],["妹陀",3],["伢子",1],["咧",1]],
   gan: [["伢子",2],["崽伢子",3],["恰饭",2],["冇得",2],["么事",2],["咋个",1],["屋里",1],["老表",2],["恰",1],["崽",1]],
@@ -7855,6 +7874,12 @@ function docLangToRomanLang(dl) {
   if (/^(yue|zh-yue|zh-hk|zh-hant-hk|zh-mo)(\b|-)/.test(dl)) return "yue";
   if (/^(nan|zh-nan|min-nan)(\b|-)/.test(dl)) return "nan";
   if (/^(hak|zh-hak)(\b|-)/.test(dl)) return "hak";
+  if (/^(zhuji|manjiang|wuu-x-zhuji)(\b|-)/.test(dl)) return "zhuji";
+  if (/^(shaoxing|wuu-x-shaoxing)(\b|-)/.test(dl)) return "shaoxing";
+  if (/^(suzhou|wuu-x-suzhou)(\b|-)/.test(dl)) return "suzhou";
+  if (/^(shanghai|wuu-x-shanghai)(\b|-)/.test(dl)) return "shanghai";
+  if (/^(yuebai|wuu-x-yuebai)(\b|-)/.test(dl)) return "yuebai";
+  if (/^(gumiao|ancient-miao|hmn-x-gumiao)(\b|-)/.test(dl)) return "gumiao";
   if (/^(wuu|zh-wuu)(\b|-)/.test(dl)) return "wuu";
   if (/^(hsn|zh-hsn)(\b|-)/.test(dl)) return "hsn";
   if (/^(gan|zh-gan)(\b|-)/.test(dl)) return "gan";
@@ -23176,6 +23201,151 @@ var DIALECT_WORDS = {
     "起": "qi", "落": "loq", "飛": "fi", "飞": "fi", "走": "zeu", "行": "ghan",
     "坐": "zu", "睏": "khuen", "醒": "shin", "醉": "zoe", "一": "iq", "道": "dau"
   },
+  zhuji: {
+    "𠊎": "nga", "伢": "nga", "偌": "nia", "伽": "jia", "渠": "ji", "讨相骂": "thau shian mo", "討相罵": "thau shian mo", "小人头": "shiau nyin dou", "早间头": "tsau kaen dei", "夜头时": "ya dei zy", "前半日": "zhie poe nyih", "后半日": "yeu poe nyih", "明朝": "men tsau", "回转": "ve tsoe", "去还": "khie vae", "弗": "feh", "没有": "mi", "没": "mi", "煞": "sah", "嗟": "tsia", "晏": "ae", "囡": "no", "辰光": "zen guaon", "迭个": "diq geq", "伊拉": "yi la",
+    "啥体": "sa ti", "欢喜": "huoe shi", "歡喜": "huoe shi", "物事": "veq zy",
+    "事体": "zy ti", "今朝": "jin zau", "夜到": "ya dau", "一道": "iq dau",
+    "侬": "n", "尔": "n", "覅": "fiao", "勿": "veq", "搿": "geq", "倷": "na", "伊": "yi",
+    "我": "ngou", "吾": "ngou", "你": "n", "愛": "e", "爱": "e", "心": "shin", "夢": "mon",
+    "梦": "mon", "想": "shian", "知": "zy", "記": "ji", "记": "ji", "是": "zy",
+    "有": "yeu", "無": "vu", "无": "vu", "來": "le", "来": "le", "去": "qi",
+    "天": "ti", "月": "yueq", "星": "shin", "花": "ho", "風": "fon", "风": "fon",
+    "雨": "yu", "歌": "ku", "聲": "san", "声": "san", "笑": "shiau", "哭": "khoq",
+    "人": "nin", "家": "ka", "門": "men", "门": "men", "路": "lu", "海": "he",
+    "山": "se", "水": "sy", "火": "hu", "手": "seu", "眼": "nge", "頭": "deu",
+    "头": "deu", "話": "gho", "话": "gho", "講": "kaon", "讲": "kaon", "聽": "thin",
+    "听": "thin", "看": "kho", "吃": "qieq", "飯": "ve", "饭": "ve", "酒": "jieu",
+    "茶": "zo", "夜": "ya", "日": "nieq", "年": "ni", "時": "zy", "时": "zy",
+    "情": "zin", "緣": "yoe", "缘": "yoe", "命": "min", "生": "san", "死": "shi",
+    "真": "zen", "好": "hau", "大": "du", "小": "shiau", "長": "zan", "长": "zan",
+    "遠": "yoe", "远": "yoe", "近": "jin", "早": "zau", "新": "shin", "舊": "jieu",
+    "旧": "jieu", "紅": "ghon", "红": "ghon", "白": "baq", "金": "jin", "銀": "nin",
+    "银": "nin", "錢": "zi", "钱": "zi", "買": "ma", "买": "ma", "賣": "ma",
+    "开": "khe", "開": "khe", "關": "kue", "关": "kue", "出": "tseq", "入": "zeq",
+    "起": "qi", "落": "loq", "飛": "fi", "飞": "fi", "走": "zeu", "行": "ghan",
+    "坐": "zu", "睏": "khuen", "醒": "shin", "醉": "zoe", "一": "iq", "道": "dau"
+  },
+  shaoxing: {
+    "𠊎": "nga", "我们": "nga", "你们": "na", "渠": "ji", "弗": "feh", "没有": "mi", "没": "mi", "哉": "tse", "咯": "loq", "拨": "pah", "介": "ka", "啥西": "sa shi", "真当": "tsen taon", "晏昼": "ae tseu", "煞": "sah", "嗟": "tsia", "辰光": "zen guaon", "迭个": "diq geq", "伊拉": "yi la",
+    "啥体": "sa ti", "欢喜": "huoe shi", "歡喜": "huoe shi", "物事": "veq zy",
+    "事体": "zy ti", "今朝": "jin zau", "夜到": "ya dau", "一道": "iq dau",
+    "侬": "na", "倷": "na", "覅": "fiao", "勿": "veq", "搿": "geq", "倷": "na", "伊": "yi",
+    "我": "ngo", "你": "nong", "愛": "e", "爱": "e", "心": "shin", "夢": "mon",
+    "梦": "mon", "想": "shian", "知": "zy", "記": "ji", "记": "ji", "是": "zy",
+    "有": "yeu", "無": "vu", "无": "vu", "來": "le", "来": "le", "去": "qi",
+    "天": "ti", "月": "yueq", "星": "shin", "花": "ho", "風": "fon", "风": "fon",
+    "雨": "yu", "歌": "ku", "聲": "san", "声": "san", "笑": "shiau", "哭": "khoq",
+    "人": "nin", "家": "ka", "門": "men", "门": "men", "路": "lu", "海": "he",
+    "山": "se", "水": "sy", "火": "hu", "手": "seu", "眼": "nge", "頭": "deu",
+    "头": "deu", "話": "gho", "话": "gho", "講": "kaon", "讲": "kaon", "聽": "thin",
+    "听": "thin", "看": "kho", "吃": "qieq", "飯": "ve", "饭": "ve", "酒": "jieu",
+    "茶": "zo", "夜": "ya", "日": "nieq", "年": "ni", "時": "zy", "时": "zy",
+    "情": "zin", "緣": "yoe", "缘": "yoe", "命": "min", "生": "san", "死": "shi",
+    "真": "zen", "好": "hau", "大": "du", "小": "shiau", "長": "zan", "长": "zan",
+    "遠": "yoe", "远": "yoe", "近": "jin", "早": "zau", "新": "shin", "舊": "jieu",
+    "旧": "jieu", "紅": "ghon", "红": "ghon", "白": "baq", "金": "jin", "銀": "nin",
+    "银": "nin", "錢": "zi", "钱": "zi", "買": "ma", "买": "ma", "賣": "ma",
+    "开": "khe", "開": "khe", "關": "kue", "关": "kue", "出": "tseq", "入": "zeq",
+    "起": "qi", "落": "loq", "飛": "fi", "飞": "fi", "走": "zeu", "行": "ghan",
+    "坐": "zu", "睏": "khuen", "醒": "shin", "醉": "zoe", "一": "iq", "道": "dau"
+  },
+  suzhou: {
+    "伲": "gni", "俚笃": "li toq", "唔笃": "n toq", "俚倷": "li ne", "啥场化": "sa zan ho", "啥物事": "sa meq sy", "纳哼": "naeq han", "哀搭": "e taeq", "哀歇": "e shieq", "弗": "feq", "啥": "sa", "俚": "li", "辰光": "zen guaon", "迭个": "diq geq", "伊拉": "yi la",
+    "啥体": "sa ti", "欢喜": "huoe shi", "歡喜": "huoe shi", "物事": "veq zy",
+    "事体": "zy ti", "今朝": "jin zau", "夜到": "ya dau", "一道": "iq dau",
+    "倷": "ne", "侬": "ne", "覅": "fiao", "勿": "veq", "搿": "geq", "倷": "na", "伊": "li", "他": "li",
+    "我": "ngou", "吾": "ngou", "你": "ne", "愛": "e", "爱": "e", "心": "shin", "夢": "mon",
+    "梦": "mon", "想": "shian", "知": "zy", "記": "ji", "记": "ji", "是": "zy",
+    "有": "yeu", "無": "vu", "无": "vu", "來": "le", "来": "le", "去": "qi",
+    "天": "ti", "月": "yueq", "星": "shin", "花": "ho", "風": "fon", "风": "fon",
+    "雨": "yu", "歌": "ku", "聲": "san", "声": "san", "笑": "shiau", "哭": "khoq",
+    "人": "nin", "家": "ka", "門": "men", "门": "men", "路": "lu", "海": "he",
+    "山": "se", "水": "sy", "火": "hu", "手": "seu", "眼": "nge", "頭": "deu",
+    "头": "deu", "話": "gho", "话": "gho", "講": "kaon", "讲": "kaon", "聽": "thin",
+    "听": "thin", "看": "kho", "吃": "qieq", "飯": "ve", "饭": "ve", "酒": "jieu",
+    "茶": "zo", "夜": "ya", "日": "nieq", "年": "ni", "時": "zy", "时": "zy",
+    "情": "zin", "緣": "yoe", "缘": "yoe", "命": "min", "生": "san", "死": "shi",
+    "真": "zen", "好": "hau", "大": "du", "小": "shiau", "長": "zan", "长": "zan",
+    "遠": "yoe", "远": "yoe", "近": "jin", "早": "zau", "新": "shin", "舊": "jieu",
+    "旧": "jieu", "紅": "ghon", "红": "ghon", "白": "baq", "金": "jin", "銀": "nin",
+    "银": "nin", "錢": "zi", "钱": "zi", "買": "ma", "买": "ma", "賣": "ma",
+    "开": "khe", "開": "khe", "關": "kue", "关": "kue", "出": "tseq", "入": "zeq",
+    "起": "qi", "落": "loq", "飛": "fi", "飞": "fi", "走": "zeu", "行": "ghan",
+    "坐": "zu", "睏": "khuen", "醒": "shin", "醉": "zoe", "一": "iq", "道": "dau"
+  },
+  shanghai: {
+    "阿拉": "aq laq", "伊拉": "yi la", "哪能": "na nen", "结棍": "jih kuen", "小赤佬": "shiau tshaq lau", "呒没": "m meq", "没有": "m meq", "没": "meq", "辰光": "zen guaon", "迭个": "diq geq", "伊拉": "yi la",
+    "啥体": "sa ti", "欢喜": "huoe shi", "歡喜": "huoe shi", "物事": "veq zy",
+    "事体": "zy ti", "今朝": "jin zau", "夜到": "ya dau", "一道": "iq dau",
+    "侬": "non", "覅": "fiao", "勿": "veq", "搿": "geq", "倷": "na", "伊": "yi",
+    "我": "ngu", "你": "non", "愛": "e", "爱": "e", "心": "shin", "夢": "mon",
+    "梦": "mon", "想": "shian", "知": "zy", "記": "ji", "记": "ji", "是": "zy",
+    "有": "yeu", "無": "vu", "无": "vu", "來": "le", "来": "le", "去": "qi",
+    "天": "ti", "月": "yueq", "星": "shin", "花": "ho", "風": "fon", "风": "fon",
+    "雨": "yu", "歌": "ku", "聲": "san", "声": "san", "笑": "shiau", "哭": "khoq",
+    "人": "nin", "家": "ka", "門": "men", "门": "men", "路": "lu", "海": "he",
+    "山": "se", "水": "sy", "火": "hu", "手": "seu", "眼": "nge", "頭": "deu",
+    "头": "deu", "話": "gho", "话": "gho", "講": "kaon", "讲": "kaon", "聽": "thin",
+    "听": "thin", "看": "kho", "吃": "qieq", "飯": "ve", "饭": "ve", "酒": "jieu",
+    "茶": "zo", "夜": "ya", "日": "nieq", "年": "ni", "時": "zy", "时": "zy",
+    "情": "zin", "緣": "yoe", "缘": "yoe", "命": "min", "生": "san", "死": "shi",
+    "真": "zen", "好": "hau", "大": "du", "小": "shiau", "長": "zan", "长": "zan",
+    "遠": "yoe", "远": "yoe", "近": "jin", "早": "zau", "新": "shin", "舊": "jieu",
+    "旧": "jieu", "紅": "ghon", "红": "ghon", "白": "baq", "金": "jin", "銀": "nin",
+    "银": "nin", "錢": "zi", "钱": "zi", "買": "ma", "买": "ma", "賣": "ma",
+    "开": "khe", "開": "khe", "關": "kue", "关": "kue", "出": "tseq", "入": "zeq",
+    "起": "qi", "落": "loq", "飛": "fi", "飞": "fi", "走": "zeu", "行": "ghan",
+    "坐": "zu", "睏": "khuen", "醒": "shin", "醉": "zoe", "一": "iq", "道": "dau"
+  },
+  yuebai: {
+    "越白": "yueq bah", "读白": "doq bah", "道白": "dau bah", "𠊎": "nga", "我们": "nga", "你们": "na", "渠": "ji", "弗": "feh", "没有": "mi", "没": "mi", "哉": "tse", "咯": "loq", "拨": "pah", "介": "ka", "啥西": "sa shi", "真当": "tsen taon", "煞": "sah", "嗟": "tsia", "辰光": "zen guaon", "迭个": "diq geq", "伊拉": "yi la",
+    "啥体": "sa ti", "欢喜": "huoe shi", "歡喜": "huoe shi", "物事": "veq zy",
+    "事体": "zy ti", "今朝": "jin zau", "夜到": "ya dau", "一道": "iq dau",
+    "侬": "na", "倷": "na", "覅": "fiao", "勿": "veq", "搿": "geq", "倷": "na", "伊": "yi",
+    "我": "ngo", "你": "nong", "愛": "e", "爱": "e", "心": "shin", "夢": "mon",
+    "梦": "mon", "想": "shian", "知": "zy", "記": "ji", "记": "ji", "是": "zy",
+    "有": "yeu", "無": "vu", "无": "vu", "來": "le", "来": "le", "去": "qi",
+    "天": "ti", "月": "yueq", "星": "shin", "花": "ho", "風": "fon", "风": "fon",
+    "雨": "yu", "歌": "ku", "聲": "san", "声": "san", "笑": "shiau", "哭": "khoq",
+    "人": "nin", "家": "ka", "門": "men", "门": "men", "路": "lu", "海": "he",
+    "山": "se", "水": "sy", "火": "hu", "手": "seu", "眼": "nge", "頭": "deu",
+    "头": "deu", "話": "gho", "话": "gho", "講": "kaon", "讲": "kaon", "聽": "thin",
+    "听": "thin", "看": "kho", "吃": "qieq", "飯": "ve", "饭": "ve", "酒": "jieu",
+    "茶": "zo", "夜": "ya", "日": "nieq", "年": "ni", "時": "zy", "时": "zy",
+    "情": "zin", "緣": "yoe", "缘": "yoe", "命": "min", "生": "san", "死": "shi",
+    "真": "zen", "好": "hau", "大": "du", "小": "shiau", "長": "zan", "长": "zan",
+    "遠": "yoe", "远": "yoe", "近": "jin", "早": "zau", "新": "shin", "舊": "jieu",
+    "旧": "jieu", "紅": "ghon", "红": "ghon", "白": "baq", "金": "jin", "銀": "nin",
+    "银": "nin", "錢": "zi", "钱": "zi", "買": "ma", "买": "ma", "賣": "ma",
+    "开": "khe", "開": "khe", "關": "kue", "关": "kue", "出": "tseq", "入": "zeq",
+    "起": "qi", "落": "loq", "飛": "fi", "飞": "fi", "走": "zeu", "行": "ghan",
+    "坐": "zu", "睏": "khuen", "醒": "shin", "醉": "zoe", "一": "iq", "道": "dau"
+  },
+  gumiao: {
+    "蝴蝶妈妈": "mais bangx mais lief", "妹榜妹留": "mais bangx mais lief",
+    "沿河西迁": "nangx eb jit bil", "枫树种": "det bangx", "姜央": "jangx vangl",
+    "古歌": "ghab hnaob", "苗": "hmong", "歌": "nkauj", "心": "siab",
+    "愛": "hlub", "爱": "hlub", "想": "nco", "夢": "npau suav", "梦": "npau suav",
+    "月": "hli", "星": "hnub qub", "花": "paj", "風": "cua", "风": "cua",
+    "雨": "nag", "山": "roob", "水": "dej", "火": "hluav taws", "手": "tes",
+    "眼": "qhov muag", "話": "lus", "话": "lus", "聽": "mloog", "听": "mloog",
+    "看": "saib", "夜": "hmo", "日": "hnub", "年": "xyoo", "情": "kev hlub",
+    "命": "txoj sia", "生": "muaj sia", "死": "tuag", "真": "muaj tiag",
+    "好": "zoo", "大": "loj", "小": "me", "遠": "deb", "远": "deb",
+    "近": "ze", "早": "ncaim", "新": "tshiab", "紅": "liab", "红": "liab",
+    "白": "dawb", "金": "kub", "銀": "nyiaj", "银": "nyiaj", "開": "qhib",
+    "开": "qhib", "關": "kaw", "关": "kaw", "出": "tawm", "入": "nkag",
+    "飛": "ya", "飞": "ya", "走": "mus", "行": "taug kev", "坐": "zaum",
+    "睡": "pw tsaug zog", "醒": "tsav", "淚": "kua muag", "泪": "kua muag",
+    "笑": "luag ntxhi", "哭": "quaj", "人": "neeg", "家": "tsev",
+    "路": "kev", "海": "dej hiav txwv", "天": "ntuj", "地": "av",
+    "太陽": "hnub", "太阳": "hnub", "月亮": "hli", "朋友": "phooj ywg",
+    "幸福": "kev zoo siab", "希望": "kev cia siab", "自由": "kev ywj pheej",
+    "永遠": "mus ib txhis", "永远": "mus ib txhis", "思念": "nco ntsoov",
+    "等待": "tos", "感謝": "ua tsaug", "感谢": "ua tsaug", "我": "kuv",
+    "你": "koj", "他": "nws", "我們": "peb", "我们": "peb", "你們": "nej",
+    "你们": "nej", "他們": "lawv", "他们": "lawv"
+  },
   sichuan: {
     "啥子": "sa zi", "莫得": "mo de", "巴适": "ba shi", "咋个": "za ge",
     "啷个": "lang ge", "勒个": "le ge", "阔以": "ko yi", "要得": "yao de",
@@ -23307,6 +23477,12 @@ gan:"永遠=yun yen|一生=it sang|朋友=peng yu|幸福=hin fug|傷心=song xin
 cjy:"永遠=yong yuan|一生=yi seng|朋友=peng you|幸福=xing fu|傷心=sang xin|眼淚=yan lei|未來=wei lai|回憶=hui yi|忘記=wang ji|分手=fen shou|離開=li kai|陪你=pei ni|自己=zi ji|世界=si jie|天空=tian kong|星星=xing xing|月亮=yue liang|太陽=tai yang|風雨=feng yu|孤單=gu dan|寂寞=ji mo|溫柔=wen rou|勇氣=yong qi|命運=ming yun|緣分=yuan fen|青春=qing chun|歲月=sui yue|故鄉=gu xiang|遠方=yuan fang|思念=si nian|等待=deng dai|守候=shou hou|承諾=cheng nuo|擁抱=yong bao|微笑=wei xiao|痛苦=tong ku|快樂=kuai le|悲傷=bei sang|希望=xi wang|光明=guang ming|黑暗=hei an|自由=zi you|夢想=meng xiang|現實=xian shi|永恆=yong heng|瞬間=shun jian|留下來=liu xia lai|掛念=gua nian|心裡=xin li|無奈=wu nai|珍惜=zhen xi|感謝=gan xie|鬧甚=nao sen|圪蹴=ge jiu",
 dongbei:"永遠=yong yuan|一生=yi sheng|朋友=peng you|幸福=xing fu|傷心=shang xin|眼淚=yan lei|未來=wei lai|回憶=hui yi|忘記=wang ji|分手=fen shou|離開=li kai|陪你=pei ni|自己=zi ji|世界=shi jie|天空=tian kong|星星=xing xing|月亮=yue liang|太陽=tai yang|風雨=feng yu|孤單=gu dan|寂寞=ji mo|溫柔=wen rou|勇氣=yong qi|命運=ming yun|緣分=yuan fen|青春=qing chun|歲月=sui yue|故鄉=gu xiang|遠方=yuan fang|思念=si nian|等待=deng dai|守候=shou hou|承諾=cheng nuo|擁抱=yong bao|微笑=wei xiao|痛苦=tong ku|快樂=kuai le|悲傷=bei shang|希望=xi wang|光明=guang ming|黑暗=hei an|自由=zi you|夢想=meng xiang|現實=xian shi|永恆=yong heng|瞬間=shun jian|留下來=liu xia lai|掛念=gua nian|心裡=xin li|無奈=wu nai|珍惜=zhen xi|感謝=gan xie|咋整=za zheng|嘎哈=ga ha|老鐵=lao tie",
 hmn:"情蛊=qing gu|苗=hmong|歌=nkauj|心=siab|愛=hlub|想=nco|夢=npau suav|月=hli|星=hnub qub|花=paj|風=cua|雨=nag|山=roob|水=dej|火=hluav taws|手=tes|眼=qhov muag|話=lus|聽=mloog|看=saib|夜=hmo|日=hnub|年=xyoo|情=kev hlub|命=txoj sia|生=muaj sia|死=tuag|真=muaj tiag|好=zoo|大=loj|小=me|遠=deb|近=ze|早=ncaim|新=tshiab|紅=liab|白=dawb|金=kub|銀=nyiaj|開=qhib|關=kaw|出=tawm|入=nkag|飛=ya|走=mus|行=taug kev|坐=zaum|睡=pw tsaug zog|醒=tsav|淚=kua muag|笑=luag ntxhi|哭=quaj|人=neeg|家=tsev|路=kev|海=dej hiav txwv|天=ntuj|地=av|太陽=hnub|月亮=hli|朋友=phooj ywg|幸福=kev zoo siab|希望=kev cia siab|自由=kev ywj pheej|永遠=mus ib txhis|思念=nco ntsoov|等待=tos|感謝=ua tsaug",
+zhuji:"永遠=yong yoe|一生=iq san|朋友=ban yeu|幸福=hin foq|傷心=san shin|眼淚=nge li|未來=vi le|回憶=we yi|忘記=mon ji|分手=fen seu|離開=li khe|陪你=be n|自己=sy ji|世界=sy ka|天空=ti khon|星星=shin shin|月亮=yueq lian|太陽=ta yan|風雨=fon yu|孤單=ku te|寂寞=zi moq|溫柔=uen yeu|勇氣=yon qi|命運=min yuin|緣分=yoe ven|青春=shin tshen|歲月=soe yueq|故鄉=ku shian|遠方=yoe faon|思念=sy ni|等待=den de|守候=seu heu|承諾=zen noq|擁抱=yon bau|微笑=vi shiau|痛苦=thon khu|快樂=kua loq|悲傷=be san|希望=shi mon|光明=kuaon min|黑暗=heq oe|自由=zy yeu|夢想=mon shian|現實=yi zeq|永恆=yong hen|瞬間=sen ke|留下來=lieu gho le|掛念=kua ni|心裡=shin li|無奈=vu ne|珍惜=zen shieq|感謝=koe zia|討相罵=thau shian mo|小人頭=shiau nyin dou|早間頭=tsau kaen dei|夜頭時=ya dei zy|前半日=zhie poe nyih|後半日=yeu poe nyih|明朝=men tsau|回轉=ve tsoe|去還=khie vae",
+shaoxing:"永遠=yong yoe|一生=iq san|朋友=ban yeu|幸福=hin foq|傷心=san shin|眼淚=nge li|未來=vi le|回憶=we yi|忘記=mon ji|分手=fen seu|離開=li khe|陪你=be na|自己=zy ji|世界=sy ka|天空=ti khon|星星=shin shin|月亮=yueq lian|太陽=ta yan|風雨=fon yu|孤單=ku te|寂寞=zi moq|溫柔=uen yeu|勇氣=yon qi|命運=min yuin|緣分=yoe ven|青春=shin tshen|歲月=soe yueq|故鄉=ku shian|遠方=yoe faon|思念=sy ni|等待=den de|守候=seu heu|承諾=zen noq|擁抱=yon bau|微笑=vi shiau|痛苦=thon khu|快樂=kua loq|悲傷=be san|希望=shi mon|光明=kuaon min|黑暗=heq oe|自由=zy yeu|夢想=mon shian|現實=yi zeq|永恆=yong hen|瞬間=sen ke|留下來=lieu gho le|掛念=kua ni|心裡=shin li|無奈=vu ne|珍惜=zen shieq|感謝=koe zia|真當=tsen taon|晏晝=ae tseu|啥西=sa shi",
+suzhou:"永遠=yong yoe|一生=iq san|朋友=ban yeu|幸福=hin foq|傷心=san shin|眼淚=nge li|未來=vi le|回憶=we yi|忘記=mon ji|分手=fen seu|離開=li khe|陪你=be ne|自己=zy ji|世界=sy ka|天空=ti khon|星星=shin shin|月亮=yueq lian|太陽=ta yan|風雨=fon yu|孤單=ku te|寂寞=zi moq|溫柔=uen yeu|勇氣=yon qi|命運=min yuin|緣分=yoe ven|青春=shin tshen|歲月=soe yueq|故鄉=ku shian|遠方=yoe faon|思念=sy ni|等待=den de|守候=seu heu|承諾=zen noq|擁抱=yon bau|微笑=vi shiau|痛苦=thon khu|快樂=kua loq|悲傷=be san|希望=shi mon|光明=kuaon min|黑暗=heq oe|自由=zy yeu|夢想=mon shian|現實=yi zeq|永恆=yong hen|瞬間=sen ke|留下來=lieu gho le|掛念=kua ni|心裡=shin li|無奈=vu ne|珍惜=zen shieq|感謝=koe zia|俚笃=li toq|唔笃=n toq|俚倷=li ne|啥場化=sa zan ho|啥物事=sa meq sy|哀搭=e taeq|哀歇=e shieq|辰光=zen kuaon",
+shanghai:"永遠=yong yoe|一生=iq san|朋友=ban yeu|幸福=hin foq|傷心=san shin|眼淚=nge li|未來=vi le|回憶=we yi|忘記=mon ji|分手=fen seu|離開=li khe|陪你=be non|自己=zy ji|世界=sy ka|天空=ti khon|星星=shin shin|月亮=yueq lian|太陽=ta yan|風雨=fon yu|孤單=ku te|寂寞=zi moq|溫柔=uen yeu|勇氣=yon qi|命運=min yuin|緣分=yoe ven|青春=shin tshen|歲月=soe yueq|故鄉=ku shian|遠方=yoe faon|思念=sy ni|等待=den de|守候=seu heu|承諾=zen noq|擁抱=yon bau|微笑=vi shiau|痛苦=thon khu|快樂=kua loq|悲傷=be san|希望=shi mon|光明=kuaon min|黑暗=heq oe|自由=zy yeu|夢想=mon shian|現實=yi zeq|永恆=yong hen|瞬間=sen ke|留下來=lieu gho le|掛念=kua ni|心裡=shin li|無奈=vu ne|珍惜=zen shieq|感謝=koe zia|阿拉=aq laq|伊拉=yi la|哪能=na nen|結棍=jih kuen|小赤佬=shiau tshaq lau|呒没=m meq|辰光=zen kuaon|啥辰光=sa zen kuaon",
+yuebai:"越白=yueq bah|讀白=doq bah|道白=dau bah|永遠=yong yoe|一生=iq san|朋友=ban yeu|幸福=hin foq|傷心=san shin|眼淚=nge li|未來=vi le|回憶=we yi|忘記=mon ji|分手=fen seu|離開=li khe|陪你=be na|自己=zy ji|世界=sy ka|天空=ti khon|星星=shin shin|月亮=yueq lian|太陽=ta yan|風雨=fon yu|孤單=ku te|寂寞=zi moq|溫柔=uen yeu|勇氣=yon qi|命運=min yuin|緣分=yoe ven|青春=shin tshen|歲月=soe yueq|故鄉=ku shian|遠方=yoe faon|思念=sy ni|等待=den de|守候=seu heu|承諾=zen noq|擁抱=yon bau|微笑=vi shiau|痛苦=thon khu|快樂=kua loq|悲傷=be san|希望=shi mon|光明=kuaon min|黑暗=heq oe|自由=zy yeu|夢想=mon shian|現實=yi zeq|永恆=yong hen|瞬間=sen ke|留下來=lieu gho le|掛念=kua ni|心裡=shin li|無奈=vu ne|珍惜=zen shieq|感謝=koe zia|真當=tsen taon|啥西=sa shi",
+gumiao:"蝴蝶媽媽=mais bangx mais lief|妹榜妹留=mais bangx mais lief|沿河西遷=nangx eb jit bil|楓樹種=det bangx|姜央=jangx vangl|古歌=ghab hnaob|情蠱=qing gu|苗=hmong|歌=nkauj|心=siab|愛=hlub|想=nco|夢=npau suav|月=hli|星=hnub qub|花=paj|風=cua|雨=nag|山=roob|水=dej|火=hluav taws|手=tes|眼=qhov muag|話=lus|聽=mloog|看=saib|夜=hmo|日=hnub|年=xyoo|情=kev hlub|命=txoj sia|生=muaj sia|死=tuag|真=muaj tiag|好=zoo|大=loj|小=me|遠=deb|近=ze|早=ncaim|新=tshiab|紅=liab|白=dawb|金=kub|銀=nyiaj|開=qhib|關=kaw|出=tawm|入=nkag|飛=ya|走=mus|行=taug kev|坐=zaum|睡=pw tsaug zog|醒=tsav|淚=kua muag|笑=luag ntxhi|哭=quaj|人=neeg|家=tsev|路=kev|海=dej hiav txwv|天=ntuj|地=av|太陽=hnub|月亮=hli|朋友=phooj ywg|幸福=kev zoo siab|希望=kev cia siab|自由=kev ywj pheej|永遠=mus ib txhis|思念=nco ntsoov|等待=tos|感謝=ua tsaug",
 ja:"永遠=ei en|一生=isshou|朋友=tomodachi|幸福=shiawase|傷心=kanashii|眼淚=namida|未來=mirai|回憶=omoide|忘記=wasureru|分手=wakare|離開=hanareru|自分=jibun|世界=sekai|空=sora|星=hoshi|月=tsuki|太陽=taiyou|風雨=kaze ame|孤独=kodoku|寂しい=sabishii|優しい=yasashii|勇気=yuuki|運命=unmei|青春=seishun|故郷=furusato|思念=omoi|待つ=matsu|約束=yakusoku|抱きしめる=dakishimeru|微笑み=hohoemi|苦しい=kurushii|楽しい=tanoshii|悲しい=kanashii|希望=kibou|光=hikari|闇=yami|自由=jiyuu|夢=yume|現実=genjitsu|永遠に=ei en ni|瞬間=shunkan|心の中=kokoro no naka|ありがとう=arigatou|さようなら=sayounara|愛してる=aishiteru|会いたい=aitai|忘れない=wasurenai",
 ko:"영원=yeongwon|일생=ilsaeng|친구=chingu|행복=haengbok|슬픔=seulpeum|눈물=nunmul|미래=mirae|추억=chueok|잊다=itda|이별=ibyeol|떠나다=tteonada|자신=jasin|세상=sesang|하늘=haneul|별=byeol|달=dal|태양=taeyang|바람=baram|비=bi|고독=godok|외로움=oeroum|부드러운=budeureoun|용기=yonggi|운명=unmyeong|청춘=cheongchun|고향=gohyang|그리움=geurium|기다림=gidarim|약속=yaksok|포옹=poong|미소=miso|고통=gotong|즐거움=jeulgeoum|희망=huimang|빛=bit|어둠=eodum|자유=jayu|꿈=kkum|현실=hyeonsil|순간=sungan|마음=maeum|감사합니다=gamsahamnida|사랑해=saranghae|보고싶어=bogosipeo|잊지마=itjima",
 th:"รัก=rak|คิดถึง=khit thueng|หัวใจ=hua chai|ฝัน=fan|ดาว=dao|เดือน=duean|ฟ้า=fa|ฝน=fon|ลม=lom|เพลง=phleng|เพื่อน=phuean|ความสุข=khwam suk|น้ำตา=nam ta|อนาคต=anakhot|ความทรงจำ=khwam song cham|ลืม=luem|จากกัน=chak kan|ตัวเอง=tua eng|โลก=lok|เหงา=ngao|อ่อนโยน=on yon|กล้าหาญ=kla han|โชคชะตา=chok chata|วัยรุ่น=wai run|บ้านเกิด=ban koet|รอ=ro|สัญญา=sanya|กอด=kot|รอยยิ้ม=roi yim|เจ็บ=chep|สนุก=sanuk|เศร้า=sao|หวัง=wang|แสง=saeng|มืด=muet|อิสระ=itsara|ความจริง=khwam ching|ตลอดไป=talot pai|ขอบคุณ=khop khun|ลาก่อน=la kon",
@@ -23513,6 +23689,12 @@ function romanLangPrompt(lang) {
   if (lang === "ja") extra = "日语歌词里的汉字必须按日语实际读音转写（長く＝nagaku、僕＝boku、頭＝atama、願って＝negatte）；助词は读 wa、へ读 e、を读 o；拨音ん在元音或 y 前写作 n'（如 しんよう＝shin'you）；长音统一用纯 ASCII 的 ou / oo / uu 写法，禁止汉语拼音和 á ǎ à 等拼音声调符号。";
   else if (lang === "yue") extra = "每个音节带声调数字 1-6（我唔知＝ngo5 m4 zi1、喜歡＝hei2 fun1），绝对禁止普通话拼音。";
   else if (lang === "nan") extra = "用台罗 Tai-lo 并保留声调符号（阮＝gún、啥物＝siánn-mih、袂＝bē、佇＝tī），绝对禁止普通话拼音。";
+  else if (lang === "zhuji") extra = "诸暨蛮讲话（临绍小片）：我＝ngou、你＝n、他＝ji、我们＝nga、你们＝nia、他们＝jia、不＝弗 feh、没有＝mi；按诸暨实际读音，禁止上海话/普通话拼音冒充，声调数字不要带。";
+  else if (lang === "shaoxing") extra = "绍兴话：我们＝nga、你们＝na、不＝弗 feh、句尾多哉/嗟；按绍兴实际读音，禁止上海话/普通话拼音冒充，声调数字不要带。";
+  else if (lang === "suzhou") extra = "苏州话：我＝ngou、你＝ne、他＝li、我们＝gni、你们＝n toq、他们＝li toq、不＝弗 feq、什么＝啥 sa；按苏州实际读音，禁止上海话/普通话拼音冒充，声调数字不要带。";
+  else if (lang === "shanghai") extra = "上海话：我＝ngu、你＝non、他＝yi、我们＝aq laq、你们＝na、他们＝yi la、不＝勿 veq、不要＝覅 fiao；按上海实际读音，禁止普通话拼音冒充，声调数字不要带。";
+  else if (lang === "yuebai") extra = "越白（越语读白）：按绍兴越语白读/道白实际读音转写，我们＝nga、你们＝na、不＝弗 feh、句尾哉/嗟；禁止文读、上海话和普通话拼音冒充，声调数字不要带。";
+  else if (lang === "gumiao") extra = "古苗语古歌读音：用古歌罗马字，音节以声调字母结尾或无标记，逐字一音节空格分开；保留古歌专名原拼写，禁止普通话拼音和现代口语随意改写。";
   else if (isDialectLang(lang)) extra = "这是" + meta.name + "发音，按该方言实际读音转写，绝对禁止用普通话拼音冒充；声调数字" + (jyutToneOn() ? "可以带" : "不要带") + "。";
   else if (lang === "zh") extra = "带声调符号，音节之间用空格分隔。";
   else if (lang === "ko") extra = "用 Revised Romanization 按实际发音转写，处理连音/鼻音化/流音化/腭音化（如 같이＝gachi、독립＝dongnip、종로＝jongno、알약＝allyak），不逐字母机械替换、不漏音节。";
