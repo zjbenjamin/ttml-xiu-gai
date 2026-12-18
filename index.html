@@ -3185,7 +3185,7 @@
           backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
       }
 
-      /* ---- v2.5.4：歌词板隔离 + 板外 UI 美化 ----
+      /* ---- v2.5.0：歌词板隔离 + 板外 UI 美化 ----
          歌词板效果已定版，不跟着 UI 改：播放板 #previewPanel 与
          贡献预览板 .gh-pv 用独立变量域 + contain/isolation 隔离，
          全局变量、.panel/.btn/.chip 等通用规则改动不漏进板内；
@@ -3238,7 +3238,7 @@
           inset 0 1px 0 rgba(255,255,255,.09) !important}
       ::selection{background:rgba(147,167,216,.38)}
 
-      /* ---- v2.5.5：边框自然化（歌词板不动） ----
+      /* ---- v2.5.0：边框自然化（歌词板不动） ----
          截图里怪的是双层亮边：外层卡 border + inset 顶部高光
          叠在一起像描了两圈。板外只留一层极淡边、去掉 inset
          高光，内层卡靠底色区分不再描边，按钮边同步降淡。 */
@@ -3898,7 +3898,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.5.5";
+var APP_VERSION = "v2.5.0";
 /* Brand logos: inline SVG marks per LLM provider (no external
    requests). Official brand marks (Simple Icons / Lobe Icons paths) so each provider /
    model is recognisable at chip size. */
