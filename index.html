@@ -4833,40 +4833,70 @@
         opacity:.14 !important;filter:blur(3.8px) !important}
       #previewPanel .pv-line.done[data-dist="far"]{
         opacity:.10 !important;filter:blur(4.8px) !important}
-      /* 逐词软边填充：未唱 50% 白，唱过纯白 */
+      /* 逐词软边填充：未唱 50% 白，唱过纯白；羽化再拉宽一点，
+         光扫过去的边缘更软，不是一道硬线推着走 */
       #previewPanel .pv-line .kw,
       #previewPanel .pv-line .pv-roman .kw,
       #previewPanel .pv-line .pv-bg .kw,
       #previewPanel .pv-line .pv-bg-roman .kw{
         background-image:linear-gradient(90deg,
-          #ffffff max(calc(var(--p,0%) * 1.55 - 27.5%),0%),
-          rgba(255,255,255,.50) calc(var(--p,0%) * 1.55)) !important;
-        transition:--p .06s linear,transform .3s cubic-bezier(.22,1,.36,1),
-                   text-shadow .45s ease,filter .45s ease !important}
-      /* 正在唱的词轻轻抬起放大（不跳字、不推挤相邻词） */
+          #ffffff max(calc(var(--p,0%) * 1.65 - 32.5%),0%),
+          rgba(255,255,255,.50) calc(var(--p,0%) * 1.65)) !important;
+        transition:--p .08s linear,transform .55s cubic-bezier(.25,.8,.25,1),
+                   text-shadow .8s cubic-bezier(.25,.8,.25,1),
+                   filter .8s cubic-bezier(.25,.8,.25,1) !important}
+      /* 正在唱的词只极轻地抬起放大（不跳字、不推挤相邻词），
+         进出都用慢缓动，不再一下子蹦大 */
       #previewPanel .pv-line .kw.on{
-        transform:translateY(-.015em) scale(1.02) !important}
+        transform:translateY(-.008em) scale(1.01) !important}
+      /* 长音呼吸高光（柔和版）：
+         之前生硬是因为光晕是开关式的——.long.on 一加上，
+         drop-shadow 直接跳到呼吸动画的起点值，唱完动画一撤
+         又直接消失；周期 1.7s 偏快、幅度偏大，放大 1.045
+         也偏猛。现在把光晕强度拆成两个可过渡的变量：
+         --pv-glow 管进出（0→1 用 .9s 慢慢涨、唱完慢慢退），
+         --pv-breath 管呼吸起伏（2.8s 一个来回、只在
+         .78–1 之间轻轻浮动）。filter 由两者相乘算出，
+         所以光晕是「浮现—呼吸—消退」，没有一帧是跳的。
+         text-shadow 同步收淡、拉长过渡，与光晕同进同退。 */
+      @property --pv-glow{syntax:"<number>";inherits:false;initial-value:0}
+      @property --pv-breath{syntax:"<number>";inherits:false;initial-value:.82}
+      #previewPanel .pv-line .kw.long,
+      #previewPanel .pv-line .pv-bg .kw.long,
+      #previewPanel .pv-line .pv-roman .kw.long,
+      #previewPanel .pv-line .pv-bg-roman .kw.long{
+        --pv-glow:0;--pv-breath:.82;
+        filter:drop-shadow(0 0 calc(7px * var(--pv-glow) * var(--pv-breath))
+                 rgba(255,255,255,calc(.38 * var(--pv-glow) * var(--pv-breath))))
+               drop-shadow(0 0 calc(18px * var(--pv-glow) * var(--pv-breath))
+                 rgba(255,255,255,calc(.18 * var(--pv-glow) * var(--pv-breath)))) !important;
+        transition:--p .08s linear,
+                   --pv-glow .9s cubic-bezier(.25,.8,.25,1),
+                   transform .55s cubic-bezier(.25,.8,.25,1),
+                   text-shadow .8s cubic-bezier(.25,.8,.25,1) !important}
       #previewPanel .pv-line .kw.long.on,
       #previewPanel .pv-line .pv-bg .kw.long.on,
       #previewPanel .pv-line .pv-roman .kw.long.on,
       #previewPanel .pv-line .pv-bg-roman .kw.long.on{
-        transform:translateY(-.02em) scale(1.045) !important;
-        animation:pvGoldenBreath 1.7s ease-in-out infinite alternate}
+        --pv-glow:1;
+        transform:translateY(-.012em) scale(1.022) !important;
+        text-shadow:0 0 10px rgba(255,255,255,.32),
+                    0 0 22px rgba(255,255,255,.16) !important;
+        animation:pvGoldenBreath 2.8s cubic-bezier(.37,0,.63,1) infinite alternate}
       @keyframes pvGoldenBreath{
-        from{filter:drop-shadow(0 0 5px rgba(255,255,255,.42))
-                    drop-shadow(0 0 13px rgba(255,255,255,.20))}
-        to{filter:drop-shadow(0 0 9px rgba(255,255,255,.62))
-                  drop-shadow(0 0 20px rgba(255,255,255,.34))}}
+        from{--pv-breath:.78}
+        to{--pv-breath:1}}
       @supports not ((-webkit-background-clip:text) or (background-clip:text)){
         #previewPanel .pv-line .kw,#previewPanel .pv-line .pv-bg .kw{
-          color:color-mix(in srgb,#ffffff min(calc(var(--p,0%) * 1.55),100%),
+          color:color-mix(in srgb,#ffffff min(calc(var(--p,0%) * 1.65),100%),
             rgba(255,255,255,.50)) !important}}
       @media (prefers-reduced-motion:reduce){
         #previewPanel .pv-line,#previewPanel .pv-line.active{
           transform:none !important}
         #previewPanel .pv-line .kw.on,
         #previewPanel .pv-line .kw.long.on{
-          transform:none !important;animation:none !important}}
+          transform:none !important;animation:none !important}
+        #previewPanel .pv-line .kw.long{transition:none !important}}
     </style>
   </head>
   <body>
