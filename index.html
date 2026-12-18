@@ -4320,6 +4320,13 @@
       .ed-toolbar{top:76px !important;z-index:20 !important}
       #lineList .line{scroll-margin-top:150px}
       .panel,.import-deck{scroll-margin-top:88px}
+      /* 底栏左右不截断：border-box 计入内边距/边框，
+         左右各留 12px，圆角完整显示 */
+      .actionbar{box-sizing:border-box !important;
+        max-width:calc(100vw - 24px) !important}
+      @media (max-width:640px){
+        .actionbar{width:calc(100% - 24px) !important;
+          max-width:calc(100vw - 24px) !important}}
       @media (max-width:760px){
         .filebar{position:static !important}
         .ed-toolbar{top:8px !important}
