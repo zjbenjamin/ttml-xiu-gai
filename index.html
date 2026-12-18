@@ -3814,7 +3814,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.4.9";
+var APP_VERSION = "v2.5.0";
 /* Brand logos: inline SVG marks per LLM provider (no external
    requests). Official brand marks (Simple Icons / Lobe Icons paths) so each provider /
    model is recognisable at chip size. */
@@ -19354,6 +19354,10 @@ function ghSearchNormalize(s) {
     try { t = zhConvert(t, "t2s"); } catch (e) {}
   }
   try { t = t.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch (e) {}
+  /* 越南语 đ 等字母 NFD 拆不开，手动折叠：Đưa→dua、Về→ve */
+  t = t.replace(/đ/g, "d").replace(/ð/g, "d").replace(/ø/g, "o")
+       .replace(/æ/g, "ae").replace(/œ/g, "oe").replace(/ß/g, "ss")
+       .replace(/ł/g, "l").replace(/þ/g, "th").replace(/ı/g, "i");
   t = ghKanaFold(t);
   /* 去掉一切标点/空格/符号，只留文字与数字 */
   try { t = t.replace(/[^\p{L}\p{N}]+/gu, ""); }
@@ -19526,12 +19530,14 @@ function ghFindPreviewMatch(items, pvName) {
   var list = items || [];
   var exact = list.filter(function (it) { return it.name === pvName; })[0];
   if (exact) return { item: exact, fuzzy: false };
-  var best = null, bestScore = 0;
+  var best = null, bestScore = 0, bestCov = 0;
   list.forEach(function (it) {
     var m = ghMatchScore(pvName, it.name);
-    if (m.score > bestScore) { bestScore = m.score; best = it; }
+    if (m.score > bestScore) { bestScore = m.score; bestCov = m.coverage; best = it; }
   });
-  if (best && bestScore >= 55) return { item: best, fuzzy: true, score: bestScore };
+  /* 完整文件名（含括号 Remix、越南语声调）归一后应直接命中；
+     阈值放宽到覆盖率过半，避免长文件名被括号内容拖低分 */
+  if (best && (bestScore >= 45 || bestCov >= 0.55)) return { item: best, fuzzy: true, score: bestScore };
   return null;
 }
 
@@ -20878,9 +20884,29 @@ async function ghFinishLogin(accessToken) {
   try {
     var pvName = new URLSearchParams(location.search).get("preview");
     if (pvName) {
+      /* 链接可能被二次编码，解到稳定为止 */
+      for (var di = 0; di < 3; di++) {
+        try { var dec = decodeURIComponent(pvName); if (dec === pvName) break; pvName = dec; }
+        catch (e) { break; }
+      }
       setGhPanelOpen(true);
-      ghListFiles().then(function (items) {
+      ghListFiles().then(async function (items) {
         var found = ghFindPreviewMatch(items, pvName);
+        if (!found) {
+          /* 目录列表没命中时全仓库递归找（子目录里的歌也能预览） */
+          try {
+            var ghCfg = currentGithubConfig(), parts2 = ghRepoParts(ghCfg);
+            var tree = await ghApi(ghCfg, "/repos/" + encodeURIComponent(parts2.owner) + "/" +
+              encodeURIComponent(parts2.repo) + "/git/trees/" +
+              encodeURIComponent(ghCfg.branch) + "?recursive=1", { action: "查仓库" });
+            var treeItems = ((tree && tree.tree) || []).filter(function (n) {
+              return n && n.type === "blob" && /\.ttml$/i.test(n.path || "");
+            }).map(function (n) {
+              return { name: n.path.split("/").pop(), path: n.path, size: n.size || 0 };
+            });
+            found = ghFindPreviewMatch(treeItems, pvName);
+          } catch (e) { /* 保持未找到提示 */ }
+        }
         if (found) {
           ghPreviewFile(found.item, null);
           if (found.fuzzy) {
