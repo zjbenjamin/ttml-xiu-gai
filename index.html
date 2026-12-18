@@ -4484,6 +4484,51 @@
         #previewPanel .pv-deck .pv-rate-wrap.open .pv-rate-opt{animation:none}
         #previewPanel .pv-deck .pv-rate-menu{transform:none}
         #previewPanel .pv-deck .pv-rate-opt{opacity:1;transform:none}}
+
+      /* ---- 歌词板去空格 + 注音显示整理（编辑区同步） ----
+         原文词间不再留空格：注音盒宽上限钳在原文宽 +2px，
+         盒间距与词前空格归零，原文连成一句；注音居中贴字，
+         略宽于原文时溢出到相邻词注音的空位（JS 已先缩字号），
+         不推开原文、也不与相邻注音黏成一串。拉丁词的词前
+         空格由 JS 保留（rw-sp），英文不黏连。 */
+      #previewPanel .pv-line .pv-main,
+      #previewPanel .pv-line .pv-bg,
+      .ghx-main,.ghx-bg{letter-spacing:-.01em;word-spacing:-.06em}
+      #previewPanel .pv-line .pv-main .rw,
+      #previewPanel .pv-line .pv-bg .rw,
+      #previewPanel.immersive .pv-line .pv-main .rw,
+      .ghx-main .rw,.ghx-bg .rw{
+        min-width:min(calc(var(--rw-min,0px) * .92),
+                      calc(var(--rw-base,1) * 1em + 2px));
+        padding:.56em 0 0;margin-right:0}
+      #previewPanel .pv-line .pv-main .rw-sp,
+      #previewPanel .pv-line .pv-bg .rw-sp,
+      .ghx-main .rw-sp,.ghx-bg .rw-sp{margin-left:.16em}
+      #previewPanel .pv-line .pv-main .rw-rt,
+      #previewPanel .pv-line .pv-bg .rw-rt,
+      .ghx-line .rw-rt,.ghx-bg .rw-rt{
+        letter-spacing:-.01em;word-spacing:-.10em}
+      #previewPanel .pv-line .pv-roman,
+      #previewPanel .pv-line .pv-bg-roman,
+      .ghx-roman,.ghx-bg-roman{
+        letter-spacing:0;word-spacing:-.02em}
+      /* 编辑区同一规格：盒宽钳在原文宽 +4px（字号小、注音
+         相对更宽，留一线避免相邻注音相碰），间距归零 */
+      #lineList .line-main{letter-spacing:-.01em;word-spacing:-.06em;
+        line-height:1.58}
+      #lineList .line-main .rw{
+        min-width:min(calc(var(--rw-min,0px) * .92),
+                      calc(var(--rw-base,1) * 1em + 4px));
+        padding:.54em 0 0;margin-right:0}
+      #lineList .line-main .rw-sp{margin-left:.16em}
+      #lineList .line-main .rw-rt,#lineList .line-main ruby rt{
+        font-size:calc(10.5px * var(--rt-scale,1));
+        font-weight:500;letter-spacing:-.01em;word-spacing:-.10em}
+      #lineList .line-roman{letter-spacing:0;word-spacing:-.02em}
+      #lineList .line-bg .rw{
+        min-width:min(calc(var(--rw-min,0px) * .92),
+                      calc(var(--rw-base,1) * 1em + 4px));
+        margin-right:0}
     </style>
   </head>
   <body>
@@ -12768,8 +12813,21 @@ function showOk(msg) {
 /* 逐词注音词组盒子：注音居中在原文词上方，盒子宽度取两者较宽
    者，注音过长先缩小字号（--rt-scale），仍宽则撑开盒子
    （--rw-min），后续词整体后移、中心不漂移，词间边界保留。 */
+/* 原文以汉字/假名/谚文为主时，词间空格是分词痕迹不是排版
+   空格：歌词板与编辑区都不显示，原文连成一句；拉丁词混排
+   时空格保留，英文词不黏连。 */
+function cjkDominantText(t) {
+  var s = String(t || ""), cjk = 0, latin = 0, i, ch;
+  for (i = 0; i < s.length; i++) {
+    ch = s.charAt(i);
+    if (/[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff]/.test(ch)) cjk++;
+    else if (/[A-Za-z\u00c0-\u024f\u1e00-\u1eff]/.test(ch)) latin++;
+  }
+  return cjk > 0 && cjk >= latin;
+}
 function rwHTML(innerHTML, roman, baseText, spaceBefore) {
   if (!roman) return innerHTML;
+  if (cjkDominantText(baseText)) spaceBefore = false;
   var base = String(baseText || "").replace(/\s+/g, "");
   var baseEm = 0, i, ch;
   for (i = 0; i < base.length; i++) {
@@ -12797,11 +12855,15 @@ function rwHTML(innerHTML, roman, baseText, spaceBefore) {
     romanPx += 0.3;
   }
   var basePx = baseEm * 17;
-  var target = Math.max(basePx * 1.7, basePx + 26);
-  var scale = romanPx > target ? Math.max(0.74, target / romanPx) : 1;
-  var minPx = romanPx * scale + 11;
+  /* 注音先缩字号贴合原文宽，盒子不再为注音大幅撑开原文
+     间距；--rw-base 让 CSS 把盒宽上限钳在原文宽附近，
+     注音略宽时居中溢出到相邻词的注音空位，不推开原文 */
+  var target = Math.max(basePx * 1.45, basePx + 18);
+  var scale = romanPx > target ? Math.max(0.68, target / romanPx) : 1;
+  var minPx = romanPx * scale + 5;
   return '<span class="rw' + (spaceBefore ? " rw-sp" : "") +
     '" style="--rt-scale:' + scale.toFixed(3) +
+    ";--rw-base:" + baseEm.toFixed(2) +
     ";--rw-min:" + minPx.toFixed(1) + 'px">' +
     '<span class="rw-rt">' + esc(roman) + '</span>' +
     '<span class="rw-base">' + innerHTML + "</span></span>";
@@ -12812,7 +12874,7 @@ function segmentsHTML(segs, rubyOff) {
     var spaceBefore = i > 0 && (/\s$/.test(segs[i - 1].text || "") ||
       /^\s/.test(s.text || ""));
     if (s.ruby && !rubyOff) {
-      if (spaceBefore) out += " ";
+      if (spaceBefore && !cjkDominantText(s.text)) out += " ";
       out += rwHTML(esc(String(s.text || "").trim()), s.ruby, s.text, false);
     } else out += esc(s.text);
   });
@@ -12861,7 +12923,7 @@ function unitsHTML(line, forPreview, opts) {
         if (forPreview && opts.ruby) inner += esc(u2.text);
         else inner += segmentsHTML(u2.segs, opts.ruby);
       }
-      if (!g.roman && spaceBefore) out += " ";
+      if (!g.roman && spaceBefore && !cjkDominantText(g.text)) out += " ";
       out += rwHTML(inner, g.roman, g.text, spaceBefore);
     });
     if (gaps.length > line.timedSpans.length && gaps[gaps.length - 1]) out += esc(gaps[gaps.length - 1]);
@@ -12871,7 +12933,7 @@ function unitsHTML(line, forPreview, opts) {
     /* word boundary wherever the file parked the space —
        between spans or trailing inside the previous span */
     if (gaps[ui] && !/^\s+$/.test(gaps[ui])) out += esc(gaps[ui]);
-    else if (spanSpaceBefore(line, ui)) out += " ";
+    else if (spanSpaceBefore(line, ui) && !cjkDominantText(u.text)) out += " ";
     var rep = line.syllUnits && line.syllUnits[ui];
     if (rep) {
       rep.forEach(function (s) {
@@ -14650,7 +14712,8 @@ function pvSegKwHTML(segs, b, e, rubyOff) {
     var t1 = bb + (ee - bb) * acc / total;
     var txt = String(sg.text || "");
     var core = txt.replace(/^\s+|\s+$/g, "");
-    if (i > 0 && (/^\s/.test(txt) || /\s$/.test(segs[i - 1].text || "")) && out) out += " ";
+    if (i > 0 && (/^\s/.test(txt) || /\s$/.test(segs[i - 1].text || "")) && out &&
+        !cjkDominantText(core)) out += " ";
     if (!core) return;
     var inner = pvTextKwHTML(core, t0.toFixed(3), t1.toFixed(3));
     out += (sg.ruby && !rubyOff) ? rwHTML(inner, sg.ruby, core, false) : inner;
@@ -14774,7 +14837,7 @@ function pvUnitsHTML(line, opts) {
         inner += opts.ruby ? pvTextKwHTML(String(u2.text || "").trim(), pvT(u2.begin), pvT(u2.end))
           : pvSegKwHTML(u2.segs, pvT(u2.begin), pvT(u2.end));
       }
-      if (!g.roman && spaceBefore) out += " ";
+      if (!g.roman && spaceBefore && !cjkDominantText(g.text)) out += " ";
       out += rwHTML(inner, g.roman, g.text, spaceBefore);
     });
     if (gaps.length > line.timedSpans.length && gaps[gaps.length - 1]) out += esc(gaps[gaps.length - 1]);
@@ -14785,7 +14848,7 @@ function pvUnitsHTML(line, opts) {
        the space (between spans / trailing inside the previous
        span — inside the inline-block it would collapse) */
     if (gaps[ui] && !/^\s+$/.test(gaps[ui])) out += esc(gaps[ui]);
-    else if (spanSpaceBefore(line, ui)) out += " ";
+    else if (spanSpaceBefore(line, ui) && !cjkDominantText(u.text)) out += " ";
     var rep = line.syllUnits && line.syllUnits[ui];
     if (rep) {
       var uB = parseTime(u.begin), uE = parseTime(u.end);
