@@ -3655,6 +3655,86 @@
         color:rgba(235,235,245,.60) !important;outline:none !important}
       .gh-search .btn.ghost#ghSearchClear:hover{
         background:#3a3a3c !important;color:#ffffff !important}
+
+      /* ---- 歌曲文件区 Apple Music 化 ----
+         卡片与按钮/格式标签曾同为 #2c2c2e，控件隐形只剩
+         文字飘着。卡片降一档 #1c1c1e，按钮白胶囊黑字，
+         格式标签浅一档灰小胶囊，间距收紧左对齐。 */
+      .import-deck .audio-card{
+        background:#1c1c1e !important;background-image:none !important;
+        border:1px solid rgba(255,255,255,.08) !important;
+        border-radius:16px;box-shadow:none !important;
+        padding:16px;gap:10px;align-items:flex-start}
+      .import-deck .audio-card h3{
+        font-size:15px;font-weight:700;color:#ffffff !important;
+        display:flex;align-items:center;gap:8px;margin:0}
+      .import-deck .audio-card h3 .opt-tag{
+        background:#2c2c2e !important;background-image:none !important;
+        border:none !important;color:rgba(235,235,245,.60) !important;
+        font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px}
+      .import-deck .audio-card p{
+        font-size:13px;line-height:1.55;margin:0;
+        color:rgba(235,235,245,.60) !important}
+      .import-deck .audio-card .btn#pickAudioBtn{
+        background:#ffffff !important;background-image:none !important;
+        border:1px solid transparent !important;box-shadow:none !important;
+        color:#000000 !important;font-size:14px;font-weight:700;
+        padding:9px 20px;border-radius:999px;margin-top:2px}
+      .import-deck .audio-card .btn#pickAudioBtn:hover{
+        background:#e8e8ed !important;transform:none;filter:none}
+      .import-deck .audio-card .fmtrow{
+        display:flex;gap:6px;flex-wrap:wrap;margin:0}
+      .import-deck .audio-card .fmtrow .chip{
+        background:#2c2c2e !important;background-image:none !important;
+        border:none !important;box-shadow:none !important;
+        color:rgba(235,235,245,.60) !important;
+        font-size:11px;font-weight:600;letter-spacing:.02em;
+        padding:4px 10px;border-radius:999px}
+      .import-deck .audio-card .tip{
+        font-size:12px;line-height:1.55;margin-top:2px;
+        color:rgba(235,235,245,.45) !important}
+
+      /* ---- 贡献区搜索排版修复（歌词板不动） ----
+         搜索框底色与面板拉开一档不再隐形；搜索/清除/查看
+         全部歌词定高定字号，不再巨大椭圆与大字。 */
+      .gh-repo .gh-search{
+        display:flex;align-items:center;gap:8px;margin-top:12px}
+      .gh-repo .gh-search input[type="search"]#ghSearchInput{
+        flex:1 1 auto;min-width:0;width:auto;box-sizing:border-box;
+        height:40px;min-height:40px;padding:0 14px 0 38px;
+        background-color:#3a3a3c !important;
+        border:1px solid rgba(255,255,255,.08) !important;
+        border-radius:999px;box-shadow:none !important;
+        color:#ffffff !important;font-size:15px;line-height:normal;
+        -webkit-appearance:none;appearance:none;outline:none !important}
+      .gh-repo .gh-search input[type="search"]#ghSearchInput::placeholder{
+        color:rgba(235,235,245,.60) !important;opacity:1}
+      .gh-repo .gh-search input[type="search"]#ghSearchInput:focus,
+      .gh-repo .gh-search input[type="search"]#ghSearchInput:focus-visible{
+        background-color:#48484a !important;
+        border-color:rgba(255,255,255,.35) !important;
+        box-shadow:none !important;outline:none !important}
+      .gh-repo .gh-search .btn#ghSearchBtn,
+      .gh-repo .gh-search .btn.ghost#ghSearchClear{
+        flex:none;width:auto;height:40px;min-height:40px;
+        padding:0 18px;border-radius:999px;box-sizing:border-box;
+        display:inline-flex;align-items:center;justify-content:center;
+        font-size:14px;line-height:1;box-shadow:none !important}
+      .gh-repo .gh-search .btn#ghSearchBtn{font-weight:700}
+      .gh-repo .gh-actions{
+        display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+      .gh-repo .gh-actions .btn#ghListBtn,
+      .gh-repo .gh-actions .btn#ghUndoBtn{
+        flex:none;width:auto;height:36px;min-height:36px;
+        padding:0 16px;border-radius:999px;box-sizing:border-box;
+        display:inline-flex;align-items:center;justify-content:center;
+        background:#2c2c2e !important;background-image:none !important;
+        border:1px solid rgba(255,255,255,.08) !important;
+        box-shadow:none !important;color:#ffffff !important;
+        font-size:13.5px;font-weight:600;line-height:1}
+      .gh-repo .gh-actions .btn#ghListBtn:hover,
+      .gh-repo .gh-actions .btn#ghUndoBtn:hover{
+        background:#3a3a3c !important}
     </style>
   </head>
   <body>
