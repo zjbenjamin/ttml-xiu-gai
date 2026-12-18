@@ -4334,6 +4334,30 @@
         #lineList .line{scroll-margin-top:84px}
         .panel,.import-deck{scroll-margin-top:16px}
       }
+
+      /* ---- 回到当前行：并入操控行，与倍速胶囊同款 ----
+         不再悬浮盖住歌词/进度条；半透明白玻璃、均匀细边、
+         无边缘高光，出现时轻淡入。 */
+      #previewPanel .pv-bottomrow .pv-recenter{
+        position:static;transform:none;flex:none;
+        min-height:38px;padding:0 14px;border-radius:999px;
+        font-size:12.5px;font-weight:600;letter-spacing:.01em;
+        color:rgba(255,255,255,.86);
+        background:rgba(255,255,255,.08);
+        border:1px solid rgba(255,255,255,.14);
+        box-shadow:none;
+        backdrop-filter:blur(14px) saturate(1.4);
+        -webkit-backdrop-filter:blur(14px) saturate(1.4);
+        animation:pvRecenterIn .22s ease-out;
+        transition:background .15s ease,color .15s ease,transform .12s ease}
+      #previewPanel .pv-bottomrow .pv-recenter:hover{
+        background:rgba(255,255,255,.14);color:#ffffff}
+      #previewPanel .pv-bottomrow .pv-recenter:active{transform:scale(.96)}
+      @keyframes pvRecenterIn{
+        from{opacity:0;transform:translateY(4px)}
+        to{opacity:1;transform:translateY(0)}}
+      @media (prefers-reduced-motion:reduce){
+        #previewPanel .pv-bottomrow .pv-recenter{animation:none}}
     </style>
   </head>
   <body>
@@ -4827,7 +4851,6 @@
               <button type="button" class="pv-qbtn on" id="pvQChips" aria-pressed="true" title="显示 / 隐藏歌词板标签（声部、背景、有注音等）">🏷️ 标签</button>
             </div>
             <div class="pv-body" id="pvBody"></div>
-            <button type="button" class="pv-recenter" id="pvRecenterBtn" hidden>回到当前行</button>
             <div class="pv-deck">
               <div class="pv-scrub">
                 <span class="pv-t" id="pvCur">0:00</span>
@@ -4858,6 +4881,7 @@
                   </div>
                 </div>
                 <button class="pv-imm" id="pvImmBtn" type="button" aria-label="进入沉浸模式" hidden style="display:none">沉浸</button>
+                <button type="button" class="pv-recenter" id="pvRecenterBtn" hidden>回到当前行</button>
               </div>
             </div>
           </aside>
