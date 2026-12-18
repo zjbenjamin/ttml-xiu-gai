@@ -4003,20 +4003,23 @@
       /* 进度条拖动：横向拖动不被页面滚动抢走（不改样式） */
       #pvSeek,#audioSeek{touch-action:none}
 
-      /* 按钮不支持长按：无长按菜单、不选中文字、不可拖拽 */
+      /* 全站不支持长按选中：无长按菜单、不选中文字、不可拖拽。
+         只给真正要输入/粘贴的编辑框留选中能力。 */
+      html,body,body *{
+        -webkit-touch-callout:none!important;
+        -webkit-user-select:none!important;
+        user-select:none!important;
+        -webkit-user-drag:none}
+      input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+      textarea,[contenteditable="true"],[contenteditable=""]{
+        -webkit-touch-callout:default!important;
+        -webkit-user-select:text!important;
+        user-select:text!important}
       button,a,summary,label,[role="button"],
       input[type="button"],input[type="submit"],input[type="reset"],
       input[type="checkbox"],input[type="radio"],select{
-        -webkit-touch-callout:none;
-        -webkit-user-select:none;
-        user-select:none;
-        -webkit-user-drag:none;
         touch-action:manipulation}
       button img,button svg,a img,a svg,[role="button"] img,[role="button"] svg{
-        -webkit-touch-callout:none;
-        -webkit-user-select:none;
-        user-select:none;
-        -webkit-user-drag:none;
         pointer-events:none}
     </style>
   </head>
@@ -22404,18 +22407,30 @@ function undoLyricsZh() {
 })();
 </script>
 <script>
-/* 按钮不支持长按：拦截长按菜单、文字选中与拖拽（输入框/文本域不受影响） */
+/* 全站不支持长按选中：拦截长按菜单、文字选中与拖拽。
+   输入框/文本域/可编辑区仍可选中、粘贴。 */
 (function () {
-  var SEL = 'button,a,summary,label,[role="button"],select,' +
-    'input[type="button"],input[type="submit"],input[type="reset"],' +
-    'input[type="checkbox"],input[type="radio"],input[type="range"]';
+  var EDITABLE = 'textarea,[contenteditable="true"],[contenteditable=""],' +
+    'input:not([type="button"]):not([type="submit"]):not([type="reset"])' +
+    ':not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"])';
+  function isEditable(node) {
+    var el = node && node.nodeType === 1 ? node : node && node.parentElement;
+    return !!(el && el.closest && el.closest(EDITABLE));
+  }
   function guard(e) {
-    var t = e.target;
-    if (t && t.closest && t.closest(SEL)) e.preventDefault();
+    if (!isEditable(e.target)) e.preventDefault();
   }
   document.addEventListener("contextmenu", guard, true);
   document.addEventListener("dragstart", guard, true);
   document.addEventListener("selectstart", guard, true);
+  /* 安卓长按偶尔绕过 selectstart 直接起选区：发现选区落在编辑框外就清掉。 */
+  document.addEventListener("selectionchange", function () {
+    var sel = window.getSelection && window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+    if (!isEditable(sel.anchorNode) && !isEditable(sel.focusNode)) {
+      sel.removeAllRanges();
+    }
+  });
 })();
 </script>
   </body>
