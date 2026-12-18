@@ -5155,6 +5155,63 @@
         #previewPanel .pv-line{
           transform:none !important;
           will-change:auto !important}}
+
+      /* ---- 默认非激活行 + 边缘渐隐层（2026-12-18 补丁）----
+         默认态一律当非激活行，绝不因为缺 data-dist 爆白。
+         data-dist 距离档位（!important 且特异性更高）照常保留
+         邻行可读度；pv-fade-js 时样式表 unset 让位，JS inline
+         !important 逐帧值优先，清除 inline 后回到此默认淡态。
+         无 data-dist 的非激活行此前被旧层 .37/blur(1px) 顶住，
+         这里同特异性后写覆盖为 .22/blur(3.5px)。
+         边缘渐隐不再用 pv-body mask（整屏离屏重绘），改固定
+         36px 渐变层盖在滚动区上下沿，pointer-events:none 不挡
+         点行/滚动；颜色取封面强调色 --pv-accent（JS 取色写入，
+         无封面雾蓝兜底）叠深色罩，与封面晕染底衔接。 */
+      #previewPanel .pv-line{
+        opacity:.22;
+        filter:blur(3.5px)}
+      #previewPanel .pv-line:not([data-dist]):not(.active):not(.done){
+        opacity:.22 !important;
+        filter:blur(3.5px) !important}
+      #previewPanel .pv-line.active{
+        opacity:1 !important;
+        filter:blur(0px) !important}
+      #previewPanel .pv-body{
+        -webkit-mask-image:none !important;
+        mask-image:none !important}
+      #previewPanel .pv-body-wrap{
+        position:relative;z-index:1;
+        display:flex;flex-direction:column;min-height:0}
+      #previewPanel .pv-body-wrap .pv-body{
+        width:100%;box-sizing:border-box}
+      #previewPanel.immersive .pv-body-wrap{
+        flex:1 1 auto;width:var(--stage-w);margin-inline:auto}
+      #previewPanel.immersive .pv-body-wrap .pv-body{
+        width:100%;margin-inline:0}
+      #previewPanel .pv-fade-top,
+      #previewPanel .pv-fade-bottom{
+        position:absolute;left:0;right:0;height:36px;z-index:2;
+        pointer-events:none}
+      #previewPanel .pv-fade-top{
+        top:0;
+        background:
+          linear-gradient(180deg,
+            rgba(var(--pv-accent,147,167,216),.18),
+            rgba(var(--pv-accent,147,167,216),0) 100%),
+          linear-gradient(180deg,
+            rgba(12,13,16,.94) 0%,
+            rgba(12,13,16,.55) 55%,
+            rgba(12,13,16,0) 100%)}
+      #previewPanel .pv-fade-bottom{
+        bottom:0;
+        background:
+          linear-gradient(0deg,
+            rgba(var(--pv-accent,147,167,216),.16),
+            rgba(var(--pv-accent,147,167,216),0) 100%),
+          linear-gradient(0deg,
+            rgba(12,13,16,.96) 0%,
+            rgba(12,13,16,.58) 55%,
+            rgba(12,13,16,0) 100%)}
     </style>
   </head>
   <body>
@@ -5647,7 +5704,11 @@
             <div class="pv-quickbar" id="pvQuickbar" role="group" aria-label="歌词板快捷切换">
               <button type="button" class="pv-qbtn on" id="pvQChips" aria-pressed="true" title="显示 / 隐藏歌词板标签（声部、背景、有注音等）">🏷️ 标签</button>
             </div>
-            <div class="pv-body" id="pvBody"></div>
+            <div class="pv-body-wrap">
+              <div class="pv-body" id="pvBody"></div>
+              <div class="pv-fade-top" aria-hidden="true"></div>
+              <div class="pv-fade-bottom" aria-hidden="true"></div>
+            </div>
             <div class="pv-deck">
               <div class="pv-scrub">
                 <span class="pv-t" id="pvCur">0:00</span>
@@ -14131,12 +14192,19 @@ function getCachedTimedLines() {
        结束后背景拖尾时，父行仍算正在唱，不提前变淡/退出。
        只读现有模型 bgTimed，不改变任何解析结果。 */
     var bgB = null, bgE = null, bgTimed = lines[i].bgTimed || [];
+    var bgIntervals = [];
     for (var j = 0; j < bgTimed.length; j++) {
       var ub = parseTime(bgTimed[j].begin), ue = parseTime(bgTimed[j].end);
       if (ub !== null && (bgB === null || ub < bgB)) bgB = ub;
       if (ue !== null && (bgE === null || ue > bgE)) bgE = ue;
+      /* x-bg 真唱区间逐段保留：多段背景之间的空隙不算真唱，
+         不能只看 bgB/bgE 聚合区间把旧行 active 拖住。 */
+      if (ub !== null && ue !== null && ue > ub)
+        bgIntervals.push({ b: ub, e: ue });
     }
     timed.push({ i: i, b: b, e: e, bgB: bgB, bgE: bgE,
+      bgIntervals: bgIntervals,
+      agent: lines[i].agent || lines[i].agentName || "",
       eb: bgB !== null && bgB < b ? bgB : b,
       ee: bgE !== null && bgE > e ? bgE : e });
   }
@@ -14165,22 +14233,41 @@ function lineTimingInfo(t) {
     if (timed[mid].b <= t) { pos = mid; lo = mid + 1; }
     else hi = mid - 1;
   }
-  /* 对唱并行 + 背景拖尾：同一时刻多行时间重叠时全部算
-     正在唱；判定用有效区间（主行 ∪ 背景），背景提前入场
-     的未来行也要纳入。actives 按本段入场先后排列
-     （背景先入场按背景开始、主行已入场按主行开始），
-     idx 取最新入场行作焦点。 */
-  var actives = [];
+  /* active 判定（切行立即移除旧行）：
+     候选先按有效区间（主行 ∪ 背景）收集，再逐行核真唱——
+     主行区间内、或 x-bg 某一段真唱区间内，才算 active；
+     主行已结束、背景不在真唱（拖尾空隙/聚合区间假覆盖）
+     的旧行立即退出。同一声部（或无声部标注）新行已开唱时，
+     旧行即使主行 end 还没到也立即退出、挂 data-dist=1，
+     只有 x-bg 此刻真唱才保留；不同声部对唱重叠两行都保留。
+     actives 按入场先后排列，idx/焦点取最新激活行。 */
+  var candidates = [];
   var maxDur = timed._maxDur || 30;
   for (var k = pos; k >= 0; k--) {
     if (t - timed[k].eb > maxDur) break;
-    if (t >= timed[k].eb && t < timed[k].ee) actives.push(timed[k]);
+    if (t >= timed[k].eb && t < timed[k].ee) candidates.push(timed[k]);
   }
   var maxLead = timed._maxBgLead || 0;
   for (var f = pos + 1; f < timed.length; f++) {
     if (timed[f].b - t > maxLead) break;
-    if (t >= timed[f].eb && t < timed[f].ee) actives.push(timed[f]);
+    if (t >= timed[f].eb && t < timed[f].ee) candidates.push(timed[f]);
   }
+  var bgSinging = function (x) {
+    var ivs = x.bgIntervals || [];
+    for (var q = 0; q < ivs.length; q++)
+      if (t >= ivs[q].b && t < ivs[q].e) return true;
+    return false;
+  };
+  var actives = candidates.filter(function (x) {
+    var mainSinging = t >= x.b && t < x.e;
+    if (!mainSinging && !bgSinging(x)) return false;
+    if (bgSinging(x)) return true;
+    /* 同声部已有更新的行开唱：旧行立即让位 */
+    return !candidates.some(function (y) {
+      return y !== x && t >= y.b && y.b > x.b &&
+        (!x.agent || !y.agent || x.agent === y.agent);
+    });
+  });
   if (actives.length) {
     actives.sort(function (x, y) {
       var xs = t >= x.b ? x.b : x.eb, ys = t >= y.b ? y.b : y.eb;
@@ -14672,7 +14759,9 @@ function setActiveLine(idx, scroll, instant) {
   pvState.manualFocusFresh = true;
   if (scroll) pvUserScrollUntil = 0;
   if (instant) pvState.instantScroll = true;
-  applyPvTime(pvNow(), !!scroll, true, true);
+  /* 只滚一次：instant 时下面显式定位到点选行，applyPvTime
+     不再先按最新激活行滚一遍（第二处旧滚动双触发已清） */
+  applyPvTime(pvNow(), !!scroll && !instant, true, true);
   if (scroll && instant) scrollPreviewToLine(pvLineEl(idx), true, true);
 }
 function updateAudioNowLine(t) {
@@ -15509,13 +15598,22 @@ function applyPvTime(t, scroll, forceAll, manual) {
       var tm = byIdx[li];
       /* done 等有效区间结束：背景拖尾期间父行不算唱完 */
       var isDone = !isActive && !!tm && t >= tm.ee;
+      /* 距离按歌词板行位算（不是模型下标）：切行退出的旧行
+         与新行相邻时立刻挂 data-dist=1，不受中间无时间轴
+         元数据行把下标距离撑大的影响。 */
+      var posByIdx2 = pvCache.posByIdx || {};
+      var liPos = posByIdx2[li] !== undefined ? posByIdx2[li] : li;
       var dist = -1;
       if (highlightActives.length) {
         highlightActives.forEach(function (a) {
-          var d = Math.abs(li - a.i);
+          var aPos = posByIdx2[a.i] !== undefined ? posByIdx2[a.i] : a.i;
+          var d = Math.abs(liPos - aPos);
           if (dist < 0 || d < dist) dist = d;
         });
-      } else dist = focus >= 0 ? Math.abs(li - focus) : 99;
+      } else if (focus >= 0) {
+        var fPos = posByIdx2[focus] !== undefined ? posByIdx2[focus] : focus;
+        dist = Math.abs(liPos - fPos);
+      } else dist = 99;
       var dv = dist === 0 ? "" : (dist === 1 ? "1" : (dist === 2 ? "2" : (dist === 3 ? "3" : "far")));
       if (meta) {
         if (meta[i].active !== isActive) { nodes[i].classList.toggle("active", isActive); meta[i].active = isActive; }
@@ -15581,9 +15679,10 @@ function applyPvTime(t, scroll, forceAll, manual) {
   var instantFlag = !!pvState.instantScroll;
   /* 已预滚到下一行、它刚入场成为最新焦点：滚动目标本就
      是它，不重复触发往返。 */
+  /* 预滚目标已是最新激活行（focus 本身）时也不重复触发：
+     弹簧目标相同，再 focus 一次只会重置刚度造成顿挫 */
   var preScrolledActive = pvState.preScrollIdx >= 0 &&
-    focus !== pvState.preScrollIdx &&
-    actives.some(function (a) { return a.i === pvState.preScrollIdx; });
+    focus === pvState.preScrollIdx;
   if (scroll && focus >= 0 &&
       (activeChanged || focusChanged || instantFlag)) {
     if (!preScrolledActive) {
@@ -23960,7 +24059,7 @@ $("pvBody").addEventListener("click", function (e) {
   pvState.manualFocus = idx;
   pvUserScrollUntil = 0;
   pvState.instantScroll = true;
-  scrollPreviewToLine(el, true, true);
+  /* 不先滚一遍：seek/setActiveLine 内统一单次定位 */
   if (audioState.loaded || pvHasAudioSource()) { seekToLine(idx, true); return; }
   /* demo mode: jump the preview clock to this line and play from there */
   var file = state.files[state.active];
@@ -23970,7 +24069,7 @@ $("pvBody").addEventListener("click", function (e) {
   pvUserScrollUntil = 0;
   pvState.instantScroll = true;
   pvState.demoT = b;
-  applyPvTime(b, true, true, true);
+  applyPvTime(b, false, true, true);
   scrollPreviewToLine(el, true, true);
   if (!pvState.demoPlaying) { pvState.demoPlaying = true; setPvIcon(true); pvStartLoop(); }
 });
@@ -24003,7 +24102,7 @@ function pvStepLine(dir) {
   pvState.demoT = b;
   pvState.manualFocus = target;
   pvState.manualFocusFresh = true;
-  applyPvTime(b, true, true, true);
+  applyPvTime(b, false, true, true);
   scrollPreviewToLine(pvLineEl(target), true, true);
   if (!pvState.demoPlaying) { pvState.demoPlaying = true; setPvIcon(true); pvStartLoop(); }
 }
