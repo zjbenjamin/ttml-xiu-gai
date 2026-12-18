@@ -4922,6 +4922,21 @@
       #previewPanel .pv-line .kw.on{will-change:transform}
       @media (prefers-reduced-motion:reduce){
         #previewPanel .pv-line .kw.on{will-change:auto}}
+      /* ---- 上下行闪烁修复 ----
+         blur 过渡本身就是逐帧重绘：暂停清内联值、data-dist
+         换档时，11 行同时走 .6s filter 过渡，等于整板重栅格。
+         整行只过渡 opacity（合成器），blur 离散换档（JS 侧
+         0.5px 档位、CSS 侧 data-dist 固定值），靠 opacity
+         交叉掩盖档位步进。近行 will-change 带上 opacity，
+         模糊层栅格一次后只做合成，不随滚动重绘。 */
+      #previewPanel .pv-line{
+        transition:opacity .6s cubic-bezier(.25,.8,.25,1) !important;
+        backface-visibility:hidden}
+      #previewPanel.pv-fade-js .pv-line{transition:none !important}
+      #previewPanel .pv-line.active,
+      #previewPanel .pv-line[data-dist="1"],
+      #previewPanel .pv-line[data-dist="2"],
+      #previewPanel .pv-line[data-dist="3"]{will-change:transform,opacity}
     </style>
   </head>
   <body>
@@ -14125,7 +14140,9 @@ function pvTailStep(ts) {
     if (Math.abs(wantScale - it.scale) < 0.0004) it.scale = wantScale;
     if (it.y !== it.target || it.bgY !== it.bgTarget ||
         it.scale !== wantScale) alive = true;
-    var y = Math.round(it.y * 10) / 10;
+    /* 位移量化到 0.25px：0.1px 台阶让模糊行每帧都挪一格、
+       跟着重栅格，是上下行忽闪的另一半；0.25px 看不出顿 */
+    var y = Math.round(it.y * 4) / 4;
     var sc = Math.round(it.scale * 1000) / 1000;
     var wkey = y + "|" + sc;
     if (it.written !== wkey) {
@@ -14794,11 +14811,11 @@ function applyPvFade(t, focus, actives) {
     for (var q = Math.max(0, c - r); q <= Math.min(meta.length - 1, c + r); q++)
       winPos[q] = true;
   };
-  addWin(cRound, 5);
+  addWin(cRound, 4);
   (actives || []).forEach(function (a) {
     var ap = posByIdx[a.i];
     if (ap === undefined) return;
-    addWin(ap, 4);
+    addWin(ap, 3);
     /* 交叉渐变窗内上一行不按 active 距离顶住全清，保持对称交叉 */
     if (!(crossfade && prev && a.i === prev.i)) activePos.push(ap);
   });
@@ -14851,16 +14868,23 @@ function applyPvFade(t, focus, actives) {
         if (tBlur < blur) blur = tBlur;
       }
     }
-    /* 量化后再写：blur 每帧改 0.01px 也会让整行重栅格化，
-       是忽闪来源之一；0.1px / 0.005 的台阶肉眼看不出，
-       写入次数却少一大半 */
-    op = Math.round(op * 200) / 200;
-    blur = Math.round(blur * 10) / 10;
-    if (m.fadeOp === null || op !== m.fadeOp || blur !== m.fadeBlur) {
-      m.fadeOp = op; m.fadeBlur = blur;
-      m.el.style.setProperty("opacity", op.toFixed(3), "important");
+    /* 防闪烁（上下行忽闪的根源）：filter:blur 只要数值变，
+       整行文字（含注音/译文）就重新栅格化一遍；此前 blur
+       按 0.1px 台阶逐帧写，交叉渐变 0.7s 内每行重绘十几次，
+       再叠滚动 scrollTop 与甩尾 transform，安卓上就是忽闪。
+       改法：blur 只走离散档位（0.5px 一档，整段渐变每行最多
+       变 2–3 次），opacity 走合成器可逐帧连续；两者分开写，
+       opacity 变了绝不连带重写 filter。 */
+    op = Math.round(op * 100) / 100;
+    blur = Math.round(blur * 2) / 2;
+    if (m.fadeOp === null || op !== m.fadeOp) {
+      m.fadeOp = op;
+      m.el.style.setProperty("opacity", op.toFixed(2), "important");
+    }
+    if (m.fadeBlur === null || blur !== m.fadeBlur) {
+      m.fadeBlur = blur;
       m.el.style.setProperty("filter",
-        blur < 0.02 ? "none" : "blur(" + blur.toFixed(2) + "px)", "important");
+        blur < 0.02 ? "none" : "blur(" + blur.toFixed(1) + "px)", "important");
     }
     written[i] = m;
   }
