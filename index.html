@@ -4842,13 +4842,14 @@
         background-image:linear-gradient(90deg,
           #ffffff max(calc(var(--p,0%) * 1.65 - 32.5%),0%),
           rgba(255,255,255,.50) calc(var(--p,0%) * 1.65)) !important;
-        transition:--p .08s linear,transform .55s cubic-bezier(.25,.8,.25,1),
-                   text-shadow .8s cubic-bezier(.25,.8,.25,1),
-                   filter .8s cubic-bezier(.25,.8,.25,1) !important}
+        transition:text-shadow .5s cubic-bezier(.25,.8,.25,1),
+                   filter .5s cubic-bezier(.25,.8,.25,1) !important;
+        transform-origin:50% 68%}
       /* 正在唱的词只极轻地抬起放大（不跳字、不推挤相邻词），
          进出都用慢缓动，不再一下子蹦大 */
-      #previewPanel .pv-line .kw.on{
-        transform:translateY(-.008em) scale(1.01) !important}
+      /* 正在唱的词的弹性放大由 JS 按词的真实起止时间逐帧驱动
+         （setKwFill 里的 pvKwEmphasis），CSS 不再写 transform，
+         避免 !important 盖掉内联值、也避免过渡与逐帧写入打架 */
       /* 长音呼吸高光（柔和版）：
          之前生硬是因为光晕是开关式的——.long.on 一加上，
          drop-shadow 直接跳到呼吸动画的起点值，唱完动画一撤
@@ -4859,33 +4860,27 @@
          .78–1 之间轻轻浮动）。filter 由两者相乘算出，
          所以光晕是「浮现—呼吸—消退」，没有一帧是跳的。
          text-shadow 同步收淡、拉长过渡，与光晕同进同退。 */
-      @property --pv-glow{syntax:"<number>";inherits:false;initial-value:0}
-      @property --pv-breath{syntax:"<number>";inherits:false;initial-value:.82}
+      /* 长音光晕：静态 drop-shadow + filter 过渡渐入渐出。
+         旧版用 @property 动画 --pv-breath 驱动 filter calc，
+         等于每帧重绘两层 drop-shadow，安卓上就是忽闪；
+         呼吸感改由 JS 的缩放弹性承担（合成器移图层，
+         不重绘），光晕只在进/出长音时过渡一次。 */
       #previewPanel .pv-line .kw.long,
       #previewPanel .pv-line .pv-bg .kw.long,
       #previewPanel .pv-line .pv-roman .kw.long,
       #previewPanel .pv-line .pv-bg-roman .kw.long{
-        --pv-glow:0;--pv-breath:.82;
-        filter:drop-shadow(0 0 calc(7px * var(--pv-glow) * var(--pv-breath))
-                 rgba(255,255,255,calc(.38 * var(--pv-glow) * var(--pv-breath))))
-               drop-shadow(0 0 calc(18px * var(--pv-glow) * var(--pv-breath))
-                 rgba(255,255,255,calc(.18 * var(--pv-glow) * var(--pv-breath)))) !important;
-        transition:--p .08s linear,
-                   --pv-glow .9s cubic-bezier(.25,.8,.25,1),
-                   transform .55s cubic-bezier(.25,.8,.25,1),
-                   text-shadow .8s cubic-bezier(.25,.8,.25,1) !important}
+        filter:drop-shadow(0 0 8px rgba(255,255,255,0))
+               drop-shadow(0 0 20px rgba(255,255,255,0)) !important;
+        transition:text-shadow .5s cubic-bezier(.25,.8,.25,1),
+                   filter .5s cubic-bezier(.25,.8,.25,1) !important}
       #previewPanel .pv-line .kw.long.on,
       #previewPanel .pv-line .pv-bg .kw.long.on,
       #previewPanel .pv-line .pv-roman .kw.long.on,
       #previewPanel .pv-line .pv-bg-roman .kw.long.on{
-        --pv-glow:1;
-        transform:translateY(-.012em) scale(1.022) !important;
-        text-shadow:0 0 10px rgba(255,255,255,.32),
-                    0 0 22px rgba(255,255,255,.16) !important;
-        animation:pvGoldenBreath 2.8s cubic-bezier(.37,0,.63,1) infinite alternate}
-      @keyframes pvGoldenBreath{
-        from{--pv-breath:.78}
-        to{--pv-breath:1}}
+        text-shadow:0 0 10px rgba(255,255,255,.38),
+                    0 0 24px rgba(255,255,255,.20) !important;
+        filter:drop-shadow(0 0 8px rgba(255,255,255,.50))
+               drop-shadow(0 0 20px rgba(255,255,255,.26)) !important}
       @supports not ((-webkit-background-clip:text) or (background-clip:text)){
         #previewPanel .pv-line .kw,#previewPanel .pv-line .pv-bg .kw{
           color:color-mix(in srgb,#ffffff min(calc(var(--p,0%) * 1.65),100%),
@@ -4897,6 +4892,36 @@
         #previewPanel .pv-line .kw.long.on{
           transform:none !important;animation:none !important}
         #previewPanel .pv-line .kw.long{transition:none !important}}
+
+      /* ---- 页头仓库行修复 + 呼吸弹性防忽闪 ----
+         仓库行问题：所有者名被 max-width+省略号截断、颜色比
+         仓库名暗一截、flex-wrap:wrap 让右侧胶囊掉到第二行，
+         整行看起来不齐。改：单行不换行、所有者不截断、
+         图标/所有者/仓库同一白色层级（斜杠仍灰）、基线对齐；
+         窄屏先收登录名宽度，不动仓库名。 */
+      .gh-repo-bar{flex-wrap:nowrap !important;align-items:center !important}
+      .gh-repo-bar .gh-mark{color:#ffffff !important;display:inline-flex;align-items:center}
+      .gh-repo-bar>a{overflow:visible !important;text-overflow:clip !important;
+        white-space:nowrap;line-height:1.2}
+      .gh-repo-bar>a:first-of-type{max-width:none !important;
+        color:rgba(255,255,255,.88) !important;font-weight:600}
+      .gh-repo-bar>a:last-of-type{color:#ffffff !important}
+      .gh-repo-bar .gh-slash{color:rgba(235,235,245,.38) !important;line-height:1.2}
+      @media (max-width:640px){
+        .gh-repo-bar>a:first-of-type{max-width:none !important}
+        /* 窄屏登录胶囊只留图标/头像，给仓库名让位，不截断、不溢出 */
+        body .gh-top-btn{padding:0 9px !important}
+        .gh-top-btn>span,.gh-top-btn .gh-top-name{display:none !important}}
+      @media (max-width:380px){
+        .gh-repo-bar>a:first-of-type,.gh-repo-bar .gh-slash{display:inline !important}
+        .gh-repo-bar .gh-vis{display:none !important}}
+      /* 逐字弹性：transform 由 JS 内联逐帧写，这里只保证
+         不被旧规则的过渡拖尾；will-change 只给正在唱的词 */
+      #previewPanel .pv-line .kw{transition:text-shadow .5s cubic-bezier(.25,.8,.25,1),
+        filter .5s cubic-bezier(.25,.8,.25,1) !important}
+      #previewPanel .pv-line .kw.on{will-change:transform}
+      @media (prefers-reduced-motion:reduce){
+        #previewPanel .pv-line .kw.on{will-change:auto}}
     </style>
   </head>
   <body>
@@ -14580,6 +14605,46 @@ function setPvIcon(playing) {
   var el = $("pvPlayIcon");
   if (el) el.innerHTML = playing ? '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>' : '<path d="M7 4.5v15l13-7.5z"/>';
 }
+/* 呼吸弹性：按词的真实起止时间算包络，逐帧写 transform。
+   旧版 CSS 呼吸动画的是 filter（drop-shadow calc），每帧
+   重绘 = 忽闪，且放大只有 1.022 又被 .55s 过渡拖住，
+   看不出弹性。现在：进词 0.32s easeOutBack 轻过冲涨起，
+   长音（≥0.9s）持续 2.4s 周期正弦呼吸（缩放起伏），
+   词尾 0.28s 平滑收回；transform 是合成器属性，不重绘
+   文字、不忽闪。普通词只小幅抬起，长音才明显呼吸。 */
+var pvReducedMotion = null;
+function pvKwEmphasis(c, t, on) {
+  if (pvReducedMotion === null) {
+    try { pvReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
+    catch (e) { pvReducedMotion = false; }
+  }
+  var target = 0;
+  if (on && !pvReducedMotion) {
+    var into = t - c.b, remain = c.e - t;
+    var atk = Math.min(Math.max(into / 0.32, 0), 1);
+    var u = atk - 1;
+    var env = 1 + 2.2 * u * u * u + 1.2 * u * u; /* easeOutBack, 轻过冲 */
+    var rel = Math.min(Math.max(remain / 0.28, 0), 1);
+    rel = rel * rel * (3 - 2 * rel);
+    env *= rel;
+    if (c.long === undefined) c.long = c.el.classList.contains("long");
+    if (c.long) {
+      var sustain = Math.min(Math.max(into / 0.6, 0), 1) * rel;
+      target = 0.040 * env +
+        0.011 * Math.sin(into / 2.4 * Math.PI * 2 - Math.PI / 2) * sustain;
+    } else {
+      target = 0.016 * env;
+    }
+    if (target < 0) target = 0;
+  }
+  var last = c.lastEmph || 0;
+  if (Math.abs(target - last) > 0.0004 || (target === 0 && last !== 0)) {
+    c.lastEmph = target;
+    c.el.style.transform = target > 0.0004 ?
+      "translate3d(0," + (-target * 0.45).toFixed(4) + "em,0) scale(" +
+        (1 + target).toFixed(4) + ")" : "";
+  }
+}
 function setKwFill(scopeEl, t) {
   if (!scopeEl) return;
   var idx = scopeEl.getAttribute("data-pv");
@@ -14598,6 +14663,7 @@ function setKwFill(scopeEl, t) {
       }
       var on = t >= c.b && t < c.e;
       if (on !== c.on) { c.el.classList.toggle("on", on); c.on = on; }
+      pvKwEmphasis(c, t, on);
       var done = t >= c.e;
       if (done !== c.done) { c.el.classList.toggle("done", done); c.done = done; }
     }
@@ -14611,6 +14677,9 @@ function setKwFill(scopeEl, t) {
     pp = pp < 0 ? 0 : (pp > 1 ? 1 : pp);
     kw.style.setProperty("--p", (pp * 100).toFixed(2) + "%");
     kw.classList.toggle("on", t >= b && t < e);
+    if (!kw._emph) kw._emph = { el: kw, b: b, e: e, lastEmph: 0 };
+    kw._emph.b = b; kw._emph.e = e;
+    pvKwEmphasis(kw._emph, t, t >= b && t < e);
     kw.classList.toggle("done", t >= e);
   }
 }
@@ -14782,8 +14851,12 @@ function applyPvFade(t, focus, actives) {
         if (tBlur < blur) blur = tBlur;
       }
     }
-    if (m.fadeOp === null || Math.abs(op - m.fadeOp) >= 0.004 ||
-        Math.abs(blur - m.fadeBlur) >= 0.04) {
+    /* 量化后再写：blur 每帧改 0.01px 也会让整行重栅格化，
+       是忽闪来源之一；0.1px / 0.005 的台阶肉眼看不出，
+       写入次数却少一大半 */
+    op = Math.round(op * 200) / 200;
+    blur = Math.round(blur * 10) / 10;
+    if (m.fadeOp === null || op !== m.fadeOp || blur !== m.fadeBlur) {
       m.fadeOp = op; m.fadeBlur = blur;
       m.el.style.setProperty("opacity", op.toFixed(3), "important");
       m.el.style.setProperty("filter",
