@@ -3833,6 +3833,11 @@
         border-radius:999px;background-color:#3a3a3c !important}
       .audio-nowline{font-size:13px;line-height:1.55;margin-top:10px;
         padding:10px 12px;background:#2c2c2e;border-radius:12px}
+      .audio-nowline[data-jump]{cursor:pointer}
+      .audio-nowline[data-jump]:active{background:#3a3a3c}
+      .audio-nowline .jump-hint{color:#fa2c55;font-weight:600;white-space:nowrap}
+      #lineList .line{scroll-margin-top:96px;scroll-margin-bottom:96px}
+      #lineList .line.jump-flash{outline:2px solid #fa2c55;outline-offset:2px}
       .audio-empty,.audio-sync{font-size:12.5px;line-height:1.55;margin-top:8px}
       .audio-err{font-size:13px;line-height:1.55;margin-top:8px}
 
@@ -4314,7 +4319,7 @@
               <label class="audio-sync"><input type="checkbox" id="audioSyncChk" checked /><span>自动高亮当前行</span></label>
               <span class="tcode"><b id="audioCur">00:00.000</b> / <span id="audioDur">00:00.000</span></span>
             </div>
-            <div class="audio-nowline" id="audioNowLine">播放后这里显示当前行。</div>
+            <div class="audio-nowline" id="audioNowLine" title="点一下跳到对应 L 编号歌词">播放后这里显示当前行。</div>
             <div class="audio-err" id="audioErr" hidden></div>
             <button class="btn small" id="audioReselect" type="button" hidden style="margin-top:8px;">重新选择歌曲</button>
           </div>
@@ -11861,6 +11866,11 @@ function updateAudioNowLine(t) {
   var box = $("audioNowLine");
   if (!box) return;
   var info = lineTimingInfo(t);
+  if (info) {
+    var jumpIdx = info.phase === "gap" ? info.nextIdx : info.idx;
+    box.setAttribute("data-jump", jumpIdx);
+    box.title = "点一下跳到 L" + (jumpIdx + 1) + " 歌词";
+  } else box.removeAttribute("data-jump");
   if (!info) {
     if (pvState.lastNowKey !== "none") { pvState.lastNowKey = "none"; box.innerHTML = "这份歌词没有行时间，没法跟播放对照。"; }
     return;
@@ -11880,7 +11890,8 @@ function updateAudioNowLine(t) {
     box.innerHTML = "正在唱 <b>L" + (info.idx + 1) + "</b>：" + esc(txt) + parallel +
       '<br><span class="mono">TTML ' + formatTime(info.b) + " → " + formatTime(info.e) +
       " · 播放位置 " + formatTime(t) + "（行内 " + pct + "%）</span>" +
-      " —— 开头对上 " + formatTime(info.b) + " 就说明时间轴没偏。";
+      " —— 开头对上 " + formatTime(info.b) + " 就说明时间轴没偏。" +
+      ' <span class="jump-hint">点这里跳到 L' + (info.idx + 1) + " ↓</span>";
   } else if (info.phase === "before") {
     box.innerHTML = "还没唱到第一行：<b>L" + (info.idx + 1) + "</b> 开始于 <span class=\"mono\">" + formatTime(info.b) +
       "</span>，还差 <b>" + (info.b - t).toFixed(1) + " 秒</b>。";
@@ -11922,6 +11933,24 @@ function seekToLine(idx, play) {
   pvState.instantScroll = true;
   seekAudioTo(b, play);
   setActiveLine(idx, true, true);
+}
+function jumpToEditorLine(idx) {
+  if (idx === null || idx === undefined || isNaN(idx)) return;
+  /* 代码视图时先切回逐行编辑 */
+  if ($("codeView").classList.contains("show")) $("viewList").click();
+  var el = document.querySelector('#lineList .line[data-i="' + idx + '"]');
+  if (!el || el.classList.contains("hidden")) {
+    /* 被搜索/筛选藏起来了：清掉再找，保证跳得到 */
+    lineFilter = "all";
+    var si = $("searchInput"); if (si) si.value = "";
+    var file = state.files[state.active];
+    if (file) renderLines(options());
+    el = document.querySelector('#lineList .line[data-i="' + idx + '"]');
+  }
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.classList.add("jump-flash");
+  setTimeout(function () { el.classList.remove("jump-flash"); }, 1400);
 }
 function updateAudioTimeUI() {
   var a = audioEl();
@@ -19461,6 +19490,10 @@ $("audioRemove").addEventListener("click", function () { clearAudio(); toast("�
     pvState.smoothT = -1; pvState.smoothTs = 0;
     applyPvTime(a.currentTime || 0, false, true);
     updateAudioNowLine(a.currentTime || 0);
+  });
+  $("audioNowLine").addEventListener("click", function () {
+    var idx = parseInt(this.getAttribute("data-jump"), 10);
+    if (!isNaN(idx)) jumpToEditorLine(idx);
   });
   $("audioCopyTime").addEventListener("click", function () {
     if (!audioState.loaded) { toast("先添加歌曲文件并播放到要对照的位置"); return; }
