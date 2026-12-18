@@ -4806,6 +4806,67 @@
         .actionbar .inner{gap:6px}
         body .actionbar .btn{padding:0 4px !important;font-size:12.5px !important}
       }
+
+      /* ---- 歌词板动画参考 Apple Music（golden hour 视频）----
+         当前行清晰、唱过纯白、未唱约半透；逐词填充是软边
+         扫过（羽化约词宽三成、唱完前已全白，与下一词重叠
+         衔接）；正在唱的词轻微放大，长词（≥0.9s）再多一层
+         呼吸光晕；上下行不对称淡出——下方未唱行还能读、
+         上方唱过的退得更快（JS 连续插值同锚点，暂停时走
+         下面 data-dist/.done 这套）。注音/译文/背景跟随整行
+         淡出，背景逐字与主行同一填充逻辑，不单独抢眼。 */
+      #previewPanel .pv-line{transform:scale(.996)}
+      #previewPanel .pv-line.active{transform:scale(1.012)}
+      #previewPanel .pv-line[data-dist="1"]{
+        opacity:.52 !important;filter:blur(.9px) !important}
+      #previewPanel .pv-line[data-dist="2"]{
+        opacity:.38 !important;filter:blur(1.9px) !important}
+      #previewPanel .pv-line[data-dist="3"]{
+        opacity:.28 !important;filter:blur(2.9px) !important}
+      #previewPanel .pv-line[data-dist="far"]{
+        opacity:.20 !important;filter:blur(4px) !important}
+      #previewPanel .pv-line.done[data-dist="1"]{
+        opacity:.34 !important;filter:blur(1.6px) !important}
+      #previewPanel .pv-line.done[data-dist="2"]{
+        opacity:.20 !important;filter:blur(2.8px) !important}
+      #previewPanel .pv-line.done[data-dist="3"]{
+        opacity:.14 !important;filter:blur(3.8px) !important}
+      #previewPanel .pv-line.done[data-dist="far"]{
+        opacity:.10 !important;filter:blur(4.8px) !important}
+      /* 逐词软边填充：未唱 50% 白，唱过纯白 */
+      #previewPanel .pv-line .kw,
+      #previewPanel .pv-line .pv-roman .kw,
+      #previewPanel .pv-line .pv-bg .kw,
+      #previewPanel .pv-line .pv-bg-roman .kw{
+        background-image:linear-gradient(90deg,
+          #ffffff max(calc(var(--p,0%) * 1.55 - 27.5%),0%),
+          rgba(255,255,255,.50) calc(var(--p,0%) * 1.55)) !important;
+        transition:--p .06s linear,transform .3s cubic-bezier(.22,1,.36,1),
+                   text-shadow .45s ease,filter .45s ease !important}
+      /* 正在唱的词轻轻抬起放大（不跳字、不推挤相邻词） */
+      #previewPanel .pv-line .kw.on{
+        transform:translateY(-.015em) scale(1.02) !important}
+      #previewPanel .pv-line .kw.long.on,
+      #previewPanel .pv-line .pv-bg .kw.long.on,
+      #previewPanel .pv-line .pv-roman .kw.long.on,
+      #previewPanel .pv-line .pv-bg-roman .kw.long.on{
+        transform:translateY(-.02em) scale(1.045) !important;
+        animation:pvGoldenBreath 1.7s ease-in-out infinite alternate}
+      @keyframes pvGoldenBreath{
+        from{filter:drop-shadow(0 0 5px rgba(255,255,255,.42))
+                    drop-shadow(0 0 13px rgba(255,255,255,.20))}
+        to{filter:drop-shadow(0 0 9px rgba(255,255,255,.62))
+                  drop-shadow(0 0 20px rgba(255,255,255,.34))}}
+      @supports not ((-webkit-background-clip:text) or (background-clip:text)){
+        #previewPanel .pv-line .kw,#previewPanel .pv-line .pv-bg .kw{
+          color:color-mix(in srgb,#ffffff min(calc(var(--p,0%) * 1.55),100%),
+            rgba(255,255,255,.50)) !important}}
+      @media (prefers-reduced-motion:reduce){
+        #previewPanel .pv-line,#previewPanel .pv-line.active{
+          transform:none !important}
+        #previewPanel .pv-line .kw.on,
+        #previewPanel .pv-line .kw.long.on{
+          transform:none !important;animation:none !important}}
     </style>
   </head>
   <body>
@@ -13920,7 +13981,7 @@ function pvTailEnsureItems() {
     var bg = el.querySelector(".pv-bg-wrap");
     return { el: el, idx: parseInt(el.getAttribute("data-pv"), 10),
       y: 0, vy: 0, target: 0, written: null,
-      scale: el.classList.contains("active") ? 1.018 : 0.99,
+      scale: el.classList.contains("active") ? 1.012 : 0.996,
       bgWrap: bg,
       bgY: 0, bgVy: 0, bgTarget: 0, bgWritten: null };
   });
@@ -13986,7 +14047,7 @@ function pvTailStep(ts) {
   var hi = pos >= 0 ? Math.min(pvTail.items.length - 1, pos + 7)
                     : pvTail.items.length - 1;
   for (var i2 = lo; i2 <= hi; i2++) { var it = pvTail.items[i2];
-    var wantScale = it.el.classList.contains("active") ? 1.018 : 0.99;
+    var wantScale = it.el.classList.contains("active") ? 1.012 : 0.996;
     if (!it.y && !it.bgY && !it.target && !it.bgTarget &&
         it.scale === wantScale) continue;
     /* 非线性指数趋近：tau 随离当前行的距离增大（后行拖尾更久，
@@ -14104,7 +14165,7 @@ function scrollPreviewToLine(el, force, instant, keepRecenter) {
   if (!n && el.getBoundingClientRect) {
     top = body.scrollTop + (el.getBoundingClientRect().top - body.getBoundingClientRect().top);
   }
-  var target = top + (el.offsetHeight || 0) / 2 - body.clientHeight * 0.46;
+  var target = top + (el.offsetHeight || 0) / 2 - body.clientHeight * 0.40;
   target = Math.max(0, Math.min(target, Math.max(0, body.scrollHeight - body.clientHeight)));
   /* 手动导航（点行 / 上下行 / 拖进度 / 回当前行）快速平滑：
      220–440ms smootherstep 非线性缓动滑到位——两端速度为零、
@@ -14163,7 +14224,7 @@ function scrollPreviewToLine(el, force, instant, keepRecenter) {
       var cs = ck * ck * ck * (ck * (ck * 6 - 15) + 10);
       cur.from = cur.x - (target - cur.x) * cs / (1 - cs);
       cur.target = target; cur.el = el;
-      var remainMs = Math.max(420, Math.min(900, 540 + remain * 0.55));
+      var remainMs = Math.max(480, Math.min(980, 600 + remain * 0.6));
       cur.dur = remainMs / (1 - ck);
       cur.start = now - ck * cur.dur;
       if (keepRecenter) cur.keepRecenter = true;
@@ -14181,8 +14242,8 @@ function scrollPreviewToLine(el, force, instant, keepRecenter) {
   }
   var anim = { target: target, from: body.scrollTop, x: body.scrollTop,
                vel: 0, raf: 0, start: 0, el: el, keepRecenter: !!keepRecenter,
-               dur: Math.max(600, Math.min(980,
-                      560 + Math.abs(target - body.scrollTop) * 0.55)) };
+               dur: Math.max(700, Math.min(1080,
+                      640 + Math.abs(target - body.scrollTop) * 0.6)) };
   pvScrollAnim = anim;
   function step(ts) {
     if (pvScrollAnim !== anim) return;
@@ -14546,9 +14607,14 @@ function pvLineEl(idx) {
    只写中心 ±5 窗口且变化够大才写；静止时段数值不变、
    零写入，不给滚动添重绘。暂停/点选时清内联值，交回
    CSS 同速过渡。 */
-var PV_FADE_WIN = 0.65;
-var PV_FADE_OP = [1, 0.58, 0.40, 0.30, 0.22];
-var PV_FADE_BLUR = [0, 1, 2.1, 3.1, 4.2];
+var PV_FADE_WIN = 0.7;
+/* 参考 Apple Music（golden hour）：上下不对称——下方未唱行
+   还能读（下一行约半亮、轻糊），上方唱过的行退得更快更糊，
+   视线自然被当前行和下一行带走。 */
+var PV_FADE_OP = [1, 0.52, 0.38, 0.28, 0.20];
+var PV_FADE_BLUR = [0, 0.9, 1.9, 2.9, 4.0];
+var PV_FADE_OP_UP = [1, 0.34, 0.20, 0.14, 0.10];
+var PV_FADE_BLUR_UP = [0, 1.6, 2.8, 3.8, 4.8];
 function pvSmoother(k) {
   k = k < 0 ? 0 : (k > 1 ? 1 : k);
   return k * k * k * (k * (k * 6 - 15) + 10);
@@ -14655,17 +14721,19 @@ function applyPvFade(t, focus, actives) {
     if (!m) continue;
     var mPos = posByIdx[m.idx];
     if (mPos === undefined) mPos = i;
-    var d = Math.abs(mPos - center);
+    var sd = mPos - center, d = Math.abs(sd);
     activePos.forEach(function (ap) {
-      var ad = Math.abs(mPos - ap);
-      if (ad < d) d = ad;
+      var asd = mPos - ap;
+      if (Math.abs(asd) < d) { d = Math.abs(asd); sd = asd; }
     });
+    var opA = sd < 0 ? PV_FADE_OP_UP : PV_FADE_OP;
+    var blurA = sd < 0 ? PV_FADE_BLUR_UP : PV_FADE_BLUR;
     var op, blur;
-    if (d >= 4) { op = PV_FADE_OP[4]; blur = PV_FADE_BLUR[4]; }
+    if (d >= 4) { op = opA[4]; blur = blurA[4]; }
     else {
       var d0 = Math.floor(d), f = d - d0;
-      op = PV_FADE_OP[d0] + (PV_FADE_OP[d0 + 1] - PV_FADE_OP[d0]) * f;
-      blur = PV_FADE_BLUR[d0] + (PV_FADE_BLUR[d0 + 1] - PV_FADE_BLUR[d0]) * f;
+      op = opA[d0] + (opA[d0 + 1] - opA[d0]) * f;
+      blur = blurA[d0] + (blurA[d0 + 1] - blurA[d0]) * f;
     }
     /* 自身时间渐显/渐隐（对唱第二声部、背景式晚入场行）；
        交叉渐变窗内的上一行/下一行不走这条——上一行若被
@@ -14679,7 +14747,7 @@ function applyPvFade(t, focus, actives) {
       else if (t < tm.b && tm.b - t < PV_FADE_WIN) k = pvSmoother(1 - (tm.b - t) / PV_FADE_WIN);
       else if (t >= tm.e && t - tm.e < PV_FADE_WIN) k = 1 - pvSmoother((t - tm.e) / PV_FADE_WIN);
       if (k > 0) {
-        var tOp = 0.22 + 0.78 * k, tBlur = 4.2 * (1 - k);
+        var tOp = 0.20 + 0.80 * k, tBlur = 4.0 * (1 - k);
         if (tOp > op) op = tOp;
         if (tBlur < blur) blur = tBlur;
       }
@@ -14879,7 +14947,7 @@ function applyPvTime(t, scroll, forceAll, manual) {
       }
       if (posL < timedL.length) nxtL = timedL[posL];
     }
-    if (nxtL && nxtL.b - t <= 0.55 && nxtL.i !== pvState.preScrollIdx &&
+    if (nxtL && nxtL.b - t <= 0.7 && nxtL.i !== pvState.preScrollIdx &&
         (!actives.length || nxtL.b >= actives[0].e - 0.18)) {
       if (scrollPreviewToLine(pvLineEl(nxtL.i), false, false))
         pvState.preScrollIdx = nxtL.i;
