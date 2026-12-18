@@ -3529,6 +3529,48 @@
       .toast{color:#ffffff !important}
       .gh-top-menu .gh-top-who{color:#ffffff !important}
       .gh-top-menu button{color:#ffffff !important}
+
+      /* ---- 功能区按钮 Apple Music 化（歌词板不动） ----
+         去掉所有雾蓝/蓝色色块按钮：主按钮白胶囊黑字
+         （同 Apple Music 播放键），次按钮深灰胶囊白字，
+         选中态浅灰，文字按钮只用红色字、无色块。
+         底栏 .actionbar 单独点名，压过旧的蓝色渐变规则。 */
+      body .btn:not(#previewPanel .btn):not(.gh-pv .btn),
+      body .actionbar .btn,body .preset,body .fchip,
+      body .filebar-toggle,body .ui-lang-btn,body .gh-top-btn,
+      body .op-chip,body .chip:not(#previewPanel .chip):not(.gh-pv .chip){
+        background:#2c2c2e !important;background-image:none !important;
+        border:1px solid transparent !important;box-shadow:none !important;
+        color:#ffffff !important;border-radius:999px}
+      body .btn.primary:not(#previewPanel .btn):not(.gh-pv .btn),
+      body .actionbar .btn.primary,body .comp-overwrite,
+      body .pastebox.mini .paste-mini,body .gh-file .btn.is-active{
+        background:#ffffff !important;background-image:none !important;
+        border:1px solid transparent !important;box-shadow:none !important;
+        color:#000000 !important;font-weight:700}
+      body .btn.primary:not(#previewPanel .btn):not(.gh-pv .btn):hover,
+      body .actionbar .btn.primary:hover,body .comp-overwrite:hover:not(:disabled){
+        background:#e8e8ed !important;filter:none;transform:none}
+      body .btn:not(#previewPanel .btn):not(.gh-pv .btn):hover,
+      body .actionbar .btn:hover,body .preset:hover,body .fchip:hover,
+      body .op-chip:hover{
+        background:#3a3a3c !important;border-color:transparent !important;
+        color:#ffffff !important;transform:none;filter:none}
+      body .btn.ghost:not(#previewPanel .btn):not(.gh-pv .btn),
+      body .gh-search .btn.ghost{
+        background:transparent !important;background-image:none !important;
+        border-color:transparent !important;box-shadow:none !important;
+        color:#fa2c55 !important}
+      body .btn.ghost:not(#previewPanel .btn):not(.gh-pv .btn):hover{
+        background:rgba(250,44,85,.14) !important;color:#fa2c55 !important}
+      body .preset.on,body .fchip.on{
+        background:#636366 !important;background-image:none !important;
+        border-color:transparent !important;box-shadow:none !important;
+        color:#ffffff !important}
+      body .btn:disabled,body .comp-overwrite:disabled{
+        opacity:.4;filter:none}
+      body .llm-vault .btn.armed{
+        background:#fa2c55 !important;color:#ffffff !important}
     </style>
   </head>
   <body>
