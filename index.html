@@ -4550,6 +4550,32 @@
       .ghx-roman,.ghx-bg-roman{
         font-family:inherit;word-spacing:-.04em}
       #previewPanel .pv-line .pv-tr,.ghx-tr{word-spacing:-.06em}
+
+      /* ---- 逐行编辑区注音整理 ----
+         编辑区字号小（16px），此前套用歌词板的钳宽规格：
+         盒顶只留 .54em（约 9px），注音本身约 13px 高，
+         直接压到原文上；盒宽钳在原文宽，长注音居中溢出
+         与相邻注音相碰，整行看起来乱。编辑区以看清为准，
+         不跟歌词板去空格：注音盒按注音宽度撑开（取注音宽
+         与原文宽较大者），盒顶留足注音高度，词间留一线
+         间隔，带注音的行行距拉开，换行后上下行注音不打架。
+         只改编辑区显示，歌词板与导出不变。 */
+      #lineList .line-main{line-height:1.55}
+      #lineList .line-main:has(.rw),
+      #lineList .line-main:has(ruby){line-height:2.3;padding-top:2px}
+      #lineList .line-main .rw,
+      #lineList .line-bg .rw{
+        min-width:max(calc(var(--rw-min,0px) * .98),
+                      calc(var(--rw-base,1) * 1em));
+        padding:.95em 3px 0;margin:0 4px 2px 0}
+      #lineList .line-main .rw-sp,
+      #lineList .line-bg .rw-sp{margin-left:.14em}
+      #lineList .line-main .rw-rt,
+      #lineList .line-bg .rw-rt,
+      #lineList .line-main ruby rt{
+        top:1px;line-height:1.2;letter-spacing:0;word-spacing:0;
+        font-weight:500;color:rgba(235,235,245,.72) !important}
+      #lineList .line-bg:has(.rw){line-height:2.3;padding-top:2px}
     </style>
   </head>
   <body>
