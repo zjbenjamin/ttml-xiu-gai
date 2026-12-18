@@ -4086,9 +4086,6 @@
         transition:opacity .65s cubic-bezier(.25,.8,.25,1),
                    transform .75s cubic-bezier(.22,1,.36,1),
                    filter .65s cubic-bezier(.25,.8,.25,1) !important}
-      #previewPanel .pv-line:not([data-dist]),
-      #previewPanel .pv-line.active{
-        opacity:1 !important;filter:none !important}
       #previewPanel .pv-line[data-dist="1"]{
         opacity:.58 !important;filter:blur(1.1px) !important}
       #previewPanel .pv-line[data-dist="2"]{
@@ -5117,13 +5114,9 @@
       #previewPanel .pv-line:not([data-dist]):not(.active):not(.done){
         opacity:.37 !important;
         filter:blur(1px) !important}
-      /* 3. pv-fade-js 由 JS 逐帧写 opacity/filter，CSS 不抢权 */
-      #previewPanel.pv-fade-js .pv-line,
-      #previewPanel.pv-fade-js .pv-line.active,
-      #previewPanel.pv-fade-js .pv-line[data-dist],
-      #previewPanel.pv-fade-js .pv-line.done[data-dist]{
-        opacity:unset !important;
-        filter:unset !important}
+      /* 3. pv-fade-js 由 JS inline !important 逐帧写 opacity/filter；
+         不再 unset（v3.0.3 收口），清除 inline 时回默认淡态防爆白，
+         过渡关闭见文件末 v3.0.3 层。 */
 
       /* ---- v3.0.2 歌词滚动与定位流畅度补丁 + 弹簧滚动 ----
          pv-body 上下缓冲区为 CSS 兜底（百分比按宽度计），
@@ -5212,6 +5205,115 @@
             rgba(12,13,16,.96) 0%,
             rgba(12,13,16,.58) 55%,
             rgba(12,13,16,0) 100%)}
+
+      /* ---- 统一收口：v3.0.3 歌词板防闪 + 滚动 + 柔光过渡 ----
+         JS inline !important（逐帧 opacity/filter/transform 与
+         pv-body px 内边距）优先级高于样式表 !important，本层只作
+         兜底与过渡：JS 清除 inline 后回到此默认淡态，绝不爆白；
+         pv-fade-js 时只关 CSS 过渡，不 unset 防单帧爆白。 */
+      /* 1. 普通词零常驻光晕/零过渡；长音单层柔光淡入淡出 */
+      #previewPanel .pv-line .kw,
+      #previewPanel .pv-line .kw.on,
+      #previewPanel .pv-line .kw.done,
+      #previewPanel .pv-line .pv-roman .kw,
+      #previewPanel .pv-line .pv-bg .kw,
+      #previewPanel .pv-line .pv-bg .kw.on,
+      #previewPanel .pv-line .pv-bg .kw.done,
+      #previewPanel .pv-line .pv-bg-roman .kw{
+        filter:none !important;
+        transition:none !important;
+        transform-origin:50% 68%}
+      #previewPanel .pv-line .kw.long,
+      #previewPanel .pv-line .pv-bg .kw.long,
+      #previewPanel .pv-line .pv-roman .kw.long,
+      #previewPanel .pv-line .pv-bg-roman .kw.long{
+        filter:drop-shadow(0 0 8px rgba(255,255,255,0)) !important;
+        transition:filter .36s cubic-bezier(.22,1,.36,1) !important}
+      #previewPanel .pv-line .kw.long.on,
+      #previewPanel .pv-line .pv-bg .kw.long.on,
+      #previewPanel .pv-line .pv-roman .kw.long.on,
+      #previewPanel .pv-line .pv-bg-roman .kw.long.on{
+        filter:drop-shadow(0 0 10px rgba(255,255,255,.52)) !important}
+      /* 2. 行透明度/模糊统一兜底（含 .done，缺 data-dist 不爆白） */
+      #previewPanel .pv-line{
+        --pv-scale:.96;
+        --pv-wave-y:0px;
+        opacity:.22 !important;
+        filter:blur(3.5px) !important;
+        transform:translate3d(0,var(--pv-wave-y),0) scale(var(--pv-scale)) !important;
+        transition:opacity .48s cubic-bezier(.25,.8,.25,1) !important;
+        backface-visibility:hidden;
+        will-change:auto}
+      #previewPanel .pv-line:not([data-dist]):not(.active){
+        opacity:.22 !important;
+        filter:blur(3.5px) !important}
+      #previewPanel .pv-line.done:not(.active){
+        opacity:.22 !important;
+        filter:blur(1.5px) !important}
+      #previewPanel .pv-line[data-dist="1"]{opacity:.40 !important;filter:blur(1px) !important;will-change:transform,opacity}
+      #previewPanel .pv-line[data-dist="2"]{opacity:.32 !important;filter:blur(2.2px) !important;will-change:auto}
+      #previewPanel .pv-line[data-dist="3"]{opacity:.26 !important;filter:blur(3.2px) !important;will-change:auto}
+      #previewPanel .pv-line[data-dist="far"]{opacity:.16 !important;filter:blur(4px) !important;will-change:auto}
+      #previewPanel .pv-line.done[data-dist="1"]{opacity:.26 !important;filter:blur(1.2px) !important}
+      #previewPanel .pv-line.done[data-dist="2"]{opacity:.18 !important;filter:blur(2.4px) !important}
+      #previewPanel .pv-line.done[data-dist="3"]{opacity:.15 !important;filter:blur(3.4px) !important}
+      #previewPanel .pv-line.done[data-dist="far"]{opacity:.14 !important;filter:blur(4px) !important}
+      #previewPanel .pv-line.active{
+        --pv-scale:1;
+        opacity:1 !important;
+        filter:blur(0px) !important;
+        will-change:transform,opacity}
+      #previewPanel.pv-fade-js .pv-line{
+        transition:none !important}
+      /* 3. 滚动容器与上下柔和渐隐层（消除底部暗色横带） */
+      #previewPanel .pv-body-wrap{
+        position:relative;
+        z-index:1;
+        display:flex;
+        flex-direction:column;
+        flex:1 1 auto;
+        min-height:0}
+      #previewPanel .pv-body{
+        position:relative !important;
+        width:100%;
+        box-sizing:border-box;
+        scroll-behavior:auto !important;
+        overflow-anchor:none !important;
+        overscroll-behavior-y:contain !important;
+        -webkit-mask-image:none !important;
+        mask-image:none !important;
+        padding-top:68px !important;
+        padding-bottom:42% !important}
+      #previewPanel.immersive .pv-body-wrap{
+        width:var(--stage-w);
+        margin-inline:auto}
+      #previewPanel .pv-fade-top,
+      #previewPanel .pv-fade-bottom{
+        position:absolute;
+        left:0;right:0;
+        height:44px;
+        z-index:2;
+        pointer-events:none}
+      #previewPanel .pv-fade-top{
+        top:0;
+        background:linear-gradient(180deg,
+          rgba(16,17,22,.72) 0%,
+          rgba(16,17,22,.32) 48%,
+          rgba(16,17,22,0) 100%)}
+      #previewPanel .pv-fade-bottom{
+        bottom:0;
+        background:linear-gradient(0deg,
+          rgba(16,17,22,.76) 0%,
+          rgba(16,17,22,.34) 48%,
+          rgba(16,17,22,0) 100%)}
+      /* 4. 减少动态偏好兜底 */
+      @media (prefers-reduced-motion:reduce){
+        #previewPanel .pv-line{
+          transform:none !important;
+          transition:none !important;
+          will-change:auto !important}
+        #previewPanel .pv-line .kw.long{
+          transition:none !important}}
     </style>
   </head>
   <body>
