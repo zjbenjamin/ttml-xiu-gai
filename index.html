@@ -1248,7 +1248,9 @@
       .gh-advanced summary { cursor: pointer; font-size: 13px; color: var(--ink-2); }
       .gh-file { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
       .gh-file .gh-fhead { display: flex; align-items: baseline; gap: 8px; }
-      .gh-file .gh-fname { flex: 1; min-width: 0; overflow-wrap: break-word; word-break: normal; font-size: 14px; font-weight: 600; line-height: 1.45; }
+      .gh-file .gh-fname { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; overflow-wrap: break-word; word-break: normal; white-space: normal; font-size: 14px; line-height: 1.45; }
+      .gh-file .gh-ftitle { font-weight: 650; overflow-wrap: anywhere; white-space: normal; }
+      .gh-file .gh-fartist { font-size: 12.5px; font-weight: 500; color: var(--ink-2); overflow-wrap: anywhere; white-space: normal; }
       .gh-file .gh-fsize { font-size: 12px; color: var(--ink-2); flex: none; }
       .gh-file .gh-factions { display: flex; flex-wrap: wrap; gap: 8px; }
       .gh-file .gh-factions .btn { flex: none; }
@@ -1260,8 +1262,8 @@
       .gh-pv[hidden]{display:none!important}
       .gh-pv-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;
         padding:13px 15px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0));border-bottom:1px solid rgba(148,170,255,.18);box-sizing:border-box}
-      .gh-pv-head b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-        font-size:15px;line-height:1.4;color:#fff;letter-spacing:.01em}
+      .gh-pv-head b{min-width:0;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;
+        font-size:15px;line-height:1.45;color:#fff;letter-spacing:.01em}
       .gh-pv-head .gh-pv-note{display:none}
       .gh-pv-head .btn{flex:none;color:#e6ecff;border-color:rgba(148,170,255,.35);background:rgba(255,255,255,.07);backdrop-filter:blur(8px)}
       .gh-pv-body{display:block;height:min(68dvh,640px);max-height:68dvh;overflow-y:auto;overflow-x:hidden;
@@ -3229,7 +3231,7 @@
               <p class="t-hint" style="margin:6px 0 0;">fine-grained PAT：仓库主选目标仓库给 Contents 读写；别人 fork 后给 Contents 与 Pull requests 读写，贡献自动提 PR。凭据加密存在本机。</p>
             </details>
             <div class="gh-search" role="search">
-              <input id="ghSearchInput" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="搜歌名 / 歌手" aria-label="搜索贡献歌词（歌名或歌手）" />
+              <input id="ghSearchInput" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="搜歌名 / 歌手（不用登录）" aria-label="搜索贡献歌词（歌名或歌手）" />
               <button class="btn small primary" id="ghSearchBtn" type="button">搜索</button>
               <button class="btn small ghost" id="ghSearchClear" type="button" hidden>清除</button>
             </div>
@@ -3756,7 +3758,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.4.5";
+var APP_VERSION = "v2.4.6";
 /* Brand logos: inline SVG marks per LLM provider (no external
    requests). Simplified brand-coloured glyphs so each provider /
    model is recognisable at chip size. */
@@ -18608,10 +18610,11 @@ function ghRepoParts(gh) {
 function ghEncodePath(path) {
   return String(path || "").split("/").filter(Boolean).map(encodeURIComponent).join("/");
 }
-function ghError(status, action) {
+function ghError(status, action, hasToken) {
   var msg;
   if (status === 401) msg = "令牌无效或已过期，重新生成一个 fine-grained PAT 再填。";
-  else if (status === 403) msg = "没权限：令牌要选这个仓库并给 Contents 读写（公开仓库载入不用令牌）。";
+  else if (status === 403 && !hasToken) msg = "GitHub 公开接口暂时限流（未登录每小时次数有限），稍等一会儿再搜，或登录 GitHub 后再试。";
+  else if (status === 403) msg = "没权限：令牌要选这个仓库并给 Contents 读写（公开仓库搜索、载入不用令牌）。";
   else if (status === 404) msg = "找不到仓库、分支或目录，检查 owner/repo、分支名和目录；私有仓库没填令牌也会这样。";
   else if (status === 409 || status === 422) msg = "仓库里文件刚被改过（冲突），再点一次重试。";
   else msg = action + "失败（HTTP " + status + "），稍后再试。";
@@ -18631,7 +18634,17 @@ async function ghApi(gh, path, opts) {
   } catch (e) {
     throw new Error("连不上 GitHub，检查网络后再试。");
   }
-  if (!res.ok) throw ghError(res.status, opts.action || "请求");
+  if (!res.ok && res.status === 401 && gh.token && (!opts.method || opts.method === "GET")) {
+    /* 令牌过期不该挡住公开仓库的搜索/下载：去掉令牌按公开接口重试一次 */
+    try {
+      var pub = await fetch("https://api.github.com" + path, {
+        method: "GET",
+        headers: { "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }
+      });
+      if (pub.ok) return pub.status === 204 ? null : pub.json();
+    } catch (e2) { /* 落回原错误 */ }
+  }
+  if (!res.ok) throw ghError(res.status, opts.action || "请求", !!gh.token);
   return res.status === 204 ? null : res.json();
 }
 function ghContentsPath(parts, path) {
@@ -18702,7 +18715,17 @@ async function ghListFiles() {
     items.forEach(function (item) {
       var row = document.createElement("div"); row.className = "gh-file"; row.dataset.ghName = item.name; row.dataset.ghPath = item.path || item.name;
       var name = document.createElement("span"); name.className = "gh-fname";
-      name.textContent = item.name;
+      /* 完整歌名 + 完整歌手分行显示，不截断不省略，全部艺人保留 */
+      var parsedName = ghParseSongName(item.name);
+      var ftitle = document.createElement("span"); ftitle.className = "gh-ftitle";
+      ftitle.textContent = parsedName.title || item.name.replace(/\.ttml$/i, "");
+      name.appendChild(ftitle);
+      if (parsedName.artist) {
+        var fartist = document.createElement("span"); fartist.className = "gh-fartist";
+        fartist.textContent = parsedName.artist;
+        name.appendChild(fartist);
+      }
+      name.title = item.name;
       var size = document.createElement("span"); size.className = "gh-fsize";
       size.textContent = Math.max(1, Math.round((item.size || 0) / 1024)) + " KB";
       var pv = document.createElement("button");
@@ -18739,37 +18762,177 @@ async function ghListFiles() {
   return [];
 }
 
-/* ---- 搜索仓库内贡献歌词（登录后；结果可直接下载/预览/载入） ---- */
+/* ---- 搜索仓库内贡献歌词（公开仓库不用登录；结果可直接下载/预览/载入） ----
+   关键词归一化：全半角、大小写、简繁、假名变体（片假名/平假名、
+   小假名、长音）、拉丁声调、标点空格全抹平；艺人复合名拆词
+   （v.flower → v / flower / vflower，manika 独立成词），歌名歌手
+   任意词命中即可，按接近程度排序，模糊包含（子序列/近似拼写）
+   也算命中。?preview= 参数找不到原名时同样模糊匹配最接近的一首。 */
+function ghKanaFold(t) {
+  /* 片假名→平假名（ァ-ヶ），小假名→大假名，长音符去掉：
+     ソシアルイル / そしあるいる / ｿｼｱﾙｲﾙ 都归一成同一串 */
+  var small = { "ぁ":"あ","ぃ":"い","ぅ":"う","ぇ":"え","ぉ":"お","っ":"つ",
+    "ゃ":"や","ゅ":"ゆ","ょ":"よ","ゎ":"わ","ゕ":"か","ゖ":"け" };
+  return String(t || "").replace(/[ァ-ヶ]/g, function (c) {
+    return String.fromCharCode(c.charCodeAt(0) - 0x60);
+  }).replace(/[ぁぃぅぇぉっゃゅょゎゕゖ]/g, function (c) { return small[c] || c; })
+    .replace(/ー/g, "");
+}
 function ghSearchNormalize(s) {
-  return String(s || "").toLowerCase().normalize("NFKC")
-    .replace(/\.ttml$/i, "").replace(/[\s\-_·•・,，.。/\\|()（）【】\[\]&＆'’"]+/g, "");
+  var t = String(s == null ? "" : s);
+  try { t = t.normalize("NFKC"); } catch (e) {}
+  t = t.toLowerCase().replace(/\.ttml$/i, "");
+  if (typeof zhConvert === "function" && typeof ZH_T2S !== "undefined") {
+    try { t = zhConvert(t, "t2s"); } catch (e) {}
+  }
+  try { t = t.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); } catch (e) {}
+  t = ghKanaFold(t);
+  /* 去掉一切标点/空格/符号，只留文字与数字 */
+  try { t = t.replace(/[^\p{L}\p{N}]+/gu, ""); }
+  catch (e) { t = t.replace(/[\s\-_·•・,，、.。/\\|()（）【】\[\]{}&＆+＋'’"“”~～:：;；!！?？]+/g, ""); }
+  return t;
+}
+function ghSearchTokens(s) {
+  var raw = String(s == null ? "" : s).replace(/\.ttml$/i, "");
+  var seen = {}, out = [];
+  function add(tok) {
+    var n = ghSearchNormalize(tok);
+    if (n && !seen[n]) { seen[n] = 1; out.push(n); }
+  }
+  raw.split(/[\s\-_·•・,，、/\\|()（）【】\[\]{}&＆+＋'’"“”~～:：;；!！?？]+/)
+    .forEach(function (part) {
+      if (!part) return;
+      /* v.flower 这类点连艺人名：整串与拆开的都收 */
+      add(part.replace(/[.。]+/g, ""));
+      part.split(/[.。]+/).forEach(add);
+    });
+  return out;
+}
+function ghBigrams(t) {
+  var set = {};
+  for (var i = 0; i + 1 < t.length; i++) set[t.substr(i, 2)] = 1;
+  return set;
+}
+function ghDice(a, b) {
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  if (a.length < 2 || b.length < 2) return a === b ? 1 : 0;
+  var A = ghBigrams(a), B = ghBigrams(b), hit = 0, na = 0, nb = 0, k;
+  for (k in A) { na++; if (B[k]) hit++; }
+  for (k in B) nb++;
+  return (2 * hit) / (na + nb);
+}
+function ghIsSubsequence(needle, hay) {
+  var i = 0;
+  for (var j = 0; j < hay.length && i < needle.length; j++) {
+    if (hay[j] === needle[i]) i++;
+  }
+  return i === needle.length;
+}
+function ghEditDistance(a, b) {
+  var m = a.length, n = b.length;
+  if (Math.abs(m - n) > 2) return 99;
+  var prev = [], cur = [], i, j;
+  for (j = 0; j <= n; j++) prev[j] = j;
+  for (i = 1; i <= m; i++) {
+    cur[0] = i;
+    for (j = 1; j <= n; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1,
+        prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    var tmp = prev; prev = cur; cur = tmp;
+  }
+  return prev[n];
+}
+/* 单个关键词对一首歌的命中质量 0..1 */
+function ghTokenQuality(token, hayCompact, hayTokens) {
+  if (!token) return 0;
+  if (hayTokens.indexOf(token) >= 0) return 1;
+  if (hayCompact.indexOf(token) >= 0) return 0.92;
+  if (token.length >= 2 && ghIsSubsequence(token, hayCompact)) return 0.55;
+  var best = 0;
+  hayTokens.forEach(function (ht) {
+    var d = ghDice(token, ht);
+    if (d > best) best = d;
+    if (token.length >= 4 && ht.length >= 4) {
+      var ed = ghEditDistance(token, ht);
+      if (ed === 1) best = Math.max(best, 0.8);
+      else if (ed === 2 && token.length >= 7) best = Math.max(best, 0.65);
+    }
+  });
+  return best >= 0.5 ? best * 0.85 : 0;
+}
+function ghTokenWeight(token) {
+  /* 单个拉丁字母（如 v）太泛，权重压低，不靠它单独命中 */
+  if (token.length === 1 && /[a-z0-9]/.test(token)) return 0.3;
+  return Math.min(token.length, 8);
+}
+/* 查询对文件名的综合分；coverage=命中词权重占比 */
+function ghMatchScore(query, name) {
+  var qCompact = ghSearchNormalize(query);
+  var nCompact = ghSearchNormalize(name);
+  var qTokens = ghSearchTokens(query);
+  var nTokens = ghSearchTokens(name);
+  if (!qCompact || !nCompact) return { score: 0, coverage: 0, matched: 0, exact: false };
+  if (qCompact === nCompact) return { score: 1000, coverage: 1, matched: qTokens.length, exact: true };
+  var totalW = 0, hitW = 0, matched = 0;
+  qTokens.forEach(function (tok) {
+    var w = ghTokenWeight(tok), q = ghTokenQuality(tok, nCompact, nTokens);
+    totalW += w;
+    if (q > 0) { hitW += w * q; matched++; }
+  });
+  var coverage = totalW ? hitW / totalW : 0;
+  var score = coverage * 100 + ghDice(qCompact, nCompact) * 30;
+  if (nCompact.indexOf(qCompact) >= 0 || qCompact.indexOf(nCompact) >= 0) score += 40;
+  /* 歌名段（「 - 」之前）命中加权：歌名对上比歌手对上更算数 */
+  var titlePart = String(name || "").split(/\s[-–—]\s/)[0];
+  var titleCompact = ghSearchNormalize(titlePart);
+  var qTitle = ghSearchTokens(String(query || "").split(/\s[-–—]\s/)[0]);
+  if (titleCompact && qTitle.length) {
+    var tw = 0, th = 0;
+    qTitle.forEach(function (tok) {
+      var w = ghTokenWeight(tok); tw += w;
+      th += w * ghTokenQuality(tok, titleCompact, ghSearchTokens(titlePart));
+    });
+    if (tw) score += (th / tw) * 35;
+  }
+  return { score: score, coverage: coverage, matched: matched, exact: false };
 }
 function ghApplySearchFilter(query) {
-  var terms = String(query || "").trim().split(/\s+/).filter(Boolean)
-    .map(ghSearchNormalize).filter(Boolean);
-  var rows = document.querySelectorAll("#ghFileList .gh-file");
-  var shown = 0;
-  rows.forEach(function (row) {
-    var hay = ghSearchNormalize(row.dataset.ghName || row.textContent);
-    var hit = !terms.length || terms.every(function (t) { return hay.indexOf(t) >= 0; });
-    row.hidden = !hit;
-    if (hit) shown++;
+  var q = String(query || "").trim();
+  var rows = Array.prototype.slice.call(document.querySelectorAll("#ghFileList .gh-file"));
+  var scored = rows.map(function (row, idx) {
+    var m = q ? ghMatchScore(q, row.dataset.ghName || row.textContent)
+              : { score: 0, coverage: 1, matched: 0 };
+    return { row: row, idx: idx, score: m.score, coverage: m.coverage, matched: m.matched };
   });
+  var shown = 0, partial = false;
+  scored.forEach(function (it) {
+    /* 任意词命中即可显示；只靠单个泛字母命中的不算 */
+    var hit = !q || (it.matched > 0 && (it.coverage >= 0.3 || it.score >= 45));
+    it.row.hidden = !hit;
+    if (hit) { shown++; if (q && it.coverage < 0.85) partial = true; }
+  });
+  if (q && rows.length) {
+    /* 按接近程度排序，最像的排最前 */
+    var list = $("ghFileList");
+    scored.sort(function (a, b) { return b.score - a.score || a.idx - b.idx; })
+      .forEach(function (it) { if (list) list.appendChild(it.row); });
+    /* 预览板跟回它那首歌下方 */
+    if (ghPreviewState.row && !ghPreviewState.row.hidden && list) {
+      list.insertBefore($("ghPreview"), ghPreviewState.row.nextSibling);
+    }
+  }
   /* 预览板若属于被过滤掉的歌，一并收起，避免悬空。 */
   if (ghPreviewState.row && ghPreviewState.row.hidden) ghClosePreview(false);
   var clear = $("ghSearchClear");
-  if (clear) clear.hidden = !terms.length;
-  return { shown: shown, total: rows.length };
+  if (clear) clear.hidden = !q;
+  return { shown: shown, total: rows.length, partial: partial };
 }
 async function ghSearchFiles() {
   var input = $("ghSearchInput");
   var query = input ? input.value.trim() : "";
-  if (!currentGithubConfig().token) {
-    setGhStatus("搜索需要先登录 GitHub：点页面右上角「GitHub 登录」，登录后再搜歌名 / 歌手下载。", "err");
-    var top = $("ghTopLoginBtn");
-    if (top) top.focus();
-    return;
-  }
+  /* 公开仓库不用登录就能搜、下载、预览；登录只是一键贡献时需要 */
   if (!query) {
     var all = ghApplySearchFilter("");
     if (!all.total) await ghListFiles();
@@ -18783,10 +18946,25 @@ async function ghSearchFiles() {
     var r = ghApplySearchFilter(query);
     if (!r.total) return; /* 列表加载失败时保留原错误提示 */
     setGhStatus(r.shown
-      ? ("搜到 " + r.shown + " 首（共 " + r.total + " 首），点「下载文件」直接存到本地，也可预览或载入编辑。")
+      ? ("搜到 " + r.shown + " 首（共 " + r.total + " 首）" +
+         (r.partial ? "，按接近程度排序" : "") +
+         "，点「下载文件」直接存到本地，也可预览或载入编辑。")
       : ("没搜到「" + query + "」，换歌名或歌手关键词试试，或点「查看全部歌词」。"),
       r.shown ? "ok" : "err");
   } finally { if (btn) btn.disabled = false; }
+}
+/* ?preview= 找不到原名时，模糊匹配最接近的一首（歌名对上即可） */
+function ghFindPreviewMatch(items, pvName) {
+  var list = items || [];
+  var exact = list.filter(function (it) { return it.name === pvName; })[0];
+  if (exact) return { item: exact, fuzzy: false };
+  var best = null, bestScore = 0;
+  list.forEach(function (it) {
+    var m = ghMatchScore(pvName, it.name);
+    if (m.score > bestScore) { bestScore = m.score; best = it; }
+  });
+  if (best && bestScore >= 55) return { item: best, fuzzy: true, score: bestScore };
+  return null;
 }
 
 /* ---- 贡献歌词歌词板预览（只读） ----
@@ -18920,7 +19098,10 @@ async function ghPreviewFile(item, btn, row) {
     var model = buildModel(parsed.doc, item.name);
     if (!model.lines.length) throw new Error("这份歌词里没有歌词行。");
     ghClosePreview(false);
-    $("ghPreviewTitle").textContent = item.name.replace(/\.ttml$/i, "") + " · 歌词板预览";
+    var pvParsed = ghParseSongName(item.name);
+    $("ghPreviewTitle").textContent = (pvParsed.title || item.name.replace(/\.ttml$/i, "")) +
+      (pvParsed.artist ? " - " + pvParsed.artist : "") + " · 歌词板预览";
+    $("ghPreviewTitle").title = item.name;
     $("ghPreviewBody").innerHTML = ghRenderPreviewBoard(model, item.name);
     $("ghPreviewBody").scrollTop = 0;
     /* Preview board sits directly below its song file card. */
@@ -19043,9 +19224,27 @@ function ghSongIdentity(file) {
       fileArtist = parsedFile.artist;
     }
   }
-  var artist = audioArtist || parsedAudio.artist ||
-    ghArtistFromCreditLines(file) || fileArtist;
-  title = ghCleanFilePart(title) || "歌词";
+  /* 完整歌名+完整歌手：各来源里挑最完整的，不截断、不只留第一位艺人。
+     如音频标签只有「初音ミク」、文件名是「初音ミク v flower manika」，
+     用后者；标题同理挑最长的一份。 */
+  function ghFullest(cands) {
+    var best = "";
+    (cands || []).forEach(function (c) {
+      c = ghCleanFilePart(c);
+      if (c && ghNormKey(c).length > ghNormKey(best).length) best = c;
+    });
+    return best;
+  }
+  var artist = ghFullest([audioArtist, parsedAudio.artist,
+    ghArtistFromCreditLines(file), fileArtist]);
+  /* 文件名是「歌手 - 歌名」顺序时 parsedFile.title 其实是歌手，
+     不能因为它更长就当歌名；与歌手同名/被歌手包含的候选排除 */
+  var titleCands = [parsedAudio.title, docTitle, title];
+  if (parsedFile.title && ghNormKey(parsedFile.title) !== ghNormKey(artist) &&
+      (!artist || ghNormKey(artist).indexOf(ghNormKey(parsedFile.title)) < 0)) {
+    titleCands.push(parsedFile.title);
+  }
+  title = ghFullest(titleCands) || "歌词";
   artist = ghCleanFilePart(artist);
   if (artist && ghNormKey(artist) === ghNormKey(title)) artist = "";
   return { title: title, artist: artist };
@@ -19467,6 +19666,8 @@ function ghNormKey(s) {
   return String(s || "").normalize("NFKC").toLowerCase()
     .replace(/[\s\p{P}\p{S}]+/gu, "");
 }
+/* 文件名解析：歌名取「 - 」之前，歌手取之后全部（多位艺人、
+   v.flower / manika 这类复合名原样保留，不截断） */
 function ghParseSongName(name) {
   var base = String(name || "").replace(/\.ttml$/i, "")
     .replace(/[（(][^）)]*ttml[^）)]*[）)]/gi, "").trim();
@@ -20067,8 +20268,21 @@ async function ghFinishLogin(accessToken) {
     searchInput.addEventListener("keydown", function (e) {
       if (e.key === "Enter") { e.preventDefault(); ghSearchFiles(); }
     });
+    var ghSearchTimer = null;
     searchInput.addEventListener("input", function () {
-      if (!searchInput.value.trim()) ghApplySearchFilter("");
+      if (!searchInput.value.trim()) { ghApplySearchFilter(""); return; }
+      /* 列表已加载时边打边筛，不用登录、不用再点搜索 */
+      if (!document.querySelector("#ghFileList .gh-file")) return;
+      clearTimeout(ghSearchTimer);
+      ghSearchTimer = setTimeout(function () {
+        var r = ghApplySearchFilter(searchInput.value);
+        if (r.total) {
+          setGhStatus(r.shown
+            ? ("搜到 " + r.shown + " 首（共 " + r.total + " 首），点「下载文件」直接存到本地。")
+            : ("没搜到「" + searchInput.value.trim() + "」，换歌名或歌手关键词试试。"),
+            r.shown ? "ok" : "err");
+        }
+      }, 180);
     });
   }
   var searchClear = $("ghSearchClear");
@@ -20084,10 +20298,13 @@ async function ghFinishLogin(accessToken) {
     if (pvName) {
       setGhPanelOpen(true);
       ghListFiles().then(function (items) {
-        var hit = (items || []).filter(function (it) { return it.name === pvName; })[0] ||
-          (items || []).filter(function (it) { return it.name.replace(/\.ttml$/i, "") === pvName.replace(/\.ttml$/i, ""); })[0];
-        if (hit) ghPreviewFile(hit, null);
-        else setGhStatus("仓库里没找到「" + pvName + "」，看看列表里选一首预览。", "err");
+        var found = ghFindPreviewMatch(items, pvName);
+        if (found) {
+          ghPreviewFile(found.item, null);
+          if (found.fuzzy) {
+            setGhStatus("仓库里没有完全同名的「" + pvName + "」，已打开最接近的「" + found.item.name + "」预览。", "ok");
+          }
+        } else setGhStatus("仓库里没找到「" + pvName + "」，看看列表里选一首预览，或用上方搜索框搜歌名 / 歌手（不用登录）。", "err");
       });
     }
   } catch (e) { /* 参数解析失败不影响正常使用 */ }
