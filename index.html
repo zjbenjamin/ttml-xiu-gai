@@ -5019,7 +5019,7 @@
          译文、对唱与合唱靠左均保留原结构。 */
       #previewPanel .pv-line{
         opacity:.37;filter:blur(1px);transform:scale(.96);
-        transition:opacity .45s ease !important}
+        transition:opacity .75s cubic-bezier(.25,.8,.25,1) !important}
       #previewPanel .pv-line.active{
         opacity:1 !important;filter:blur(0) !important;transform:scale(1)}
       #previewPanel .pv-line.done{opacity:.23;filter:blur(1px)}
@@ -14324,14 +14324,14 @@ function pvTailStep(ts) {
     it.vy = 0; it.bgVy = 0;
     /* 当前行缩放同样指数趋近：切行时不再瞬间跳一档
        （那也是上下弹一下的来源） */
-    it.scale += (wantScale - it.scale) * (1 - Math.exp(-dt / 0.18));
+    it.scale += (wantScale - it.scale) * (1 - Math.exp(-dt / 0.34));
     if (Math.abs(wantScale - it.scale) < 0.0004) it.scale = wantScale;
     if (it.y !== it.target || it.bgY !== it.bgTarget ||
         it.scale !== wantScale) alive = true;
     /* 位移量化到 0.25px：0.1px 台阶让模糊行每帧都挪一格、
        跟着重栅格，是上下行忽闪的另一半；0.25px 看不出顿 */
     var y = Math.round(it.y * 2) / 2;
-    var sc = Math.round(it.scale * 500) / 500;
+    var sc = Math.round(it.scale * 1000) / 1000;
     var wkey = y + "|" + sc;
     if (it.written !== wkey) {
       it.written = wkey;
@@ -14495,10 +14495,10 @@ function scrollPreviewToLine(el, force, instant, keepRecenter) {
     var ck = cur.start ? Math.min(1, (now - cur.start) / cur.dur) : 0;
     var remain = Math.abs(target - cur.x);
     if (ck > 0.02 && ck < 0.92 && remain >= 0.5) {
-      var cs = ck * ck * ck * (ck * (ck * 6 - 15) + 10);
+      var cs = 0.25 * ck + 0.75 * (ck * ck * ck * (ck * (ck * 6 - 15) + 10));
       cur.from = cur.x - (target - cur.x) * cs / (1 - cs);
       cur.target = target; cur.el = el;
-      var remainMs = Math.max(480, Math.min(980, 600 + remain * 0.6));
+      var remainMs = Math.max(720, Math.min(1250, 820 + remain * 0.7));
       cur.dur = remainMs / (1 - ck);
       cur.start = now - ck * cur.dur;
       if (keepRecenter) cur.keepRecenter = true;
@@ -14516,17 +14516,19 @@ function scrollPreviewToLine(el, force, instant, keepRecenter) {
   }
   var anim = { target: target, from: body.scrollTop, x: body.scrollTop,
                vel: 0, raf: 0, start: 0, el: el, keepRecenter: !!keepRecenter,
-               dur: Math.max(620, Math.min(950,
-                      560 + Math.abs(target - body.scrollTop) * 0.55)) };
+               dur: Math.max(900, Math.min(1300,
+                      820 + Math.abs(target - body.scrollTop) * 0.7)) };
   pvScrollAnim = anim;
   function step(ts) {
     if (pvScrollAnim !== anim) return;
     if (!anim.start) anim.start = ts;
     var k = Math.min(1, Math.max(0, (ts - anim.start) / anim.dur));
-    var e = k * k * k * (k * (k * 6 - 15) + 10);
+    /* 缓动混 25% 线性：两端速度不归零，切行滚动不再
+       每行停顿起步/刹死收尾，整段流动连贯（仍单调）。 */
+    var e = 0.25 * k + 0.75 * (k * k * k * (k * (k * 6 - 15) + 10));
     anim.x = anim.from + (anim.target - anim.from) * e;
     anim.vel = (anim.target - anim.from) / (anim.dur / 1000) *
-               30 * k * k * Math.pow(1 - k, 2);
+               (0.25 + 0.75 * 30 * k * k * Math.pow(1 - k, 2));
     pvTailKick(anim.vel, anim.el);
     if (k >= 1) {
       body.scrollTop = anim.target; anim.x = anim.target;
@@ -15093,7 +15095,7 @@ function pvLineEl(idx) {
    只写中心 ±5 窗口且变化够大才写；静止时段数值不变、
    零写入，不给滚动添重绘。暂停/点选时清内联值，交回
    CSS 同速过渡。 */
-var PV_FADE_WIN = 0.7;
+var PV_FADE_WIN = 1.0;
 /* Apple Music 引擎距离公式锚点（整数距离处取值，
    距离 0→1 间插值保证交叉渐变连续）：
    blur=min(dist*1.15,4.2)；未唱 opacity=max(.16,.42-dist*.05)；
@@ -15105,7 +15107,10 @@ var PV_FADE_OP_UP = [1, 0.23, 0.18, 0.16, 0.16, 0.16, 0.16];
 var PV_FADE_BLUR_UP = [0, 1.15, 2.3, 3.45, 4.2, 4.2, 4.2];
 function pvSmoother(k) {
   k = k < 0 ? 0 : (k > 1 ? 1 : k);
-  return k * k * k * (k * (k * 6 - 15) + 10);
+  /* 混入 30% 线性分量：纯 smootherstep 两端速度为零，
+     每行切换都先停顿再起步、收尾又刹死，看着生硬；
+     混合后全程保持一线速度，交叉渐变连贯流动。 */
+  return 0.3 * k + 0.7 * (k * k * k * (k * (k * 6 - 15) + 10));
 }
 function pvFadeClear() {
   pvState.fadeCenter = null; pvState.fadeLastT = null;
@@ -15172,14 +15177,14 @@ function applyPvFade(t, focus, actives) {
     pvState.fadeCenter = center;
   } else {
     pvState.fadeCenter += (center - pvState.fadeCenter) *
-      (1 - Math.exp(-Math.max(dtF, 0.001) / 0.16));
+      (1 - Math.exp(-Math.max(dtF, 0.001) / 0.28));
   }
   center = pvState.fadeCenter;
   panel.classList.add("pv-fade-js");
   /* 稳态帧跳过：中心位置与焦点没变、又不在交叉渐变窗内时，
      各行淡度是常数，逐帧重算窗口+写 opacity 纯属掉帧。
      上一行刚唱完的渐隐窗内按 50ms 分桶继续更新。 */
-  var fadeKey = Math.round(center * 100) + "|" + focus + "|" +
+  var fadeKey = Math.round(center * 1000) + "|" + focus + "|" +
     (actives || []).map(function (a) { return a.i; }).join(",");
   if (prev && t - prev.ee >= 0 && t - prev.ee < PV_FADE_WIN)
     fadeKey += "|" + Math.round(t * 20);
@@ -15266,11 +15271,11 @@ function applyPvFade(t, focus, actives) {
        改法：blur 只走离散档位（0.5px 一档，整段渐变每行最多
        变 2–3 次），opacity 走合成器可逐帧连续；两者分开写，
        opacity 变了绝不连带重写 filter。 */
-    op = Math.round(op * 100) / 100;
+    op = Math.round(op * 500) / 500;
     blur = Math.round(blur * 2) / 2;
     if (m.fadeOp === null || op !== m.fadeOp) {
       m.fadeOp = op;
-      m.el.style.setProperty("opacity", op.toFixed(2), "important");
+      m.el.style.setProperty("opacity", op.toFixed(3), "important");
     }
     if (m.fadeBlur === null || blur !== m.fadeBlur) {
       m.fadeBlur = blur;
@@ -15483,7 +15488,7 @@ function applyPvTime(t, scroll, forceAll, manual) {
       }
       if (posL < timedL.length) nxtL = timedL[posL];
     }
-    if (nxtL && nxtL.b - t <= 0.7 && nxtL.i !== pvState.preScrollIdx &&
+    if (nxtL && nxtL.b - t <= 1.0 && nxtL.i !== pvState.preScrollIdx &&
         actives.every(function (a) { return nxtL.b >= a.ee - 0.18; })) {
       if (scrollPreviewToLine(pvLineEl(nxtL.i), false, false))
         pvState.preScrollIdx = nxtL.i;
