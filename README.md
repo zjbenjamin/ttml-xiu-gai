@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-<a href="https://zjbenjamin.github.io/ttml-xiu-gai/"><img alt="当前版本 v2.4.0" src="assets/buttons/version.svg" width="88" height="32"></a>
+<a href="https://zjbenjamin.github.io/ttml-xiu-gai/"><img alt="当前版本 v2.4.1" src="assets/buttons/version.svg" width="88" height="32"></a>
 <a href="https://github.com/zjbenjamin/ttml-xiu-gai/commits/main"><img alt="Last Commit" src="assets/buttons/last-commit.svg" width="111" height="32"></a>
 <a href="https://github.com/zjbenjamin/ttml-xiu-gai"><img alt="Repo Size" src="assets/buttons/repo-size.svg" width="100" height="32"></a>
 </p>
@@ -20,7 +20,7 @@
   <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/latest"><img alt="下载最新版" src="assets/buttons/release.svg" width="115" height="32"></a>
 </p>
 
-GitHub Pages 是最新版（当前 v2.4.0）；EdgeOne 暂时还是旧版。离线用下 Release 里的单文件版，双击打开。第一次用先看[使用须知](https://zjbenjamin.github.io/ttml-xiu-gai/notice.html)。
+GitHub Pages 是最新版（当前 v2.4.1）；EdgeOne 暂时还是旧版。离线用下 Release 里的单文件版，双击打开。第一次用先看[使用须知](https://zjbenjamin.github.io/ttml-xiu-gai/notice.html)。
 
 <p align="center"><img alt="功能一览" src="assets/heads/features.svg" width="150" height="44"></p>
 

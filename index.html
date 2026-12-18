@@ -3714,7 +3714,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.4.0";
+var APP_VERSION = "v2.4.1";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 /* Fork 绑定：工具被 fork 后部署到 owner.github.io/<tool-repo>/ 时，
    一键贡献自动改绑 fork 者自己的 owner/ttml-lyrics；原站与本地/
@@ -5002,7 +5002,7 @@ function romanToneStripApplies(lang) {
    都不是署名行，照常注音，避免误杀。 */
 var CREDIT_LABELS_CJK =
   "作词|作詞|作曲|编曲|編曲|词曲作者|词曲|作词作曲|作詞作曲|制作人|製作人|制作|製作|监制|監製|" +
-  "演唱|歌手|原唱|翻唱|主唱|和声|和聲|伴唱|混音|母带|母帶|录音|錄音|缩混|吉他|贝斯|貝斯|鼓|键盘|鍵盤|钢琴|鋼琴|弦乐|弦樂|" +
+  "演唱|歌手|原唱|翻唱|主唱|和声|和聲|伴唱|混音|混音师|母带|母帶|母带工程师|录音|錄音|录音师|錄音師|缩混|音乐制作|音樂製作|音乐制作人|吉他|贝斯|貝斯|鼓|键盘|鍵盤|钢琴|鋼琴|弦乐|弦樂|" +
   "统筹|統籌|出品|发行|發行|企划|企劃|文案|封面|词作者|曲作者|" +
   "작사|작곡|편곡|프로듀서|노래|가수|보컬|믹싱|마스터링|코러스|ボーカル|歌唱|ミキシング|マスタリング";
 function isCreditLineText(text) {
@@ -5011,6 +5011,9 @@ function isCreditLineText(text) {
   if (!s) return false;
   /* 英文署名：Lyrics by / Composed by / Written by / OP / SP / Mixed by … */
   if (/^(lyrics?|music|words?|composed|written|arranged|produced|performed|sung|vocals?|artist|singer|composer|lyricist|arranger|producer|songwriter)\s+(by)\b/i.test(s)) return true;
+  /* Music produced by / Vocal production by / Recorded and mixed by … */
+  if (/^(?:music|vocal|executive)?\s*(?:produced|production)\s+by\b/i.test(s)) return true;
+  if (/^(?:recorded|mixed|mastered)(?:\s+and\s+(?:recorded|mixed|mastered))?\s+by\b/i.test(s)) return true;
   if (/^(lyrics?|music|words?|composer|lyricist|arranger|producer|songwriter|vocals?|artist|singer|performed|arrangement|composition)\s*[:：]/i.test(s)) return true;
   if (/^(?:op|sp|mix|mixed|mixing|master|mastered|mastering|record|recorded|recording|guitar|bass|drums|piano|keyboard|strings|chorus|backing\s+vocals?|executive\s+producer|a&r)(?:\s+by|\s*[:：\-—])/i.test(s)) return true;
   /* 翻译注明行（以下歌词翻译由…提供 / 歌词翻译：… / 译者：… /
@@ -5227,44 +5230,143 @@ function romanSkipReason(line) {
     ? line.editedMain : line.mainText;
   return isCreditLineText(src || "") ? "credit" : null;
 }
+/* ---------- 歌曲信息翻译：外语 credits 标签译中文 ----------
+   规则（2026-12-18 定版）：歌名 / 歌曲信息一律不注音，但外语
+   歌曲信息支持翻译——标签译成中文，人名 / 机构名原样保留；
+   「中文创作者信息不翻译」只指纯中文署名（作词：张三），
+   中文标签 + 外文名（作词：FAST LANE）、英文标签（Music
+   produced by / Recorded by / Mixed by…）都算外语 credits，
+   要生成译文显示。此前没译出的原因：Music produced by 没被
+   认成署名行、中文标签 + 外文名被当中文署名排除、长 credits
+   保留人名机构又被「译文残留外文」校验误杀。修法：credits
+   走本地确定性翻译（标签映射 + 人名机构保留），不联网、不经
+   大模型，残留 / 与原文相同校验对这类译文放行。 */
+var CREDIT_LABEL_ZH = {
+  "作词": "作词", "作詞": "作词", "作曲": "作曲", "编曲": "编曲", "編曲": "编曲",
+  "词曲作者": "词曲作者", "词曲": "词曲", "作词作曲": "作词作曲", "作詞作曲": "作词作曲",
+  "制作人": "制作人", "製作人": "制作人", "制作": "制作", "製作": "制作",
+  "音乐制作": "音乐制作", "音樂製作": "音乐制作", "音乐制作人": "音乐制作人",
+  "监制": "监制", "監製": "监制", "演唱": "演唱", "歌手": "歌手", "原唱": "原唱",
+  "翻唱": "翻唱", "主唱": "主唱", "和声": "和声", "和聲": "和声", "伴唱": "伴唱",
+  "混音": "混音", "混音师": "混音", "母带": "母带", "母帶": "母带",
+  "母带工程师": "母带", "录音": "录音", "錄音": "录音", "录音师": "录音",
+  "錄音師": "录音", "缩混": "缩混", "吉他": "吉他", "贝斯": "贝斯", "貝斯": "贝斯",
+  "鼓": "鼓", "键盘": "键盘", "鍵盤": "键盘", "钢琴": "钢琴", "鋼琴": "钢琴",
+  "弦乐": "弦乐", "弦樂": "弦乐", "统筹": "统筹", "統籌": "统筹", "出品": "出品",
+  "发行": "发行", "發行": "发行", "企划": "企划", "企劃": "企划", "文案": "文案",
+  "封面": "封面", "词作者": "词作者", "曲作者": "曲作者", "歌唱": "演唱",
+  "ボーカル": "演唱", "ミキシング": "混音", "マスタリング": "母带",
+  "작사": "作词", "작곡": "作曲", "편곡": "编曲", "프로듀서": "制作人",
+  "노래": "演唱", "가수": "歌手", "보컬": "演唱", "믹싱": "混音",
+  "마스터링": "母带", "코러스": "和声",
+  "歌名": "歌名", "歌曲名": "歌名", "歌曲": "歌名", "曲名": "歌名",
+  "标题": "标题", "標題": "标题", "专辑": "专辑", "專輯": "专辑",
+  "唱片": "专辑", "曲目": "曲目",
+  "翻译": "翻译", "翻譯": "翻译", "译者": "译者", "譯者": "译者",
+  "字幕组": "字幕组", "字幕組": "字幕组", "字幕": "字幕",
+  "歌词翻译": "歌词翻译", "歌詞翻譯": "歌词翻译"
+};
+var CREDIT_LABEL_EN = [
+  [/^music\s+produced\s+by\s*[:：]?\s*/i, "音乐制作"],
+  [/^vocal\s+(?:produced|production)\s+by\s*[:：]?\s*/i, "人声制作"],
+  [/^executive\s+producer\s*[:：]?\s*/i, "执行制作人"],
+  [/^recorded\s+and\s+mixed\s+by\s*[:：]?\s*/i, "录音混音"],
+  [/^mixed\s+and\s+mastered\s+by\s*[:：]?\s*/i, "混音母带"],
+  [/^recorded\s+by\s*[:：]?\s*/i, "录音"],
+  [/^mixed\s+by\s*[:：]?\s*/i, "混音"],
+  [/^mastered\s+by\s*[:：]?\s*/i, "母带"],
+  [/^produced\s+by\s*[:：]?\s*/i, "制作"],
+  [/^production\s+by\s*[:：]?\s*/i, "制作"],
+  [/^lyrics?\s+by\s*[:：]?\s*/i, "作词"],
+  [/^words?\s+by\s*[:：]?\s*/i, "作词"],
+  [/^music\s+by\s*[:：]?\s*/i, "作曲"],
+  [/^composed\s+by\s*[:：]?\s*/i, "作曲"],
+  [/^written\s+by\s*[:：]?\s*/i, "词曲"],
+  [/^arranged\s+by\s*[:：]?\s*/i, "编曲"],
+  [/^performed\s+by\s*[:：]?\s*/i, "演唱"],
+  [/^sung\s+by\s*[:：]?\s*/i, "演唱"],
+  [/^vocals?\s+by\s*[:：]?\s*/i, "演唱"],
+  [/^translated\s+by\s*[:：]?\s*/i, "译者"],
+  [/^translation\s+by\s*[:：]?\s*/i, "译者"],
+  [/^(?:lyrics?|lyricist)\s*[:：]\s*/i, "作词"],
+  [/^(?:music|composer|composition)\s*[:：]\s*/i, "作曲"],
+  [/^(?:words?|songwriter)\s*[:：]\s*/i, "词曲"],
+  [/^(?:arranger|arrangement)\s*[:：]\s*/i, "编曲"],
+  [/^producer\s*[:：]\s*/i, "制作人"],
+  [/^(?:artist|singer)\s*[:：]\s*/i, "歌手"],
+  [/^vocals?\s*[:：]\s*/i, "演唱"],
+  [/^(?:mix|mixed|mixing)\s*[:：]\s*/i, "混音"],
+  [/^(?:master|mastered|mastering)\s*[:：]\s*/i, "母带"],
+  [/^(?:record|recorded|recording)\s*[:：]\s*/i, "录音"],
+  [/^guitar\s*[:：]\s*/i, "吉他"], [/^bass\s*[:：]\s*/i, "贝斯"],
+  [/^drums\s*[:：]\s*/i, "鼓"], [/^piano\s*[:：]\s*/i, "钢琴"],
+  [/^keyboard\s*[:：]\s*/i, "键盘"], [/^strings\s*[:：]\s*/i, "弦乐"],
+  [/^(?:chorus|backing\s+vocals?)\s*[:：]\s*/i, "和声"],
+  [/^(?:translator|translation)\s*[:：]\s*/i, "译者"],
+  [/^subtitles?\s*[:：]\s*/i, "字幕"],
+  [/^(?:title|song(?:\s+title)?|track)\s*[:：]\s*/i, "歌名"],
+  [/^album\s*[:：]\s*/i, "专辑"],
+  [/^op\s*[:：]\s*/i, "OP"], [/^sp\s*[:：]\s*/i, "SP"],
+  [/^a&r\s*[:：]\s*/i, "A&R"]
+];
+function creditRestZh(rest) {
+  /* 人名 / 机构名保留原文，只把连接词 at 译成「于」 */
+  return String(rest || "").trim().replace(/\s+at\s+/gi, " 于 ");
+}
+function creditTranslationOf(text) {
+  var s = String(text || "").trim()
+    .replace(/^[\s【\[(（「『《〈\-—·•*＊#]+/, "").trim();
+  if (!s) return null;
+  var i, m;
+  for (i = 0; i < CREDIT_LABEL_EN.length; i++) {
+    m = CREDIT_LABEL_EN[i][0].exec(s);
+    if (m) {
+      var restEn = s.slice(m[0].length).trim();
+      if (!restEn) return null;
+      return CREDIT_LABEL_EN[i][1] + "：" + creditRestZh(restEn);
+    }
+  }
+  /* 中 / 日 / 韩标签（可多标签连写）：标签归一简体，人名保留；
+     纯中文署名（简体标签 + 纯汉字人名）返回 null，不翻译 */
+  var labelRe = new RegExp("^((?:" + CREDIT_LABELS_CJK +
+    "|歌名|歌曲名?|曲名|标题|標題|专辑|專輯|唱片|曲目|歌词翻译|歌詞翻譯|翻译|翻譯|译者|譯者|字幕组|字幕組|字幕)" +
+    "(?:\\s*[/／・·、|]\\s*(?:" + CREDIT_LABELS_CJK + "))*)\\s*[:：]\\s*(.+)$");
+  m = labelRe.exec(s);
+  if (!m) {
+    m = /^([词曲歌])\s*[:：]\s*(.+)$/.exec(s);
+    if (m && !/[A-Za-z\u3040-\u30ff\uac00-\ud7af]/.test(m[2])) return null; /* 纯中文单字标签不译 */
+    if (m) m = [m[0], m[1] === "词" ? "作词" : (m[1] === "曲" ? "作曲" : "演唱"), m[2]];
+    else return null;
+  }
+  var labels = m[1].split(/\s*[/／・·、|]\s*/).map(function (x) {
+    return CREDIT_LABEL_ZH[x.trim()] || x.trim();
+  });
+  var rest = String(m[2] || "").trim();
+  if (!rest) return null;
+  var zh = labels.join("/") + "：" + creditRestZh(rest);
+  var foreign = /[A-Za-z\u00c0-\u024f\u3040-\u30ff\uac00-\ud7af\u1100-\u11ff\u0370-\u03ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0900-\u097f\u0e00-\u0e7f]/.test(rest);
+  if (!foreign && zh === s.replace(/\s*[:：]\s*/, "：")) return null; /* 纯中文署名 */
+  return zh;
+}
+function isCreditTranslation(zh, src) {
+  var c = creditTranslationOf(src);
+  return !!c && String(zh || "").trim() === c;
+}
 /* ---------- 中文创作者信息不翻译，其他语言可以 ----------
-   复用上面的元数据行判定（署名 / 歌名 / 标题，含版式变体）：
-   中文的创作者信息不生成翻译、不计入翻译目标与计数，文件
-   自带的这类翻译在覆盖 / 导出时移除，预览也不显示；韩语 /
-   日语 / 英语等其他语言的创作者信息照常可翻译。中文判定：
-   带假名 / 谚文的一定不是中文；英文署名标签（Lyrics by、
-   Artist:…）不是中文；文件 xml:lang 或整首语境是日语 / 韩语
-   等外语时，汉字署名按外语放行翻译；其余以汉字为主（繁体
-   也算中文，作词：John Smith 这类中文标签 + 英文名也算中文
-   创作者信息）判为中文。拿不准（无汉字、纯外文）一律放行。 */
+   只认纯中文署名：简体中文标签 + 纯汉字人名（作词：张三）。
+   中文标签 + 外文名、英文 / 日文 / 韩文标签、带假名谚文拉丁
+   的歌曲信息都不是中文创作者信息，照常生成译文（标签译
+   中文、人名机构保留）；文件自带这类译文照常计数 / 显示 /
+   导出。纯中文署名自带的翻译仍不生成、不显示，覆盖 / 导出
+   时移除。 */
 function isChineseMetaLine(line) {
   if (!line || !isCreditLine(line)) return false;
   var src = String((line.editedMain !== null && line.editedMain !== undefined)
     ? line.editedMain : line.mainText || "").trim();
   if (!src) return false;
-  if (/[\u3040-\u30ff\uac00-\ud7af\u1100-\u11ff]/.test(src)) return false;
-  var han = (src.match(/[\u3400-\u9fff\uf900-\ufaff]/g) || []).length;
-  if (!han) return false;
-  var dl = String(line._docLang || "").toLowerCase();
-  if (/^(zh|cmn|yue|nan|hak|wuu|hsn|gan|cjy)(\b|-)/.test(dl)) return true;
-  if (/^(ja|ko|en|ru|uk|el|ar|fa|he|iw|th|hi|mr|bg|sr|mk|be|fr|de|es|it|pt)(\b|-)/.test(dl)) return false;
-  var bare = src.replace(/^[\s【\[(（「『《〈\-—·•*＊#]+/, "").trim();
-  /* 英文署名 / 标题标签：其他语言，可以翻译 */
-  if (/^(lyrics?|music|words?|composed|written|arranged|produced|performed|sung|vocals?|artist|singer|composer|lyricist|arranger|producer|songwriter|title|song|track|album|op|sp|mix|mixed|mixing|master|mastered|mastering|record|recorded|recording|guitar|bass|drums|piano|keyboard|strings|chorus|executive\s+producer|a&r)\b/i.test(bare)) return false;
-  /* 整首语境是日语 / 韩语 / 其他外语：汉字署名按外语放行，
-     不把日语作曲：田中太郎误判成中文（带假名已在上面放行） */
-  if (line._hintLines && typeof fileRomanLangHint === "function") {
-    var hint = fileRomanLangHint(line);
-    if (hint && !ROMAN_DIALECTS[hint] && hint !== "zh") return false;
-  }
-  /* 西里尔 / 希腊 / 阿拉伯等其他文字为主、又没有中文署名
-     标签时按外语放行；中文标签 + 外文名仍是中文创作者信息 */
-  var otherScript = (src.match(/[\u0370-\u03ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0900-\u097f\u0e00-\u0e7f]/g) || []).length;
-  if (otherScript > 0 &&
-      !/^(作词|作詞|作曲|编曲|編曲|词曲|制作人|製作人|演唱|歌手|歌名|专辑|專輯|翻译|翻譯|译者|譯者|字幕|出品|发行|發行|企划|企劃|监制|監製|统筹|統籌|录音|錄音|混音|母带|母帶)/.test(bare)) {
-    return false;
-  }
-  return true;
+  if (creditTranslationOf(src)) return false;
+  if (/[A-Za-z\u00c0-\u024f\u3040-\u30ff\uac00-\ud7af\u1100-\u11ff\u0370-\u03ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0900-\u097f\u0e00-\u0e7f]/.test(src)) return false;
+  return /[\u3400-\u9fff\uf900-\ufaff]/.test(src);
 }
 /* ---------- 注音分段对齐 (transliteration span alignment) ----------
    光锥音乐 (and Apple Music) render a head transliteration span
@@ -11096,7 +11198,7 @@ function repairValidateStagedTrans(staged) {
     }
     item.zh = zh;
     if (!zh) bad.push({ i: item.i, part: item.part, msg: "没有返回译文" });
-    else if (zh === item.src.trim()) bad.push({ i: item.i, part: item.part, msg: "译文与原文相同，未译出" });
+    else if (zh === item.src.trim() && !isCreditTranslation(zh, item.src)) bad.push({ i: item.i, part: item.part, msg: "译文与原文相同，未译出" });
     /* final gate: no patchwork reaches commit, whichever path
        (batch / single / background / carried-over staged success)
        produced it */
@@ -11425,7 +11527,11 @@ async function overwriteComponents(scope, opts) {
     toast("没有可生成的行");
     return;
   }
-  if (overwriteLlmGate()) { showOverwriteGate(scope, !!opts.retryFailed); return; }
+  if (overwriteLlmGate() &&
+      !(doTrans && !romanIdx.length && transJobs.length &&
+        transJobs.every(function (t) { return !!creditTranslationOf(t.src); }))) {
+    showOverwriteGate(scope, !!opts.retryFailed); return;
+  }
   hideOverwriteGate();
   hidePartialPanel();
   if (!opts.retryFailed) {
@@ -12624,6 +12730,8 @@ function residualForeignRuns(zh, src) {
   return runs;
 }
 function translationHasResidual(zh, src) {
+  /* credits 译文保留人名 / 机构原文，拉丁词不是拼贴残留 */
+  if (typeof isCreditTranslation === "function" && isCreditTranslation(zh, src)) return false;
   if (!hasChinese(zh)) return true;
   return residualForeignRuns(zh, src).length > 0;
 }
@@ -12642,7 +12750,8 @@ var LLM_TRANS_RULES =
   "2. 还原拉长与重复唱法：Trou a a a ble、Trou 这类拆音节/拉长写法是 Trouble 的唱法，按 Trouble 理解；重复音节、拟声拉长不要逐字译成怪中文（如把 Trouble Maker 拆成「麻麻 烦 制造者」）；\n" +
   "3. 译文全中文：除歌名、人名、地名、品牌等专有名词外，不要残留英文/韩文/日文词组。歌名钩子（如 Trouble Maker）要么全曲保留原文、要么译成「麻烦制造者」，前后一致，不要一会儿保留一会儿拆译；\n" +
   "4. 像歌词：意译保留情绪画面，不要逐字直译和机翻腔，避免「将会」「正在……着」「我的心灵」「让我们一起」这类生硬书面说法，长度贴近原行，末尾不加句号；\n" +
-  "5. 背景歌词原行带整行外层括号（）时，译文不要带外层括号；语气词（oh、yeah 等）可自然处理为「哦」「耶」或省略。\n" +
+  "5. 背景歌词原行带整行外层括号（）时，译文不要带外层括号；语气词（oh、yeah 等）可自然处理为「哦」「耶」或省略；\n" +
+  "6. 歌曲信息 / 署名行（Music produced by、Recorded by、Mixed by 等）：只把标签译成中文（音乐制作 / 录音 / 混音），人名和机构名原样保留，不要音译或改写。\n" +
   "示例：난 Trou a a a ble Trouble → 我是麻烦，麻烦制造者；멀리 달아나버려 → 远远地逃开吧。\n" +
   "禁止输出「我 Trouble a a a ble Trouble」「我是 Trou a a a ble Trouble」这类把原文词组留在译文里的拼贴；输出前自查：译文里除专有名词外不应再出现英文/韩文/日文词。";
 
@@ -12656,6 +12765,8 @@ var LLM_TRANS_RULES =
    which reads far more naturally than stitching segment translations.
    `context` (neighbouring lyric lines) is passed for sense only. */
 async function translateMixed(text, context, force) {
+  var creditZh = creditTranslationOf(text);
+  if (creditZh) return creditZh;
   var parts = splitMixed(text);
   var segs = parts.segs;
   var hasForeign = segs.some(function (sg) { return sg.foreign && sg.letter; });
@@ -13326,7 +13437,7 @@ async function translateLineLLM(text, context) {
 function validZhResult(zh, src) {
   zh = stripOuterParens(cleanLLMText(zh || ""), src);
   if (!zh) return "";
-  if (zh === String(src || "").trim()) return "";
+  if (zh === String(src || "").trim() && !isCreditTranslation(zh, src)) return "";
   /* patchwork translations (Chinese stitched around untranslated
      foreign runs) count as missing, so the batch layer re-asks the
      line and the single-line repair / failure list takes over */
@@ -13410,6 +13521,8 @@ async function translateBatchLLM(groups) {
   return parseTranslationBatch(out, groups.map(function (g) { return g.src; }));
 }
 async function translateGroupSingle(g, context) {
+  var creditZh = creditTranslationOf(g.src);
+  if (creditZh) return creditZh;
   var lastErr = null;
   if (llmActive()) {
     try {
@@ -13476,8 +13589,16 @@ async function translateGroupsResilient(groups, opts) {
       await solveBatch(missing);
     }
   }
+  /* credits 本地直译，不进大模型 / 免费批量（人名机构保留，
+     批量残留校验会误杀长 credits） */
+  var restGroups = [];
+  groups.forEach(function (g) {
+    var cz = creditTranslationOf(g.src);
+    if (cz && !cancelled()) finish(g, cz);
+    else restGroups.push(g);
+  });
   var batches = [];
-  for (var i = 0; i < groups.length; i += 8) batches.push(groups.slice(i, i + 8));
+  for (var i = 0; i < restGroups.length; i += 8) batches.push(restGroups.slice(i, i + 8));
   var queue = batches.slice();
   async function worker() {
     while (queue.length && !cancelled()) await solveBatch(queue.shift());
@@ -14141,7 +14262,7 @@ async function translateLineAt(idx, btn) {
   var src = (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText || "").trim();
   if (!src) { toast("这一行没有原文可翻译"); return; }
   if (isChineseMetaLine(line)) { toast("中文署名不翻译，其他语言的署名可以译"); return; }
-  if (overwriteLlmGate()) {
+  if (overwriteLlmGate() && !creditTranslationOf(src)) {
     setTransStatus("大模型还没填好，先填好再翻译，旧翻译保留。", "err");
     openLlmConfigForOverwrite();
     return;
@@ -14160,7 +14281,7 @@ async function translateLineAt(idx, btn) {
     if (zh !== null && String(zh).trim() && translationHasResidual(zh, src)) {
       throw new Error("译文残留外文（" + residualForeignRuns(zh, src).join("、") + "），已标记待重试，旧译文保留");
     }
-    if (zh === null || !String(zh).trim() || String(zh).trim() === src) {
+    if (zh === null || !String(zh).trim() || (String(zh).trim() === src && !isCreditTranslation(zh, src))) {
       setTransStatus("第 " + (idx + 1) + " 行新翻译没生成，旧翻译保留。", "err");
       syncLinkedProgress({
         active: true, state: "err", autoHideMs: 1800, done: 1, total: 1,
@@ -14219,7 +14340,7 @@ async function translateBgAt(idx, btn) {
     if (zh !== null && String(zh).trim() && translationHasResidual(zh, src)) {
       throw new Error("译文残留外文（" + residualForeignRuns(zh, src).join("、") + "），已标记待重试，旧译文保留");
     }
-    if (zh === null || !String(zh).trim() || String(zh).trim() === src) {
+    if (zh === null || !String(zh).trim() || (String(zh).trim() === src && !isCreditTranslation(zh, src))) {
       setTransStatus("第 " + (idx + 1) + " 行背景新翻译没生成，旧翻译保留。", "err");
       toast("新翻译没生成，旧版保留");
       return;
