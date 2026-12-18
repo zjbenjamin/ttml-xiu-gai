@@ -3732,7 +3732,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.4.3";
+var APP_VERSION = "v2.4.4";
 var APP_LATEST_URL = "https://zjbenjamin.github.io/ttml-xiu-gai/";
 /* Fork 绑定：工具被 fork 后部署到 owner.github.io/<tool-repo>/ 时，
    一键贡献自动改绑 fork 者自己的 owner/ttml-lyrics；原站与本地/
@@ -4178,6 +4178,7 @@ function headEntryMap(doc, boxName) {
   var map = {};
   allByLocalName(doc, boxName).forEach(function (box) {
     var lang = box.getAttribute("xml:lang") || box.getAttribute("lang") || "";
+    if (boxName === "transliteration") lang = normalizeRomanLangTag(lang);
     allByLocalName(box, "text").forEach(function (t) {
       var key = t.getAttribute("for");
       if (!key) return;
@@ -4273,13 +4274,13 @@ var ROMAN_LANG_META = {
   nan: { name: "闽南语 / 台语", tag: "nan-Latn", sl: "nan", system: "台罗 Tai-lo（带声调符号）", dialect: true },
   hak: { name: "客家话", tag: "hak-Latn", sl: "hak", system: "客家话拼音", dialect: true },
   wuu: { name: "吴语", tag: "wuu-Latn", sl: "wuu", system: "吴语罗马字（上海话等）", dialect: true },
-  sichuan: { name: "四川话 / 西南官话", tag: "zh-Latn-x-sichuan", sl: "zh-CN", system: "四川话罗马字", dialect: true },
+  sichuan: { name: "四川话 / 西南官话", tag: "cmn-Latn", sl: "zh-CN", system: "四川话罗马字", dialect: true },
   hsn: { name: "湘语", tag: "hsn-Latn", sl: "hsn", system: "湘语罗马字", dialect: true },
   gan: { name: "赣语", tag: "gan-Latn", sl: "gan", system: "赣语罗马字", dialect: true },
   cjy: { name: "晋语", tag: "cjy-Latn", sl: "cjy", system: "晋语罗马字", dialect: true },
-  dongbei: { name: "东北话 / 北方方言", tag: "zh-Latn-x-dongbei", sl: "zh-CN", system: "东北话罗马字", dialect: true },
+  dongbei: { name: "东北话 / 北方方言", tag: "cmn-Latn", sl: "zh-CN", system: "东北话罗马字", dialect: true },
   hmn: { name: "苗语", tag: "hmn-Latn", sl: "hmn", system: "苗语罗马字 RPA（声调字母结尾）" },
-  zh:  { name: "普通话", tag: "zh-Latn-pinyin", sl: "zh-CN", system: "汉语拼音" },
+  zh:  { name: "普通话", tag: "cmn-Latn", sl: "zh-CN", system: "汉语拼音" },
   ru:  { name: "俄语", tag: "ru-Latn", sl: "ru", system: "俄语拉丁转写" },
   uk:  { name: "乌克兰语", tag: "uk-Latn", sl: "uk", system: "乌克兰语拉丁转写" },
   el:  { name: "希腊语", tag: "el-Latn", sl: "el", system: "希腊语拉丁转写" },
@@ -4318,6 +4319,26 @@ function romanLangName(lang) {
 }
 function romanLangTag(lang) {
   return (ROMAN_LANG_META[lang] && ROMAN_LANG_META[lang].tag) || "";
+}
+/* 注音语言标签统一 xx-Latn（如 ja-Latn / ko-Latn / vi-Latn /
+   yue-Latn）：生成、显示、导出只用这一格式。旧标签载入兼容：
+   zh-Latn-pinyin / zh-Latn-x-sichuan / zh-Latn-x-dongbei / zh /
+   cmn 一律归 cmn-Latn，JA-latn 大小写、iw、fil、in 等旧写法
+   归对应语言的 xx-Latn，未知语言保留其主代码 + -Latn。 */
+function normalizeRomanLangTag(tag) {
+  var s = String(tag || "").trim().toLowerCase().replace(/_/g, "-");
+  if (!s) return "";
+  if (/sichuan|dongbei/.test(s)) return "cmn-Latn";
+  var base = s.split("-")[0];
+  if (base === "zh" || base === "cmn") return "cmn-Latn";
+  if (base === "iw") base = "he";
+  else if (base === "fil") base = "tl";
+  else if (base === "in") base = "id";
+  else if (base === "mww") base = "hmn";
+  else if (base === "min") base = "nan";
+  if (ROMAN_LANG_META[base]) return ROMAN_LANG_META[base].tag;
+  if (/^[a-z]{2,3}$/.test(base)) return base + "-Latn";
+  return "";
 }
 /* dialect feature words, weighted: a distinctive phrase scores
    more than a character several dialects share （伊 / 唔 / 佢） */
@@ -7365,7 +7386,7 @@ function buildModel(doc, fileName) {
       romanOrig: romanText,           // as parsed; export compares to spot edits
       romanRaw: romanText,
       romanTimedRaw: romanTimed && romanTimed.length ? romanTimed.map(function (t) { return { text: t.text, begin: t.begin, end: t.end }; }) : null,
-      romanLang: romanEl ? (romanEl.getAttribute("xml:lang") || "") : (headRoman ? headRoman.lang : ""),
+      romanLang: normalizeRomanLangTag(romanEl ? (romanEl.getAttribute("xml:lang") || "") : (headRoman ? headRoman.lang : "")),
       romanSource: romanEl ? "inline" : (headRoman ? "head" : null),
       romanTimed: romanTimed,
       headRomanAlt: headRomanAlt ? { text: headRomanAlt.text, timed: headRomanAlt.timed } : null,
@@ -7692,7 +7713,7 @@ function fillHeadRomanText(doc, textEl, line) {
    shape (head > metadata > iTunesMetadata > transliterations) when
    the file does not carry one yet. */
 function ensureJaRomanBox(doc, langTag) {
-  langTag = langTag || "ja-Latn";
+  langTag = normalizeRomanLangTag(langTag) || "ja-Latn";
   var boxes = allByLocalName(doc, "transliteration");
   var jaBox = null, emptyBox = null;
   boxes.forEach(function (b) {
@@ -8230,7 +8251,7 @@ function buildExport(file, opts) {
     var headDetLang = detectRomanLang(line).lang ||
       (isJapaneseLine(line) ? "ja" : isCantoneseLine(line) ? "yue" : "");
     var headLangTag = romanLangTag(headDetLang) ||
-      (line.romanLang && /latn|pinyin/i.test(line.romanLang) ? line.romanLang : "");
+      (line.romanLang ? normalizeRomanLangTag(line.romanLang) : "");
     if (!opts.roman && !creditLine && headLangTag && line.roman !== null && line.roman !== undefined) {
       jaHeadDone = true;
       /* the head entry is keyed by itunes:key; a line that has none
@@ -8360,13 +8381,13 @@ function buildExport(file, opts) {
           if (romanEl2.parentNode) { romanEl2.parentNode.removeChild(romanEl2); removed++; }
         } else {
           if (romanEl2.textContent !== rwant) romanEl2.textContent = rwant;
-          var wantTag2 = romanLangTag(detectRomanLang(line).lang) || line.romanLang;
+          var wantTag2 = romanLangTag(detectRomanLang(line).lang) || normalizeRomanLangTag(line.romanLang);
           if (wantTag2 && romanEl2.getAttribute("xml:lang") !== wantTag2) {
             romanEl2.setAttribute("xml:lang", wantTag2);
           }
         }
       } else if (!romanEl2 && rwant && String(rwant).trim() !== "") {
-        var wantTag = romanLangTag(detectRomanLang(line).lang) || line.romanLang || defaultRomanLang(line.mainText);
+        var wantTag = romanLangTag(detectRomanLang(line).lang) || normalizeRomanLangTag(line.romanLang) || defaultRomanLang(line.mainText);
         if (wantTag && (!romanBox || romanBox.getAttribute("xml:lang") !== wantTag)) {
           romanBox = ensureJaRomanBox(doc, wantTag) || romanBox;
         }
@@ -8381,7 +8402,7 @@ function buildExport(file, opts) {
         } else {
           var rspan = doc.createElementNS(p.namespaceURI || TTML_NS, "span");
           rspan.setAttribute("ttm:role", "x-roman");
-          var rlang = wantTag || line.romanLang || defaultRomanLang(line.mainText);
+          var rlang = wantTag || normalizeRomanLangTag(line.romanLang) || defaultRomanLang(line.mainText);
           if (rlang) rspan.setAttribute("xml:lang", rlang);
           rspan.textContent = rwant;
           p.appendChild(rspan);
@@ -8447,6 +8468,19 @@ function buildExport(file, opts) {
      normalizeHeadRomanEntries），无论条目是原文件自带、
      本次生成还是修复重写的 */
   if (!opts.roman) normalizeHeadRomanEntries(doc, model, ps);
+  /* 注音标签统一 xx-Latn：行内 x-roman 与头部盒子旧标签一律归一 */
+  if (!opts.roman) {
+    allByLocalName(doc, "transliteration").forEach(function (box) {
+      var bl = normalizeRomanLangTag(box.getAttribute("xml:lang") || box.getAttribute("lang") || "");
+      if (bl) box.setAttribute("xml:lang", bl);
+    });
+    Array.prototype.slice.call(doc.getElementsByTagName("*")).forEach(function (el) {
+      if (isRomanEl(el) && el.localName !== "transliteration") {
+        var rl = normalizeRomanLangTag(el.getAttribute("xml:lang") || el.getAttribute("lang") || "");
+        if (rl) el.setAttribute("xml:lang", rl);
+      }
+    });
+  }
 
   /* head cleanup: drop empty <text> entries, merge duplicate
      ja-Latn boxes into the first (keeping the first entry per key),
@@ -8459,6 +8493,10 @@ function buildExport(file, opts) {
       var jaKeep = {}, seenKeys = {};
       boxes.forEach(function (box) {
         var boxLang = box.getAttribute("xml:lang") || "";
+        if (boxName === "transliteration" && boxLang) {
+          boxLang = normalizeRomanLangTag(boxLang);
+          if (boxLang && box.getAttribute("xml:lang") !== boxLang) box.setAttribute("xml:lang", boxLang);
+        }
         var isJa = boxName === "transliteration" && !!boxLang;
         allByLocalName(box, "text").forEach(function (t) {
           if (!String(t.textContent || "").trim()) {
@@ -11291,7 +11329,7 @@ function syncComponentUI() {
         else amb2++;
       });
       var parts2 = Object.keys(counts2).map(function (k) {
-        return romanLangName(k) + " " + counts2[k] + " 行";
+        return romanLangName(k) + "（" + romanLangTag(k) + "）" + counts2[k] + " 行";
       });
       detEl.textContent = parts2.length || amb2
         ? "自动识别：" + (parts2.join(" · ") || "无") +
@@ -15337,7 +15375,7 @@ function lineRomanNeedsFix(line) {
   if (isCreditLine(line)) return false;
   var src = String(line.mainText || "");
   var det = detectRomanLang(line);
-  var tag = String(line.romanLang || "").toLowerCase();
+  var tag = normalizeRomanLangTag(line.romanLang).toLowerCase();
   if (det.confident && det.lang && tag) {
     var want = romanLangTag(det.lang).toLowerCase();
     /* existing RPA-shaped 苗语注音 is kept as-is even when the
