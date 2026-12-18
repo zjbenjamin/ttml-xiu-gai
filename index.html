@@ -12320,7 +12320,10 @@ function cancelPendingAudioRestore() {
   }
   if (audioState) audioState.pendingRestore = null;
 }
-function loadAudioFile(f) {
+function loadAudioFile(f, opts) {
+  /* 同批外部歌词抑制内嵌自动载入：随这首歌捕获，不能用全局标记，
+     否则快速切歌时上一首的解析会读到下一首的标记而抢/漏载入。 */
+  var suppressEmbedded = !!(opts && opts.suppressEmbedded);
   if (!f) return;
   var a = audioEl();
   cancelPendingAudioRestore();
@@ -12373,7 +12376,7 @@ function loadAudioFile(f) {
     audioState.cacheState = "too-large";
     setAudioErr("这首歌较大（" + fmtSize(f.size) + "），为避免占用过多内存没有整首缓存到本地；" +
       "歌名和内嵌歌词会马上识别，直嵌时再读原文件；读失败的话重新选一次歌曲。", true);
-    recognizeSongMeta(f);
+    recognizeSongMeta(f, suppressEmbedded);
     return;
   }
   audioState.cacheState = "caching";
@@ -12421,7 +12424,7 @@ function loadAudioFile(f) {
     a.addEventListener("loadedmetadata", restore);
     if (oldUrl) setTimeout(function () { URL.revokeObjectURL(oldUrl); }, 1000);
     if (typeof updateEmbedAudioState === "function") updateEmbedAudioState();
-    recognizeSongMeta(cached);
+    recognizeSongMeta(cached, suppressEmbedded);
     return buf;
   }).catch(function (err) {
     if (token !== audioState.metaToken) return null;
@@ -13573,7 +13576,7 @@ function renderSongMeta(meta) {
     $("smLyricsText").hidden = true;
   }
 }
-async function recognizeSongMeta(file) {
+async function recognizeSongMeta(file, suppressEmbedded) {
   var token = audioState.metaToken;
   var box = $("songMeta");
   if (box) {
@@ -13594,9 +13597,9 @@ async function recognizeSongMeta(file) {
   /* embedded lyrics load themselves: no extra tap. Complete TTML
      wins over synced / plain (offerLyrics already ranked them);
      the previous editor state is kept for one-tap undo. */
-  if (meta.lyricsText && audioState._suppressEmbeddedAutoLoad) {
+  if (meta.lyricsText && suppressEmbedded) {
     /* 同批已载入外部歌词：内嵌只提示，不自动激活抢文件 */
-    $("smLyricsNote").textContent = "歌曲含内嵌歌词，但同批已载入外部歌词文件，未自动切换。需要时点「载入这份歌词」。";
+    $("smLyricsNote").textContent = "歌曲含内嵌歌词，但同批有外部歌词文件，未自动切换。需要时点「载入这份歌词」。";
     $("smLoadLyrics").hidden = false;
     $("smLoadLyrics").textContent = "载入内嵌歌词";
     $("smUndoLoad").hidden = true;
@@ -13606,6 +13609,25 @@ async function recognizeSongMeta(file) {
     return;
   }
   if (meta.lyricsText && autoLoadEmbeddedLyrics(meta)) return;
+  /* 新歌没内嵌（或内嵌载入失败）时，编辑区若仍是上一首自动载入的
+     内嵌歌词，它与当前歌曲不对应：明说并保留撤销入口，不静默冒充
+     这首歌的歌词。用户自己载入的外部歌词不在此列，照常保留对轴。 */
+  if (typeof stalePrevEmbeddedUndo === "function" && stalePrevEmbeddedUndo()) {
+    var stale = stalePrevEmbeddedUndo();
+    $("smLyrics").hidden = false;
+    if (!meta.lyricsText) {
+      $("smLyricsKind").textContent = "内嵌歌词";
+      $("smLyricsNote").textContent = "这首歌没有内嵌歌词。编辑区仍是上一首的内嵌歌词「" +
+        stale.loadedName + "」，与当前歌曲不对应；点「撤销上一首内嵌歌词」可恢复再上一份或清空。";
+    } else {
+      $("smLyricsNote").textContent += " 编辑区仍是上一首的内嵌歌词「" + stale.loadedName +
+        "」，与当前歌曲不对应，可点「撤销上一首内嵌歌词」处理。";
+    }
+    var sUndo = $("smUndoLoad");
+    sUndo.hidden = false;
+    sUndo.textContent = "撤销上一首内嵌歌词";
+    toast("当前歌词是上一首的内嵌歌词，与这首歌不对应");
+  }
   if (meta.title && state.files[state.active] && state.files[state.active].model) {
     refreshTitleSkipLines(state.files[state.active]);
   }
@@ -14674,19 +14696,39 @@ function restoreEditorSwitches(snap) {
     if (el) el.checked = snap[id];
   });
 }
+/* 编辑区当前文件正是上一首歌自动载入的内嵌歌词（令牌已换） */
+function stalePrevEmbeddedUndo() {
+  if (!autoLoadUndo) return null;
+  if (state.files[state.active] !== autoLoadUndo.entry) return null;
+  if (autoLoadUndo.token === audioState.metaToken) return null;
+  return autoLoadUndo;
+}
 function autoLoadEmbeddedLyrics(meta) {
   if (!meta || !meta.lyricsText) return false;
   var base = (audioState.name || "歌曲").replace(/\.[^.]+$/, "");
   var suffix = meta.lyricsKind === "ttml" ? "（内嵌TTML）.ttml"
     : meta.lyricsKind === "synced" ? "（内嵌同步歌词）.ttml" : "（内嵌歌词）.ttml";
   var name = base + suffix;
+  var ttmlText = embeddedLyricsToTtml(meta);
+  /* 同名冲突：不同歌曲同文件名（如都叫 01.mp3）或同名外部歌词已在
+     编辑区时，内容不同绝不静默覆盖那一份（含编辑），改名保留两份；
+     内容完全相同才走同名重载。 */
+  var nameClash = false;
+  for (var ci = 0; ci < state.files.length; ci++) {
+    if (state.files[ci].name === name && state.files[ci].text !== ttmlText) { nameClash = true; break; }
+  }
+  if (nameClash) {
+    var stem = name.replace(/\.ttml$/i, ""), n = 2;
+    while (state.files.some(function (f) { return f.name === stem + " " + n + ".ttml"; })) n++;
+    name = stem + " " + n + ".ttml";
+  }
   var prevFile = state.files[state.active] || null;
   var snapshot = {
     files: state.files.slice(),
     active: state.active,
     switches: editorSwitchSnapshot()
   };
-  if (!loadTextInto(name, embeddedLyricsToTtml(meta), true)) {
+  if (!loadTextInto(name, ttmlText, true)) {
     $("smLyricsNote").textContent = "认出了内嵌歌词，但没载入成功（内容可能不完整）。点「载入这份歌词」再试，编辑区没动。";
     $("smLoadLyrics").hidden = false;
     $("smUndoLoad").hidden = true;
@@ -14706,6 +14748,7 @@ function autoLoadEmbeddedLyrics(meta) {
   $("smLyricsKind").textContent = kindLabel + " · 已自动载入";
   $("smLyricsNote").textContent = "已自动载入编辑区和歌词板，共 " + lineCount + " 行" +
     (meta.lyricsSource ? "，来源 " + meta.lyricsSource : "") + "。" +
+    (nameClash ? "与已有同名歌词内容不同，已改名保留两份，未覆盖。" : "") +
     (prevFile
       ? "上一份「" + prevFile.name + "」已保留，点「撤销载入」可恢复，不会丢失。"
       : "点「撤销载入」可移除这份歌词。");
@@ -14746,8 +14789,9 @@ function undoAutoLoad() {
      if the user has since loaded something else, do not yank it */
   if (state.files[state.active] !== undo.entry) {
     $("smUndoLoad").hidden = true;
-    $("smLoadLyrics").hidden = false;
-    $("smLoadLyrics").textContent = "重新载入内嵌歌词";
+    var m2 = audioState.meta;
+    $("smLoadLyrics").hidden = !(m2 && m2.lyricsText);
+    if (m2 && m2.lyricsText) $("smLoadLyrics").textContent = "重新载入内嵌歌词";
     toast("编辑区已切换到其他歌词，未撤销");
     return;
   }
@@ -14760,11 +14804,13 @@ function undoAutoLoad() {
   if (state.files[state.active] && state.files[state.active].model) renderAll();
   else clearEditorToEmpty();
   $("smUndoLoad").hidden = true;
-  $("smLoadLyrics").hidden = false;
-  $("smLoadLyrics").textContent = "重新载入内嵌歌词";
+  var curMeta = audioState.meta;
+  var canReload = !!(curMeta && curMeta.lyricsText);
+  $("smLoadLyrics").hidden = !canReload;
+  if (canReload) $("smLoadLyrics").textContent = "重新载入内嵌歌词";
   $("smLyricsNote").textContent = undo.prevName
-    ? "已撤销载入，恢复上一份「" + undo.prevName + "」。需要时可重新载入这份歌词。"
-    : "已撤销载入，编辑区已清空。需要时可重新载入这份歌词。";
+    ? "已撤销载入，恢复上一份「" + undo.prevName + "」。" + (canReload ? "需要时可重新载入这份歌词。" : "")
+    : "已撤销载入，编辑区已清空。" + (canReload ? "需要时可重新载入这份歌词。" : "");
   showOk(undo.prevName
     ? "已恢复上一份歌词「" + undo.prevName + "」。"
     : "已移除自动载入的内嵌歌词。");
@@ -25063,13 +25109,13 @@ function readFiles(fileList) {
   /* route by kind: song files go to the audio player, the rest are TTML */
   var audioFiles = all.filter(isAudioFile);
   var files = all.filter(function (f) { return !isAudioFile(f); });
-  /* 同批歌曲 + 外部歌词：内嵌歌词不自动抢当前文件，只提示可载入 */
-  if (audioFiles.length && files.length) {
-    audioState._suppressEmbeddedAutoLoad = true;
-  } else if (audioFiles.length) {
-    audioState._suppressEmbeddedAutoLoad = false;
+  /* 同批歌曲 + 外部歌词：内嵌歌词不自动抢当前文件，只提示可载入。
+     抑制标记随这首歌传，不用全局标记（快速切歌不串）。 */
+  if (audioFiles.length) {
+    loadAudioFile(audioFiles[0], { suppressEmbedded: files.length > 0 });
+    if (audioFiles.length > 1)
+      toast("一次只添加一首歌曲，已添加第一首，其余 " + (audioFiles.length - 1) + " 首未添加");
   }
-  if (audioFiles.length) loadAudioFile(audioFiles[0]);
   if (!files.length) return;
   /* 多文件按选择顺序串行载入：最终 active 是最后一个成功载入的
      （按选择顺序），读取快慢不再决定顺序 */
@@ -25392,8 +25438,6 @@ ai.addEventListener("change", function () {
     setTimeout(function () {
       if (audioLoadFeedback.seq !== seq) return;
       try {
-        if (typeof audioState !== "undefined")
-          audioState._suppressEmbeddedAutoLoad = false;
         if (typeof loadAudioFile !== "function")
           throw new Error("歌曲载入功能未就绪");
         loadAudioFile(file);
