@@ -4768,6 +4768,44 @@
       .ghx-main .rw-sp,.ghx-bg .rw-sp{margin-left:.14em}
       .ghx-line .rw-rt,.ghx-bg .rw-rt{
         top:1px;line-height:1.2;letter-spacing:0;word-spacing:0}
+
+      /* ---- 内容不截断（手机宽度审计） ----
+         长歌名/歌手、缩起的文件名、进度状态文字一律换行显示
+         完整，不用省略号截断；底栏三键在 320px 也能等分收进
+         屏幕；编辑行输入框不够宽时按钮自动换行，不挤窄输入框。 */
+      .pv-meta{min-width:0;flex:1 1 auto}
+      .pv-meta b,.pv-meta span{
+        white-space:normal !important;overflow:visible !important;
+        text-overflow:clip !important;overflow-wrap:anywhere;line-height:1.35}
+      .pv-head{align-items:flex-start}
+      #previewPanel .song-meta.sm-collapsed .sm-sub{
+        white-space:normal !important;overflow:visible !important;
+        text-overflow:clip !important;overflow-wrap:anywhere}
+      .filebar.mini{flex-wrap:wrap}
+      .filebar.mini .fname{
+        white-space:normal !important;overflow:visible !important;
+        text-overflow:clip !important;overflow-wrap:anywhere}
+      .trans-progress .prog-label,.pv-task-label{
+        white-space:normal !important;overflow:visible !important;
+        text-overflow:clip !important;overflow-wrap:anywhere;line-height:1.45}
+      .gh-repo-bar{flex-wrap:wrap !important}
+      .gh-repo-bar>a{min-width:0}
+      .gh-repo-bar>a:first-of-type{max-width:76px}
+      body .gh-top-btn{height:auto !important}
+      .gh-top-btn .gh-top-name{
+        max-width:110px;white-space:normal !important;
+        overflow:visible !important;text-overflow:clip !important;
+        overflow-wrap:anywhere;line-height:1.25;text-align:left}
+      .actionbar .inner{min-width:0}
+      body .actionbar .btn{flex:1 1 0;min-width:0}
+      @media (max-width:640px){
+        #lineList .trans-row input{flex:1 1 190px}
+        #lineList .trans-row .btn.small{margin-left:auto}
+      }
+      @media (max-width:380px){
+        .actionbar .inner{gap:6px}
+        body .actionbar .btn{padding:0 4px !important;font-size:12.5px !important}
+      }
     </style>
   </head>
   <body>
