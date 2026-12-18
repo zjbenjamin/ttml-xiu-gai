@@ -57,7 +57,7 @@
           --ink: #eef1f8;
           --ink-2: #aeb7c6;
           --ink-3: #77828f;
-          --line: rgba(255, 255, 255, .13);
+          --line: rgba(255, 255, 255, .07);
           --accent: #93a5ff;
           --accent-ink: #0a0f26;
           --accent-soft: rgba(147, 165, 255, .16);
@@ -68,8 +68,8 @@
           --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
           --glass-1: rgba(255, 255, 255, .13);
           --glass-2: rgba(255, 255, 255, .04);
-          --glass-hi: rgba(255, 255, 255, .34);
-          --glass-rim: rgba(255, 255, 255, .26);
+          --glass-hi: rgba(255, 255, 255, .13);
+          --glass-rim: rgba(255, 255, 255, .09);
           --glass-shadow: inset 0 1px 0 var(--glass-hi), inset 0 -1px 0 rgba(255,255,255,.06), inset 1px 0 0 rgba(255,255,255,.08), inset -1px 0 0 rgba(255,255,255,.05);
           --glass-filter: blur(22px) saturate(1.8) brightness(1.12);
         }
@@ -392,7 +392,7 @@
       #audioPanel { grid-area: controls; position: sticky; top: 14px; min-width: 0; }
       @media (max-width: 760px) { #audioPanel { position: static; } }
       #editorPanel { grid-area: editor; min-width: 0; }
-      #previewPanel { grid-area: preview; position: sticky; top: 14px; padding: 0; overflow: hidden; background: #08080e; border: 1px solid rgba(255,255,255,.38); border-radius: 30px; box-shadow: 0 30px 70px -20px rgba(3,5,12,.65), 0 18px 44px -18px rgba(99,80,220,.38), 0 2px 14px rgba(3,5,12,.28), inset 0 1px 0 rgba(255,255,255,.40), inset 0 -1px 0 rgba(255,255,255,.10), inset 1px 0 0 rgba(255,255,255,.14), inset -1px 0 0 rgba(255,255,255,.08); display: flex; flex-direction: column; isolation: isolate; }
+      #previewPanel { grid-area: preview; position: sticky; top: 14px; padding: 0; overflow: hidden; background: #08080e; border: 1px solid rgba(255,255,255,.12); border-radius: 30px; box-shadow: 0 30px 70px -20px rgba(3,5,12,.65), 0 18px 44px -18px rgba(99,80,220,.38), 0 2px 14px rgba(3,5,12,.28), inset 0 1px 0 rgba(255,255,255,.40), inset 0 -1px 0 rgba(255,255,255,.10), inset 1px 0 0 rgba(255,255,255,.14), inset -1px 0 0 rgba(255,255,255,.08); display: flex; flex-direction: column; isolation: isolate; }
       @media (max-width: 760px) {
         #previewPanel { position: relative; margin-bottom: 22px; scroll-margin-bottom: calc(var(--actionbar-h, 72px) + 28px); }
         /* whole board fits above the fixed action bar: body height
@@ -1766,7 +1766,7 @@
 
       /* ---- lyric board: dark liquid glass, portrait immersive ---- */
       #previewPanel {
-        border-radius: 32px; border: 1px solid rgba(255,255,255,.38);
+        border-radius: 32px; border: 1px solid rgba(255,255,255,.12);
         box-shadow: 0 34px 74px -22px rgba(3,5,16,.7), 0 18px 46px -18px rgba(112,72,232,.45), inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(255,255,255,.10), inset 1px 0 0 rgba(255,255,255,.16), inset -1px 0 0 rgba(255,255,255,.09);
       }
       .pv-deck {
@@ -3814,7 +3814,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.5.2";
+var APP_VERSION = "v2.5.3";
 /* Brand logos: inline SVG marks per LLM provider (no external
    requests). Official brand marks (Simple Icons / Lobe Icons paths) so each provider /
    model is recognisable at chip size. */
