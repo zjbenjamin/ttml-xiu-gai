@@ -4751,6 +4751,23 @@
       @media (prefers-reduced-motion:reduce){
         body .op-chip,body .ui-lang-btn,body .gh-top-btn{transition:none !important}
       }
+
+      /* ---- 贡献预览注音不重叠 ----
+         预览是静态卡片、不是播放歌词板：此前跟歌词板一样把
+         注音盒宽钳在原文宽 +2px，长注音居中溢出、与相邻注音
+         互相压住（kanashimi ni amazara… / hanagumori 叠字）。
+         预览以看清为准（同逐行编辑区）：盒宽取注音宽与原文宽
+         较大者，词间留一线间隔，盒顶留足注音高度，带注音的
+         行拉开行距，换行后上下行注音不打架。播放歌词板
+         去空格效果与导出不变。 */
+      .ghx-main:has(.rw),.ghx-bg:has(.rw){line-height:2.05}
+      .ghx-main .rw,.ghx-bg .rw{
+        min-width:max(calc(var(--rw-min,0px) * .98),
+                      calc(var(--rw-base,1) * 1em));
+        padding:.78em 3px 0;margin:0 6px 2px 0}
+      .ghx-main .rw-sp,.ghx-bg .rw-sp{margin-left:.14em}
+      .ghx-line .rw-rt,.ghx-bg .rw-rt{
+        top:1px;line-height:1.2;letter-spacing:0;word-spacing:0}
     </style>
   </head>
   <body>
