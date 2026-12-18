@@ -3571,6 +3571,90 @@
         opacity:.4;filter:none}
       body .llm-vault .btn.armed{
         background:#fa2c55 !important;color:#ffffff !important}
+
+      /* ---- 操控区进度条 Apple Music 化（歌词板其他不动） ----
+         截图里的蓝色粗块是原生 range 轨道：彻底关原生外观，
+         只留细轨道——已播纯白、未播半透白、白圆钮，无蓝。
+         覆盖歌词板操控台 #pvSeek 与对轴区 #audioSeek 两条。 */
+      #previewPanel .pv-deck .pv-scrub input[type="range"]#pvSeek,
+      .audio-controls .seek input[type="range"]#audioSeek{
+        -webkit-appearance:none !important;appearance:none !important;
+        accent-color:#ffffff !important;color:#ffffff;
+        background:linear-gradient(90deg,#ffffff var(--fill,0%),
+          rgba(255,255,255,.25) var(--fill,0%)) center/100% 5px no-repeat !important;
+        border:none !important;box-shadow:none !important;outline:none;
+        height:28px;min-height:28px;padding:0;margin:0;
+        border-radius:999px;cursor:pointer}
+      #previewPanel .pv-deck .pv-scrub input[type="range"]#pvSeek::-webkit-slider-runnable-track,
+      .audio-controls .seek input[type="range"]#audioSeek::-webkit-slider-runnable-track{
+        -webkit-appearance:none;appearance:none;height:5px;
+        border-radius:999px;background:transparent !important;
+        border:none !important;box-shadow:none !important}
+      #previewPanel .pv-deck .pv-scrub input[type="range"]#pvSeek::-webkit-slider-thumb,
+      .audio-controls .seek input[type="range"]#audioSeek::-webkit-slider-thumb{
+        -webkit-appearance:none !important;appearance:none !important;
+        width:14px;height:14px;border:none !important;border-radius:50%;
+        background:#ffffff !important;
+        box-shadow:0 1px 6px rgba(0,0,0,.45) !important}
+      #previewPanel .pv-deck .pv-scrub input[type="range"]#pvSeek::-moz-range-track,
+      .audio-controls .seek input[type="range"]#audioSeek::-moz-range-track{
+        height:5px;border-radius:999px;border:none;
+        background:rgba(255,255,255,.25) !important}
+      #previewPanel .pv-deck .pv-scrub input[type="range"]#pvSeek::-moz-range-progress,
+      .audio-controls .seek input[type="range"]#audioSeek::-moz-range-progress{
+        height:5px;border-radius:999px;background:#ffffff !important}
+      #previewPanel .pv-deck .pv-scrub input[type="range"]#pvSeek::-moz-range-thumb,
+      .audio-controls .seek input[type="range"]#audioSeek::-moz-range-thumb{
+        width:14px;height:14px;border:none;border-radius:50%;
+        background:#ffffff !important;box-shadow:0 1px 6px rgba(0,0,0,.45)}
+      #previewPanel .pv-deck .pv-scrub input[type="range"]#pvSeek:focus-visible,
+      .audio-controls .seek input[type="range"]#audioSeek:focus-visible{
+        outline:2px solid rgba(255,255,255,.55);outline-offset:4px}
+      /* 操控台倍速菜单选中态的雾蓝一并去掉 */
+      #previewPanel .pv-deck .pv-rate-opt.on{
+        background:rgba(255,255,255,.16) !important;color:#ffffff !important}
+      #previewPanel .pv-deck .pv-rate-opt.on::after{color:#ffffff !important}
+
+      /* ---- 搜索区 Apple Music 化 ----
+         去粉色椭圆聚焦圈与蓝色块：灰胶囊搜索框、灰图标，
+         聚焦只提亮灰底+淡白边；搜索钮白胶囊黑字，
+         清除钮灰字无色块。贡献区与编辑区两处搜索一致。 */
+      .gh-search input[type="search"]#ghSearchInput,
+      .ed-toolbar .search{
+        background-color:#2c2c2e !important;
+        border:1px solid transparent !important;
+        box-shadow:none !important;outline:none !important;
+        color:#ffffff !important;border-radius:999px}
+      .gh-search input[type="search"]#ghSearchInput{
+        background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ebebf599' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.8-3.8'/%3E%3C/svg%3E") !important;
+        background-repeat:no-repeat !important;
+        background-position:14px 50% !important;
+        background-size:17px 17px !important}
+      .gh-search input[type="search"]#ghSearchInput:focus,
+      .gh-search input[type="search"]#ghSearchInput:focus-visible,
+      .ed-toolbar .search:focus-within{
+        background-color:#3a3a3c !important;
+        border-color:rgba(255,255,255,.35) !important;
+        box-shadow:none !important;outline:none !important}
+      .ed-toolbar .search svg{color:rgba(235,235,245,.60) !important}
+      .ed-toolbar .search input#searchInput{
+        background:transparent !important;background-image:none !important;
+        border:none !important;box-shadow:none !important;
+        outline:none !important;color:#ffffff !important}
+      .gh-search .btn#ghSearchBtn{
+        background:#ffffff !important;background-image:none !important;
+        border:1px solid transparent !important;box-shadow:none !important;
+        color:#000000 !important;font-weight:700;border-radius:999px;
+        outline:none !important}
+      .gh-search .btn#ghSearchBtn:hover{background:#e8e8ed !important}
+      .gh-search .btn#ghSearchBtn:focus-visible{
+        outline:2px solid rgba(255,255,255,.55) !important;outline-offset:2px}
+      .gh-search .btn.ghost#ghSearchClear{
+        background:transparent !important;background-image:none !important;
+        border-color:transparent !important;box-shadow:none !important;
+        color:rgba(235,235,245,.60) !important;outline:none !important}
+      .gh-search .btn.ghost#ghSearchClear:hover{
+        background:#3a3a3c !important;color:#ffffff !important}
     </style>
   </head>
   <body>
@@ -11385,6 +11469,8 @@ function updateAudioTimeUI() {
   var seek = $("audioSeek");
   if (isFinite(dur) && dur > 0) seek.max = String(dur);
   if (document.activeElement !== seek) seek.value = String(cur);
+  seek.style.setProperty("--fill",
+    (isFinite(dur) && dur > 0 ? Math.min(100, Math.max(0, cur / dur * 100)) : 0).toFixed(1) + "%");
 }
 function setPlayIcon(playing) {
   $("audioPlayIcon").innerHTML = playing
@@ -18930,6 +19016,9 @@ $("audioRemove").addEventListener("click", function () { clearAudio(); toast("�
     if (isFinite(v)) {
       try { a.currentTime = v; } catch (e) {}
       $("audioCur").textContent = formatTime(v);
+      var d = a.duration || 0;
+      this.style.setProperty("--fill",
+        (isFinite(d) && d > 0 ? Math.min(100, Math.max(0, v / d * 100)) : 0).toFixed(1) + "%");
     }
   });
   $("audioRate").addEventListener("change", function () {
