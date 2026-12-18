@@ -4961,6 +4961,19 @@
       @media (max-width:380px){
         .gh-repo-bar>a:first-of-type,.gh-repo-bar .gh-slash{
           display:inline !important}}
+      /* ---- 滚动帧率修复 ----
+         will-change 此前给了 active + dist1/2/3 共多达 7 行，
+         每行都是带 blur 的大图层，滚动时合成器负担很重。
+         只保留当前行与相邻行预合成，远行走普通绘制；
+         视觉（模糊/淡出档位）不变。 */
+      #previewPanel .pv-line[data-dist="2"],
+      #previewPanel .pv-line[data-dist="3"],
+      #previewPanel .pv-line[data-dist="far"]{will-change:auto}
+      #previewPanel .pv-line.active,
+      #previewPanel .pv-line[data-dist="1"]{will-change:transform,opacity}
+      @media (prefers-reduced-motion:reduce){
+        #previewPanel .pv-line.active,
+        #previewPanel .pv-line[data-dist="1"]{will-change:auto}}
     </style>
   </head>
   <body>
@@ -14063,7 +14076,8 @@ function pvHoldEnd(id) {
    所以收尾不会上下弹。背景歌词在行内再多拖一层
    （幅度稍大、tau 更大），未到时间的背景先收起、到点展开
    （见 applyPvBgVisibility）。 */
-var pvTail = { raf: 0, last: 0, items: [], vel: 0, focusPos: -1 };
+var pvTail = { raf: 0, last: 0, items: [], vel: 0, focusPos: -1,
+  lastKick: 0, lastKickVel: 0, lastKickEl: null };
 function pvTailReduced() {
   return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
@@ -14076,12 +14090,22 @@ function pvTailEnsureItems() {
     return { el: el, idx: parseInt(el.getAttribute("data-pv"), 10),
       y: 0, vy: 0, target: 0, written: null,
       scale: el.classList.contains("active") ? 1.012 : 0.996,
+      wantScale: el.classList.contains("active") ? 1.012 : 0.996,
       bgWrap: bg,
       bgY: 0, bgVy: 0, bgTarget: 0, bgWritten: null };
   });
 }
 function pvTailKick(vel, focusEl) {
   if (pvTailReduced() || !isFinite(vel)) return;
+  /* 滚动动画每帧都 kick：目标重算节流到约 40Hz，甩尾积分
+     本身仍逐帧走，视觉无差，但少一半窗口遍历与目标写入。
+     速度突变 / 焦点切换不节流；收尾由 pvTailRelease 清零。 */
+  var kickNow = performance.now();
+  if (focusEl === pvTail.lastKickEl &&
+      kickNow - pvTail.lastKick < 24 &&
+      Math.abs(vel - pvTail.lastKickVel) < 90) return;
+  pvTail.lastKick = kickNow; pvTail.lastKickVel = vel;
+  pvTail.lastKickEl = focusEl;
   pvTailEnsureItems();
   if (!pvTail.items.length) return;
   var pos = -1;
@@ -14098,13 +14122,14 @@ function pvTailKick(vel, focusEl) {
   pvTail.vel = vel;
   var base = Math.max(-14, Math.min(14, vel * 0.028));
   /* 只处理当前行附近窗口（滚动中每帧调用，全表遍历是浪费） */
-  var lo = pos >= 0 ? Math.max(0, pos - 7) : 0;
-  var hi = pos >= 0 ? Math.min(pvTail.items.length - 1, pos + 7)
+  var lo = pos >= 0 ? Math.max(0, pos - 5) : 0;
+  var hi = pos >= 0 ? Math.min(pvTail.items.length - 1, pos + 5)
                     : pvTail.items.length - 1;
   for (var i2 = lo; i2 <= hi; i2++) { var it = pvTail.items[i2];
+    it.wantScale = it.el.classList.contains("active") ? 1.012 : 0.996;
     var signed = pos >= 0 ? i2 - pos : 0;
     var dist = Math.abs(signed);
-    if (dist > 5) { it.target = 0; it.bgTarget = 0; continue; }
+    if (dist > 4) { it.target = 0; it.bgTarget = 0; continue; }
     /* 当前行几乎不拖；下方行依次拖尾，上方行只带一点 */
     var w = signed === 0 ? 0.06
       : signed > 0 ? Math.min(1, 0.30 + signed * 0.17)
@@ -14116,7 +14141,7 @@ function pvTailKick(vel, focusEl) {
   pvTailStart();
 }
 function pvTailRelease() {
-  pvTail.vel = 0;
+  pvTail.vel = 0; pvTail.lastKick = 0; pvTail.lastKickEl = null;
   pvTail.items.forEach(function (it) {
     if (it.target || it.bgTarget || it.y || it.bgY) { it.target = 0; it.bgTarget = 0; }
   });
@@ -14137,11 +14162,12 @@ function pvTailStep(ts) {
   /* 只积分当前行附近窗口；位移直接写 transform（合成器移动图层），
      不再写 CSS 变量触发整行样式重算+模糊重绘——这是滚动顿的主因 */
   var pos = pvTail.focusPos;
-  var lo = pos >= 0 ? Math.max(0, pos - 7) : 0;
-  var hi = pos >= 0 ? Math.min(pvTail.items.length - 1, pos + 7)
+  var lo = pos >= 0 ? Math.max(0, pos - 5) : 0;
+  var hi = pos >= 0 ? Math.min(pvTail.items.length - 1, pos + 5)
                     : pvTail.items.length - 1;
   for (var i2 = lo; i2 <= hi; i2++) { var it = pvTail.items[i2];
-    var wantScale = it.el.classList.contains("active") ? 1.012 : 0.996;
+    var wantScale = it.wantScale != null ? it.wantScale
+      : (it.el.classList.contains("active") ? 1.012 : 0.996);
     if (!it.y && !it.bgY && !it.target && !it.bgTarget &&
         it.scale === wantScale) continue;
     /* 非线性指数趋近：tau 随离当前行的距离增大（后行拖尾更久，
@@ -14155,8 +14181,8 @@ function pvTailStep(ts) {
     var ba = 1 - Math.exp(-dt / Math.min(0.48, tau + 0.14));
     it.y += (it.target - it.y) * a;
     it.bgY += (it.bgTarget - it.bgY) * ba;
-    if (Math.abs(it.target - it.y) < 0.02) it.y = it.target;
-    if (Math.abs(it.bgTarget - it.bgY) < 0.02) it.bgY = it.bgTarget;
+    if (Math.abs(it.target - it.y) < 0.06) it.y = it.target;
+    if (Math.abs(it.bgTarget - it.bgY) < 0.06) it.bgY = it.bgTarget;
     it.vy = 0; it.bgVy = 0;
     /* 当前行缩放同样指数趋近：切行时不再瞬间跳一档
        （那也是上下弹一下的来源） */
@@ -14166,8 +14192,8 @@ function pvTailStep(ts) {
         it.scale !== wantScale) alive = true;
     /* 位移量化到 0.25px：0.1px 台阶让模糊行每帧都挪一格、
        跟着重栅格，是上下行忽闪的另一半；0.25px 看不出顿 */
-    var y = Math.round(it.y * 4) / 4;
-    var sc = Math.round(it.scale * 1000) / 1000;
+    var y = Math.round(it.y * 2) / 2;
+    var sc = Math.round(it.scale * 500) / 500;
     var wkey = y + "|" + sc;
     if (it.written !== wkey) {
       it.written = wkey;
@@ -14176,7 +14202,7 @@ function pvTailStep(ts) {
         : "";
     }
     if (it.bgWrap) {
-      var by = Math.round(it.bgY * 10) / 10;
+      var by = Math.round(it.bgY * 2) / 2;
       if (it.bgWritten !== by) {
         it.bgWritten = by;
         it.bgWrap.style.transform = by
@@ -14620,6 +14646,7 @@ function rebuildPvCache() {
   });
   pvState.bgOpenThrough = 0;
   pvState.fadeWritten = {};
+  pvState.fadeSkipKey = null;
   pvState.lastInterMeta = null; pvState.lastInter = null;
   pvCache.interMeta.sort(function (x, y) { return x.b - y.b; });
   pvCancelBgTimers();
@@ -14649,9 +14676,10 @@ function setPvIcon(playing) {
 /* 呼吸弹性：按词的真实起止时间算包络，逐帧写 transform。
    旧版 CSS 呼吸动画的是 filter（drop-shadow calc），每帧
    重绘 = 忽闪，且放大只有 1.022 又被 .55s 过渡拖住，
-   看不出弹性。现在：进词 0.32s easeOutBack 轻过冲涨起，
-   长音（≥0.9s）持续 2.4s 周期正弦呼吸（缩放起伏），
-   词尾 0.28s 平滑收回；transform 是合成器属性，不重绘
+   看不出弹性。现在：进词 0.55s easeOutBack 轻过冲涨起，
+   长音（≥0.9s）持续 4.4s 周期正弦呼吸（缩放起伏，
+   之前 2.4s 太快、像在抖），词尾 0.5s 平滑收回；
+   transform 是合成器属性，不重绘
    文字、不忽闪。普通词只小幅抬起，长音才明显呼吸。 */
 var pvReducedMotion = null;
 function pvKwEmphasis(c, t, on) {
@@ -14662,24 +14690,25 @@ function pvKwEmphasis(c, t, on) {
   var target = 0;
   if (on && !pvReducedMotion) {
     var into = t - c.b, remain = c.e - t;
-    var atk = Math.min(Math.max(into / 0.32, 0), 1);
+    var atk = Math.min(Math.max(into / 0.55, 0), 1);
     var u = atk - 1;
     var env = 1 + 2.2 * u * u * u + 1.2 * u * u; /* easeOutBack, 轻过冲 */
-    var rel = Math.min(Math.max(remain / 0.28, 0), 1);
+    var rel = Math.min(Math.max(remain / 0.5, 0), 1);
     rel = rel * rel * (3 - 2 * rel);
     env *= rel;
     if (c.long === undefined) c.long = c.el.classList.contains("long");
     if (c.long) {
-      var sustain = Math.min(Math.max(into / 0.6, 0), 1) * rel;
-      target = 0.040 * env +
-        0.011 * Math.sin(into / 2.4 * Math.PI * 2 - Math.PI / 2) * sustain;
+      var sustain = Math.min(Math.max(into / 1.1, 0), 1) * rel;
+      target = 0.036 * env +
+        0.008 * Math.sin(into / 4.4 * Math.PI * 2 - Math.PI / 2) * sustain;
     } else {
-      target = 0.016 * env;
+      target = 0.013 * env;
     }
     if (target < 0) target = 0;
   }
+  target = Math.round(target * 1000) / 1000;
   var last = c.lastEmph || 0;
-  if (Math.abs(target - last) > 0.0004 || (target === 0 && last !== 0)) {
+  if (Math.abs(target - last) > 0.0009 || (target === 0 && last !== 0)) {
     c.lastEmph = target;
     c.el.style.transform = target > 0.0004 ?
       "translate3d(0," + (-target * 0.45).toFixed(4) + "em,0) scale(" +
@@ -14695,6 +14724,11 @@ function setKwFill(scopeEl, t) {
     for (i = 0; i < cached.length; i++) {
       var c = cached[i];
       if (!isFinite(c.b) || !isFinite(c.e)) continue;
+      /* 已唱完且填充/类名/弹性都落定的词、还没到且全清的词
+         直接跳过：整行几十个词每帧全算一遍是白费。
+         seek 回退时 done/lastP 与 t 不一致，不会被误跳。 */
+      if (t >= c.e && c.done && c.lastP === 1 && !c.on && !c.lastEmph) continue;
+      if (t < c.b && !c.done && c.lastP === 0 && !c.on && !c.lastEmph) continue;
       var p = c.e > c.b ? (t - c.b) / (c.e - c.b) : (t >= c.b ? 1 : 0);
       p = p < 0 ? 0 : (p > 1 ? 1 : p);
       /* skip no-op writes: most words sit at 0% or 100% most of the time */
@@ -14704,7 +14738,7 @@ function setKwFill(scopeEl, t) {
       }
       var on = t >= c.b && t < c.e;
       if (on !== c.on) { c.el.classList.toggle("on", on); c.on = on; }
-      pvKwEmphasis(c, t, on);
+      if (on || c.lastEmph) pvKwEmphasis(c, t, on);
       var done = t >= c.e;
       if (done !== c.done) { c.el.classList.toggle("done", done); c.done = done; }
     }
@@ -14761,6 +14795,7 @@ function pvSmoother(k) {
 }
 function pvFadeClear() {
   pvState.fadeCenter = null; pvState.fadeLastT = null;
+  pvState.fadeSkipKey = null;
   var panel = $("previewPanel");
   if (panel) panel.classList.remove("pv-fade-js");
   var written = pvState.fadeWritten || {};
@@ -14825,6 +14860,15 @@ function applyPvFade(t, focus, actives) {
   }
   center = pvState.fadeCenter;
   panel.classList.add("pv-fade-js");
+  /* 稳态帧跳过：中心位置与焦点没变、又不在交叉渐变窗内时，
+     各行淡度是常数，逐帧重算窗口+写 opacity 纯属掉帧。
+     上一行刚唱完的渐隐窗内按 50ms 分桶继续更新。 */
+  var fadeKey = Math.round(center * 100) + "|" + focus + "|" +
+    (actives || []).map(function (a) { return a.i; }).join(",");
+  if (prev && t - prev.e >= 0 && t - prev.e < PV_FADE_WIN)
+    fadeKey += "|" + Math.round(t * 20);
+  if (!crossfade && fadeKey === pvState.fadeSkipKey) return;
+  pvState.fadeSkipKey = crossfade ? null : fadeKey;
   var byIdx = timed._byIdx || {};
   /* 只遍历中心 ±5 与每个 active ±4 的并集窗口：对唱第二
      声部远离中心时，其邻行也按到该声部的距离渐显，不再
@@ -14899,7 +14943,7 @@ function applyPvFade(t, focus, actives) {
        改法：blur 只走离散档位（0.5px 一档，整段渐变每行最多
        变 2–3 次），opacity 走合成器可逐帧连续；两者分开写，
        opacity 变了绝不连带重写 filter。 */
-    op = Math.round(op * 100) / 100;
+    op = Math.round(op * 50) / 50;
     blur = Math.round(blur * 2) / 2;
     if (m.fadeOp === null || op !== m.fadeOp) {
       m.fadeOp = op;
@@ -15175,7 +15219,7 @@ function updatePvTransport(t) {
       pvState.lastSeekVal = -1;
     }
   }
-  var fillStr = (dur > 0 ? Math.min(100, Math.max(0, (t || 0) / dur * 100)) : 0).toFixed(1) + "%";
+  var fillStr = (dur > 0 ? Math.round(Math.min(100, Math.max(0, (t || 0) / dur * 100)) * 4) / 4 : 0) + "%";
   if (fillStr !== pvState.lastFill) {
     pvState.lastFill = fillStr;
     seek.style.setProperty("--fill", fillStr);
