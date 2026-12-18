@@ -5443,7 +5443,7 @@
                 <button class="btn small ghost" id="ghDeviceCopy" type="button">复制代码</button>
                 <button class="btn small ghost" id="ghDeviceCancel" type="button">取消</button>
               </div>
-              <div class="t-hint" id="ghDeviceHint" style="margin-top:6px;">等待授权…切回本页自动完成。</div>
+              <div class="t-hint" id="ghDeviceHint" style="margin-top:6px;">等待授权…回到本站任意页面自动完成。</div>
             </div>
             <details class="gh-advanced" id="ghAdvanced">
               <summary>高级设置</summary>
@@ -20219,6 +20219,11 @@ function applyGithubConfig(gh) {
   if ($("ghTokenToggle")) $("ghTokenToggle").textContent = "显示";
   ghMemoryToken = gh.token || "";
   if (ghMemoryToken && typeof ghPrefetch !== "undefined") ghPrefetch = null;
+  if (ghMemoryToken && typeof ghDevicePoll !== "undefined" && ghDevicePoll) {
+    ghDeviceStop("");
+  } else if (ghMemoryToken && typeof ghClearPending === "function") {
+    ghClearPending();
+  }
   ghAuthUser = gh.token ? (gh.user || "") : "";
   ghAuthAvatar = gh.token ? (gh.avatar || "") : "";
   syncGhLoginUI();
@@ -25973,37 +25978,99 @@ var ghDevicePoll = null;
    免输设备码），不用先开空白页等。代码过期前自动刷新；
    预取失败不打扰，点按钮时再现申请。注：GitHub 设备流授权后
    不会自动跳回本站（代理只转发两端点、拿不到回调），所以授权
-   页开新标签、本站保留编辑状态，切回本页自动完成登录。 */
+   页开新标签、本站保留编辑状态；切不回原标签时，重新打开本站也能恢复轮询完成登录。 */
 var ghPrefetch = null; /* {data, expiresAt} */
 var ghPrefetchPromise = null;
 var ghPrefetchTries = 0;
-/* 待授权的 device_code 存 sessionStorage：移动浏览器点授权可能
-   同标签打开 GitHub 把本页带走、或刷新/返回重载，回来后靠它
-   恢复轮询完成登录；只存本标签会话，过期即清。 */
+/* 待授权的 device_code 存 localStorage：移动浏览器点授权可能
+   同标签打开 GitHub 把本页带走、切不回原标签，或用户授权后
+   重新打开本站。localStorage 同源跨标签共享，新页面也能靠它
+   恢复轮询完成登录；成功/取消/拒绝/过期即清。旧版
+   sessionStorage 里的待授权记录会迁移过来。 */
 var GH_PENDING_KEY = "ttml-gh-device-pending";
-function ghPersistPending(data) {
+var ghTabId = "tab-" + Date.now().toString(36) + "-" +
+  Math.random().toString(36).slice(2, 10);
+var ghPendingCache = null;
+var ghPendingWatchTimer = null;
+function ghPendingRecord(data, expiresAt) {
+  return {
+    device_code: data.device_code, user_code: data.user_code,
+    verification_uri: data.verification_uri || "",
+    verification_uri_complete: data.verification_uri_complete || "",
+    interval: Math.max(5, Number(data.interval) || 5),
+    expiresAt: expiresAt || (Date.now() + (Number(data.expires_in) || 900) * 1000),
+    owner: data.owner || ghTabId,
+    heartbeatAt: Number(data.heartbeatAt) || Date.now(),
+    lastPollAt: Number(data.lastPollAt) || 0
+  };
+}
+function ghWritePendingRecord(record) {
+  ghPendingCache = record;
   try {
-    window.sessionStorage.setItem(GH_PENDING_KEY, JSON.stringify({
-      device_code: data.device_code, user_code: data.user_code,
-      interval: Number(data.interval) || 5,
-      expiresAt: Date.now() + (Number(data.expires_in) || 900) * 1000
-    }));
+    window.localStorage.setItem(GH_PENDING_KEY, JSON.stringify(record));
   } catch (e) {}
+  try { window.sessionStorage.removeItem(GH_PENDING_KEY); } catch (e) {}
+  return record;
+}
+function ghPersistPending(data) {
+  return ghWritePendingRecord(ghPendingRecord(data));
 }
 function ghClearPending() {
+  ghPendingCache = null;
+  if (ghPendingWatchTimer) {
+    clearTimeout(ghPendingWatchTimer);
+    ghPendingWatchTimer = null;
+  }
+  try { window.localStorage.removeItem(GH_PENDING_KEY); } catch (e) {}
   try { window.sessionStorage.removeItem(GH_PENDING_KEY); } catch (e) {}
 }
-function ghReadPending() {
+function ghParsePending(raw) {
+  if (!raw) return null;
   try {
-    var raw = window.sessionStorage.getItem(GH_PENDING_KEY);
-    if (!raw) return null;
     var d = JSON.parse(raw);
-    if (!d || !d.device_code || !d.user_code || !(d.expiresAt > Date.now() + 30000)) {
-      ghClearPending(); return null;
-    }
+    if (!d || !d.device_code || !d.user_code ||
+        !(Number(d.expiresAt) > Date.now() + 30000)) return null;
+    d = ghPendingRecord(d, Number(d.expiresAt));
     d.expires_in = Math.max(30, Math.round((d.expiresAt - Date.now()) / 1000));
     return d;
   } catch (e) { return null; }
+}
+function ghReadPending() {
+  var localRaw = null, sessionRaw = null;
+  try { localRaw = window.localStorage.getItem(GH_PENDING_KEY); } catch (e) {}
+  var d = ghParsePending(localRaw);
+  if (d) {
+    ghPendingCache = d;
+    try { window.sessionStorage.removeItem(GH_PENDING_KEY); } catch (e) {}
+    return d;
+  }
+  /* 迁移旧版同标签记录；原标签刷新后，后续新开页面也能接上。 */
+  try { sessionRaw = window.sessionStorage.getItem(GH_PENDING_KEY); } catch (e) {}
+  d = ghParsePending(sessionRaw);
+  if (d) return ghWritePendingRecord(d);
+  if (localRaw || sessionRaw) ghClearPending();
+  else ghPendingCache = null;
+  return null;
+}
+function ghPendingStillCurrent(deviceCode) {
+  var d = ghReadPending();
+  return !!(d && d.device_code === deviceCode);
+}
+/* 多个本站页面同时开着时，用 pending 里的 lastPollAt 协调：
+   同一 device_code 在一个轮询间隔内只真正请求一次，避免两页
+   一起打 token 端点触发 slow_down。返回 -1 表示记录已被别的
+   页面完成/取消/替换，0 表示本页可立即轮询，>0 为需等待毫秒。 */
+function ghClaimPendingPoll(poll) {
+  var d = ghReadPending();
+  if (!d || d.device_code !== poll.deviceCode) return -1;
+  var now = Date.now();
+  var wait = poll.interval * 1000 - (now - (Number(d.lastPollAt) || 0));
+  if (d.owner && d.owner !== ghTabId && wait > 250) return wait;
+  d.owner = ghTabId;
+  d.heartbeatAt = now;
+  d.lastPollAt = now;
+  ghWritePendingRecord(d);
+  return 0;
 }
 function ghPrefetchReady() {
   return !!(ghPrefetch && ghPrefetch.expiresAt - Date.now() > 60000 &&
@@ -26012,8 +26079,10 @@ function ghPrefetchReady() {
 function ghSyncTopLoginHref() {
   var b = $("ghTopLoginBtn");
   if (b && b.tagName === "A") {
-    b.href = ghPrefetchReady() ? ghAuthUrlOf(ghPrefetch.data)
-                                : "https://github.com/login/device";
+    var pending = ghReadPending();
+    b.href = pending ? ghAuthUrlOf(pending)
+      : (ghPrefetchReady() ? ghAuthUrlOf(ghPrefetch.data)
+                           : "https://github.com/login/device");
   }
 }
 function ghAuthUrlOf(data) {
@@ -26049,7 +26118,7 @@ function ghShowDeviceBox(title, hint, authUrl, code) {
   if (link) link.href = authUrl || "https://github.com/login/device";
 }
 function ghPrefetchDeviceCode() {
-  if (ghMemoryToken || ghDevicePoll) return null;
+  if (ghMemoryToken || ghDevicePoll || ghReadPending()) return null;
   if (ghPrefetch && ghPrefetch.expiresAt - Date.now() > 90000) {
     return Promise.resolve(ghPrefetch.data);
   }
@@ -26067,7 +26136,7 @@ function ghPrefetchDeviceCode() {
       ghSyncTopLoginHref();
       /* 过期前一分钟悄悄刷新，点按钮时永远有现成的 */
       setTimeout(function () {
-        if (!ghMemoryToken && !ghDevicePoll) ghPrefetchDeviceCode();
+        if (!ghMemoryToken && !ghDevicePoll && !ghReadPending()) ghPrefetchDeviceCode();
       }, Math.max(30000, (Number(data.expires_in) || 900) * 1000 - 90000));
       return data;
     }
@@ -26083,10 +26152,12 @@ function ghPrefetchDeviceCode() {
 function ghSchedulePrefetchRetry() {
   /* 预取失败别放弃：网络抖一下就让按钮永远走异步申请+手动点
      第二下，是移动端「点了没反应」的常见来源。退避重试几次。 */
-  if (ghMemoryToken || ghDevicePoll || ghPrefetchTries >= 6) return;
+  if (ghMemoryToken || ghDevicePoll || ghPrefetchTries >= 6 || ghReadPending()) return;
   ghPrefetchTries++;
   setTimeout(function () {
-    if (!ghMemoryToken && !ghDevicePoll && !ghPrefetchReady()) ghPrefetchDeviceCode();
+    if (!ghMemoryToken && !ghDevicePoll && !ghPrefetchReady() && !ghReadPending()) {
+      ghPrefetchDeviceCode();
+    }
   }, Math.min(30000, 4000 * ghPrefetchTries));
 }
 function syncGhLoginUI() {
@@ -26145,10 +26216,16 @@ function syncGhLoginUI() {
       var label = document.createElement("span");
       label.textContent = "GitHub 登录";
       link.appendChild(label);
-      link.href = ghPrefetchReady() ? ghAuthUrlOf(ghPrefetch.data)
-                                     : "https://github.com/login/device";
+      var pendingLogin = ghReadPending();
+      link.href = pendingLogin ? ghAuthUrlOf(pendingLogin)
+        : (ghPrefetchReady() ? ghAuthUrlOf(ghPrefetch.data)
+                             : "https://github.com/login/device");
       link.addEventListener("click", function (e) {
-        if (ghPrefetchReady()) {
+        /* 已有待授权记录时继续用原代码：锚点打开原授权页，
+           本页同时恢复轮询，不申请新码把已授权的代码作废。 */
+        if (ghReadPending()) {
+          ghResumePendingLogin(true);
+        } else if (ghPrefetchReady()) {
           ghDeviceLogin(true); /* 锚点默认行为负责打开授权页 */
         } else {
           e.preventDefault();
@@ -26166,7 +26243,9 @@ function syncGhLoginUI() {
     hint.className = "t-hint";
     hint.textContent = loggedIn
       ? ("已登录" + (ghAuthUser ? ("：" + ghAuthUser) : "") + "，可一键贡献。")
-      : "未登录：点右上角「GitHub 登录」。";
+      : (ghReadPending()
+          ? "GitHub 授权等待中：授权后回到本站任意页面会自动完成登录。"
+          : "未登录：点右上角「GitHub 登录」。");
     row.appendChild(hint);
   }
 }
@@ -26179,6 +26258,7 @@ document.addEventListener("click", function () {
   }
 });
 function ghLogout() {
+  ghBroadcastLogin({ type: "logout" });
   ghDeviceStop("");
   ghAuthUser = ""; ghAuthAvatar = ""; ghMemoryToken = "";
   var tok = $("ghToken"); if (tok) { tok.value = ""; tok.placeholder = "github_pat_…（公开仓库载入可不填）"; }
@@ -26188,6 +26268,7 @@ function ghLogout() {
 }
 function ghDeviceStop(msg, kind, keepPending) {
   if (!keepPending) ghClearPending();
+  else ghReadPending(); /* 同步跨标签状态：已被别的页面清掉则本地缓存也清 */
   if (ghDevicePoll) {
     clearTimeout(ghDevicePoll.timer);
     if (ghDevicePoll.abortCtrl) {
@@ -26328,21 +26409,30 @@ async function ghDeviceLogin(nativeOpen) {
   }
 
   var authUrl = ghAuthUrlOf(data);
+  /* 先落 localStorage 再做其余 UI：授权页若把本页带走，
+     或用户切不回来重新打开本站，新页面都能恢复这条 pending。 */
+  ghPersistPending(data);
   ghShowDeviceBox(
     opened ? "已打开 GitHub 授权页，点授权即可（代码已预填）。"
            : "登录代码已备好，点下方「打开授权页」。",
-    "等待授权…切回本页自动完成（代码约 " + Math.round((data.expires_in || 900) / 60) + " 分钟有效）。若授权页没打开，就点下方链接手动打开。",
+    "等待授权…回到本站任意页面自动完成（代码约 " + Math.round((data.expires_in || 900) / 60) + " 分钟有效）。若授权页没打开，就点下方链接手动打开。",
     authUrl, data.user_code);
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(data.user_code).catch(function () {});
   }
-  setGhStatus(opened ? "" : "请点下方「打开授权页」完成 GitHub 授权，授权后切回本页即可。", opened ? "" : "err");
-  ghPersistPending(data);
+  setGhStatus(opened ? "" : "请点下方「打开授权页」完成 GitHub 授权，授权后回到本站任意页面即可。", opened ? "" : "err");
   ghStartDevicePoll(data);
 }
-function ghStartDevicePoll(data) {
+function ghStartDevicePoll(data, opts) {
+  opts = opts || {};
+  if (ghDevicePoll && ghDevicePoll.deviceCode === data.device_code) {
+    if (opts.immediate) ghDeviceResumePoll(true);
+    return ghDevicePoll;
+  }
+  if (ghDevicePoll) ghDeviceStop("", "", true);
   var interval = Math.max(5, Number(data.interval) || 5);
-  var deadline = Date.now() + (Number(data.expires_in) || 900) * 1000;
+  var deadline = Number(data.expiresAt) ||
+    (Date.now() + (Number(data.expires_in) || 900) * 1000);
   var poll = {
     timer: null,
     abortCtrl: typeof AbortController !== "undefined" ? new AbortController() : null,
@@ -26364,7 +26454,37 @@ function ghStartDevicePoll(data) {
   poll.schedule = schedule;
   poll.step = async function () {
     if (ghDevicePoll !== poll || poll.busy) return;
-    if (Date.now() > poll.deadline) { ghDeviceStop("登录代码已过期，重新点右上角「GitHub 登录」再来一次。", "err"); return; }
+    if (ghMemoryToken) {
+      ghDeviceStop("");
+      syncGhLoginUI();
+      return;
+    }
+    if (Date.now() > poll.deadline) {
+      if (ghPendingStillCurrent(poll.deviceCode)) {
+        ghDeviceStop("登录代码已过期，重新点右上角「GitHub 登录」再来一次。", "err");
+        syncGhLoginUI();
+        ghPrefetchDeviceCode();
+      } else {
+        ghDeviceStop("", "", true);
+        ghResumePendingLogin(true);
+      }
+      return;
+    }
+    var claimWait = ghClaimPendingPoll(poll);
+    if (claimWait < 0) {
+      /* 别的本站页面已完成/取消，或已换了新代码：本页停旧轮询，
+         有新 pending 就接新 pending，没有就刷新登录入口。 */
+      ghDeviceStop("", "", true);
+      if (!ghResumePendingLogin(true)) {
+        syncGhLoginUI();
+        if (!ghMemoryToken) ghPrefetchDeviceCode();
+      }
+      return;
+    }
+    if (claimWait > 0) {
+      schedule(claimWait + 50);
+      return;
+    }
     poll.busy = true;
     poll.lastPollAt = Date.now();
     var tok;
@@ -26378,6 +26498,11 @@ function ghStartDevicePoll(data) {
     } catch (e) {
       poll.busy = false;
       if (ghDevicePoll !== poll || (e && e.aborted)) return;
+      if (!ghPendingStillCurrent(poll.deviceCode)) {
+        ghDeviceStop("", "", true);
+        if (!ghResumePendingLogin(true)) syncGhLoginUI();
+        return;
+      }
       poll.netErrors++;
       if (poll.netErrors >= 5) {
         ghCorsFallback(e && e.httpStatus ? ("代理返回 HTTP " + e.httpStatus) : "连续 5 次连接代理失败", true);
@@ -26398,20 +26523,36 @@ function ghStartDevicePoll(data) {
     }
     if (tok.error === "authorization_pending") {
       if ($("ghDeviceHint")) {
-        $("ghDeviceHint").textContent = "等待授权…切回本页自动完成。";
+        $("ghDeviceHint").textContent = "等待授权…回到本站任意页面自动完成。";
       }
     } else if (tok.error === "slow_down") {
       poll.interval = Math.max(poll.interval + 5, Number(tok.interval) || 0);
-    } else if (tok.error === "expired_token") {
-      ghDeviceStop("登录代码已过期，重新点右上角「GitHub 登录」再来一次。", "err"); return;
-    } else if (tok.error === "access_denied") {
-      ghDeviceStop("你取消了 GitHub 授权，没有登录。", "err"); return;
+      var slowPending = ghReadPending();
+      if (slowPending && slowPending.device_code === poll.deviceCode) {
+        slowPending.interval = poll.interval;
+        ghWritePendingRecord(slowPending);
+      }
     } else if (tok.error) {
-      ghDeviceStop("GitHub 登录失败：" + (tok.error_description || tok.error), "err"); return;
+      if (!ghPendingStillCurrent(poll.deviceCode)) {
+        ghDeviceStop("", "", true);
+        if (!ghResumePendingLogin(true)) syncGhLoginUI();
+        return;
+      }
+      if (tok.error === "expired_token") {
+        ghDeviceStop("登录代码已过期，重新点右上角「GitHub 登录」再来一次。", "err");
+      } else if (tok.error === "access_denied") {
+        ghDeviceStop("你取消了 GitHub 授权，没有登录。", "err");
+      } else {
+        ghDeviceStop("GitHub 登录失败：" + (tok.error_description || tok.error), "err");
+      }
+      syncGhLoginUI();
+      ghPrefetchDeviceCode();
+      return;
     }
     schedule(poll.interval * 1000);
   };
-  schedule(interval * 1000);
+  schedule(opts.immediate ? 250 : interval * 1000);
+  return poll;
 }
 /* Background tabs get their timers throttled, so the moment the user
    comes back from the GitHub authorization tab, poll right away
@@ -26428,9 +26569,101 @@ function ghDeviceResumePoll(forceNow) {
     poll.schedule(wait);
   }
 }
-document.addEventListener("visibilitychange", function () { ghDeviceResumePoll(false); });
-window.addEventListener("focus", function () { ghDeviceResumePoll(false); });
-async function ghFinishLogin(accessToken) {
+/* 从 localStorage 恢复待授权登录：首次打开、授权后新开页面、
+   BFCache 返回、另一标签刚写入 pending 时都走这里。 */
+function ghResumePendingLogin(immediate, forceExisting) {
+  if (ghMemoryToken) {
+    if (ghReadPending()) ghClearPending();
+    return false;
+  }
+  var pending = ghReadPending();
+  if (!pending) return false;
+  var alreadyPolling = !!(ghDevicePoll &&
+    ghDevicePoll.deviceCode === pending.device_code);
+  var box = $("ghDeviceBox");
+  var shownCode = $("ghDeviceCode") ? $("ghDeviceCode").textContent.trim() : "";
+  if (!alreadyPolling || !box || box.hidden || shownCode !== pending.user_code) {
+    setGhPanelOpen(true);
+    syncGhLoginUI();
+    ghShowDeviceBox(
+      "已恢复 GitHub 登录等待，授权完回到本站任意页面自动完成。",
+      "等待授权…（代码约 " + Math.round((pending.expires_in || 900) / 60) +
+        " 分钟有效）。若还没授权，点下方链接打开授权页；已授权就稍等，本页正在接上。",
+      ghAuthUrlOf(pending), pending.user_code);
+  }
+  if (alreadyPolling) {
+    /* focus/visibility 只按原间隔续查，避免频繁切页触发 slow_down；
+       只有用户点「我已授权」才强制立即查。 */
+    if (forceExisting) ghDeviceResumePoll(true);
+    else if (immediate) ghDeviceResumePoll(false);
+  } else {
+    ghStartDevicePoll(pending, { immediate: !!immediate });
+  }
+  return true;
+}
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState && document.visibilityState !== "visible") return;
+  if (!ghResumePendingLogin(true)) ghDeviceResumePoll(false);
+});
+window.addEventListener("focus", function () {
+  if (!ghResumePendingLogin(true)) ghDeviceResumePoll(false);
+});
+window.addEventListener("pageshow", function () {
+  if (!ghResumePendingLogin(true)) ghDeviceResumePoll(false);
+});
+/* 另一本站页面写入/完成/取消 pending 时，本页实时跟随：
+   新代码就接新代码轮询；记录被清说明已完成或取消，停旧轮询。 */
+window.addEventListener("storage", function (e) {
+  if (!e || e.key !== GH_PENDING_KEY) return;
+  var pending = ghReadPending();
+  if (ghMemoryToken) {
+    if (pending) ghClearPending();
+    return;
+  }
+  if (pending) {
+    if (!ghDevicePoll || ghDevicePoll.deviceCode !== pending.device_code) {
+      ghResumePendingLogin(true);
+    }
+    return;
+  }
+  if (ghDevicePoll) {
+    ghDeviceStop("", "", true);
+    setGhStatus("GitHub 授权已在另一页面处理完；若本页还没显示登录，刷新一下即可。", "ok");
+  }
+  syncGhLoginUI();
+  ghPrefetchDeviceCode();
+});
+/* 登录令牌不落明文存储；同一浏览器里已打开的本站页面用
+   BroadcastChannel 在内存中同步完成状态，避免一页登上了、
+   另一页还停在等待。 */
+var ghLoginChannel = null;
+try {
+  if (typeof BroadcastChannel !== "undefined") {
+    ghLoginChannel = new BroadcastChannel("ttml-gh-login");
+    ghLoginChannel.onmessage = function (e) {
+      var msg = e && e.data;
+      if (!msg) return;
+      if (msg.type === "login" && msg.accessToken && !ghMemoryToken) {
+        ghDeviceStop("", "", true);
+        ghFinishLogin(msg.accessToken, true);
+      } else if (msg.type === "logout" && ghMemoryToken) {
+        ghDeviceStop("");
+        ghAuthUser = ""; ghAuthAvatar = ""; ghMemoryToken = "";
+        var tok = $("ghToken");
+        if (tok) { tok.value = ""; tok.placeholder = "github_pat_…（公开仓库载入可不填）"; }
+        syncGhLoginUI();
+        ghPrefetchDeviceCode();
+      }
+    };
+  }
+} catch (e) { ghLoginChannel = null; }
+function ghBroadcastLogin(msg) {
+  try { if (ghLoginChannel) ghLoginChannel.postMessage(msg); } catch (e) {}
+}
+async function ghFinishLogin(accessToken, fromBroadcast) {
+  if (!fromBroadcast) {
+    ghBroadcastLogin({ type: "login", accessToken: accessToken });
+  }
   ghMemoryToken = accessToken;
   var tok = $("ghToken"); if (tok) tok.value = "";
   ghAuthUser = ""; ghAuthAvatar = "";
@@ -26456,19 +26689,16 @@ async function ghFinishLogin(accessToken) {
     setGhPanelOpen($("ghRepoBody").hidden);
   });
   syncGhLoginUI();
-  /* 上次点授权被同标签带走/刷新后回来：恢复待授权轮询。 */
-  var pendingLogin = (!ghMemoryToken) ? ghReadPending() : null;
-  if (pendingLogin) {
-    setGhPanelOpen(true);
-    ghShowDeviceBox(
-      "已恢复 GitHub 登录等待，授权完切回本页自动完成。",
-      "等待授权…（代码约 " + Math.round((pendingLogin.expires_in || 900) / 60) + " 分钟有效）。若还没授权，点下方链接打开授权页。",
-      ghAuthUrlOf(pendingLogin), pendingLogin.user_code);
-    ghStartDevicePoll(pendingLogin);
-  } else {
+  /* 上次点授权被同标签带走、切不回原标签或授权后新开页面：
+     从 localStorage 恢复待授权轮询，并立即查一次授权状态。 */
+  if (!ghResumePendingLogin(true)) {
     ghPrefetchDeviceCode();
   }
-  if ($("ghDeviceCancel")) $("ghDeviceCancel").addEventListener("click", function () { ghDeviceStop("已取消 GitHub 登录。"); });
+  if ($("ghDeviceCancel")) $("ghDeviceCancel").addEventListener("click", function () {
+    ghDeviceStop("已取消 GitHub 登录。");
+    syncGhLoginUI();
+    ghPrefetchDeviceCode();
+  });
   if ($("ghDeviceCopy")) $("ghDeviceCopy").addEventListener("click", function () {
     var code = $("ghDeviceCode") ? $("ghDeviceCode").textContent.trim() : "";
     if (!code) return;
@@ -26479,7 +26709,7 @@ async function ghFinishLogin(accessToken) {
     }
   });
   if ($("ghDeviceCheck")) $("ghDeviceCheck").addEventListener("click", function () {
-    if (!ghDevicePoll) return;
+    if (!ghDevicePoll && !ghResumePendingLogin(true, true)) return;
     if ($("ghDeviceHint")) $("ghDeviceHint").textContent = "正在立即向 GitHub 查询授权状态…";
     ghDeviceResumePoll(true);
   });
