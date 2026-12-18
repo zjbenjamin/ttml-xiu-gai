@@ -7,10 +7,10 @@
 <p align="center">
   <a href="https://zjbenjamin.github.io/ttml-xiu-gai/"><img alt="在线使用" src="assets/buttons/ttml-v3.svg" width="109" height="32"></a>
   <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/latest"><img alt="下载最新版" src="assets/buttons/release-v3.svg" width="115" height="32"></a>
-  <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/tag/v3.0.0"><img alt="当前版本 v3.0.0" src="assets/buttons/version-v3.svg" width="88" height="32"></a>
+  <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/tag/v3.0.1"><img alt="当前版本 v3.0.1" src="assets/buttons/version-v301.svg" width="88" height="32"></a>
 </p>
 
-<p align="center"><sub>GitHub Pages 为最新版 v3.0.0；EdgeOne 暂时是旧版。第一次用先看<a href="https://zjbenjamin.github.io/ttml-xiu-gai/notice.html">使用须知</a>。</sub></p>
+<p align="center"><sub>GitHub Pages 为最新版 v3.0.1；EdgeOne 暂时是旧版。第一次用先看<a href="https://zjbenjamin.github.io/ttml-xiu-gai/notice.html">使用须知</a>。</sub></p>
 
 ## // 能做什么
 
