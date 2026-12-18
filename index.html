@@ -5124,6 +5124,37 @@
       #previewPanel.pv-fade-js .pv-line.done[data-dist]{
         opacity:unset !important;
         filter:unset !important}
+
+      /* ---- v3.0.2 歌词滚动与定位流畅度补丁 + 弹簧滚动 ----
+         pv-body 上下缓冲区为 CSS 兜底（百分比按宽度计），
+         JS 按 anchor .30 与实际板高同步 px 内边距（inline
+         !important），首/末行都能稳稳滚到 30% 焦点位。
+         行 transform 统一走 --pv-wave-y / --pv-scale 变量，
+         JS 甩尾只写变量、不再写 inline transform 互盖；
+         transform 不做 CSS 过渡（逐帧变量即动画本身）。 */
+      #previewPanel .pv-body{
+        position:relative !important;
+        scroll-behavior:auto !important;
+        overflow-anchor:none !important;
+        overscroll-behavior-y:contain !important;
+        padding-top:28% !important;
+        padding-bottom:58% !important}
+      #previewPanel .pv-line{
+        --pv-scale:.96;
+        --pv-wave-y:0px;
+        transform:translate3d(0,var(--pv-wave-y),0) scale(var(--pv-scale)) !important;
+        will-change:transform,opacity}
+      #previewPanel .pv-line.active{--pv-scale:1}
+      /* 远行关预合成：data-dist 由 JS 全表标注（>3 为 far），
+         无 data-dist 的只有当前行，故 will-change 只剩
+         当前行 + 相邻行，移动端 GPU 不爆层。 */
+      #previewPanel .pv-line[data-dist="2"],
+      #previewPanel .pv-line[data-dist="3"],
+      #previewPanel .pv-line[data-dist="far"]{will-change:auto}
+      @media (prefers-reduced-motion:reduce){
+        #previewPanel .pv-line{
+          transform:none !important;
+          will-change:auto !important}}
     </style>
   </head>
   <body>
@@ -14186,10 +14217,15 @@ function clearNowHighlight() {
   if (document.body) document.body.classList.remove("pv-playing");
   cancelPvScroll();
 }
-/* 非线性自动滚动：smootherstep 缓动（两端速度为零、中段最快），
-   位置单调趋近目标、绝不越过目标上下回弹；中途换目标时从
-   当前位置重新缓动，小幅修正只改终点不重启。
-   Cancelled with a 3.5s cooldown as soon as the user grabs the list. */
+/* 临界阻尼弹簧滚动（用户 v3.0.2 脚本参数整合，单系统接管，
+   旧 smootherstep 缓动已退役，避免双滚动打架）：
+   anchor .30 焦点位 / omega 8.6 自动跟唱 / clickOmega 11.5
+   点行与回到当前行 / wave .015、max 14 甩尾幅度 /
+   damp 11 甩尾阻尼 / radius 6 甩尾窗口 / cooldown 4200
+   用户接管冷却。临界阻尼解析积分：位置与速度连续，
+   中途换目标只改 target/omega、不重启，永不越过目标回弹。 */
+var PV_SPRING = { anchor: 0.30, omega: 8.6, clickOmega: 11.5,
+  wave: 0.015, waveMax: 14, damp: 11, radius: 6, cooldown: 4200 };
 var pvScrollAnim = null;
 var pvUserScrollUntil = 0;
 var pvRecenterTimer = 0;
@@ -14217,7 +14253,7 @@ function schedulePvRecenterReturn() {
   pvRecenterTimer = setTimeout(function () {
     pvRecenterTimer = 0; pvRecenterDue = 0;
     if (pvUserHolding() || performance.now() < pvUserScrollUntil) {
-      if (pvUserHolding()) pvUserScrollUntil = performance.now() + 3500;
+      if (pvUserHolding()) pvUserScrollUntil = performance.now() + PV_SPRING.cooldown;
       schedulePvRecenterReturn();
       return;
     }
@@ -14229,7 +14265,7 @@ function schedulePvRecenterReturn() {
 }
 function markPvUserScroll() {
   if (pvScrollAnim) cancelPvScroll();
-  pvUserScrollUntil = performance.now() + 3500;
+  pvUserScrollUntil = performance.now() + PV_SPRING.cooldown;
   updatePvRecenterBtn(true);
   schedulePvRecenterReturn();
 }
@@ -14242,7 +14278,7 @@ function pvHoldEnd(id) {
   if (pvHoldCount <= 0) {
     pvHoldCount = 0;
     /* 松手后才开始冷却，慢拖多久都不会被自动滚动抢走 */
-    pvUserScrollUntil = performance.now() + 3500;
+    pvUserScrollUntil = performance.now() + PV_SPRING.cooldown;
     updatePvRecenterBtn(true);
     schedulePvRecenterReturn();
   }
@@ -14298,16 +14334,17 @@ function pvTailKick(vel, focusEl) {
   }
   pvTail.focusPos = pos;
   pvTail.vel = vel;
-  var base = Math.max(-14, Math.min(14, vel * 0.028));
+  var base = Math.max(-PV_SPRING.waveMax,
+    Math.min(PV_SPRING.waveMax, vel * PV_SPRING.wave));
   /* 只处理当前行附近窗口（滚动中每帧调用，全表遍历是浪费） */
-  var lo = pos >= 0 ? Math.max(0, pos - 5) : 0;
-  var hi = pos >= 0 ? Math.min(pvTail.items.length - 1, pos + 5)
+  var lo = pos >= 0 ? Math.max(0, pos - PV_SPRING.radius) : 0;
+  var hi = pos >= 0 ? Math.min(pvTail.items.length - 1, pos + PV_SPRING.radius)
                     : pvTail.items.length - 1;
   for (var i2 = lo; i2 <= hi; i2++) { var it = pvTail.items[i2];
     it.wantScale = it.el.classList.contains("active") ? 1 : 0.96;
     var signed = pos >= 0 ? i2 - pos : 0;
     var dist = Math.abs(signed);
-    if (dist > 4) { it.target = 0; it.bgTarget = 0; continue; }
+    if (dist > PV_SPRING.radius) { it.target = 0; it.bgTarget = 0; continue; }
     /* 当前行几乎不拖；下方行依次拖尾，上方行只带一点 */
     var w = signed === 0 ? 0.06
       : signed > 0 ? Math.min(1, 0.30 + signed * 0.17)
@@ -14337,11 +14374,11 @@ function pvTailStep(ts) {
   var dt = Math.min(0.05, Math.max(0.001, (ts - pvTail.last) / 1000));
   pvTail.last = ts;
   var alive = false;
-  /* 只积分当前行附近窗口；位移直接写 transform（合成器移动图层），
-     不再写 CSS 变量触发整行样式重算+模糊重绘——这是滚动顿的主因 */
+  /* 只积分 radius 窗口；位移/缩放量化后写 --pv-wave-y/
+     --pv-scale 变量（CSS 统一合成 transform），窗口外不碰 */
   var pos = pvTail.focusPos;
-  var lo = pos >= 0 ? Math.max(0, pos - 5) : 0;
-  var hi = pos >= 0 ? Math.min(pvTail.items.length - 1, pos + 5)
+  var lo = pos >= 0 ? Math.max(0, pos - PV_SPRING.radius) : 0;
+  var hi = pos >= 0 ? Math.min(pvTail.items.length - 1, pos + PV_SPRING.radius)
                     : pvTail.items.length - 1;
   for (var i2 = lo; i2 <= hi; i2++) { var it = pvTail.items[i2];
     var wantScale = it.wantScale != null ? it.wantScale
@@ -14352,11 +14389,11 @@ function pvTailStep(ts) {
        背景再慢一截）。alpha 恒在 (0,1)，每帧只朝目标走剩余
        距离的一部分，永不越过目标——无回弹、无上下乱弹。 */
     var signed = pos >= 0 ? i2 - pos : 0, dist = Math.abs(signed);
-    var tau = signed === 0 ? 0.07
-      : signed > 0 ? Math.min(0.34, 0.16 + signed * 0.035)
-      : Math.min(0.24, 0.13 + dist * 0.025);
-    var a = 1 - Math.exp(-dt / tau);
-    var ba = 1 - Math.exp(-dt / Math.min(0.48, tau + 0.14));
+    /* damp 11 按距离摊薄：当前行最紧、越远拖得越久，
+       上方行比下方行收得快；一阶趋近永不越过目标。 */
+    var rate = PV_SPRING.damp / (2 + dist * (signed < 0 ? 0.8 : 1.15));
+    var a = 1 - Math.exp(-dt * rate);
+    var ba = 1 - Math.exp(-dt * rate * 0.68);
     it.y += (it.target - it.y) * a;
     it.bgY += (it.bgTarget - it.bgY) * ba;
     if (Math.abs(it.target - it.y) < 0.06) it.y = it.target;
@@ -14375,9 +14412,16 @@ function pvTailStep(ts) {
     var wkey = y + "|" + sc;
     if (it.written !== wkey) {
       it.written = wkey;
-      it.el.style.transform = (y || sc !== wantScale)
-        ? "translate3d(0," + y + "px,0) scale(" + sc + ")"
-        : "";
+      /* 统一变量：CSS transform 由 --pv-wave-y/--pv-scale
+         合成，量化后才写，窗口外行不碰。落定回 CSS 默认
+         （active 1 / 其余 .96）时清变量不残留。 */
+      if (y || sc !== wantScale) {
+        it.el.style.setProperty("--pv-wave-y", y + "px");
+        it.el.style.setProperty("--pv-scale", String(sc));
+      } else {
+        it.el.style.removeProperty("--pv-wave-y");
+        it.el.style.removeProperty("--pv-scale");
+      }
     }
     if (it.bgWrap) {
       var by = Math.round(it.bgY * 2) / 2;
@@ -14392,7 +14436,9 @@ function pvTailStep(ts) {
   if (alive) pvTail.raf = requestAnimationFrame(pvTailStep);
   else pvTail.items.forEach(function (it) {
     it.y = 0; it.vy = 0; it.bgY = 0; it.bgVy = 0;
-    if (it.written !== null) { it.written = null; it.el.style.transform = ""; }
+    if (it.written !== null) { it.written = null;
+      it.el.style.removeProperty("--pv-wave-y");
+      it.el.style.removeProperty("--pv-scale"); }
     if (it.bgWrap && it.bgWritten !== null) {
       it.bgWritten = null; it.bgWrap.style.transform = "";
     }
@@ -14400,6 +14446,11 @@ function pvTailStep(ts) {
 }
 function pvTailClear() {
   if (pvTail.raf) cancelAnimationFrame(pvTail.raf);
+  pvTail.items.forEach(function (it) {
+    it.el.style.removeProperty("--pv-wave-y");
+    it.el.style.removeProperty("--pv-scale");
+    if (it.bgWrap) it.bgWrap.style.transform = "";
+  });
   pvTail.raf = 0; pvTail.items = []; pvTail.focusPos = -1; pvTail.vel = 0;
 }
 /* 背景歌词：开始前 320ms 提前展开，结束后延迟 420ms
@@ -14465,125 +14516,154 @@ function applyPvBgVisibility(t) {
   });
 }
 
-function scrollPreviewToLine(el, force, instant, keepRecenter) {
+/* 按 anchor 与实际板高同步上下缓冲区（px，inline !important
+   压过 CSS 百分比兜底）：首行中心在 scrollTop=0 时落在
+   anchor 处、末行中心在最大滚动时落在 anchor 处。
+   用户按住时改 padding 会顶走画面，同步补偿 scrollTop。 */
+function pvSyncScrollPads() {
+  var body = $("pvBody");
+  if (!body || !body.clientHeight) return false;
+  var first = body.querySelector(".pv-line");
+  var lh = first ? (first.offsetHeight || 72) : 72;
+  var top = Math.max(0, Math.round(body.clientHeight * PV_SPRING.anchor - lh / 2));
+  var bot = Math.max(0, Math.round(body.clientHeight * (1 - PV_SPRING.anchor) - lh / 2));
+  var oldTop = parseFloat(body.style.paddingTop) || 0;
+  if (Math.abs(oldTop - top) < 2 &&
+      Math.abs((parseFloat(body.style.paddingBottom) || 0) - bot) < 2)
+    return false;
+  var holding = pvUserHolding();
+  var st = body.scrollTop;
+  body.style.setProperty("padding-top", top + "px", "important");
+  body.style.setProperty("padding-bottom", bot + "px", "important");
+  if (holding) body.scrollTop = st + (top - oldTop);
+  return true;
+}
+function pvSpringTarget(body, el) {
+  var top = 0, n = el;
+  while (n && n !== body) { top += n.offsetTop || 0; n = n.offsetParent; }
+  if (!n && el.getBoundingClientRect) {
+    top = body.scrollTop + (el.getBoundingClientRect().top -
+      body.getBoundingClientRect().top);
+  }
+  var target = top + (el.offsetHeight || 0) / 2 -
+    body.clientHeight * PV_SPRING.anchor;
+  return Math.max(0, Math.min(target,
+    Math.max(0, body.scrollHeight - body.clientHeight)));
+}
+function pvSpringFocus(el, force, instant, keepRecenter) {
   if (!force && (pvUserHolding() ||
       performance.now() < pvUserScrollUntil)) return false;
   var body = $("pvBody");
   if (!body || !el || (el.isConnected === false)) return false;
+  pvSyncScrollPads();
   pvState.programmaticScrollAt = performance.now();
   if (!keepRecenter) updatePvRecenterBtn(false);
-  /* offsetTop (cached layout, no forced reflow) instead of two
-     getBoundingClientRect() calls per retarget */
-  var top = 0, n = el;
-  while (n && n !== body) { top += n.offsetTop || 0; n = n.offsetParent; }
-  if (!n && el.getBoundingClientRect) {
-    top = body.scrollTop + (el.getBoundingClientRect().top - body.getBoundingClientRect().top);
-  }
-  var target = top + (el.offsetHeight || 0) / 2 - body.clientHeight * 0.40;
-  target = Math.max(0, Math.min(target, Math.max(0, body.scrollHeight - body.clientHeight)));
-  /* 手动导航（点行 / 上下行 / 拖进度 / 回当前行）快速平滑：
-     220–440ms smootherstep 非线性缓动滑到位——两端速度为零、
-     单调不回弹；自动跟唱切行走下面同一条缓动曲线。 */
-  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  var target = pvSpringTarget(body, el);
+  var omega = instant ? PV_SPRING.clickOmega : PV_SPRING.omega;
+  if (window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     cancelPvScroll(); body.scrollTop = target;
     if (keepRecenter) updatePvRecenterBtn(false);
     return true;
   }
-  if (instant) {
-    cancelPvScroll();
-    var dist = Math.abs(target - body.scrollTop);
-    if (dist < 2) {
-      body.scrollTop = target;
-      if (keepRecenter) updatePvRecenterBtn(false);
-      return true;
-    }
-    var dur = Math.max(220, Math.min(440, 220 + dist * 0.11));
-    var fast = { target: target, raf: 0, start: 0, from: body.scrollTop, dur: dur, fast: true, keepRecenter: !!keepRecenter };
-    pvScrollAnim = fast;
-    var fastStep = function (ts) {
-      if (pvScrollAnim !== fast) return;
-      if (!fast.start) fast.start = ts;
-      var k = Math.min(1, (ts - fast.start) / fast.dur);
-      var e = k * k * k * (k * (k * 6 - 15) + 10);
-      pvState.programmaticScrollAt = performance.now();
-      body.scrollTop = fast.from + (fast.target - fast.from) * e;
-      pvTailKick((fast.target - fast.from) / (fast.dur / 1000) *
-                 30 * k * k * Math.pow(1 - k, 2), el);
-      if (k >= 1) {
-        body.scrollTop = fast.target; pvScrollAnim = null; pvTailRelease();
-        if (fast.keepRecenter) updatePvRecenterBtn(false);
-        return;
-      }
-      fast.raf = requestAnimationFrame(fastStep);
-    };
-    fast.raf = requestAnimationFrame(fastStep);
+  /* 已有弹簧在跑：只换目标/刚度，位置与速度原样保留，
+     切行、背景展开、观察器重定位都不重启、不打架。 */
+  if (pvScrollAnim) {
+    pvScrollAnim.target = target; pvScrollAnim.el = el;
+    pvScrollAnim.omega = omega;
+    if (keepRecenter) pvScrollAnim.keepRecenter = true;
     return true;
-  }
-  /* 自动跟唱：smootherstep 非线性缓动 S(k)=6k^5-15k^4+10k^3，
-     两端速度为零、中段最快，位置单调趋近目标、绝不越过
-     目标——没有弹簧的过冲回弹，行不会上下乱弹。
-     中途换目标（切行/背景展开）：保留当前缓动相位 k，只按
-     剩余距离重算虚拟起点与剩余时长，速度不归零、不刹车，
-     轨迹仍是同一条单调曲线；小幅修正（<8px）只改终点。 */
-  if (pvScrollAnim && !pvScrollAnim.fast) {
-    var cur = pvScrollAnim, now = performance.now();
-    if (Math.abs(target - cur.target) < 8) {
-      cur.target = target; cur.el = el;
-      if (keepRecenter) cur.keepRecenter = true;
-      return true;
-    }
-    var ck = cur.start ? Math.min(1, (now - cur.start) / cur.dur) : 0;
-    var remain = Math.abs(target - cur.x);
-    if (ck > 0.02 && ck < 0.92 && remain >= 0.5) {
-      var cs = 0.25 * ck + 0.75 * (ck * ck * ck * (ck * (ck * 6 - 15) + 10));
-      cur.from = cur.x - (target - cur.x) * cs / (1 - cs);
-      cur.target = target; cur.el = el;
-      var remainMs = Math.max(720, Math.min(1250, 820 + remain * 0.7));
-      cur.dur = remainMs / (1 - ck);
-      cur.start = now - ck * cur.dur;
-      if (keepRecenter) cur.keepRecenter = true;
-      return true;
-    }
-    cancelAnimationFrame(cur.raf); pvScrollAnim = null;
-  }
-  if (pvScrollAnim && pvScrollAnim.fast) {
-    cancelAnimationFrame(pvScrollAnim.raf); pvScrollAnim = null;
   }
   if (Math.abs(body.scrollTop - target) < 0.5) {
     body.scrollTop = target; pvTailRelease();
     if (keepRecenter) updatePvRecenterBtn(false);
     return true;
   }
-  var anim = { target: target, from: body.scrollTop, x: body.scrollTop,
-               vel: 0, raf: 0, start: 0, el: el, keepRecenter: !!keepRecenter,
-               dur: Math.max(900, Math.min(1300,
-                      820 + Math.abs(target - body.scrollTop) * 0.7)) };
+  var anim = { target: target, x: body.scrollTop, v: 0,
+    omega: omega, raf: 0, last: 0, el: el,
+    keepRecenter: !!keepRecenter };
   pvScrollAnim = anim;
   function step(ts) {
     if (pvScrollAnim !== anim) return;
-    if (!anim.start) anim.start = ts;
-    var k = Math.min(1, Math.max(0, (ts - anim.start) / anim.dur));
-    /* 缓动混 25% 线性：两端速度不归零，切行滚动不再
-       每行停顿起步/刹死收尾，整段流动连贯（仍单调）。 */
-    var e = 0.25 * k + 0.75 * (k * k * k * (k * (k * 6 - 15) + 10));
-    anim.x = anim.from + (anim.target - anim.from) * e;
-    anim.vel = (anim.target - anim.from) / (anim.dur / 1000) *
-               (0.25 + 0.75 * 30 * k * k * Math.pow(1 - k, 2));
-    pvTailKick(anim.vel, anim.el);
-    if (k >= 1) {
-      body.scrollTop = anim.target; anim.x = anim.target;
+    if (!anim.last) anim.last = ts;
+    var dt = Math.min(0.05, Math.max(0.001, (ts - anim.last) / 1000));
+    anim.last = ts;
+    /* 临界阻尼解析积分（zeta=1）：任意 dt 稳定、不过冲。
+       x-target=(d+(v+w*d)t)e^-wt，v=(v-w(v+w*d)t)e^-wt */
+    var w = anim.omega, d = anim.x - anim.target;
+    var decay = Math.exp(-w * dt);
+    var nv = (anim.v - w * (anim.v + w * d) * dt) * decay;
+    anim.x = anim.target + (d + (anim.v + w * d) * dt) * decay;
+    anim.v = nv;
+    pvState.programmaticScrollAt = performance.now();
+    if (Math.abs(anim.x - anim.target) < 0.5 && Math.abs(anim.v) < 8) {
+      body.scrollTop = anim.target;
       pvScrollAnim = null;
       pvTailRelease();
       if (anim.keepRecenter) updatePvRecenterBtn(false);
       return;
     }
-    /* 每帧连续写入：阈值写入会让收尾慢速段隔帧跳一格 */
-    pvState.programmaticScrollAt = performance.now();
     body.scrollTop = anim.x;
+    pvTailKick(anim.v, anim.el);
     anim.raf = requestAnimationFrame(step);
   }
   anim.raf = requestAnimationFrame(step);
   return true;
+}
+/* MutationObserver：歌词重建/增删后同步缓冲区并把弹簧
+   重定位到当前焦点。只听 childList（不听 attributes，
+   逐帧 style/class 写入不会自触发），防抖合并；
+   用户接管（按住/冷却中）时只同步 padding、不抢滚动。 */
+var pvSpringObserver = null, pvSpringObsTimer = 0, pvSpringObsSig = "";
+function pvSpringObserve() {
+  var body = $("pvBody");
+  if (!body || pvSpringObserver || typeof MutationObserver === "undefined")
+    return;
+  pvSyncScrollPads();
+  pvSpringObserver = new MutationObserver(function () {
+    if (pvSpringObsTimer) clearTimeout(pvSpringObsTimer);
+    pvSpringObsTimer = setTimeout(function () {
+      pvSpringObsTimer = 0;
+      var sig = body.childElementCount + "|" + body.scrollHeight +
+        "|" + body.clientHeight;
+      if (sig === pvSpringObsSig) return;
+      pvSpringObsSig = sig;
+      pvSyncScrollPads();
+      if (pvUserHolding() || performance.now() < pvUserScrollUntil) return;
+      if (typeof pvState !== "undefined" && pvState.lastFocus >= 0 &&
+          typeof pvLineEl === "function") {
+        var el = pvLineEl(pvState.lastFocus);
+        if (el) scrollPreviewToLine(el, false, false, true);
+      }
+    }, 80);
+  });
+  pvSpringObserver.observe(body, { childList: true, subtree: true });
+  window.addEventListener("resize", function () {
+    if (pvSyncScrollPads() && pvScrollAnim && pvScrollAnim.el)
+      pvScrollAnim.target = pvSpringTarget(body, pvScrollAnim.el);
+  }, { passive: true });
+}
+pvSpringObserve();
+/* 统一入口：所有自动滚动只走 pvSmoothScroll.focus，
+   旧 scrollPreviewToLine 仅作兼容转发；seek/点行传
+   {force:true,instant:true} 走 clickOmega 快弹簧，
+   不再有第二套 scrollTop/scrollTo 直写与之双写。 */
+var pvSmoothScroll = {
+  focus: function (el, opts) {
+    opts = opts || {};
+    return pvSpringFocus(el, !!opts.force, !!opts.instant,
+      !!opts.keepRecenter);
+  },
+  cancel: function () { cancelPvScroll(); },
+  reset: function () {
+    cancelPvScroll();
+    var body = $("pvBody");
+    if (body) { pvSyncScrollPads(); body.scrollTop = 0; }
+  }
+};
+function scrollPreviewToLine(el, force, instant, keepRecenter) {
+  return pvSmoothScroll.focus(el, { force: force,
+    instant: instant, keepRecenter: keepRecenter });
 }
 function setActiveLine(idx, scroll, instant) {
   /* 点行 = 选中该行并跳播（歌词板仍多行同时展示）；
@@ -14759,8 +14839,7 @@ function pvResetForEmpty() {
   var panel = $("previewPanel");
   if (panel) panel.classList.remove("is-playing", "pv-fade-js");
   if (document.body) document.body.classList.remove("pv-playing");
-  var body = $("pvBody");
-  if (body) body.scrollTop = 0;
+  pvSmoothScroll.reset();
   updatePvRecenterBtn(false);
   setPvIcon(pvUseAudio() && !audioEl().paused);
   updatePvTransport(pvUseAudio() ? (audioEl().currentTime || 0) : 0);
@@ -18419,7 +18498,7 @@ function renderPreview(opts) {
   pvState.lastApplyT = -1; pvState.lastSeekVal = -1;
   rebuildPvCache();
   if (identityChanged) {
-    $("pvBody").scrollTop = 0;
+    pvSmoothScroll.reset();
     pvState.instantScroll = true;
     applyPvTime(pvNow(), true, true);
     pvState.instantScroll = false;
@@ -23838,7 +23917,7 @@ function refreshExportOnly() {
 }
 $("pvBody").addEventListener("wheel", markPvUserScroll, { passive: true });
 /* 手指按住慢拖：move / scroll 持续续期，按住期间自动滚动
-   一律让位；松手后才开始 3.5s 冷却并平滑回位。 */
+   一律让位；松手后才开始 4.2s 冷却并平滑回位。 */
 $("pvBody").addEventListener("pointerdown", function (e) {
   pvHoldStart("p" + e.pointerId);
 }, { passive: true });
@@ -24182,7 +24261,7 @@ function setImmersive(on) {
     pvUserScrollUntil = 0;
     var idx = pvState.lastFocus >= 0 ? pvState.lastFocus : pvState.lastActive;
     if (idx >= 0) scrollPreviewToLine(pvLineEl(idx), true, true);
-    else $("pvBody").scrollTop = 0;
+    else pvSmoothScroll.reset();
   }, 90);
 }
 $("pvImmBtn").addEventListener("click", function () { setImmersive(!pvImmersive); });
