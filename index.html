@@ -4375,13 +4375,22 @@
           rgba(255,255,255,.58) calc(var(--p,0%) * 1.6)) !important;
         text-shadow:0 0 10px rgba(255,255,255,0),
                     0 0 22px rgba(255,255,255,0) !important;
-        transition:--p .06s linear,text-shadow .45s ease !important}
+        filter:drop-shadow(0 0 7px rgba(255,255,255,0))
+               drop-shadow(0 0 16px rgba(255,255,255,0)) !important;
+        transition:--p .06s linear,text-shadow .45s ease,
+                   filter .45s ease !important}
+      /* 长音高亮别丢：字是 background-clip:text 透明填充，
+         单靠 text-shadow 在安卓上几乎看不见；长音字额外
+         drop-shadow 光晕（同时只有一个字在发光，不拖滚动），
+         主行/背景/注音一致，渐入渐出不闪现。 */
       #previewPanel .pv-line .kw.long.on,
       #previewPanel .pv-line .pv-bg .kw.long.on,
       #previewPanel .pv-line .pv-roman .kw.long.on,
       #previewPanel .pv-line .pv-bg-roman .kw.long.on{
         text-shadow:0 0 10px rgba(255,255,255,.55),
-                    0 0 22px rgba(255,255,255,.30) !important}
+                    0 0 22px rgba(255,255,255,.30) !important;
+        filter:drop-shadow(0 0 7px rgba(255,255,255,.55))
+               drop-shadow(0 0 16px rgba(255,255,255,.30)) !important}
       #previewPanel .pv-line .pv-main .rw-rt,
       #previewPanel .pv-line .pv-bg .rw-rt{
         transition:color .35s ease}
@@ -13640,7 +13649,11 @@ function applyPvFade(t, focus, actives) {
   });
   for (var i = 0; i < meta.length; i++) {
     var m = meta[i];
-    if (i < wLo || i > wHi) {
+    /* meta 下标 ≠ timed 位置（有无时间轴的元数据行时错位）：
+       距离一律按 timed 位置算，窗口判断也用同一坐标 */
+    var mPos = posByIdx[m.idx];
+    if (mPos === undefined) mPos = i;
+    if (mPos < wLo || mPos > wHi) {
       if (m.fadeOp !== null) {
         m.fadeOp = null; m.fadeBlur = null;
         m.el.style.removeProperty("opacity");
@@ -13648,7 +13661,7 @@ function applyPvFade(t, focus, actives) {
       }
       continue;
     }
-    var d = Math.abs(i - center);
+    var d = Math.abs(mPos - center);
     var op, blur;
     if (d >= 4) { op = PV_FADE_OP[4]; blur = PV_FADE_BLUR[4]; }
     else {
@@ -15850,6 +15863,11 @@ function pvTextKwHTML(text, b, e, forceLong) {
   if (!units.length) return esc(raw);
   var weights = units.map(function (t) { return Math.max(1, Array.from(t).length); });
   var total = weights.reduce(function (a, w) { return a + w; }, 0);
+  /* 长音别丢：一个词/短语 span 停留 ≥0.9s 时，拆成逐字后
+     每字时长被均分到 0.9s 以下，.long 判定会丢。短 span
+     （≤6 个单元）整体是长音，逐字继承；整行长 span 不算，
+     免得整句每字都发光。 */
+  if (!forceLong && ee - bb >= 0.9 && units.length <= 6) forceLong = true;
   var acc = 0, ui = 0, out = "";
   toks.forEach(function (t) {
     if (!/\S/.test(t)) { if (out && !/ $/.test(out)) out += " "; return; }
