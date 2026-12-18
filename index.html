@@ -3688,6 +3688,13 @@
         padding:9px 20px;border-radius:999px;margin-top:2px}
       .import-deck .audio-card .btn#pickAudioBtn:hover{
         background:#e8e8ed !important;transform:none;filter:none}
+      /* 歌曲选择走 <label for> 原生触发：安卓部分浏览器/WebView 会
+         忽略对 display:none 文件输入框的程序化 .click()，点了没反应。
+         输入框只视觉隐藏（非 display:none），label 点按由浏览器
+         直接打开选择器，不依赖 JS 绑定是否跑到。 */
+      #audioInput{position:absolute;width:1px;height:1px;opacity:0;
+        overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+      label.btn[hidden]{display:none !important}
       .import-deck .audio-card .fmtrow{
         display:flex;gap:6px;flex-wrap:wrap;margin:0}
       .import-deck .audio-card .fmtrow .chip{
@@ -5436,7 +5443,7 @@
           <aside class="audio-card" aria-label="歌曲文件">
             <h3>歌曲文件 <span class="opt-tag">可选</span></h3>
             <p>加了能边听边核对时间，改完还能把歌词嵌回 MP3 / FLAC。</p>
-            <button class="btn" id="pickAudioBtn" type="button">添加歌曲文件</button>
+            <label class="btn" id="pickAudioBtn" for="audioInput">添加歌曲文件</label>
             <div class="fmtrow" aria-label="支持的音频格式">
               <span class="chip">MP3</span><span class="chip">FLAC</span><span class="chip">M4A</span><span class="chip">WAV</span><span class="chip">OGG</span>
             </div>
@@ -5528,7 +5535,7 @@
         <div class="alert ok" id="okBox" role="status"></div>
       </section>
       <input type="file" id="fileInput" accept=".ttml,.xml,.lrc,.qrc,.krc,.yrc,.srt,.ass,.ssa,.vtt,.sbv,.smi,.sami,.sub,.mpl2,.dfxp,.txt,text/xml,application/xml,text/plain" multiple hidden />
-      <input type="file" id="audioInput" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg,.oga,.opus,.aac,.m4b,.webm,.dsf,.dff" hidden />
+      <input type="file" id="audioInput" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg,.oga,.opus,.aac,.m4b,.webm,.dsf,.dff" aria-label="选择歌曲文件" />
 
       <section class="intro-panel" id="introFeatures" aria-label="功能一览">
         <h2>能做什么</h2>
@@ -5570,7 +5577,7 @@
             <span class="a-name" id="audioName" hidden></span>
             <span class="a-meta" id="audioMeta" hidden></span>
             <span class="spacer" style="flex:1"></span>
-            <button class="btn small" id="audioPick2" type="button">添加 / 换一首</button>
+            <label class="btn small" id="audioPick2" for="audioInput">添加 / 换一首</label>
             <button class="btn small ghost" id="audioRemove" type="button" hidden>移除</button>
           </div>
           <p class="audio-empty" id="audioEmpty">还没加歌曲。</p>
@@ -5583,7 +5590,7 @@
               <span class="tcode"><b id="audioCur">00:00.000</b> / <span id="audioDur">00:00.000</span></span>
             </div>
             <div class="audio-err" id="audioErr" hidden></div>
-            <button class="btn small" id="audioReselect" type="button" hidden style="margin-top:8px;">重新选择歌曲</button>
+            <label class="btn small" id="audioReselect" for="audioInput" hidden style="margin-top:8px;">重新选择歌曲</label>
           </div>
           <audio id="audioEl" preload="metadata"></audio>
             <div class="ctrl-sec merged-sec">处理选项</div>
@@ -16833,10 +16840,12 @@ $("pasteGo").addEventListener("click", function () {
 /* ---- audio assist wiring ---- */
 var ai = $("audioInput");
 ai.addEventListener("click", function (e) { e.stopPropagation(); });
-$("pickAudioBtn").addEventListener("click", function (e) { e.stopPropagation(); ai.click(); });
-$("audioPick2").addEventListener("click", function () { ai.click(); });
-var reselectBtn = $("audioReselect");
-if (reselectBtn) reselectBtn.addEventListener("click", function () { ai.click(); });
+/* 三个歌曲入口都是 <label for="audioInput">，浏览器原生打开
+   选择器；这里只拦冒泡，绝不能再 ai.click()，否则选择器双开。 */
+["pickAudioBtn", "audioPick2", "audioReselect"].forEach(function (id) {
+  var el = $(id);
+  if (el) el.addEventListener("click", function (e) { e.stopPropagation(); });
+});
 ai.addEventListener("change", function () {
   audioState._suppressEmbeddedAutoLoad = false;
   if (ai.files && ai.files[0]) loadAudioFile(ai.files[0]);
