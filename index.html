@@ -4358,6 +4358,44 @@
         to{opacity:1;transform:translateY(0)}}
       @media (prefers-reduced-motion:reduce){
         #previewPanel .pv-bottomrow .pv-recenter{animation:none}}
+
+      /* ---- 歌词高亮平滑：不突然亮 ----
+         ① --p 本身做短过渡，帧间/短字的时间跳变被抹平；
+         ② 填充羽化拉宽并提前收尾（映射 ×1.6−30%）：字在
+            唱到之前就渐渐透亮、唱完前已全白，与下一字
+            重叠衔接，同一句里光是连续扫过去的；
+         ③ 长音光晕渐入渐出，不再开关式闪现。
+         只动高亮呈现，不改逐字时间与长音判定。 */
+      #previewPanel .pv-line .kw,
+      #previewPanel .pv-line .pv-roman .kw,
+      #previewPanel .pv-line .pv-bg .kw,
+      #previewPanel .pv-line .pv-bg-roman .kw{
+        background-image:linear-gradient(90deg,
+          #ffffff max(calc(var(--p,0%) * 1.6 - 30%),0%),
+          rgba(255,255,255,.58) calc(var(--p,0%) * 1.6)) !important;
+        text-shadow:0 0 10px rgba(255,255,255,0),
+                    0 0 22px rgba(255,255,255,0) !important;
+        transition:--p .18s linear,text-shadow .45s ease !important}
+      #previewPanel .pv-line .kw.long.on,
+      #previewPanel .pv-line .pv-bg .kw.long.on,
+      #previewPanel .pv-line .pv-roman .kw.long.on,
+      #previewPanel .pv-line .pv-bg-roman .kw.long.on{
+        text-shadow:0 0 10px rgba(255,255,255,.55),
+                    0 0 22px rgba(255,255,255,.30) !important}
+      #previewPanel .pv-line .pv-main .rw-rt,
+      #previewPanel .pv-line .pv-bg .rw-rt{
+        transition:color .35s ease}
+      @supports not ((-webkit-background-clip:text) or (background-clip:text)){
+        #previewPanel .pv-line .kw,#previewPanel .pv-line .pv-bg .kw{
+          color:color-mix(in srgb,#ffffff min(calc(var(--p,0%) * 1.6),100%),
+            rgba(255,255,255,.58)) !important;
+          -webkit-text-fill-color:currentColor !important;background:none !important}
+      }
+      @media (prefers-reduced-motion:reduce){
+        #previewPanel .pv-line .kw,
+        #previewPanel .pv-line .pv-roman .kw,
+        #previewPanel .pv-line .pv-bg .kw,
+        #previewPanel .pv-line .pv-bg-roman .kw{transition:none !important}}
     </style>
   </head>
   <body>
@@ -14584,7 +14622,51 @@ function pvUnitsHTML(line, opts) {
      transliterations puts it */
   var jaGroups = !opts.roman ? jaRubyGroups(line) : null;
   if (jaGroups) {
-    jaGroups.forEach(function (g) {
+    /* 同一句里拆出的子词组原本共用父 span 的整段 begin/end，
+       每组都从同一时刻开始亮、后段不跟前段进度。改成在父
+       区间内按字数顺序切分：前一段唱完，后一段才接着亮；
+       子词数与父 span 数相等时直接对回各自 span 的真实时间。
+       只改显示时间，不改存储与导出。 */
+    var subTimes = {};
+    for (var gi = 0; gi < jaGroups.length; gi++) {
+      var g0 = jaGroups[gi];
+      if (!g0.subWord) continue;
+      var run = [gi];
+      while (gi + 1 < jaGroups.length && jaGroups[gi + 1].subWord &&
+             jaGroups[gi + 1].spanStart === g0.spanStart &&
+             jaGroups[gi + 1].spanCount === g0.spanCount) {
+        gi++; run.push(gi);
+      }
+      var firstSpan = line.timedSpans[g0.spanStart];
+      var lastSpan = line.timedSpans[g0.spanStart + (g0.spanCount || 1) - 1] || firstSpan;
+      var pB = firstSpan ? parseTime(firstSpan.begin) : null;
+      var pE = lastSpan ? parseTime(lastSpan.end) : null;
+      if (pB === null || pE === null || pE <= pB) continue;
+      if (run.length === (g0.spanCount || 1) && run.length > 1) {
+        run.forEach(function (ri, rj) {
+          var sp = line.timedSpans[g0.spanStart + rj];
+          var sB = sp ? parseTime(sp.begin) : null;
+          var sE = sp ? parseTime(sp.end) : null;
+          subTimes[ri] = (sB !== null && sE !== null && sE > sB)
+            ? [sB, sE] : [pB, pE];
+        });
+      } else {
+        var weights = run.map(function (ri) {
+          var txt = String(jaGroups[ri].text || "").replace(/\s+/g, "");
+          return Math.max(1, Array.from ? Array.from(txt).length : txt.length);
+        });
+        var wTotal = weights.reduce(function (a, w) { return a + w; }, 0);
+        var accW = 0;
+        run.forEach(function (ri, rj) {
+          var t0 = pB + (pE - pB) * accW / wTotal;
+          accW += weights[rj];
+          var t1 = rj === run.length - 1 ? pE
+            : pB + (pE - pB) * accW / wTotal;
+          subTimes[ri] = [t0, t1];
+        });
+      }
+    }
+    jaGroups.forEach(function (g, gIdx) {
       var gap = g.subWord ? "" : (gaps[g.spanStart] || "");
       var spaceBefore = !!g.spaceBefore;
       if (gap) {
@@ -14594,7 +14676,10 @@ function pvUnitsHTML(line, opts) {
       var inner = "", k, u2;
       if (g.subWord) {
         u2 = line.timedSpans[g.spanStart];
-        inner = pvTextKwHTML(String(g.text || "").trim(), pvT(u2.begin), pvT(u2.end));
+        var st = subTimes[gIdx];
+        inner = st
+          ? pvTextKwHTML(String(g.text || "").trim(), st[0].toFixed(3), st[1].toFixed(3))
+          : pvTextKwHTML(String(g.text || "").trim(), pvT(u2.begin), pvT(u2.end));
       } else for (k = 0; k < g.spanCount; k++) {
         u2 = line.timedSpans[g.spanStart + k];
         if (k > 0 && gaps[g.spanStart + k]) inner += esc(gaps[g.spanStart + k]);
@@ -14673,7 +14758,24 @@ function pvRomanHTML(line) {
         }
       }
     }
-    out += pvKw(esc(romText), pvT(u.begin), pvT(u.end));
+    /* 一个注音 span 里有多个词时，区间按词长顺序切给每个词，
+       后词跟前词进度逐个亮，不再整串同时亮 */
+    var romWords = romText.split(/\s+/).filter(function (x) { return x !== ""; });
+    var rB = parseTime(u.begin), rE = parseTime(u.end);
+    if (romWords.length > 1 && rB !== null && rE !== null && rE > rB) {
+      var rWeights = romWords.map(function (w) { return Math.max(1, w.length); });
+      var rTotal = rWeights.reduce(function (a, w) { return a + w; }, 0);
+      var rAcc = 0;
+      out += romWords.map(function (w, wi) {
+        var t0 = rB + (rE - rB) * rAcc / rTotal;
+        rAcc += rWeights[wi];
+        var t1 = wi === romWords.length - 1 ? rE
+          : rB + (rE - rB) * rAcc / rTotal;
+        return pvKw(esc(w), t0.toFixed(3), t1.toFixed(3));
+      }).join(" ");
+    } else {
+      out += pvKw(esc(romText), pvT(u.begin), pvT(u.end));
+    }
   });
   return out;
 }
