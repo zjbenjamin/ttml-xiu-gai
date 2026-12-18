@@ -22508,14 +22508,21 @@ function romanResultValidForLang(text, src, lang) {
   }
   return true;
 }
+function stripLlmNoise(out) {
+  return String(out || "")
+    .replace(/<think>[\s\S]*?<\/think>/gi, "")
+    .replace(/```[a-zA-Z]*\s*/g, "")
+    .replace(/```/g, "")
+    .trim();
+}
 async function romanizeLineLLM(text, lang) {
   var c = llmConfig();
   if (!c.key) throw new Error("选了大模型，还没填 Key");
   var out = await llmChat([
-    { role: "system", content: "你是一位歌词音译员。把用户给的一行歌词转写成拉丁字母音译。" + romanLangPrompt(lang) + "只输出音译这一行本身，不要编号、引号、解释或任何多余文字；英语歌词原样输出，拉丁字母外语按读音拼读转写。" },
-    { role: "user", content: "请音译这一行：\n" + normalizeJaVariants(text) }
+    { role: "system", content: "你是歌词音译员。将用户提供的一行歌词转写成拉丁字母音译。" + romanLangPrompt(lang) + "只输出音译结果本身，不要序号、引号或解释；英语原样保留，拉丁字母外语按读音拼读转写。" },
+    { role: "user", content: normalizeJaVariants(text) }
   ]);
-  var rom = cleanRomanText(out);
+  var rom = cleanRomanText(stripLlmNoise(out));
   if (!rom) throw new Error("大模型返回的音译为空");
   return rom;
 }
@@ -22619,49 +22626,47 @@ async function romanizeOneSegment(segText, slHint, force) {
    never guessed: only shapes whose part count matches exactly
    (after dropping empty / punctuation-only extras) are accepted. */
 function parseRomanParts(out, expected) {
-  var cleaned = String(out || "").replace(/```[a-zA-Z]*|```/g, "").trim();
+  var cleaned = stripLlmNoise(out);
   if (!cleaned || !expected) return null;
-  function tidy(parts) {
-    return parts.map(function (x) {
-      return cleanRomanText(String(x || "").replace(/^\s*(?:\[\d+\]|\d+\s*[.、．:：)])\s*/, ""));
-    });
+  function tidyItem(x) {
+    return cleanRomanText(String(x || "").replace(/^\s*(?:\[\d+\]|\d+\s*[|｜.、．:：)])\s*/, ""));
   }
   function accept(parts) {
     var p = parts.slice();
     while (p.length && !String(p[0]).trim()) p.shift();
     while (p.length && !String(p[p.length - 1]).trim()) p.pop();
-    if (p.length === expected) return tidy(p);
+    if (p.length === expected) return p.map(tidyItem);
     if (p.length > expected) {
       var kept = p.filter(function (x) { return /[A-Za-zÀ-ɏ0-9]/.test(x); });
-      if (kept.length === expected) return tidy(kept);
+      if (kept.length === expected) return kept.map(tidyItem);
     }
     return null;
   }
-  var lines = cleaned.split(/\r?\n/).map(function (x) { return x.trim(); })
-    .filter(function (x) { return x !== ""; });
-  var i, got;
-  for (i = 0; i < lines.length; i++) {
-    if (lines[i].indexOf("|") >= 0) {
-      got = accept(lines[i].split("|"));
-      if (got) return got;
-    }
+  if (cleaned.charAt(0) === "[" && cleaned.charAt(cleaned.length - 1) === "]") {
+    try {
+      var arr = JSON.parse(cleaned);
+      if (Array.isArray(arr)) { var gotJson = accept(arr.map(String)); if (gotJson) return gotJson; }
+    } catch (e) {}
   }
-  got = accept(cleaned.split("|"));
-  if (got) return got;
+  var lines = cleaned.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x !== ""; });
   var sparse = new Array(expected).fill(null), numberedCount = 0;
   lines.forEach(function (line) {
-    var m = line.match(/^\s*(?:\[(\d+)\]|(\d+)\s*[.、．:：)])\s*(.+)$/);
+    var m = line.match(/^\s*(?:\[(\d+)\]|(\d+)\s*[|｜.、．:：)])\s*(.+)$/);
     if (!m) return;
     var idx = parseInt(m[1] || m[2], 10) - 1;
-    if (idx >= 0 && idx < expected) { sparse[idx] = cleanRomanText(m[3]); numberedCount++; }
+    if (idx >= 0 && idx < expected) {
+      var val = cleanRomanText(m[3]);
+      if (val) { sparse[idx] = val; numberedCount++; }
+    }
   });
-  if (numberedCount) return sparse;
-  if (lines.length > 1) {
-    got = accept(lines);
-    if (got) return got;
+  if (numberedCount > 0) return sparse;
+  var i, got;
+  for (i = 0; i < lines.length; i++) {
+    if (lines[i].indexOf("|") >= 0) { got = accept(lines[i].split("|")); if (got) return got; }
   }
-  got = accept(cleaned.split(/\s+\/\s+/));
-  if (got) return got;
+  got = accept(cleaned.split("|")); if (got) return got;
+  if (lines.length > 1) { got = accept(lines); if (got) return got; }
+  got = accept(cleaned.split(/\s+\/\s+/)); if (got) return got;
   return null;
 }
 /* LLM, one call per line: the segments go in numbered, and the
@@ -22671,23 +22676,34 @@ function parseRomanParts(out, expected) {
    for that group only — the other groups keep their readings
    and the missing group falls to the next tier, instead of one
    bad part failing the whole line. */
-async function romanizeSegmentsLLM(segTexts, fullLine) {
+async function romanizeSegmentsLLMCore(segTexts, opts) {
   var c = llmConfig();
   if (!c.key) throw new Error("选了大模型，还没填 Key");
-  var numbered = segTexts.map(function (t, i) { return (i + 1) + ". " + normalizeJaVariants(t); }).join("\n");
-  var ctxPrefix = fullLine ? ("整行上下文（仅供判断词组音读/训读，不要输出整行）：" + normalizeJaVariants(fullLine) + "\n\n") : "";
+  opts = opts || {};
+  var isJa = opts.lang === "ja";
+  var norm = function (x) { return isJa ? normalizeJaVariants(x) : String(x || ""); };
+  var listText = segTexts.map(function (t, i) { return (i + 1) + "|" + norm(t); }).join("\n");
+  var ctx = opts.fullLine ? ("整行上下文（仅用于判断多音字/读音，不要输出整行）：" + norm(opts.fullLine) + "\n\n") : "";
+  var sysPrompt = "你是歌词注音员。按要求将每行「序号|词段」转写成拉丁字母注音。\n【规则】\n1. " +
+    (opts.langRule || romanLangPrompt(opts.lang)) + "\n" +
+    (opts.styleNote ? ("2. " + opts.styleNote + "\n") : "") +
+    "3. 严格按「序号|注音」格式逐行输出，共 " + segTexts.length + " 行，序号与输入一一对应。\n" +
+    "4. 英语/数字/标点段原样输出；不要解释、不要引号、不要代码块。";
   var out = await llmChat([
-    { role: "system", content: "你是一位歌词音译员。用户会给出一行日语歌词的逐词组段列表（带序号，每段是一个完整的词或词组，并附整行上下文供判断多音汉字词组读音）。请逐段转写成 Hepburn 罗马字：日语音译就是日语发音，段里的汉字必须结合上下文按它在日语词组里的实际读音转写，准确区分音读、训读与熟字训（例：逃避行＝touhikou、飛び込んだ＝tobikonda、昨日の酔い＝kinou no yoi、醒めない＝samenai、抜け出す＝nukedasu、長く＝nagaku、僕＝boku、頭＝atama、願って＝negatte、響めき＝hibimeki、入り浸った＝iribitatta、無駄話＝mudabanashi、二人＝futari、明日＝ashita、刻もう＝kizamou；助词は读 wa、を读 o、へ读 e），绝对禁止按中文读音写成汉语拼音（不得出现 zhǎng、pū、tóu、yuàn 这类拼音，也不要带 á ǎ à 等拼音声调符号）。严格按原顺序输出，每段的罗马音之间用 \" | \" 分隔，段数必须与给出的段数完全一致，不要把一个词组拆成逐假名的碎片，不要输出序号、引号、解释或任何多余文字。本来就是拉丁字母 / 数字 / 标点的段原样输出。" },
-    { role: "user", content: ctxPrefix + "请逐词组段音译以下 " + segTexts.length + " 段：\n" + numbered }
+    { role: "system", content: sysPrompt },
+    { role: "user", content: ctx + "请逐行输出注音：\n" + listText }
   ]);
-  var parts = parseRomanParts(out, segTexts.length);
+  return parseRomanParts(out, segTexts.length);
+}
+async function romanizeSegmentsLLM(segTexts, fullLine) {
+  var parts = await romanizeSegmentsLLMCore(segTexts, {
+    lang: "ja", fullLine: fullLine,
+    langRule: "使用 Hepburn 罗马字；汉字必须结合上下文按日语实际音读/训读/熟字训转写（如 逃避行=touhikou、昨日=kinou、二人=futari、明日=ashita；助词 は=wa、を=o、へ=e）；严禁输出汉语拼音或带声调符号。"
+  });
   if (!parts) return null;
   for (var i = 0; i < parts.length; i++) {
     if (!segNeedsRoman(segTexts[i])) continue;
-    /* a segment answered in Chinese pinyin is a wrong reading, not
-       a result: drop that group only, keep the rest of the batch */
-    if (!parts[i] || romanHasPinyinLeak(parts[i], segTexts[i]) ||
-        romanIsMandarinFor(segTexts[i], parts[i])) parts[i] = null;
+    if (!parts[i] || romanHasPinyinLeak(parts[i], segTexts[i]) || romanIsMandarinFor(segTexts[i], parts[i])) parts[i] = null;
   }
   return parts;
 }
@@ -22718,11 +22734,6 @@ function romanPartsValidForLang(parts, segTexts, lang) {
   });
 }
 async function romanizeSegmentsLLMGeneric(segTexts, lang, line) {
-  var c = llmConfig();
-  if (!c.key) throw new Error("选了大模型，还没填 Key");
-  var numbered = segTexts.map(function (t, i) { return (i + 1) + ". " + t; }).join("\n");
-  /* 新生成的苗语读音跟文件自带原罗马音同一风格： hand the model
-     one authored example from this very file when there is one */
   var styleNote = "";
   if (lang === "hmn" && line && line._hintLines) {
     for (var hi = 0; hi < line._hintLines.length; hi++) {
@@ -22730,23 +22741,21 @@ async function romanizeSegmentsLLMGeneric(segTexts, lang, line) {
       if (hl && hl.roman && isMiaoRomanForSrc(hl.roman, hl.mainText)) {
         var hlSyll = miaoRecutEffective(hl.roman, miaoEffectiveSyllables(hl.mainText), miaoHanCount(hl.mainText)) ||
           resegmentMiaoRoman(hl.roman, miaoHanCount(hl.mainText));
-        styleNote = "本文件自带原罗马音的风格例：" + hl.mainText + "＝" +
-          (hlSyll ? hlSyll.join(" ") : String(hl.roman).trim()) +
-          "。新生成的读音保持同一拼写与声调字母风格，逐字一个音节、空格分开，不要黏连。";
+        styleNote = "参考本文件原罗马音风格：" + hl.mainText + "=" +
+          (hlSyll ? hlSyll.join(" ") : String(hl.roman).trim()) + "（逐字一音节、空格分开）。";
         break;
       }
     }
   }
-  var out = await llmChat([
-    { role: "system", content: "你是一位歌词注音员。用户会给出一行歌词的逐词组段列表（带序号，每段是一个完整的词或词组）。" + romanLangPrompt(lang) + styleNote + "严格按原顺序逐段转写，每段之间用 \" | \" 分隔，段数必须与给出的段数完全一致，每个词都要有注音，不要漏词，不要输出序号、引号、解释或任何多余文字。数字 / 标点段原样输出；拉丁字母外语段按读音拼读转写、不要原样抄写，英语段原样输出。" },
-    { role: "user", content: "请逐词组段注音这一行（共 " + segTexts.length + " 段）：\n" + numbered }
-  ]);
-  var parts = parseRomanParts(out, segTexts.length);
+  var fullLine = (line && (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText)) || segTexts.join("");
+  var parts = await romanizeSegmentsLLMCore(segTexts, {
+    lang: lang, fullLine: fullLine,
+    langRule: romanLangPrompt(lang) + " 拉丁字母外语按读音拼读转写，不要原样抄写。",
+    styleNote: styleNote
+  });
   if (!parts) return null;
   var validParts = romanPartsValidForLang(parts, segTexts, lang);
-  for (var i = 0; i < parts.length; i++) {
-    if (!validParts[i]) parts[i] = null;
-  }
+  for (var i = 0; i < parts.length; i++) if (!validParts[i]) parts[i] = null;
   return parts;
 }
 /* Word groups → readings for Korean / Russian / Greek / Arabic /
@@ -22779,10 +22788,10 @@ async function romanizeGroupsGeneric(segTexts, line, force, lang) {
     return parts;
   }
   if (!missingIdx().length) return storeAll();
-  if (llmActive()) {
-    var whole = null;
-    try { whole = await romanizeSegmentsLLMGeneric(segTexts, lang, line); } catch (e) { whole = null; }
-    if (whole) whole.forEach(function (t, i) { if (!parts[i] && t) parts[i] = t; });
+  if (llmActive() && missingIdx().length) {
+    var miss0 = missingIdx(), llmRes = null;
+    try { llmRes = await romanizeSegmentsLLMGeneric(miss0.map(function (i) { return segTexts[i]; }), lang, line); } catch (e) { llmRes = null; }
+    if (llmRes) llmRes.forEach(function (t, k) { if (!parts[miss0[k]] && t) parts[miss0[k]] = t; });
     if (!missingIdx().length) return storeAll();
   }
   if (!isDialectLang(lang) && !isLatinRomanLang(lang)) {
@@ -23074,8 +23083,16 @@ async function romanizeGroups(segTexts, line, force, units) {
   if (!missingIdx().length) return storeAll();
   /* one whole-line request instead of one request per group */
   var whole = null;
-  if (llmActive()) {
-    try { whole = await romanizeSegmentsLLM(segTexts, lineFullText); } catch (e) { whole = null; }
+  if (llmActive() && missingIdx().length) {
+    var miss0 = missingIdx(), llmRes = null;
+    try { llmRes = await romanizeSegmentsLLM(miss0.map(function (i) { return segTexts[i]; }), lineFullText); } catch (e) { llmRes = null; }
+    if (llmRes) {
+      whole = new Array(segTexts.length).fill(null);
+      llmRes.forEach(function (t, k) {
+        var idx = miss0[k];
+        if (!parts[idx] && t && !romanHasPinyinLeak(t, segTexts[idx]) && !romanIsMandarinFor(segTexts[idx], t)) whole[idx] = t;
+      });
+    }
   }
   if (!whole || whole.some(function (t, i) { return !parts[i] && !t && segNeedsRoman(segTexts[i]); })) {
     var lineText = segTexts.join("");
@@ -23137,19 +23154,14 @@ async function romanizeGroups(segTexts, line, force, units) {
    offline Jyutping table first, then one LLM call explicitly for
    Jyutping, then per-group online requests pinned sl=yue and
    validated as Jyutping. Mandarin pinyin is never a fallback. */
-async function romanizeSegmentsLLMYue(segTexts) {
-  var c = llmConfig();
-  if (!c.key) throw new Error("选了大模型，还没填 Key");
-  var numbered = segTexts.map(function (t, i) { return (i + 1) + ". " + t; }).join("\n");
-  var out = await llmChat([
-    { role: "system", content: "你是一位粤语歌词注音员。用户会给出一行粤语歌词的逐词组段列表（带序号）。请逐段转写成粤拼 Jyutping（香港语言学学会粤语拼音方案），每个音节带声调数字 1-6，音节之间用空格分隔（例：我唔知＝ngo5 m4 zi1、喜歡＝hei2 fun1、香港＝hoeng1 gong2、音樂＝jam1 ngok6、快樂＝faai3 lok6、長大＝zoeng2 daai6、長夜＝coeng4 je6）。这是粤语发音，绝对禁止普通话拼音（不得出现 xi huan、xiang gang、yin yue 这类读音），多音字按歌词语境选粤语读音。严格按原顺序输出，每段之间用 \" | \" 分隔，段数必须与给出的段数完全一致，不要输出序号、引号、解释或任何多余文字。本来就是拉丁字母 / 数字 / 标点的段原样输出。" },
-    { role: "user", content: "请逐词组段粤拼注音这一行（共 " + segTexts.length + " 段）：\n" + numbered }
-  ]);
-  var parts = parseRomanParts(out, segTexts.length);
+async function romanizeSegmentsLLMYue(segTexts, fullLine) {
+  var parts = await romanizeSegmentsLLMCore(segTexts, {
+    lang: "yue", fullLine: fullLine,
+    langRule: "使用香港语言学学会粤拼 Jyutping，每音节带声调数字 1-6 并以空格分隔（如 喜歡=hei2 fun1、音樂=jam1 ngok6）；严禁输出普通话拼音。"
+  });
   if (!parts) return null;
   for (var i = 0; i < parts.length; i++) {
-    if (segNeedsRoman(segTexts[i]) &&
-        !romanResultValidForLang(parts[i], segTexts[i], "yue")) parts[i] = null;
+    if (segNeedsRoman(segTexts[i]) && !romanResultValidForLang(parts[i], segTexts[i], "yue")) parts[i] = null;
   }
   return parts;
 }
@@ -23170,10 +23182,11 @@ async function romanizeGroupsYue(segTexts, line, force) {
     return parts;
   }
   if (!missingIdx().length) return storeAll();
-  if (llmActive()) {
-    var whole = null;
-    try { whole = await romanizeSegmentsLLMYue(segTexts); } catch (e) { whole = null; }
-    if (whole) whole.forEach(function (t, i) { if (!parts[i] && t) parts[i] = t; });
+  if (llmActive() && missingIdx().length) {
+    var miss0 = missingIdx(), llmRes = null;
+    var yueFull = (line && (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText)) || segTexts.join("");
+    try { llmRes = await romanizeSegmentsLLMYue(miss0.map(function (i) { return segTexts[i]; }), yueFull); } catch (e) { llmRes = null; }
+    if (llmRes) llmRes.forEach(function (t, k) { if (!parts[miss0[k]] && t) parts[miss0[k]] = t; });
     if (!missingIdx().length) return storeAll();
   }
   await Promise.all(missingIdx().map(async function (i) {
@@ -23200,7 +23213,7 @@ async function romanizeGroupsYue(segTexts, line, force) {
     var miss = missingIdx();
     var retry = null;
     try {
-      retry = await romanizeSegmentsLLMYue(miss.map(function (i) { return segTexts[i]; }));
+      retry = await romanizeSegmentsLLMYue(miss.map(function (i) { return segTexts[i]; }), (line && line.mainText) || segTexts.join(""));
     } catch (e) { retry = null; }
     if (retry) retry.forEach(function (t, k) { if (t) parts[miss[k]] = t; });
   }
