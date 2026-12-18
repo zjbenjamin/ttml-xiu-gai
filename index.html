@@ -4037,6 +4037,37 @@
         outline:1px solid rgba(255,255,255,.55)!important;outline-offset:1px!important}
       button:active,[role="button"]:active{
         box-shadow:inset 0 0 0 999px rgba(255,255,255,.08)!important}
+
+      /* 歌词板排序优化：注音贴原文、译文贴原文块、背景成组跟随。
+         只收紧层级间距与换行节奏，不改封面色、逐字填充和长音高亮。 */
+      #previewPanel .pv-line{padding:9px 14px 11px;margin:2px -8px}
+      #previewPanel .pv-line .pv-status{margin-bottom:6px}
+      #previewPanel .pv-line .pv-roman{margin:0 0 3px;line-height:1.35}
+      #previewPanel .pv-line .pv-main{line-height:1.42}
+      #previewPanel .pv-line .pv-main .rw{padding:.52em 2px 0;margin-right:3px}
+      #previewPanel .pv-line .pv-main .rw-sp{margin-left:.28em}
+      #previewPanel .pv-line .pv-tr{margin-top:5px;line-height:1.5}
+      #previewPanel .pv-line .pv-tr-extra{margin-top:2px}
+      #previewPanel .pv-line .pv-bg-roman{margin-top:8px;line-height:1.35}
+      #previewPanel .pv-line .pv-bg{margin-top:3px;line-height:1.5}
+      #previewPanel .pv-line .pv-bg .rw{padding:.52em 2px 0;margin-right:3px}
+      #previewPanel .pv-line .pv-bg-tr{margin-top:3px}
+      .ghx-line{margin-bottom:9px;padding:11px 14px 12px}
+      .ghx-status{margin-bottom:6px}
+      .ghx-roman{margin:0 0 3px;line-height:1.35}
+      .ghx-main{line-height:1.42}
+      .ghx-main .rw,.ghx-bg .rw{padding:.52em 2px 0;margin-right:3px}
+      .ghx-main .rw-sp,.ghx-bg .rw-sp{margin-left:.28em}
+      .ghx-tr{margin-top:5px;line-height:1.5}
+      .ghx-tr-extra{margin-top:2px}
+      .ghx-bg-roman{margin-top:8px;line-height:1.35}
+      .ghx-bg{margin-top:3px;line-height:1.5}
+      .ghx-bg-tr{margin-top:3px}
+      @media (max-width:640px){
+        #previewPanel .pv-line{padding:8px 12px 10px;margin:1px -6px}
+        #previewPanel .pv-line .pv-main{font-size:21px;line-height:1.4}
+        .ghx-line{padding:10px 12px 11px}
+      }
     </style>
   </head>
   <body>
@@ -14435,6 +14466,9 @@ function renderPreview(opts) {
     }
     h += '<div class="pv-main">' + mainHTML + "</div>";
     if (!zhMetaPv && !opts.trans && boardTr.main) h += '<div class="pv-tr">' + esc(boardTr.main) + "</div>";
+    if (!zhMetaPv && !opts.trans) boardTr.extra.forEach(function (t) {
+      h += '<div class="pv-tr pv-tr-extra">' + esc(t) + "</div>";
+    });
     if (!opts.bg && line.bg !== null) {
       var bgParts = bgBoardParts(line, opts, "pv");
       h += bgParts.romanHTML;
@@ -14444,9 +14478,6 @@ function renderPreview(opts) {
         h += '<div class="pv-tr pv-bg-tr">' + esc(boardTr.bg) + "</div>";
       }
     }
-    if (!zhMetaPv && !opts.trans) boardTr.extra.forEach(function (t) {
-      h += '<div class="pv-tr pv-tr-extra">' + esc(t) + "</div>";
-    });
     h += "</div>";
     html += h;
   });
@@ -20499,6 +20530,9 @@ function ghRenderPreviewBoard(model, name) {
     }
     h += '<div class="ghx-main">' + mainHTML + "</div>";
     if (!zhMetaPv && !opts.trans && boardTr.main) h += '<div class="ghx-tr">' + esc(boardTr.main) + "</div>";
+    if (!zhMetaPv && !opts.trans) boardTr.extra.forEach(function (t) {
+      h += '<div class="ghx-tr ghx-tr-extra">' + esc(t) + "</div>";
+    });
     if (line.bg !== null) {
       var bgPartsG = bgBoardParts(line, opts, "ghx");
       h += bgPartsG.romanHTML;
@@ -20507,9 +20541,6 @@ function ghRenderPreviewBoard(model, name) {
         h += '<div class="ghx-tr ghx-bg-tr">' + esc(boardTr.bg) + "</div>";
       }
     }
-    if (!zhMetaPv && !opts.trans) boardTr.extra.forEach(function (t) {
-      h += '<div class="ghx-tr ghx-tr-extra">' + esc(t) + "</div>";
-    });
     h += "</div>";
     html += h;
   });
