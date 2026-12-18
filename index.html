@@ -4375,7 +4375,7 @@
           rgba(255,255,255,.58) calc(var(--p,0%) * 1.6)) !important;
         text-shadow:0 0 10px rgba(255,255,255,0),
                     0 0 22px rgba(255,255,255,0) !important;
-        transition:--p .18s linear,text-shadow .45s ease !important}
+        transition:--p .06s linear,text-shadow .45s ease !important}
       #previewPanel .pv-line .kw.long.on,
       #previewPanel .pv-line .pv-bg .kw.long.on,
       #previewPanel .pv-line .pv-roman .kw.long.on,
@@ -4585,19 +4585,29 @@
          到点 grid 展开 + 淡入上浮。 */
       #previewPanel .pv-body{overflow-anchor:none}
       #previewPanel .pv-line{
-        transform:translate3d(0,var(--pv-tail-y,0px),0) scale(.99) !important;
-        transition:opacity .65s cubic-bezier(.25,.8,.25,1),
-                   filter .65s cubic-bezier(.25,.8,.25,1) !important}
+        transform:scale(.99);
+        transition:opacity .45s cubic-bezier(.25,.8,.25,1),
+                   filter .38s cubic-bezier(.25,.8,.25,1) !important}
       #previewPanel .pv-line.active{
-        transform:translate3d(0,var(--pv-tail-y,0px),0) scale(1.018) !important}
+        transform:scale(1.018)}
       #previewPanel .pv-bg-wrap{
         display:grid;grid-template-rows:0fr;opacity:0;
-        transform:translate3d(0,calc(var(--pv-bg-tail-y,0px) + 8px),0);
+        transform:translate3d(0,8px,0);
         transition:grid-template-rows .42s cubic-bezier(.22,1,.36,1),
                    opacity .34s ease}
       #previewPanel .pv-bg-wrap.bg-open{
         grid-template-rows:1fr;opacity:1;
-        transform:translate3d(0,var(--pv-bg-tail-y,0px),0)}
+        transform:translate3d(0,0,0)}
+      /* 滚动性能：近行预合成层，甩尾/滚动只移图层不重绘模糊文字；
+         模糊半径略收（透明度不变，观感几乎无差，栅格便宜一截） */
+      #previewPanel .pv-line.active,
+      #previewPanel .pv-line[data-dist="1"],
+      #previewPanel .pv-line[data-dist="2"],
+      #previewPanel .pv-line[data-dist="3"]{will-change:transform}
+      #previewPanel .pv-line[data-dist="1"]{filter:blur(1px) !important}
+      #previewPanel .pv-line[data-dist="2"]{filter:blur(2.1px) !important}
+      #previewPanel .pv-line[data-dist="3"]{filter:blur(3.1px) !important}
+      #previewPanel .pv-line[data-dist="far"]{filter:blur(4.2px) !important}
       #previewPanel .pv-bg-inner{overflow:hidden;min-height:0}
       @media (prefers-reduced-motion:reduce){
         #previewPanel .pv-line{transform:none !important}
@@ -13091,10 +13101,14 @@ function pvTailKick(vel, focusEl) {
   pvTail.focusPos = pos;
   pvTail.vel = vel;
   var base = Math.max(-16, Math.min(16, vel * 0.02));
-  pvTail.items.forEach(function (it, i2) {
+  /* 只处理当前行附近窗口（滚动中每帧调用，全表遍历是浪费） */
+  var lo = pos >= 0 ? Math.max(0, pos - 7) : 0;
+  var hi = pos >= 0 ? Math.min(pvTail.items.length - 1, pos + 7)
+                    : pvTail.items.length - 1;
+  for (var i2 = lo; i2 <= hi; i2++) { var it = pvTail.items[i2];
     var signed = pos >= 0 ? i2 - pos : 0;
     var dist = Math.abs(signed);
-    if (dist > 7) { it.target = 0; it.bgTarget = 0; return; }
+    if (dist > 5) { it.target = 0; it.bgTarget = 0; continue; }
     /* 当前行几乎不拖；下方行依次拖尾，上方行只带一点 */
     var w = signed === 0 ? 0.06
       : signed > 0 ? Math.min(1, 0.30 + signed * 0.17)
@@ -13102,12 +13116,14 @@ function pvTailKick(vel, focusEl) {
     it.target = base * w;
     /* 背景歌词多甩一层：幅度约为本行 1.5 倍 */
     it.bgTarget = Math.max(-24, Math.min(24, it.target * 1.5 + base * 0.38));
-  });
+  }
   pvTailStart();
 }
 function pvTailRelease() {
   pvTail.vel = 0;
-  pvTail.items.forEach(function (it) { it.target = 0; it.bgTarget = 0; });
+  pvTail.items.forEach(function (it) {
+    if (it.target || it.bgTarget || it.y || it.bgY) { it.target = 0; it.bgTarget = 0; }
+  });
   pvTailStart();
 }
 function pvTailStart() {
@@ -13122,11 +13138,16 @@ function pvTailStep(ts) {
   var dt = Math.min(0.05, Math.max(0.001, (ts - pvTail.last) / 1000));
   pvTail.last = ts;
   var alive = false;
-  pvTail.items.forEach(function (it) {
-    /* 行：刚度 120 / 阻尼 17（欠阻尼，收尾轻回弹）；
-       背景：刚度 82 / 阻尼 13.5，更慢更拖 */
-    var steps = 3, sdt = dt / steps, s;
-    for (s = 0; s < steps; s++) {
+  /* 只积分当前行附近窗口；位移直接写 transform（合成器移动图层），
+     不再写 CSS 变量触发整行样式重算+模糊重绘——这是滚动顿的主因 */
+  var pos = pvTail.focusPos;
+  var lo = pos >= 0 ? Math.max(0, pos - 7) : 0;
+  var hi = pos >= 0 ? Math.min(pvTail.items.length - 1, pos + 7)
+                    : pvTail.items.length - 1;
+  for (var i2 = lo; i2 <= hi; i2++) { var it = pvTail.items[i2];
+    if (!it.y && !it.vy && !it.bgY && !it.bgVy && !it.target && !it.bgTarget) continue;
+    var steps = 2, sdt = dt / steps, si;
+    for (si = 0; si < steps; si++) {
       it.vy += ((it.target - it.y) * 120 - it.vy * 17) * sdt;
       it.y += it.vy * sdt;
       it.bgVy += ((it.bgTarget - it.bgY) * 82 - it.bgVy * 13.5) * sdt;
@@ -13135,26 +13156,30 @@ function pvTailStep(ts) {
     if (Math.abs(it.y) > 0.04 || Math.abs(it.vy) > 0.6 ||
         Math.abs(it.bgY) > 0.04 || Math.abs(it.bgVy) > 0.6 ||
         it.target !== 0 || it.bgTarget !== 0) alive = true;
-    var y = Math.round(it.y * 20) / 20;
+    var y = Math.round(it.y * 10) / 10;
     if (it.written !== y) {
       it.written = y;
-      it.el.style.setProperty("--pv-tail-y", y.toFixed(2) + "px");
+      it.el.style.transform = y
+        ? "translate3d(0," + y + "px,0) scale(" +
+          (it.el.classList.contains("active") ? "1.018" : ".99") + ")"
+        : "";
     }
     if (it.bgWrap) {
-      var by = Math.round(it.bgY * 20) / 20;
+      var by = Math.round(it.bgY * 10) / 10;
       if (it.bgWritten !== by) {
         it.bgWritten = by;
-        it.bgWrap.style.setProperty("--pv-bg-tail-y", by.toFixed(2) + "px");
+        it.bgWrap.style.transform = by
+          ? "translate3d(0," + (by + (it.bgWrap.classList.contains("bg-open") ? 0 : 8)) + "px,0)"
+          : "";
       }
     }
-  });
+  }
   if (alive) pvTail.raf = requestAnimationFrame(pvTailStep);
   else pvTail.items.forEach(function (it) {
+    if (!it.y && !it.bgY && it.written === null) return;
     it.y = 0; it.vy = 0; it.bgY = 0; it.bgVy = 0;
-    if (it.written !== 0) { it.written = 0; it.el.style.setProperty("--pv-tail-y", "0px"); }
-    if (it.bgWrap && it.bgWritten !== 0) {
-      it.bgWritten = 0; it.bgWrap.style.setProperty("--pv-bg-tail-y", "0px");
-    }
+    if (it.written) { it.written = 0; it.el.style.transform = ""; }
+    if (it.bgWrap && it.bgWritten) { it.bgWritten = 0; it.bgWrap.style.transform = ""; }
   });
 }
 function pvTailClear() {
@@ -13179,7 +13204,7 @@ function applyPvBgVisibility(t) {
       (function (lineEl) {
         /* 展开动画进行中分两次重定目标，弹簧顺着行高变化
            连续跟位，而不是等展开完再补一次滚动 */
-        [90, 300, 460].forEach(function (ms) {
+        [140, 440].forEach(function (ms) {
           setTimeout(function () {
             if (performance.now() >= pvUserScrollUntil)
               scrollPreviewToLine(lineEl, false, false);
@@ -13279,10 +13304,8 @@ function scrollPreviewToLine(el, force, instant) {
       pvTailRelease();
       return;
     }
-    /* 亚像素连续写入（0.05px 粒度）：收尾慢速段也不一格一格跳 */
-    if (Math.abs(x - anim.written) >= 0.05) {
-      body.scrollTop = x; anim.written = x;
-    }
+    /* 每帧连续写入：阈值写入会让收尾慢速段隔帧跳一格 */
+    body.scrollTop = x; anim.written = x;
     anim.raf = requestAnimationFrame(step);
   }
   anim.raf = requestAnimationFrame(step);
@@ -13455,8 +13478,8 @@ function setKwFill(scopeEl, t) {
       var p = c.e > c.b ? (t - c.b) / (c.e - c.b) : (t >= c.b ? 1 : 0);
       p = p < 0 ? 0 : (p > 1 ? 1 : p);
       /* skip no-op writes: most words sit at 0% or 100% most of the time */
-      if (Math.abs(p - c.lastP) >= 0.0005 || (p === 0 && c.lastP !== 0) || (p === 1 && c.lastP !== 1)) {
-        c.el.style.setProperty("--p", (p * 100).toFixed(2) + "%");
+      if (Math.abs(p - c.lastP) >= 0.002 || (p === 0 && c.lastP !== 0) || (p === 1 && c.lastP !== 1)) {
+        c.el.style.setProperty("--p", (p * 100).toFixed(1) + "%");
         c.lastP = p;
       }
       var on = t >= c.b && t < c.e;
@@ -13646,7 +13669,10 @@ function fmtClock(sec) {
   return m + ":" + (s < 10 ? "0" : "") + s;
 }
 function updatePvTransport(t) {
-  var curEl = $("pvCur"), durEl = $("pvDur"), seek = $("pvSeek");
+  var tc = pvCache.transportEls;
+  if (!tc) tc = pvCache.transportEls =
+    { cur: $("pvCur"), dur: $("pvDur"), seek: $("pvSeek") };
+  var curEl = tc.cur, durEl = tc.dur, seek = tc.seek;
   if (!curEl || !durEl || !seek) return;
   var dur = pvDuration();
   /* text labels only change once per second — skip those writes
