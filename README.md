@@ -1,13 +1,13 @@
 <p align="center">
-  <img alt="TTML 修改" src="assets/banner-v2.svg" width="860">
+  <img alt="TTML 修改" src="assets/banner-v3.svg" width="860">
 </p>
 
 <p align="center">在浏览器里给同步歌词加注音、做翻译、简繁互转，改完导出 TTML 或嵌回歌曲。<br>不用安装、不用注册，文件只在本机处理。</p>
 
 <p align="center">
-  <a href="https://zjbenjamin.github.io/ttml-xiu-gai/"><img alt="在线使用" src="assets/buttons/ttml.svg" width="109" height="32"></a>
-  <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/latest"><img alt="下载最新版" src="assets/buttons/release.svg" width="115" height="32"></a>
-  <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/tag/v3.0.0"><img alt="当前版本 v3.0.0" src="assets/buttons/version.svg" width="88" height="32"></a>
+  <a href="https://zjbenjamin.github.io/ttml-xiu-gai/"><img alt="在线使用" src="assets/buttons/ttml-v3.svg" width="109" height="32"></a>
+  <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/latest"><img alt="下载最新版" src="assets/buttons/release-v3.svg" width="115" height="32"></a>
+  <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/tag/v3.0.0"><img alt="当前版本 v3.0.0" src="assets/buttons/version-v3.svg" width="88" height="32"></a>
 </p>
 
 <p align="center"><sub>GitHub Pages 为最新版 v3.0.0；EdgeOne 暂时是旧版。第一次用先看<a href="https://zjbenjamin.github.io/ttml-xiu-gai/notice.html">使用须知</a>。</sub></p>
@@ -23,7 +23,7 @@
 | **简繁** | 歌词简↔繁一键互转（只转中文）；界面可切繁體 |
 | **导出** | 下载 TTML，或直嵌 MP3 / FLAC；覆盖可撤销，失败行可单独重试 |
 
-<p align="center"><img alt="工作流程" src="assets/workflow.svg" width="760"></p>
+<p align="center"><img alt="工作流程" src="assets/workflow-v3.svg" width="760"></p>
 
 1. **载入**歌曲或歌词文件，内嵌 TTML 自动识别
 2. **处理**：覆盖注音、覆盖翻译，边听边对轴
@@ -46,12 +46,12 @@
 ## // 联系
 
 <p align="center">
-  <a href="mailto:rockdev2003@gmail.com"><img alt="邮箱" src="assets/buttons/email.svg" width="66" height="28"></a>
-  <a href="https://weibo.com/u/3649199135"><img alt="微博" src="assets/buttons/weibo.svg" width="66" height="28"></a>
-  <a href="https://163cn.tv/bmP5ABNm"><img alt="网易云" src="assets/buttons/netease.svg" width="76" height="28"></a>
-  <a href="https://v.douyin.com/sky3pD3m8B4/"><img alt="抖音" src="assets/buttons/douyin.svg" width="66" height="28"></a>
-  <a href="https://x.com/TheRock_Dev"><img alt="X" src="assets/buttons/x.svg" width="53" height="28"></a>
-  <a href="https://t.me/ttmlxiugai"><img alt="Telegram" src="assets/buttons/telegram.svg" width="94" height="28"></a>
+  <a href="mailto:rockdev2003@gmail.com"><img alt="邮箱" src="assets/buttons/email-v3.svg" width="66" height="28"></a>
+  <a href="https://weibo.com/u/3649199135"><img alt="微博" src="assets/buttons/weibo-v3.svg" width="66" height="28"></a>
+  <a href="https://163cn.tv/bmP5ABNm"><img alt="网易云" src="assets/buttons/netease-v3.svg" width="76" height="28"></a>
+  <a href="https://v.douyin.com/sky3pD3m8B4/"><img alt="抖音" src="assets/buttons/douyin-v3.svg" width="66" height="28"></a>
+  <a href="https://x.com/TheRock_Dev"><img alt="X" src="assets/buttons/x-v3.svg" width="53" height="28"></a>
+  <a href="https://t.me/ttmlxiugai"><img alt="Telegram" src="assets/buttons/telegram-v3.svg" width="94" height="28"></a>
 </p>
 
 <p align="center"><sub>运营者 Rock · 有问题或想法，Telegram 找我最快。</sub></p>
