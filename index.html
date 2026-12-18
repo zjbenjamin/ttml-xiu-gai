@@ -4311,6 +4311,22 @@
         body .actionbar .btn{
           flex:1;min-height:42px;padding:0 8px;font-size:13.5px}
       }
+
+      /* ---- 悬浮遮挡修复 ----
+         顶部文件卡 sticky 时会盖住下方编辑工具栏/内容：
+         工具栏吸顶位置下移到文件卡下方，锚点滚动预留顶部空间；
+         手机端文件卡不再悬浮，彻底不遮挡。 */
+      html{scroll-padding-top:88px}
+      .ed-toolbar{top:76px !important;z-index:20 !important}
+      #lineList .line{scroll-margin-top:150px}
+      .panel,.import-deck{scroll-margin-top:88px}
+      @media (max-width:760px){
+        .filebar{position:static !important}
+        .ed-toolbar{top:8px !important}
+        html{scroll-padding-top:16px}
+        #lineList .line{scroll-margin-top:84px}
+        .panel,.import-deck{scroll-margin-top:16px}
+      }
     </style>
   </head>
   <body>
