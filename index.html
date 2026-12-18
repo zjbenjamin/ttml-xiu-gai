@@ -3184,6 +3184,59 @@
         .actionbar,.ed-toolbar{
           backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
       }
+
+      /* ---- v2.5.4：歌词板隔离 + 板外 UI 美化 ----
+         歌词板效果已定版，不跟着 UI 改：播放板 #previewPanel 与
+         贡献预览板 .gh-pv 用独立变量域 + contain/isolation 隔离，
+         全局变量、.panel/.btn/.chip 等通用规则改动不漏进板内；
+         板内按钮/芯片/元数据卡只认板内 scoped 值。
+         板外 UI：细腻边框（弱亮边）、层次更柔、焦点更清楚。 */
+      #previewPanel,.gh-pv,.gh-pv-board{
+        --bg:#101114;--bg-raise:rgba(255,255,255,.055);--bg-raise-solid:#17181c;
+        --bg-sink:rgba(255,255,255,.045);--ink:#ffffff;--ink-2:rgba(255,255,255,.72);
+        --ink-3:rgba(255,255,255,.48);--line:rgba(255,255,255,.10);--accent:#93a7d8;
+        --accent-ink:#10131c;--accent-soft:rgba(147,167,216,.16);
+        --glass-1:rgba(255,255,255,.085);--glass-2:rgba(255,255,255,.028);
+        --glass-hi:rgba(255,255,255,.22);--glass-rim:rgba(255,255,255,.12);
+        --glass-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+        color-scheme:dark;color:#ffffff;isolation:isolate;
+        font-family:"MiSans",-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+      }
+      #previewPanel{contain:layout paint}
+      /* 板内通用控件只认板内值，不吃板外 .btn/.chip 美化 */
+      #previewPanel .btn,.gh-pv .btn{
+        backdrop-filter:none;-webkit-backdrop-filter:none}
+      #previewPanel .btn:hover,.gh-pv .btn:hover{transform:none;filter:none}
+      #previewPanel .song-meta{backdrop-filter:blur(18px) saturate(1.2);
+        -webkit-backdrop-filter:blur(18px) saturate(1.2)}
+
+      /* ---- 板外 UI 美化（选择器不进歌词板） ---- */
+      :root{--line:rgba(255,255,255,.075);--glass-rim:rgba(255,255,255,.085)}
+      .panel:not(#previewPanel),.steps,.import-deck,.intro-panel,.filebar,
+      .operator,.gh-repo-bar,.audio-card,.translate-box,.llm-box,
+      .overwrite-gate,.line,.gh-file,.toast,.gh-top-menu{
+        border-color:rgba(255,255,255,.075) !important;
+        box-shadow:0 14px 36px -24px rgba(0,0,0,.9),
+          inset 0 1px 0 rgba(255,255,255,.07) !important}
+      .panel:not(#previewPanel){border-radius:20px}
+      .line,.gh-file{border-radius:16px}
+      .line:hover,.gh-file:hover{border-color:rgba(147,167,216,.32) !important}
+      .dropzone{border-color:rgba(147,167,216,.34) !important;border-radius:20px}
+      .dropzone:hover,.dropzone.drag{border-color:rgba(147,167,216,.62) !important;
+        background-color:rgba(147,167,216,.07) !important}
+      body .btn,body .chip,body .preset,body .filebar-toggle,
+      body .ui-lang-btn,body .gh-top-btn{border-color:rgba(255,255,255,.10) !important}
+      #previewPanel .btn,#previewPanel .chip,.gh-pv .btn,.gh-pv .chip{
+        border-color:rgba(255,255,255,.14) !important}
+      .btn:focus-visible,.preset:focus-visible,.fchip:focus-visible,
+      select:focus-visible,input:focus-visible,textarea:focus-visible{
+        outline:2px solid rgba(147,167,216,.85);outline-offset:2px}
+      .comp,.overwrite-partial,.roman-align-warn{
+        border-color:rgba(255,255,255,.085);border-radius:16px}
+      .actionbar{border-color:rgba(255,255,255,.10) !important;
+        box-shadow:0 22px 44px -20px rgba(0,0,0,.9),
+          inset 0 1px 0 rgba(255,255,255,.09) !important}
+      ::selection{background:rgba(147,167,216,.38)}
     </style>
   </head>
   <body>
@@ -3814,7 +3867,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.5.3";
+var APP_VERSION = "v2.5.4";
 /* Brand logos: inline SVG marks per LLM provider (no external
    requests). Official brand marks (Simple Icons / Lobe Icons paths) so each provider /
    model is recognisable at chip size. */
