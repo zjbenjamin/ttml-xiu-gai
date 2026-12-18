@@ -20126,10 +20126,12 @@ async function saveAutoConfig() {
      belongs to the old provider — saving now would store A's key
      as B's config. */
   var typedIsRestored = llmKeyRevealedFromMemory && typed && typed === llmMemoryKey;
-  if ((!typed || typedIsRestored) && llmMemoryKey && llmMemoryKeyProvider && llmMemoryKeyProvider !== provider) {
-    return false;
-  }
   var cfg = currentLlmConfig();
+  if ((!typed || typedIsRestored) && llmMemoryKey && llmMemoryKeyProvider && llmMemoryKeyProvider !== provider) {
+    /* 切了服务商没填新 Key：旧 Key 不串户，但不能连带拦住
+       GitHub 登录令牌保存（曾导致登录刷新就失效）。 */
+    if (cfg) cfg.key = "";
+  }
   if (!cfg) return false;
   var gen = llmAutoSaveGen;
   llmAutoSaveInFlight = true;
@@ -20216,10 +20218,29 @@ function applyGithubConfig(gh) {
   ghTokenRevealedFromMemory = false;
   if ($("ghTokenToggle")) $("ghTokenToggle").textContent = "显示";
   ghMemoryToken = gh.token || "";
+  if (ghMemoryToken && typeof ghPrefetch !== "undefined") ghPrefetch = null;
   ghAuthUser = gh.token ? (gh.user || "") : "";
   ghAuthAvatar = gh.token ? (gh.avatar || "") : "";
   syncGhLoginUI();
   if (gh.repo) setGhPanelOpen(true);
+  /* 恢复的令牌验一次真伪：失效就清掉并提示重新登录，
+     不再假装已登录、一键贡献才报错。 */
+  if (ghMemoryToken && !window.__ghTokenChecked) {
+    window.__ghTokenChecked = true;
+    var checkTok = ghMemoryToken;
+    ghApi({ token: checkTok }, "/user").then(function (me) {
+      if (ghMemoryToken !== checkTok) return;
+      if (me && me.login) { ghAuthUser = me.login; ghAuthAvatar = me.avatar_url || ghAuthAvatar; syncGhLoginUI(); }
+    }).catch(function (e) {
+      if (ghMemoryToken !== checkTok) return;
+      if (e && (e.status === 401)) {
+        ghMemoryToken = ""; ghAuthUser = ""; ghAuthAvatar = "";
+        syncGhLoginUI(); saveAutoConfig();
+        setGhStatus("GitHub 登录已失效，请点右上角重新登录。", "err");
+        if (typeof ghPrefetchDeviceCode === "function") ghPrefetchDeviceCode();
+      }
+    });
+  }
 }
 function setGhPanelOpen(open) {
   var body = $("ghRepoBody"), tog = $("ghToggle");
@@ -26090,7 +26111,7 @@ function ghLogout() {
   ghAuthUser = ""; ghAuthAvatar = ""; ghMemoryToken = "";
   var tok = $("ghToken"); if (tok) { tok.value = ""; tok.placeholder = "github_pat_…（公开仓库载入可不填）"; }
   syncGhLoginUI();
-  scheduleAutoSave();
+  saveAutoConfig();
   setGhStatus("已退出 GitHub 登录。", "ok");
 }
 function ghDeviceStop(msg, kind) {
@@ -26343,7 +26364,7 @@ async function ghFinishLogin(accessToken) {
     }
   }
   syncGhLoginUI();
-  scheduleAutoSave();
+  await saveAutoConfig();
   setGhStatus(ghAuthUser ? ("已登录 GitHub：" + ghAuthUser + "，可以一键贡献了。") : "已登录 GitHub，可以一键贡献了。", "ok");
   toast("GitHub 登录成功");
 }
