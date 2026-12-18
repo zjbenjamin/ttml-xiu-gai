@@ -3572,43 +3572,49 @@
       body .llm-vault .btn.armed{
         background:#fa2c55 !important;color:#ffffff !important}
 
-      /* ---- 操控区进度条 Apple Music 化（歌词板其他不动） ----
-         截图里的蓝色粗块是原生 range 轨道：彻底关原生外观，
-         只留细轨道——已播纯白、未播半透白、白圆钮，无蓝。
-         覆盖歌词板操控台 #pvSeek 与对轴区 #audioSeek 两条。 */
-      #previewPanel .pv-deck .pv-scrub input[type="range"]#pvSeek,
-      .audio-controls .seek input[type="range"]#audioSeek{
+      /* ---- 操控区进度条：只留歌词板一条 ----
+         安卓上原生圆钮的 margin-top 补偿不可靠，圆心会挂到轨道
+         下方。改自绘圆钮：原生圆钮透明，圆点由背景层按 --fill
+         百分比定位（background-position 百分比对齐同名点，圆心
+         行程正好是轨道两端内缩半个圆），中心恒与轨道中线重合，
+         与原生圆钮渲染无关。已播纯白、未播半透白。 */
+      #previewPanel .pv-deck .pv-scrub input[type="range"]#pvSeek{
         -webkit-appearance:none !important;appearance:none !important;
         accent-color:#ffffff !important;color:#ffffff;
-        background:linear-gradient(90deg,#ffffff var(--fill,0%),
-          rgba(255,255,255,.28) var(--fill,0%)) center/100% 4px no-repeat !important;
+        background:
+          radial-gradient(circle,#ffffff 0 6px,rgba(0,0,0,.28) 6.5px,
+            transparent 7px) var(--fill,0%) 50%/13px 13px no-repeat,
+          linear-gradient(90deg,#ffffff var(--fill,0%),
+            rgba(255,255,255,.28) var(--fill,0%))
+            center/100% 4px no-repeat !important;
         border:none !important;box-shadow:none !important;outline:none;
         height:28px;min-height:28px;padding:0;margin:0;
         border-radius:999px;cursor:pointer}
-      #previewPanel .pv-deck .pv-scrub input[type="range"]#pvSeek::-webkit-slider-runnable-track,
-      .audio-controls .seek input[type="range"]#audioSeek::-webkit-slider-runnable-track{
+      #previewPanel .pv-deck .pv-scrub input[type="range"]#pvSeek:active{
+        background:
+          radial-gradient(circle,#ffffff 0 7.5px,rgba(0,0,0,.28) 8px,
+            transparent 8.5px) var(--fill,0%) 50%/17px 17px no-repeat,
+          linear-gradient(90deg,#ffffff var(--fill,0%),
+            rgba(255,255,255,.28) var(--fill,0%))
+            center/100% 4px no-repeat !important}
+      #previewPanel .pv-deck .pv-scrub input[type="range"]#pvSeek::-webkit-slider-runnable-track{
         -webkit-appearance:none;appearance:none;height:4px;
         border-radius:999px;background:transparent !important;
         border:none !important;box-shadow:none !important}
-      #previewPanel .pv-deck .pv-scrub input[type="range"]#pvSeek::-webkit-slider-thumb,
-      .audio-controls .seek input[type="range"]#audioSeek::-webkit-slider-thumb{
+      #previewPanel .pv-deck .pv-scrub input[type="range"]#pvSeek::-webkit-slider-thumb{
         -webkit-appearance:none !important;appearance:none !important;
         width:13px;height:13px;border:none !important;border-radius:50%;
-        background:#ffffff !important;margin-top:-4.5px;
-        box-shadow:0 1px 5px rgba(0,0,0,.40) !important}
-      #previewPanel .pv-deck .pv-scrub input[type="range"]#pvSeek::-moz-range-track,
-      .audio-controls .seek input[type="range"]#audioSeek::-moz-range-track{
+        background:transparent !important;margin:0;
+        box-shadow:none !important}
+      #previewPanel .pv-deck .pv-scrub input[type="range"]#pvSeek::-moz-range-track{
         height:4px;border-radius:999px;border:none;
-        background:rgba(255,255,255,.28) !important}
-      #previewPanel .pv-deck .pv-scrub input[type="range"]#pvSeek::-moz-range-progress,
-      .audio-controls .seek input[type="range"]#audioSeek::-moz-range-progress{
-        height:4px;border-radius:999px;background:#ffffff !important}
-      #previewPanel .pv-deck .pv-scrub input[type="range"]#pvSeek::-moz-range-thumb,
-      .audio-controls .seek input[type="range"]#audioSeek::-moz-range-thumb{
+        background:transparent !important}
+      #previewPanel .pv-deck .pv-scrub input[type="range"]#pvSeek::-moz-range-progress{
+        height:4px;border-radius:999px;background:transparent !important}
+      #previewPanel .pv-deck .pv-scrub input[type="range"]#pvSeek::-moz-range-thumb{
         width:13px;height:13px;border:none;border-radius:50%;
-        background:#ffffff !important;box-shadow:0 1px 5px rgba(0,0,0,.40)}
-      #previewPanel .pv-deck .pv-scrub input[type="range"]#pvSeek:focus-visible,
-      .audio-controls .seek input[type="range"]#audioSeek:focus-visible{
+        background:transparent !important;box-shadow:none}
+      #previewPanel .pv-deck .pv-scrub input[type="range"]#pvSeek:focus-visible{
         outline:2px solid rgba(255,255,255,.55);outline-offset:4px}
       /* 操控台倍速菜单选中态的雾蓝一并去掉 */
       #previewPanel .pv-deck .pv-rate-opt.on{
@@ -4001,7 +4007,7 @@
       }
 
       /* 进度条拖动：横向拖动不被页面滚动抢走（不改样式） */
-      #pvSeek,#audioSeek{touch-action:none}
+      #pvSeek{touch-action:none}
 
       /* 全站不支持长按选中：无长按菜单、不选中文字、不可拖拽。
          只给真正要输入/粘贴的编辑框留选中能力。 */
@@ -4068,6 +4074,64 @@
         #previewPanel .pv-line .pv-main{font-size:21px;line-height:1.4}
         .ghx-line{padding:10px 12px 11px}
       }
+
+      /* ---- 歌词板按参考图：当前行清晰，上下行模糊淡出 ----
+         注音逐字在原文上方（rw-rt 居中贴字 / pv-roman 一行在上），
+         译文在原文下方。距离由 JS 的 data-dist 给出（对唱两行
+         都算当前）；暂停点选行时该行 data-dist 为空、同样清晰，
+         其余行仍按距离淡出。模糊只作用于整行，逐字填充的
+         filter:none 不受影响；过渡只在距离变化时走。 */
+      #previewPanel .pv-line{
+        transition:opacity .65s cubic-bezier(.25,.8,.25,1),
+                   transform .75s cubic-bezier(.22,1,.36,1),
+                   filter .65s cubic-bezier(.25,.8,.25,1) !important}
+      #previewPanel .pv-line:not([data-dist]),
+      #previewPanel .pv-line.active{
+        opacity:1 !important;filter:none !important}
+      #previewPanel .pv-line[data-dist="1"]{
+        opacity:.58 !important;filter:blur(1.1px) !important}
+      #previewPanel .pv-line[data-dist="2"]{
+        opacity:.40 !important;filter:blur(2.4px) !important}
+      #previewPanel .pv-line[data-dist="3"]{
+        opacity:.30 !important;filter:blur(3.8px) !important}
+      #previewPanel .pv-line[data-dist="far"]{
+        opacity:.22 !important;filter:blur(5.5px) !important}
+      /* 注音逐字在上：贴字居中、白色、比原文小一号多 */
+      #previewPanel .pv-line .pv-main .rw-rt,
+      #previewPanel .pv-line .pv-bg .rw-rt,
+      .ghx-line .rw-rt,.ghx-bg .rw-rt{
+        font-size:calc(11.5px * var(--rt-scale,1)) !important;
+        font-weight:600;letter-spacing:.02em;line-height:1.3;
+        text-align:center;color:#ffffff !important}
+      #previewPanel .pv-line .pv-roman,
+      #previewPanel .pv-line .pv-bg-roman{
+        font-size:12px !important;font-weight:600;
+        letter-spacing:.05em;line-height:1.35;
+        margin:0 0 2px !important;color:#ffffff !important}
+      /* 译文在原文下方：小一号、白色、贴原文块 */
+      #previewPanel .pv-line .pv-tr{
+        font-size:14.5px !important;font-weight:500;
+        line-height:1.5;margin-top:5px !important;
+        color:#ffffff !important}
+      #previewPanel .pv-line.active .pv-tr{opacity:.96}
+      #previewPanel .pv-line .pv-bg-tr{margin-top:3px !important}
+      @media (max-width:640px){
+        #previewPanel .pv-line .pv-main .rw-rt,
+        #previewPanel .pv-line .pv-bg .rw-rt{
+          font-size:calc(11px * var(--rt-scale,1)) !important}
+        #previewPanel .pv-line .pv-tr{font-size:13.5px !important}
+      }
+      @media (prefers-reduced-motion:reduce){
+        #previewPanel .pv-line{transition-duration:.01s !important}
+      }
+
+      /* ---- 歌曲文件区只留对轴工具行（播放操作在歌词板一处） ---- */
+      .audio-controls.audio-tools{
+        display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+        margin-top:10px;padding:10px 12px;border-radius:14px}
+      .audio-controls.audio-tools .tcode{
+        margin-left:auto;font-family:var(--mono);font-size:12.5px;
+        white-space:nowrap}
     </style>
   </head>
   <body>
@@ -4243,24 +4307,12 @@
           </div>
           <p class="audio-empty" id="audioEmpty">还没加歌曲。</p>
           <div id="audioControls" hidden>
-            <div class="audio-controls">
-              <button class="playbtn" id="audioPlayBtn" type="button" aria-label="播放 / 暂停">
-                <svg id="audioPlayIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>
-              </button>
-              <div class="seek">
-                <input type="range" id="audioSeek" min="0" max="0" step="0.01" value="0" aria-label="播放进度" />
-              </div>
-              <span class="tcode"><b id="audioCur">00:00.000</b> / <span id="audioDur">00:00.000</span></span>
-              <select id="audioRate" aria-label="播放速度">
-                <option value="0.5">0.5×</option>
-                <option value="0.75">0.75×</option>
-                <option value="1" selected>1×</option>
-                <option value="1.25">1.25×</option>
-                <option value="1.5">1.5×</option>
-                <option value="2">2×</option>
-              </select>
+            <!-- 播放操作只在歌词板操控台一处（进度/播放/倍速）；
+                 这里只留对轴用的复制时间、自动高亮与精确时间码 -->
+            <div class="audio-controls audio-tools">
               <button class="btn small" id="audioCopyTime" type="button" title="把当前播放位置复制成 TTML 时间格式">复制当前时间</button>
               <label class="audio-sync"><input type="checkbox" id="audioSyncChk" checked /><span>自动高亮当前行</span></label>
+              <span class="tcode"><b id="audioCur">00:00.000</b> / <span id="audioDur">00:00.000</span></span>
             </div>
             <div class="audio-nowline" id="audioNowLine">播放后这里显示当前行。</div>
             <div class="audio-err" id="audioErr" hidden></div>
@@ -10170,7 +10222,7 @@ function loadAudioFile(f) {
   audioState.cachePromise = null;
   if (typeof updateEmbedAudioState === "function") updateEmbedAudioState();
   a.src = audioState.url;
-  a.playbackRate = parseFloat($("audioRate").value || "1") || 1;
+  a.playbackRate = (typeof pvState !== "undefined" && pvState && pvState.rate) || 1;
   $("audioName").hidden = false;
   $("audioName").textContent = f.name;
   $("audioMeta").hidden = false;
@@ -10213,7 +10265,7 @@ function loadAudioFile(f) {
     a.load();
     var restore = function () {
       a.removeEventListener("loadedmetadata", restore);
-      a.playbackRate = parseFloat($("audioRate").value || "1") || 1;
+      a.playbackRate = (typeof pvState !== "undefined" && pvState && pvState.rate) || 1;
       if (keepTime > 0.05) { try { a.currentTime = keepTime; } catch (e) {} }
       if (wasPlaying) { var pr = a.play(); if (pr && pr.catch) pr.catch(function () {}); }
     };
@@ -11879,18 +11931,8 @@ function updateAudioTimeUI() {
   pvState.lastAudioSec = tenth;
   $("audioCur").textContent = formatTime(cur);
   $("audioDur").textContent = isFinite(dur) && dur > 0 ? formatTime(dur) : "00:00.000";
-  var seek = $("audioSeek");
-  if (isFinite(dur) && dur > 0) seek.max = String(dur);
-  if (!pvState.audioScrubbing && document.activeElement !== seek) {
-    seek.value = String(cur);
-    seek.style.setProperty("--fill",
-      (isFinite(dur) && dur > 0 ? Math.min(100, Math.max(0, cur / dur * 100)) : 0).toFixed(1) + "%");
-  }
 }
 function setPlayIcon(playing) {
-  $("audioPlayIcon").innerHTML = playing
-    ? '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>'
-    : '<path d="M7 4.5v15l13-7.5z"/>';
   setPvIcon(playing);
 }
 
@@ -19420,25 +19462,6 @@ $("audioRemove").addEventListener("click", function () { clearAudio(); toast("�
     applyPvTime(a.currentTime || 0, false, true);
     updateAudioNowLine(a.currentTime || 0);
   });
-  $("audioPlayBtn").addEventListener("click", function () {
-    if (!audioState.loaded) { toast("先添加歌曲文件"); return; }
-    if (a.paused) { var pr = a.play(); if (pr && pr.catch) pr.catch(function () {}); }
-    else a.pause();
-  });
-  $("audioSeek").addEventListener("input", function () {
-    if (!audioState.loaded) return;
-    var v = parseFloat(this.value);
-    if (isFinite(v)) {
-      try { a.currentTime = v; } catch (e) {}
-      $("audioCur").textContent = formatTime(v);
-      var d = a.duration || 0;
-      this.style.setProperty("--fill",
-        (isFinite(d) && d > 0 ? Math.min(100, Math.max(0, v / d * 100)) : 0).toFixed(1) + "%");
-    }
-  });
-  $("audioRate").addEventListener("change", function () {
-    a.playbackRate = parseFloat(this.value) || 1;
-  });
   $("audioCopyTime").addEventListener("click", function () {
     if (!audioState.loaded) { toast("先添加歌曲文件并播放到要对照的位置"); return; }
     var t = formatTime(a.currentTime || 0);
@@ -19805,10 +19828,6 @@ function bindSeekDrag(el, durFn, setScrubbing) {
   });
 }
 bindSeekDrag($("pvSeek"), pvDuration, function (on) { pvState.scrubbing = on; });
-bindSeekDrag($("audioSeek"), function () {
-  var d = audioEl().duration;
-  return isFinite(d) && d > 0 ? d : 0;
-}, function (on) { pvState.audioScrubbing = on; });
 /* 歌词板快捷开关与回到当前行：🏷️ 标签 显示/隐藏（声部、背景、
    有/无注音、有/无译文等全部标签），播放歌词板与贡献预览共用
    一个偏好并记住选择 */
@@ -19906,13 +19925,12 @@ $("pvSeek").addEventListener("input", function () {
   function setRate(v){
     pvState.rate=v; label.textContent=(v===1?"1":String(v))+"×";
     wrap.querySelectorAll(".pv-rate-opt").forEach(function(o){var on=parseFloat(o.dataset.rate)===v;o.classList.toggle("on",on);o.setAttribute("aria-checked",on?"true":"false");});
-    if(pvUseAudio()){audioEl().playbackRate=v;var sel=$("audioRate");for(var i=0;i<sel.options.length;i++)if(parseFloat(sel.options[i].value)===v)sel.value=sel.options[i].value;}
+    if(pvUseAudio()){audioEl().playbackRate=v;}
   }
   window.__setPvRate=setRate;
   btn.addEventListener("click",function(e){e.stopPropagation();var open=wrap.classList.toggle("open");btn.setAttribute("aria-expanded",open?"true":"false");});
   wrap.querySelectorAll(".pv-rate-opt").forEach(function(o){o.addEventListener("click",function(){setRate(parseFloat(o.dataset.rate)||1);wrap.classList.remove("open");btn.setAttribute("aria-expanded","false");});});
   document.addEventListener("click",function(e){if(!wrap.contains(e.target)){wrap.classList.remove("open");btn.setAttribute("aria-expanded","false");}});
-  $("audioRate").addEventListener("change",function(){setRate(parseFloat(this.value)||1);});
 })();
 /* ---- immersive mode: PORTRAIT only ----
    The preview panel takes over the screen as a vertical lyric stage —
