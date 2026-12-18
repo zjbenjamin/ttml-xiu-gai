@@ -1011,7 +1011,7 @@
       .pv-chip.bgc { background: rgba(246,195,217,.14); color: #f6c3d9; border-color: rgba(246,195,217,.25); }
       .pv-chip.warn { background: rgba(251,191,36,.18); color: #fcd34d; border-color: rgba(251,191,36,.35); }
       .pv-line.agent-alt .pv-chip.agent { background: rgba(251,191,36,.16); color: #fcd34d; border-color: rgba(251,191,36,.30); }
-      /* duet layout: V1 left, V2 right, chorus / unmarked centre.
+      /* duet layout: V1 / chorus left, V2 right, unmarked centre.
          注音 / 原文 / 背景 / 翻译 are one block inside .pv-line and
          follow the same alignment; long lines wrap, never clip. */
       .pv-line.voice-left { text-align: left; margin-right: 14%; }
@@ -2105,7 +2105,7 @@
 
       /* ---- 歌词板高级感美化 v2.1.2：深色渐变+光晕、当前行柔光
          （不加框）、注音小字精致、声部胶囊、呼吸行距、滚动渐隐。
-         多行并行、逐字完整、V1左/V2右/合唱居中不变。 ---- */
+         多行并行、逐字完整、V1/合唱左/V2右不变。 ---- */
       #previewPanel {
         background: linear-gradient(168deg, #171433 0%, #0d0f22 46%, #07070f 100%);
         border-radius: 34px;
@@ -16830,7 +16830,7 @@ function renderLines(opts) {
     var badges = "";
     var edVoiceSide = voiceInfo.sideOf(line);
     if (voiceInfo.duet && edVoiceSide) {
-      badges += '<span class="badge voice-' + edVoiceSide + '" title="对唱：V1 靠左、V2 靠右、合唱居中（只是显示，导出不变）">声部 ' +
+      badges += '<span class="badge voice-' + edVoiceSide + '" title="对唱：V1 与合唱靠左、V2 靠右（只是显示，导出不变）">声部 ' +
         esc(voiceInfo.labelOf(line)) + "</span>";
     } else if (line.agent || line._singerName) {
       badges += '<span class="badge voice-center" title="声部与歌手（人名导出时写回翻译字段）">声部 ' +
@@ -17307,7 +17307,7 @@ function pvRomanHTML(line) {
 }
 
 /* ---------- duet voices （对唱声部） ----------
-   V1 sings from the left, V2 from the right, chorus / unmarked
+   V1 and chorus sing from the left, V2 from the right, unmarked
    lines centre. Explicit v1 / v2 agent ids win; a head agent of
    type group (or named 合唱 / chorus) is the chorus; otherwise
    the first two distinct person agents take left / right in
@@ -17344,7 +17344,7 @@ function voiceInfoForModel(model) {
     ((hasLeft || hasRight) && hasChorus);
   function sideOf(line) {
     if (!duet) return "";
-    if (voiceIsChorus(line)) return "center";
+    if (voiceIsChorus(line)) return "left";
     var explicit = voiceExplicitSide(line);
     if (explicit) return explicit;
     if (!line.agent) return "center";
@@ -17360,7 +17360,7 @@ function voiceInfoForModel(model) {
     var bgPart = (bgSinger && bgSinger !== singer)
       ? "（背景 " + bgSinger + "）" : "";
     if (!side) return (singer || line.agent || "") + bgPart;
-    if (side === "center" && (voiceIsChorus(line) || !line.agent)) {
+    if (voiceIsChorus(line) || (side === "center" && !line.agent)) {
       return "合唱" + (singer ? " " + singer : "") + bgPart;
     }
     var explicit = voiceExplicitSide(line);
@@ -17486,7 +17486,7 @@ function renderPreview(opts) {
       ' 行），光锥可能不显示合并的注音，下面只显示与正文单段对齐的几段。</div>' +
       '</div>';
   })();
-  /* duet view: V1 left, V2 right, chorus / unmarked centre;
+  /* duet view: V1 / chorus left, V2 right, unmarked centre;
      注音 / 原文 / 背景 / 翻译 move as one block with the voice */
   var voiceInfo = voiceInfoForModel(model);
   var multiAgent = voiceInfo.duet;
@@ -23865,7 +23865,7 @@ function ghFindPreviewMatch(items, pvName) {
 /* ---- 贡献歌词歌词板预览（只读） ----
    Fetch + parse the contributed TTML and render it on a standalone
    lyric board (same pv-line rendering as the editor board: 注音在上、
-   译文在下、V1 左 V2 右合唱居中、背景歌词样式). Nothing touches
+   译文在下、V1/合唱左 V2右、背景歌词样式). Nothing touches
    state.files / the editor — closing returns to the list as-is.
    Public repo: preview works without login. */
 function ghRenderPreviewBoard(model, name) {
