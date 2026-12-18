@@ -5314,6 +5314,47 @@
           will-change:auto !important}
         #previewPanel .pv-line .kw{
           transition:none !important}}
+
+      /* ---- v3.0.4 零抖动收口补丁 ---- */
+      /* 1. 取消 JS 逐帧改 --pv-scale/--pv-wave-y，行缩放交给
+         纯 CSS 单路平滑过渡（JS 甩尾已停为空壳） */
+      #previewPanel .pv-line{
+        transform:scale(0.96) !important;
+        transition:
+          opacity 0.5s cubic-bezier(0.25,0.8,0.25,1),
+          transform 0.55s cubic-bezier(0.22,1,0.36,1) !important}
+      #previewPanel .pv-line.active{
+        transform:scale(1) !important}
+      /* pv-fade-js 仅关掉 opacity 过渡，保留 transform 平滑缩放 */
+      #previewPanel.pv-fade-js .pv-line{
+        transition:transform 0.55s cubic-bezier(0.22,1,0.36,1) !important}
+      /* 2. 彻底禁止单字 transform，杜绝移动端 GPU 图层反复
+         升降级导致的文字发颤（柔光仍由 JS inline filter 驱动） */
+      #previewPanel .pv-line .kw,
+      #previewPanel .pv-line .kw.on,
+      #previewPanel .pv-line .kw.done,
+      #previewPanel .pv-line .kw.long,
+      #previewPanel .pv-line .kw.long.on,
+      #previewPanel .pv-line .pv-roman .kw,
+      #previewPanel .pv-line .pv-roman .kw.long.on,
+      #previewPanel .pv-line .pv-bg .kw,
+      #previewPanel .pv-line .pv-bg .kw.on,
+      #previewPanel .pv-line .pv-bg .kw.done,
+      #previewPanel .pv-line .pv-bg .kw.long.on,
+      #previewPanel .pv-line .pv-bg-roman .kw,
+      #previewPanel .pv-line .pv-bg-roman .kw.long.on{
+        transform:none !important;
+        will-change:auto !important}
+      /* 3. 已唱完的行背景和声只淡出透明、不塌陷高度，
+         绝不把下方当前行往上拽 */
+      #previewPanel .pv-line.done:not(.active) .pv-bg-wrap{
+        grid-template-rows:1fr !important;
+        opacity:0 !important;
+        pointer-events:none}
+      @media (prefers-reduced-motion:reduce){
+        #previewPanel .pv-line,#previewPanel .pv-line.active{
+          transform:none !important;
+          transition:none !important}}
     </style>
   </head>
   <body>
@@ -14472,205 +14513,30 @@ function pvHoldEnd(id) {
     schedulePvRecenterReturn();
   }
 }
-/* ---- 歌词板流畅甩尾（非线性、无回弹）----
-   每行用一阶指数趋近追自己的拖尾目标：
-   y += (target - y) * (1 - exp(-dt/tau))，越靠后的行 tau 越大、
-   拖得越久；该式单调趋近、数学上不可能越过目标或零位，
-   所以收尾不会上下弹。背景歌词在行内再多拖一层
-   （幅度稍大、tau 更大），未到时间的背景先收起、到点展开
-   （见 applyPvBgVisibility）。 */
-var pvTail = { raf: 0, last: 0, items: [], vel: 0, focusPos: -1,
-  lastKick: 0, lastKickVel: 0, lastKickEl: null };
+/* ---- 歌词板甩尾已停（v3.0.4 零抖动）----
+   JS 不再逐帧写 --pv-wave-y/--pv-scale，行缩放交给 CSS
+   .pv-line scale(.96)/.active scale(1) 单路过渡。以下仅保留
+   空壳兼容既有调用点；pvTailClear 负责清掉历史残留变量与
+   背景 wrap inline transform。 */
+var pvTail = { raf: 0, items: [], focusPos: -1, vel: 0 };
 function pvTailReduced() {
   return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
-function pvTailEnsureItems() {
-  var lines = pvCache.lines || [];
-  if (pvTail.items.length === lines.length &&
-      (!lines.length || pvTail.items[0].el === lines[0])) return;
-  pvTail.items = lines.map(function (el) {
-    var bg = el.querySelector(".pv-bg-wrap");
-    return { el: el, idx: parseInt(el.getAttribute("data-pv"), 10),
-      y: 0, vy: 0, target: 0, written: null,
-      scale: el.classList.contains("active") ? 1 : 0.96,
-      wantScale: el.classList.contains("active") ? 1 : 0.96,
-      bgWrap: bg,
-      bgY: 0, bgVy: 0, bgTarget: 0, bgWritten: null };
-  });
-}
-/* 窗口外残留归零：焦点跳远（seek/点行/对唱切行）后，旧窗口
-   行的位移/缩放/背景位移若只靠窗口内积分永远清不掉，会以
-   残留 transform 挂在远行上。每次 kick/step 先扫一遍窗口外
-   有残留的 item（字段 y/bgY/target/bgTarget/written/bgWritten/
-   scale），直接落回 CSS 默认（active 1 / 其余 .96）并清变量；
-   无残留行只读字段不写 DOM。 */
-function pvTailResetOutside(lo, hi) {
-  for (var i = 0; i < pvTail.items.length; i++) {
-    if (i >= lo && i <= hi) continue;
-    var it = pvTail.items[i];
-    var want = it.el.classList.contains("active") ? 1 : 0.96;
-    if (!it.y && !it.bgY && !it.target && !it.bgTarget &&
-        it.written === null && it.bgWritten === null &&
-        it.scale === want && it.wantScale === want) continue;
-    it.y = 0; it.vy = 0; it.target = 0;
-    it.bgY = 0; it.bgVy = 0; it.bgTarget = 0;
-    it.scale = want; it.wantScale = want;
-    if (it.written !== null) {
-      it.written = null;
-      it.el.style.removeProperty("--pv-wave-y");
-      it.el.style.removeProperty("--pv-scale");
-    }
-    if (it.bgWrap && it.bgWritten !== null) {
-      it.bgWritten = null;
-      it.bgWrap.style.transform = "";
-    }
-  }
-}
-function pvTailKick(vel, focusEl) {
-  if (pvTailReduced() || !isFinite(vel)) return;
-  /* 滚动动画每帧都 kick：目标重算节流到约 40Hz，甩尾积分
-     本身仍逐帧走，视觉无差，但少一半窗口遍历与目标写入。
-     速度突变 / 焦点切换不节流；收尾由 pvTailRelease 清零。 */
-  var kickNow = performance.now();
-  if (focusEl === pvTail.lastKickEl &&
-      kickNow - pvTail.lastKick < 24 &&
-      Math.abs(vel - pvTail.lastKickVel) < 90) return;
-  pvTail.lastKick = kickNow; pvTail.lastKickVel = vel;
-  pvTail.lastKickEl = focusEl;
-  pvTailEnsureItems();
-  if (!pvTail.items.length) return;
-  var pos = -1;
-  if (focusEl) {
-    var fp = (pvCache.posByIdx || {})[parseInt(focusEl.getAttribute("data-pv"), 10)];
-    if (fp !== undefined && pvTail.items[fp] && pvTail.items[fp].el === focusEl) pos = fp;
-  }
-  if (pos < 0) pos = pvTail.focusPos;
-  if (pos < 0 || !pvTail.items[pos] || pvTail.items[pos].idx !== pvState.lastFocus) {
-    var lp = (pvCache.posByIdx || {})[pvState.lastFocus];
-    pos = (lp !== undefined && pvTail.items[lp]) ? lp : -1;
-  }
-  pvTail.focusPos = pos;
-  pvTail.vel = vel;
-  var base = Math.max(-PV_SPRING.waveMax,
-    Math.min(PV_SPRING.waveMax, vel * PV_SPRING.wave));
-  /* 只处理当前行附近窗口（滚动中每帧调用，全表遍历是浪费） */
-  var lo = pos >= 0 ? Math.max(0, pos - PV_SPRING.radius) : 0;
-  var hi = pos >= 0 ? Math.min(pvTail.items.length - 1, pos + PV_SPRING.radius)
-                    : pvTail.items.length - 1;
-  pvTailResetOutside(lo, hi);
-  for (var i2 = lo; i2 <= hi; i2++) { var it = pvTail.items[i2];
-    it.wantScale = it.el.classList.contains("active") ? 1 : 0.96;
-    var signed = pos >= 0 ? i2 - pos : 0;
-    var dist = Math.abs(signed);
-    if (dist > PV_SPRING.radius) { it.target = 0; it.bgTarget = 0; continue; }
-    /* 当前行几乎不拖；下方行依次拖尾，上方行只带一点 */
-    var w = signed === 0 ? 0.06
-      : signed > 0 ? Math.min(1, 0.30 + signed * 0.17)
-      : Math.min(0.42, 0.14 + dist * 0.09);
-    it.target = base * w;
-    /* 背景歌词多甩一层：幅度约为本行 1.35 倍 */
-    it.bgTarget = Math.max(-20, Math.min(20, it.target * 1.35 + base * 0.3));
-  }
-  pvTailStart();
-}
-function pvTailRelease() {
-  pvTail.vel = 0; pvTail.lastKick = 0; pvTail.lastKickEl = null;
-  pvTail.items.forEach(function (it) {
-    if (it.target || it.bgTarget || it.y || it.bgY) { it.target = 0; it.bgTarget = 0; }
-  });
-  pvTailStart();
-}
-function pvTailStart() {
-  if (!pvTail.raf && !pvTailReduced()) {
-    pvTail.last = 0;
-    pvTail.raf = requestAnimationFrame(pvTailStep);
-  }
-}
-function pvTailStep(ts) {
-  pvTail.raf = 0;
-  if (!pvTail.last) pvTail.last = ts;
-  var dt = Math.min(0.05, Math.max(0.001, (ts - pvTail.last) / 1000));
-  pvTail.last = ts;
-  var alive = false;
-  /* 只积分 radius 窗口；位移/缩放量化后写 --pv-wave-y/
-     --pv-scale 变量（CSS 统一合成 transform），窗口外不碰 */
-  var pos = pvTail.focusPos;
-  var lo = pos >= 0 ? Math.max(0, pos - PV_SPRING.radius) : 0;
-  var hi = pos >= 0 ? Math.min(pvTail.items.length - 1, pos + PV_SPRING.radius)
-                    : pvTail.items.length - 1;
-  pvTailResetOutside(lo, hi);
-  for (var i2 = lo; i2 <= hi; i2++) { var it = pvTail.items[i2];
-    var wantScale = it.wantScale != null ? it.wantScale
-      : (it.el.classList.contains("active") ? 1 : 0.96);
-    if (!it.y && !it.bgY && !it.target && !it.bgTarget &&
-        it.scale === wantScale) continue;
-    /* 非线性指数趋近：tau 随离当前行的距离增大（后行拖尾更久，
-       背景再慢一截）。alpha 恒在 (0,1)，每帧只朝目标走剩余
-       距离的一部分，永不越过目标——无回弹、无上下乱弹。 */
-    var signed = pos >= 0 ? i2 - pos : 0, dist = Math.abs(signed);
-    /* damp 11 按距离摊薄：当前行最紧、越远拖得越久，
-       上方行比下方行收得快；一阶趋近永不越过目标。 */
-    var rate = PV_SPRING.damp / (2 + dist * (signed < 0 ? 0.8 : 1.15));
-    var a = 1 - Math.exp(-dt * rate);
-    var ba = 1 - Math.exp(-dt * rate * 0.68);
-    it.y += (it.target - it.y) * a;
-    it.bgY += (it.bgTarget - it.bgY) * ba;
-    if (Math.abs(it.target - it.y) < 0.06) it.y = it.target;
-    if (Math.abs(it.bgTarget - it.bgY) < 0.06) it.bgY = it.bgTarget;
-    it.vy = 0; it.bgVy = 0;
-    /* 当前行缩放同样指数趋近：切行时不再瞬间跳一档
-       （那也是上下弹一下的来源） */
-    it.scale += (wantScale - it.scale) * (1 - Math.exp(-dt / 0.34));
-    if (Math.abs(wantScale - it.scale) < 0.0004) it.scale = wantScale;
-    if (it.y !== it.target || it.bgY !== it.bgTarget ||
-        it.scale !== wantScale) alive = true;
-    /* 位移量化到 0.25px：0.1px 台阶让模糊行每帧都挪一格、
-       跟着重栅格，是上下行忽闪的另一半；0.25px 看不出顿 */
-    var y = Math.round(it.y * 2) / 2;
-    var sc = Math.round(it.scale * 1000) / 1000;
-    var wkey = y + "|" + sc;
-    if (it.written !== wkey) {
-      it.written = wkey;
-      /* 统一变量：CSS transform 由 --pv-wave-y/--pv-scale
-         合成，量化后才写，窗口外行不碰。落定回 CSS 默认
-         （active 1 / 其余 .96）时清变量不残留。 */
-      if (y || sc !== wantScale) {
-        it.el.style.setProperty("--pv-wave-y", y + "px");
-        it.el.style.setProperty("--pv-scale", String(sc));
-      } else {
-        it.el.style.removeProperty("--pv-wave-y");
-        it.el.style.removeProperty("--pv-scale");
-      }
-    }
-    if (it.bgWrap) {
-      var by = Math.round(it.bgY * 2) / 2;
-      if (it.bgWritten !== by) {
-        it.bgWritten = by;
-        it.bgWrap.style.transform = by
-          ? "translate3d(0," + by + "px,0)"
-          : "";
-      }
-    }
-  }
-  if (alive) pvTail.raf = requestAnimationFrame(pvTailStep);
-  else pvTail.items.forEach(function (it) {
-    it.y = 0; it.vy = 0; it.bgY = 0; it.bgVy = 0;
-    if (it.written !== null) { it.written = null;
-      it.el.style.removeProperty("--pv-wave-y");
-      it.el.style.removeProperty("--pv-scale"); }
-    if (it.bgWrap && it.bgWritten !== null) {
-      it.bgWritten = null; it.bgWrap.style.transform = "";
-    }
-  });
-}
+function pvTailEnsureItems() {}
+function pvTailResetOutside() {}
+function pvTailKick() {}
+function pvTailRelease() {}
+function pvTailStart() {}
+function pvTailStep() {}
 function pvTailClear() {
   if (pvTail.raf) cancelAnimationFrame(pvTail.raf);
-  pvTail.items.forEach(function (it) {
-    it.el.style.removeProperty("--pv-wave-y");
-    it.el.style.removeProperty("--pv-scale");
-    if (it.bgWrap) it.bgWrap.style.transform = "";
-  });
   pvTail.raf = 0; pvTail.items = []; pvTail.focusPos = -1; pvTail.vel = 0;
+  (pvCache.lines || []).forEach(function (el) {
+    el.style.removeProperty("--pv-wave-y");
+    el.style.removeProperty("--pv-scale");
+    var bg = el.querySelector(".pv-bg-wrap");
+    if (bg) bg.style.transform = "";
+  });
 }
 /* 背景歌词：开始前 320ms 提前展开，结束后延迟 420ms
    收起（窗口 [bgB-0.32, bgE+0.42)）；无背景时间轴的行
@@ -14799,15 +14665,14 @@ function pvSpringFocus(el, force, instant, keepRecenter) {
   if (!keepRecenter) updatePvRecenterBtn(false);
   var target = pvSpringTarget(body, el);
   var omega = instant ? PV_SPRING.clickOmega : PV_SPRING.omega;
-  /* 防倒砸：自动跟唱/观察器重定位时目标只比当前弹簧目标
-     （无弹簧时比 scrollTop）小幅倒退（≤32px，多为对唱
-     顶部保护 cap、背景展开/收起改行高所致）直接忽略，
-     不把刚滑过去的画面再砸回来；点行/seek/回到当前行
-     走 force/instant 不受影响，大幅倒退照常定位。 */
-  if (!force && !instant) {
-    var refY = pvScrollAnim ? pvScrollAnim.target : body.scrollTop;
-    var backPx = refY - target;
-    if (backPx > 0.5 && backPx <= 32) return true;
+  /* 防倒砸：正常顺序播放时，非手动点击/非 seek 的小幅
+     倒退（<220px）一律忽略，只单向上滚，不把刚滑过去的
+     画面砸回来；点行/seek/回到当前行走 force/instant
+     不受影响，大幅倒退（循环回歌头等）照常定位。 */
+  if (!force && !instant && typeof pvIsPlaying === "function" &&
+      pvIsPlaying()) {
+    var floorY = pvScrollAnim ? pvScrollAnim.target : body.scrollTop;
+    if (target < floorY && (floorY - target) < 220) return false;
   }
   if (window.matchMedia &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -14869,10 +14734,10 @@ function pvSpringFocus(el, force, instant, keepRecenter) {
   anim.raf = requestAnimationFrame(step);
   return true;
 }
-/* MutationObserver：歌词重建/增删后同步缓冲区并把弹簧
-   重定位到当前焦点。只听 childList（不听 attributes，
-   逐帧 style/class 写入不会自触发），防抖合并；
-   用户接管（按住/冷却中）时只同步 padding、不抢滚动。 */
+/* MutationObserver：歌词重建/增删后只同步滚动缓冲区，
+   不再重定位/抢滚动（定位只由播放时钟与手动操作驱动）。
+   只听 childList（不听 attributes，逐帧 style/class 写入
+   不会自触发），防抖合并。 */
 var pvSpringObserver = null, pvSpringObsTimer = 0, pvSpringObsSig = "";
 function pvSpringObserve() {
   var body = $("pvBody");
@@ -14888,18 +14753,11 @@ function pvSpringObserve() {
       if (sig === pvSpringObsSig) return;
       pvSpringObsSig = sig;
       pvSyncScrollPads();
-      if (pvUserHolding() || performance.now() < pvUserScrollUntil) return;
-      if (typeof pvState !== "undefined" && pvState.lastFocus >= 0 &&
-          typeof pvLineEl === "function") {
-        var el = pvLineEl(pvState.lastFocus);
-        if (el) scrollPreviewToLine(el, false, false, true);
-      }
     }, 80);
   });
   pvSpringObserver.observe(body, { childList: true, subtree: true });
   window.addEventListener("resize", function () {
-    if (pvSyncScrollPads() && pvScrollAnim && pvScrollAnim.el)
-      pvScrollAnim.target = pvSpringTarget(body, pvScrollAnim.el);
+    pvSyncScrollPads();
   }, { passive: true });
 }
 pvSpringObserve();
@@ -15300,16 +15158,11 @@ function setPvIcon(playing) {
   var el = $("pvPlayIcon");
   if (el) el.innerHTML = playing ? '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>' : '<path d="M7 4.5v15l13-7.5z"/>';
 }
-/* Apple Music 原生质感：单字绝不放大（缩放只留给整行），
-   只保留极轻柔的流水微浮 + 长拖音（>=1.25s）克制柔光。
-   字段适配：c.b/c.e 秒、c.sub 音译/注音副轨（绝对平稳）、
-   pvState.kwSnap/kwDt、pvReducedMotion；curScale 恒 1，
-   兼容 setKwFill 既有 settled/lastEmph 跳过逻辑。 */
+/* Apple Music 原生质感（v3.0.4 零抖动）：单字零 transform
+   （不上浮、不缩放，缩放只留给整行 CSS），只保留长拖音
+   （>=1.25s）克制柔光，filter 由阻尼包络逐帧驱动。 */
 var PV_KW_CFG = {
-  LIFT_MAX: 1.2,      // 普通字最大上浮（px）；想完全平铺不动可直接改为 0
-  LIFT_LONG_ADD: 0.6, // 长音额外微浮（px），总计 <= 1.8px
   LONG_MIN_SEC: 1.25, // 真正长拖音才触发柔光，避免普通慢字乱闪
-  LIFT_DAMP: 4.8,     // 慢阻尼平滑漂浮（原 13 太急促像弹跳）
   GLOW_DAMP: 6.0      // 柔光淡入淡出阻尼
 };
 var pvReducedMotion = null;
@@ -15318,72 +15171,53 @@ function pvKwEmphasis(c, t, on, lineActive) {
     try { pvReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
     catch (e) { pvReducedMotion = false; }
   }
-  var tLift = 0, tGlow = 0;
+  var tGlow = 0;
   var dur = (isFinite(c.b) && isFinite(c.e)) ? (c.e - c.b) : 0;
-
-  /* 音译/注音副轨（c.sub）保持绝对平稳，不上浮、不发光 */
+  /* 音译/注音副轨（c.sub）保持绝对平稳，不发光 */
   if (lineActive && !c.sub && !pvReducedMotion && dur > 0) {
     var prog = (t - c.b) / dur;
     prog = prog < 0 ? 0 : (prog > 1 ? 1 : prog);
-
-    /* smoothstep 代替 easeOutCubic：起步柔和，消除逐字急跳 */
-    var smooth = prog * prog * (3 - 2 * prog);
-
-    /* 只有真正拖音（>=1.25s）才给平滑柔光包络，前 25% 渐入、后 35% 渐出 */
+    /* 只有真正拖音（>=1.25s）才给平滑柔光包络，
+       前 25% 渐入、后 35% 渐出 */
     if (dur >= PV_KW_CFG.LONG_MIN_SEC && prog > 0 && prog < 1) {
       var aIn = Math.min(prog / 0.25, 1);
       var aOut = Math.min((1 - prog) / 0.35, 1);
       var env = Math.min(aIn, aOut);
       tGlow = env * env * (3 - 2 * env);
     }
-
-    tLift = smooth * PV_KW_CFG.LIFT_MAX + tGlow * PV_KW_CFG.LIFT_LONG_ADD;
   }
-
-  if (c.curLift === undefined) { c.curLift = 0; c.curGlow = 0; }
+  if (c.curGlow === undefined) c.curGlow = 0;
+  c.curLift = 0; c.curScale = 1;
   var snap = pvState.kwSnap || pvReducedMotion || !(pvState.kwDt > 0);
   if (snap) {
-    c.curLift = tLift;
     c.curGlow = tGlow;
   } else {
     var dt = Math.min(0.05, pvState.kwDt);
-    c.curLift += (tLift - c.curLift) * (1 - Math.exp(-PV_KW_CFG.LIFT_DAMP * dt));
-    c.curGlow += (tGlow - c.curGlow) * (1 - Math.exp(-PV_KW_CFG.GLOW_DAMP * dt));
-    if (Math.abs(tLift - c.curLift) < 0.02) c.curLift = tLift;
+    c.curGlow += (tGlow - c.curGlow) *
+      (1 - Math.exp(-PV_KW_CFG.GLOW_DAMP * dt));
     if (Math.abs(tGlow - c.curGlow) < 0.015) c.curGlow = tGlow;
   }
-
-  c.curScale = 1;
-  c.settled = (c.curLift === tLift && c.curGlow === tGlow);
-
-  var lift = Math.round(c.curLift * 20) / 20;
-  var glow = Math.round(c.curGlow * 25) / 25;
-
-  /* 只做极轻 Y 轴漂浮，彻底移除 scale() */
-  if (c.lastLift !== lift) {
-    c.lastLift = lift;
-    if (lift > 0) {
-      c.el.style.setProperty("transform", "translate3d(0," + (-lift).toFixed(2) + "px,0)", "important");
-    } else {
-      c.el.style.removeProperty("transform");
-    }
+  c.settled = (c.curGlow === tGlow);
+  /* 零 transform：清掉历史微浮残留后不再写 */
+  if (c.lastLift) {
+    c.lastLift = 0;
+    c.el.style.removeProperty("transform");
   }
-
-  /* 长音柔光：克制透明度，不糊字 */
+  var glow = Math.round(c.curGlow * 25) / 25;
   if (c.lastGlow !== glow) {
     c.lastGlow = glow;
     if (glow > 0) {
       c.el.style.setProperty(
         "filter",
-        "drop-shadow(0 0 " + (glow * 12).toFixed(1) + "px rgba(255,255,255," + (glow * 0.55).toFixed(2) + "))",
+        "drop-shadow(0 0 " + (glow * 12).toFixed(1) +
+          "px rgba(255,255,255," + (glow * 0.55).toFixed(2) + "))",
         "important"
       );
     } else {
       c.el.style.removeProperty("filter");
     }
   }
-
-  c.lastEmph = (lift > 0 || glow > 0 || !c.settled) ? 1 : 0;
+  c.lastEmph = (glow > 0 || !c.settled) ? 1 : 0;
 }
 function setKwFill(scopeEl, t) {
   if (!scopeEl) return;
@@ -15401,13 +15235,10 @@ function setKwFill(scopeEl, t) {
          不会被误跳。阻尼未落定的行登记继续推进。 */
       var wordActive = lineActive ||
         (isFinite(c.bgB) && isFinite(c.bgE) && t >= c.bgB && t < c.bgE);
-      /* 新强调无缩放：主行唱完在当前行内保持微浮（lastLift>0）
-         可跳过；副轨/reduced-motion 目标恒 0 且无残留也可跳过，
-         避免副轨每帧空跑。行刚激活、微浮尚未升起（lastLift=0
-         且非副轨）不跳，交给 pvKwEmphasis 慢阻尼升起。 */
+      /* 零 transform 只柔光：唱完且柔光包络已落定（settled）
+         即可跳过，不再等微浮升起。 */
       if (t >= c.e && c.done && c.lastP === 1 && !c.on && c.settled &&
-          ((wordActive && (c.lastLift > 0 || c.sub || pvReducedMotion)) ||
-           (!wordActive && !c.lastEmph))) continue;
+          (wordActive || !c.lastEmph)) continue;
       if (t < c.b && !c.done && c.lastP === 0 && !c.on &&
           !c.lastEmph && c.settled) continue;
       var p = c.e > c.b ? (t - c.b) / (c.e - c.b) : (t >= c.b ? 1 : 0);
