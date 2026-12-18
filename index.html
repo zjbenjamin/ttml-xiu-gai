@@ -3899,6 +3899,16 @@
         border:1px solid rgba(255,255,255,.08) !important}
       .llm-icon-wrap{display:inline-flex;align-items:center;gap:8px}
       .llm-status{font-size:12.5px;line-height:1.55;margin-top:10px}
+      .llm-usage{margin-top:12px;padding:12px;border-radius:12px;background:#2c2c2e}
+      .llm-usage-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+      .llm-usage-head strong{font-size:13.5px;margin-right:auto}
+      .llm-usage-head .btn{width:auto}
+      .llm-usage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+      .llm-usage-stat{padding:9px 10px;border-radius:10px;background:#3a3a3c;min-width:0}
+      .llm-usage-stat span{display:block;font-size:11.5px;color:#aeaeb2}
+      .llm-usage-stat b{display:block;font-size:15px;margin-top:2px;overflow-wrap:anywhere}
+      .llm-usage-line{font-size:12.5px;line-height:1.6;color:#d1d1d6;margin-top:9px;overflow-wrap:anywhere}
+      .llm-usage-line.err{color:#ff9f0a}
       .llm-vault{margin-top:12px}
       .vault-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;
         margin-top:8px}
@@ -5702,6 +5712,21 @@
                   <span class="llm-status" id="llmConnState" role="status">未连接</span>
                 </div>
                 <div class="llm-status" id="llmStatus" role="status"></div>
+                <div class="llm-usage" id="llmUsage">
+                  <div class="llm-usage-head">
+                    <strong>额度与用量</strong>
+                    <button class="btn small" id="llmBalanceBtn" type="button">查余额</button>
+                    <button class="btn small ghost" id="llmUsageClearBtn" type="button">清空统计</button>
+                  </div>
+                  <div class="llm-usage-grid">
+                    <div class="llm-usage-stat"><span>本机成功调用</span><b id="llmUsageCalls">0 次</b></div>
+                    <div class="llm-usage-stat"><span>总 tokens</span><b id="llmUsageTotal">0</b></div>
+                    <div class="llm-usage-stat"><span>输入 tokens</span><b id="llmUsageInput">0</b></div>
+                    <div class="llm-usage-stat"><span>输出 tokens</span><b id="llmUsageOutput">0</b></div>
+                  </div>
+                  <div class="llm-usage-line" id="llmUsageDetail">当前服务商与模型在本机的累计；只统计接口返回的 usage。</div>
+                  <div class="llm-usage-line" id="llmBalanceResult" role="status"></div>
+                </div>
                 <div class="llm-vault" id="llmVault">
                   <div class="vault-state" id="llmVaultState" role="status">还没保存过</div>
                   <div id="llmUnlockPanel" hidden>
@@ -19544,6 +19569,7 @@ function migrateRetiredModel(provider, model) {
    no tier of the current provider, the trailing 自定义 chip lights up
    instead. Providers without a tier list hide the whole row. */
 function renderLlmTiers() {
+  if (typeof syncLlmUsageUI === "function") syncLlmUsageUI();
   var field = $("llmTierField"), row = $("llmTierRow");
   if (!field || !row) return;
   var provEl = $("llmProvider");
@@ -19669,6 +19695,290 @@ function resetLlmConn() {
   llmConn.ok = false; llmConn.provider = ""; llmConn.model = "";
   syncLlmConnState();
 }
+
+/* ---- 额度与用量：优先接口 usage，本地累计，不编费用 ----
+   统计按服务商+接口+模型分开存本机（不存 Key）；接口没回
+   usage 的调用只计次数并标明。费用只累加接口明确返回的
+   cost（OpenRouter 美元、xAI cost_in_usd_ticks 换算），其余
+   服务商不按价目表估算。余额只查有公开接口的服务商。 */
+var LLM_USAGE_KEY = "ttml-usage-v1";
+var llmBalanceBusy = false;
+var llmBalanceFor = "";
+function llmUsageEmpty() {
+  return { calls: 0, input: 0, output: 0, total: 0, cached: 0,
+    reasoning: 0, unknownUsage: 0, costs: {}, lastAt: 0 };
+}
+function llmUsageLoad() {
+  try {
+    var raw = JSON.parse(window.localStorage.getItem(LLM_USAGE_KEY) || "null");
+    if (raw && raw.v === 1 && raw.byKey && typeof raw.byKey === "object") return raw;
+  } catch (e) {}
+  return { v: 1, byKey: {}, last: null };
+}
+function llmUsageSave(data) {
+  try { window.localStorage.setItem(LLM_USAGE_KEY, JSON.stringify(data)); } catch (e) {}
+}
+function llmUsageKeyOf(c) {
+  return [c.provider || "custom", c.base || "", c.model || ""].join("|");
+}
+function llmNum(v) {
+  var n = typeof v === "string" ? Number(v) : v;
+  return (typeof n === "number" && isFinite(n) && n >= 0) ? n : null;
+}
+function llmFirstNum(obj, keys) {
+  if (!obj || typeof obj !== "object") return null;
+  for (var i = 0; i < keys.length; i++) {
+    var n = llmNum(obj[keys[i]]);
+    if (n !== null) return n;
+  }
+  return null;
+}
+function parseLlmUsage(j, provider) {
+  if (!j || typeof j !== "object") return null;
+  var u = j.usage || j.usageMetadata || j.usage_metadata || null;
+  if (!u || typeof u !== "object") return null;
+  var billed = u.billed_units || u.tokens || {};
+  var input = llmFirstNum(u, ["prompt_tokens", "input_tokens", "promptTokenCount", "inputTokens"]);
+  if (input === null) input = llmFirstNum(billed, ["input_tokens", "prompt_tokens"]);
+  var output = llmFirstNum(u, ["completion_tokens", "output_tokens", "candidatesTokenCount", "outputTokens"]);
+  if (output === null) output = llmFirstNum(billed, ["output_tokens", "completion_tokens"]);
+  var total = llmFirstNum(u, ["total_tokens", "totalTokenCount", "totalTokens"]);
+  if (total === null && input !== null && output !== null) total = input + output;
+  var pd = u.prompt_tokens_details || u.input_tokens_details || {};
+  var cd = u.completion_tokens_details || u.output_tokens_details || {};
+  var cached = llmFirstNum(u, ["cache_read_input_tokens", "cached_tokens", "cachedContentTokenCount"]);
+  if (cached === null) cached = llmFirstNum(pd, ["cached_tokens", "cache_read_tokens"]);
+  var reasoning = llmFirstNum(u, ["reasoning_tokens", "thoughtsTokenCount"]);
+  if (reasoning === null) reasoning = llmFirstNum(cd, ["reasoning_tokens"]);
+  var cost = null, currency = "";
+  var ticks = llmNum(u.cost_in_usd_ticks);
+  var nano = llmNum(u.cost_in_nano_usd);
+  if (ticks !== null) { cost = ticks / 10000000000; currency = "USD"; }
+  else if (nano !== null) { cost = nano / 1000000000; currency = "USD"; }
+  else {
+    cost = llmFirstNum(u, ["cost", "total_cost", "cost_usd"]);
+    if (cost !== null && (provider === "openrouter" || provider === "xai")) currency = "USD";
+    else if (cost !== null) { cost = null; } /* 币种不明不累加 */
+  }
+  if (input === null && output === null && total === null && cost === null) return null;
+  return { input: input, output: output, total: total, cached: cached,
+    reasoning: reasoning, cost: cost, currency: currency };
+}
+function recordLlmUsage(c, j) {
+  try {
+    var data = llmUsageLoad();
+    var key = llmUsageKeyOf(c);
+    var st = data.byKey[key] || llmUsageEmpty();
+    var u = parseLlmUsage(j, c.provider);
+    st.calls += 1;
+    if (u) {
+      if (u.input !== null) st.input += u.input;
+      if (u.output !== null) st.output += u.output;
+      if (u.total !== null) st.total += u.total;
+      if (u.cached !== null) st.cached += u.cached;
+      if (u.reasoning !== null) st.reasoning += u.reasoning;
+      if (u.cost !== null && u.currency) {
+        st.costs[u.currency] = (st.costs[u.currency] || 0) + u.cost;
+      }
+    } else st.unknownUsage += 1;
+    st.lastAt = Date.now();
+    data.byKey[key] = st;
+    data.last = { key: key, provider: c.provider, model: c.model,
+      at: st.lastAt, usage: u };
+    llmUsageSave(data);
+    syncLlmUsageUI();
+  } catch (e) { /* 统计失败不能影响生成 */ }
+}
+function fmtLlmCount(n) {
+  return Math.round(Number(n) || 0).toLocaleString("zh-CN");
+}
+function fmtLlmMoney(amount, currency) {
+  var sym = currency === "CNY" ? "¥" : currency === "USD" ? "$" : (currency ? currency + " " : "");
+  var a = Number(amount) || 0;
+  return sym + (Math.abs(a) > 0 && Math.abs(a) < 0.01 ? a.toFixed(6) : a.toFixed(2));
+}
+function llmBalanceSpec(c) {
+  var base = String(c.base || "").replace(/\/+$/, "");
+  if (!base) return null;
+  var origin = "";
+  try { origin = new URL(base).origin; } catch (e) { return null; }
+  if (c.provider === "deepseek")
+    return { url: base.replace(/\/v1$/, "") + "/user/balance", label: "查余额", auth: "bearer" };
+  if (c.provider === "kimi")
+    return { url: base + "/users/me/balance", label: "查余额", auth: "bearer" };
+  if (c.provider === "stepfun")
+    return { url: base + "/accounts", label: "查余额", auth: "bearer" };
+  if (c.provider === "openrouter")
+    return { url: base + "/key", label: "查额度", auth: "bearer" };
+  if (c.provider === "glm")
+    return { url: origin + "/api/monitor/usage/quota/limit", label: "查套餐额度", auth: "raw" };
+  if (c.provider === "minimax") {
+    var host = origin.indexOf("minimaxi.com") >= 0 ? "https://api.minimaxi.com"
+      : "https://www.minimax.io";
+    return { url: host + "/v1/token_plan/remains", label: "查套餐额度", auth: "bearer" };
+  }
+  return null;
+}
+function syncLlmUsageUI() {
+  var callsEl = $("llmUsageCalls");
+  if (!callsEl) return;
+  var c = llmConfig();
+  var data = llmUsageLoad();
+  var st = data.byKey[llmUsageKeyOf(c)] || llmUsageEmpty();
+  callsEl.textContent = fmtLlmCount(st.calls) + " 次";
+  $("llmUsageTotal").textContent = fmtLlmCount(st.total);
+  $("llmUsageInput").textContent = fmtLlmCount(st.input);
+  $("llmUsageOutput").textContent = fmtLlmCount(st.output);
+  var all = llmUsageEmpty();
+  Object.keys(data.byKey).forEach(function (k) {
+    var x = data.byKey[k] || {};
+    all.calls += x.calls || 0; all.total += x.total || 0;
+    all.input += x.input || 0; all.output += x.output || 0;
+  });
+  var parts = ["当前：" + (LLM_PROVIDER_NAMES[c.provider] || c.provider) +
+    (c.model ? " · " + c.model : "")];
+  if (st.cached) parts.push("缓存输入 " + fmtLlmCount(st.cached));
+  if (st.reasoning) parts.push("推理 " + fmtLlmCount(st.reasoning));
+  var costKeys = Object.keys(st.costs || {});
+  if (costKeys.length) {
+    parts.push("接口返回费用 " + costKeys.map(function (cur) {
+      return fmtLlmMoney(st.costs[cur], cur);
+    }).join(" + "));
+  } else parts.push("费用：接口未返回，不估算");
+  if (st.unknownUsage) parts.push(st.unknownUsage + " 次接口没回 usage，只计次数");
+  if (all.calls !== st.calls)
+    parts.push("本机全部模型共 " + fmtLlmCount(all.calls) + " 次 · " +
+      fmtLlmCount(all.total) + " tokens");
+  if (data.last && data.last.usage) {
+    var lu = data.last.usage;
+    var lastParts = [];
+    if (lu.input !== null) lastParts.push("输入 " + fmtLlmCount(lu.input));
+    if (lu.output !== null) lastParts.push("输出 " + fmtLlmCount(lu.output));
+    if (lu.cost !== null) lastParts.push(fmtLlmMoney(lu.cost, lu.currency));
+    if (lastParts.length) parts.push("最近一次：" + lastParts.join(" · "));
+  }
+  $("llmUsageDetail").textContent = parts.join("；") + "。";
+  var spec = llmBalanceSpec(c);
+  var btn = $("llmBalanceBtn");
+  if (btn) {
+    btn.hidden = !spec;
+    if (spec && !llmBalanceBusy) btn.textContent = spec.label;
+  }
+  var result = $("llmBalanceResult");
+  if (result && llmBalanceFor !== llmUsageKeyOf(c)) {
+    result.textContent = spec ? "" :
+      "这家没有公开的余额查询接口，只能看上面的本机累计；余额请到服务商控制台看。";
+    result.className = "llm-usage-line";
+  }
+}
+function llmBalanceText(c, j) {
+  if (!j || typeof j !== "object") return "";
+  if (c.provider === "deepseek") {
+    var infos = Array.isArray(j.balance_infos) ? j.balance_infos : [];
+    if (!infos.length) return "";
+    return infos.map(function (x) {
+      var cur = x.currency || "";
+      var t = "余额 " + fmtLlmMoney(x.total_balance, cur);
+      if (llmNum(x.granted_balance) !== null) t += "（赠送 " + fmtLlmMoney(x.granted_balance, cur) + "）";
+      if (llmNum(x.topped_up_balance) !== null) t += "（充值 " + fmtLlmMoney(x.topped_up_balance, cur) + "）";
+      return t;
+    }).join("；") + (j.is_available === false ? "；当前不可用" : "");
+  }
+  if (c.provider === "kimi") {
+    var d = j.data || {};
+    if (llmNum(d.available_balance) === null) return "";
+    var cur2 = /moonshot\.ai/.test(c.base) ? "USD" : "CNY";
+    var t2 = "可用余额 " + fmtLlmMoney(d.available_balance, cur2);
+    if (llmNum(d.cash_balance) !== null) t2 += "；现金 " + fmtLlmMoney(d.cash_balance, cur2);
+    if (llmNum(d.voucher_balance) !== null) t2 += "；代金券 " + fmtLlmMoney(d.voucher_balance, cur2);
+    return t2;
+  }
+  if (c.provider === "stepfun") {
+    if (llmNum(j.balance) === null) return "";
+    var t3 = "可用余额 " + fmtLlmMoney(j.balance, "CNY");
+    if (j.type) t3 += "（" + (j.type === "prepaid" ? "预付费" : j.type === "postpaid" ? "后付费" : j.type) + "）";
+    if (llmNum(j.total_cash_balance) !== null) t3 += "；累计充值 " + fmtLlmMoney(j.total_cash_balance, "CNY");
+    if (llmNum(j.total_voucher_balance) !== null) t3 += "；累计赠送 " + fmtLlmMoney(j.total_voucher_balance, "CNY");
+    return t3;
+  }
+  if (c.provider === "openrouter") {
+    var d2 = j.data || j;
+    if (!d2 || (llmNum(d2.usage) === null && llmNum(d2.limit_remaining) === null)) return "";
+    var t4 = "这把 Key 已用 " + fmtLlmMoney(d2.usage || 0, "USD");
+    if (llmNum(d2.limit) !== null) t4 += "；上限 " + fmtLlmMoney(d2.limit, "USD");
+    else t4 += "；Key 未设消费上限";
+    if (llmNum(d2.limit_remaining) !== null) t4 += "；剩余额度 " + fmtLlmMoney(d2.limit_remaining, "USD");
+    if (llmNum(d2.usage_daily) !== null) t4 += "；今日 " + fmtLlmMoney(d2.usage_daily, "USD");
+    if (llmNum(d2.usage_monthly) !== null) t4 += "；本月 " + fmtLlmMoney(d2.usage_monthly, "USD");
+    return t4;
+  }
+  if (c.provider === "glm") {
+    var limits = (j.data && Array.isArray(j.data.limits)) ? j.data.limits : [];
+    var rows = limits.map(function (x) {
+      var pct = llmNum(x.percentage);
+      var rem = llmNum(x.remaining);
+      var name = x.type === "TOKENS_LIMIT" ? (x.unit === 6 ? "周 tokens" : "5 小时 tokens")
+        : x.type === "TIME_LIMIT" ? "工具次数" : (x.type || "额度");
+      if (pct !== null) return name + " 已用 " + pct + "%";
+      if (rem !== null) return name + " 剩余 " + fmtLlmCount(rem);
+      return "";
+    }).filter(Boolean);
+    return rows.length ? "套餐额度：" + rows.join("；") : "";
+  }
+  if (c.provider === "minimax") {
+    var remains = Array.isArray(j.model_remains) ? j.model_remains : [];
+    var row = remains.filter(function (x) { return x.model_name === "general"; })[0] || remains[0];
+    if (!row) return "";
+    var rows2 = [];
+    if (llmNum(row.current_interval_remaining_percent) !== null)
+      rows2.push("5 小时剩余 " + row.current_interval_remaining_percent + "%");
+    if (llmNum(row.current_weekly_remaining_percent) !== null)
+      rows2.push("周剩余 " + row.current_weekly_remaining_percent + "%");
+    return rows2.length ? "Token Plan：" + rows2.join("；") : "";
+  }
+  return "";
+}
+async function queryLlmBalance() {
+  var c = llmConfig();
+  var spec = llmBalanceSpec(c);
+  var result = $("llmBalanceResult"), btn = $("llmBalanceBtn");
+  if (!spec || !result) return;
+  if (!c.key) {
+    result.textContent = "先填 API Key 再查。";
+    result.className = "llm-usage-line err";
+    return;
+  }
+  llmBalanceBusy = true;
+  llmBalanceFor = llmUsageKeyOf(c);
+  if (btn) { btn.disabled = true; btn.textContent = "查询中…"; }
+  result.textContent = "正在向服务商查询…";
+  result.className = "llm-usage-line";
+  try {
+    var headers = {};
+    headers["Authorization"] = spec.auth === "raw" ? c.key : "Bearer " + c.key;
+    var r = await fetchT(spec.url, { method: "GET", headers: headers }, 20000);
+    var raw = await r.text(), j = null;
+    try { j = JSON.parse(raw); } catch (e) {}
+    if (!r.ok) {
+      var em = (j && j.error && (j.error.message || j.error.code)) ||
+        (j && (j.message || j.msg)) || ("HTTP " + r.status);
+      throw new Error(em);
+    }
+    var text = llmBalanceText(c, j);
+    if (!text) throw new Error("接口回了，但没有认出余额字段");
+    result.textContent = text + "（刚查）";
+    result.className = "llm-usage-line";
+  } catch (err) {
+    var hint = (c.provider === "glm" || c.provider === "minimax")
+      ? "这项只支持套餐 Key，普通按量 Key 查不到。" : "";
+    result.textContent = "查不到：" + (err && err.message ? err.message : "网络错误") +
+      "。" + hint + "本机累计不受影响。";
+    result.className = "llm-usage-line err";
+  } finally {
+    llmBalanceBusy = false;
+    if (btn) { btn.disabled = false; btn.textContent = spec.label; }
+  }
+}
 /* Providers disagree on optional params: Kimi K3 fixes temperature
    at 1.0 and 400s on any other value, OpenAI/Kimi want
    max_completion_tokens instead of max_tokens, thinking switches
@@ -19782,6 +20092,7 @@ async function llmChat(messages, opts) {
         if (r.status === 400 && repair < 3 && repairLlmBody(bodyObj, em)) continue;
         throw httpNetError("大模型", r.status, em, retryAfterMsOf(r));
       }
+      recordLlmUsage(c, j);
       var choice = j && j.choices && j.choices[0] ? j.choices[0] : null;
       var content = choice && choice.message ? choice.message.content : "";
       if (isAnthropic && j && Array.isArray(j.content)) {
@@ -20719,6 +21030,29 @@ function disconnectLlm() {
   if ($("optPolish")) $("optPolish").addEventListener("change", function () {
     syncVaultUI(); scheduleAutoSave();
   });
+  var balBtn = $("llmBalanceBtn");
+  if (balBtn) balBtn.addEventListener("click", queryLlmBalance);
+  var usageClear = $("llmUsageClearBtn"), usageArmTimer = null;
+  if (usageClear) usageClear.addEventListener("click", function () {
+    if (usageClear.textContent !== "再点一次清空") {
+      usageClear.textContent = "再点一次清空";
+      usageArmTimer = setTimeout(function () { usageClear.textContent = "清空统计"; }, 4000);
+      return;
+    }
+    clearTimeout(usageArmTimer);
+    usageClear.textContent = "清空统计";
+    try { window.localStorage.removeItem(LLM_USAGE_KEY); } catch (e) {}
+    llmBalanceFor = "";
+    syncLlmUsageUI();
+  });
+  ["llmProvider", "llmBase", "llmModel", "llmKey"].forEach(function (id) {
+    var el2 = $(id);
+    if (el2) {
+      el2.addEventListener("input", syncLlmUsageUI);
+      el2.addEventListener("change", syncLlmUsageUI);
+    }
+  });
+  syncLlmUsageUI();
   initLlmMemory();
   syncLlmConnState();
 })();
