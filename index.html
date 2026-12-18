@@ -3237,6 +3237,37 @@
         box-shadow:0 22px 44px -20px rgba(0,0,0,.9),
           inset 0 1px 0 rgba(255,255,255,.09) !important}
       ::selection{background:rgba(147,167,216,.38)}
+
+      /* ---- v2.5.5：边框自然化（歌词板不动） ----
+         截图里怪的是双层亮边：外层卡 border + inset 顶部高光
+         叠在一起像描了两圈。板外只留一层极淡边、去掉 inset
+         高光，内层卡靠底色区分不再描边，按钮边同步降淡。 */
+      .panel:not(#previewPanel),.steps,.import-deck,.intro-panel,.filebar,
+      .operator,.gh-repo-bar,.toast,.gh-top-menu,.actionbar{
+        border-color:rgba(255,255,255,.055) !important;
+        box-shadow:0 16px 40px -28px rgba(0,0,0,.9) !important}
+      .audio-card,.translate-box,.llm-box,.song-meta,.overwrite-gate,
+      .line,.gh-file,.comp,.stat,.feat{
+        border-color:rgba(255,255,255,.045) !important;
+        box-shadow:none !important}
+      .import-deck .audio-card,.import-deck .gh-repo,.panel .line{
+        border-color:transparent !important}
+      body .btn,body .chip,body .preset,body .filebar-toggle,
+      body .ui-lang-btn,body .gh-top-btn,body .op-chip,body .fchip{
+        border-color:rgba(255,255,255,.07) !important;
+        box-shadow:none !important}
+      body .btn.primary{border-color:transparent !important;
+        box-shadow:0 8px 22px -12px rgba(147,167,216,.55) !important}
+      .dropzone{border-color:rgba(147,167,216,.22) !important;
+        box-shadow:none !important}
+      .dz-icon,.feat-ic,.step .n{
+        border-color:rgba(255,255,255,.06) !important;box-shadow:none !important}
+      select,input[type="text"],input[type="search"],input[type="url"],
+      input[type="password"],textarea,.pastebox textarea,.seg,.ed-toolbar .search{
+        border-color:rgba(255,255,255,.07) !important;box-shadow:none !important}
+      /* 歌词板原样：恢复板内边框/高光，不吃上面降淡 */
+      #previewPanel .btn,#previewPanel .chip,.gh-pv .btn,.gh-pv .chip{
+        border-color:rgba(255,255,255,.14) !important}
     </style>
   </head>
   <body>
@@ -3867,7 +3898,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.5.4";
+var APP_VERSION = "v2.5.5";
 /* Brand logos: inline SVG marks per LLM provider (no external
    requests). Official brand marks (Simple Icons / Lobe Icons paths) so each provider /
    model is recognisable at chip size. */
