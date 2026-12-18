@@ -19857,7 +19857,13 @@ var LLM_QUOTA_OFFICIAL = {
   openai: "官方口径：组织用量/费用报表（按日），要组织 Admin Key；普通项目 Key 查不到余额，这里不查，饼图显示本机用量，余额去官方控制台看。",
   anthropic: "官方口径：组织用量/费用报表，要 Admin API Key；普通模型 Key 查不到余额，这里不查，饼图显示本机用量，余额去官方控制台看。",
   gemini: "官方口径：按项目限额 RPM/TPM/RPD（RPD 太平洋时间午夜重置）+ 付费账单；普通 Key 没有余额接口，这里不查，饼图显示本机用量，限额去 AI Studio 看。",
-  xai: "官方口径：团队预付 credits，要 Management Key + team_id；普通推理 Key 查不到余额，这里不查，饼图显示本机用量，余额去官方控制台看。"
+  xai: "官方口径：团队预付 credits，要 Management Key + team_id；普通推理 Key 查不到余额，这里不查，饼图显示本机用量，余额去官方控制台看。",
+  qwen: "官方口径：百炼免费额度按模型（快照）独立发放、各自看剩余与到期，另有 Token Plan Credits 与阿里云账户余额；DashScope 的 sk- 模型 Key 没有余额/额度查询接口，账户余额要阿里云 AccessKey 走 BSS 接口，这里不查，饼图显示本机用量，免费余量去百炼控制台「免费额度」页看。",
+  mimo: "官方口径：按量 sk- Key 查账户余额（现金+赠金+可用授信，冻结部分不可用）；Token Plan 的 tp-/ttp- Key 查本周期积分总额/已用/剩余。点按钮按 Key 类型自动选官方接口；小米财务接口未开放浏览器跨域，被拦时去 MiMo 平台看，饼图显示本机用量。",
+  hunyuan: "官方口径：混元在腾讯云 TokenHub 按 token 后付费/资源包抵扣（免费包优先），Token Plan 套餐另有周期积分；额度/用量查询要腾讯云 SecretId+SecretKey 签名，模型 API Key 查不到，这里不查，饼图显示本机用量，资源包与账单去腾讯云控制台看。",
+  doubao: "官方口径：方舟按 token 后付费，免费额度/资源包与 Coding/Agent Plan 套餐窗口（5 小时/周/月）分开算；余额与套餐用量要火山引擎 AK/SK 签名查 OpenAPI，ark- 模型 Key 查不到，这里不查，饼图显示本机用量，去火山方舟控制台看。",
+  ernie: "官方口径：千帆免费额度按模型独立发放（各模型剩余与有效期分开），超出按 token 后付费扣百度智能云账户；千帆模型 Key 没有公开余额/额度查询接口，这里不查，饼图显示本机用量，免费余量去千帆控制台模型详情/配额页看。",
+  spark: "官方口径：星辰 MaaS 免费额度按模型领取（到期清零）、超出按 token 计费，Coding/Token Plan 另有 5 小时/周/月窗口与积分；讯飞没有公开用量/余额查询接口，模型 Key 查不到，这里不查，饼图显示本机用量，去星辰 MaaS 控制台看剩余额度。"
 };
 function llmQuotaOfficialText(c) {
   return LLM_QUOTA_OFFICIAL[c.provider] ||
@@ -19878,6 +19884,18 @@ function llmBalanceSpec(c) {
     return { url: base + "/key", label: "查额度", auth: "bearer" };
   if (c.provider === "glm")
     return { url: origin + "/api/monitor/usage/quota/limit", label: "查套餐额度", auth: "raw" };
+  if (c.provider === "mimo") {
+    /* 官方账务接口：sk- 查余额，tp-/ttp- 查套餐积分，两把 Key 不通用。 */
+    var isPlan = /^(tp|ttp)-/.test(String(c.key || "")) || /token-plan/.test(base);
+    if (isPlan) {
+      var planBase = /token-plan/.test(base) ? base
+        : "https://token-plan-cn.xiaomimimo.com/v1";
+      return { url: planBase + "/platform/token_plan", label: "查套餐额度", auth: "bearer" };
+    }
+    var payBase = /xiaomimimo\.com/.test(base) && !/token-plan/.test(base) ? base
+      : "https://api.xiaomimimo.com/v1";
+    return { url: payBase + "/platform/balance", label: "查余额", auth: "bearer" };
+  }
   if (c.provider === "minimax") {
     var host = origin.indexOf("minimaxi.com") >= 0 ? "https://api.minimaxi.com"
       : "https://www.minimax.io";
@@ -20044,6 +20062,36 @@ function llmBalanceQuota(c, j) {
       note: "智谱 Coding Plan 是 5 小时 + 每周两层积分窗口，饼图画较紧的一层（" +
         best.name + "），两层数字见下方文字。" };
   }
+  if (c.provider === "mimo") {
+    if (j.quota && llmNum(j.quota.total_credits) !== null) {
+      var tq = llmNum(j.quota.total_credits) || 0,
+          uq = llmNum(j.quota.used_credits) || 0,
+          rq = llmNum(j.quota.remaining_credits);
+      if (rq === null) rq = Math.max(0, tq - uq);
+      if (!(tq > 0)) return null;
+      var pctq = uq / tq * 100;
+      return { pct: pctq, center: Math.round(pctq) + "%",
+        centerLabel: "本周期积分已用",
+        aLabel: "已用积分", aValue: fmtLlmCount(uq), aPct: Math.round(pctq) + "%",
+        bLabel: "剩余积分", bValue: fmtLlmCount(rq), bPct: Math.round(100 - pctq) + "%",
+        note: "MiMo Token Plan 按周期积分算（含补偿积分），总额 " + fmtLlmCount(tq) +
+          " 积分；积分按模型折算扣减，不是 token 数。" };
+    }
+    var minfos = Array.isArray(j.balance_infos) ? j.balance_infos : [];
+    if (!minfos.length) return null;
+    var mx = minfos[0], mcur = mx.currency || "CNY";
+    var cashM = llmNum(mx.cash_balance) || 0,
+        giftM = (llmNum(mx.gift_balance) || 0) + (llmNum(mx.credit_available) || 0),
+        frozenM = llmNum(mx.frozen_balance) || 0;
+    var specM = moneySpec("现金余额", cashM, "赠金+可用授信", giftM, mcur,
+      "MiMo 按量是账户余额、没有总额度，饼图是余额构成，不是已用比例；总可用 " +
+      fmtLlmMoney(mx.total_available, mcur) +
+      (frozenM > 0 ? "，其中冻结 " + fmtLlmMoney(frozenM, mcur) + " 暂不可用" : "") + "。");
+    if (specM && llmNum(mx.total_available) !== null)
+      specM.center = fmtLlmMoney(mx.total_available, mcur);
+    if (specM) specM.centerLabel = "总可用余额";
+    return specM;
+  }
   if (c.provider === "minimax") {
     var remains = Array.isArray(j.model_remains) ? j.model_remains : [];
     var row = remains.filter(function (x) { return x.model_name === "general"; })[0] || remains[0];
@@ -20183,6 +20231,27 @@ function llmBalanceText(c, j) {
     }).filter(Boolean);
     return rows.length ? "套餐额度：" + rows.join("；") : "";
   }
+  if (c.provider === "mimo") {
+    if (j.quota && llmNum(j.quota.total_credits) !== null) {
+      var tm = "套餐积分：已用 " + fmtLlmCount(j.quota.used_credits || 0) +
+        " / 总额 " + fmtLlmCount(j.quota.total_credits) +
+        "，剩余 " + fmtLlmCount(j.quota.remaining_credits || 0);
+      if (j.plan_code) tm += "（" + j.plan_code + "）";
+      if (j.period && j.period.end_at) tm += "；周期至 " + j.period.end_at;
+      return tm;
+    }
+    var minfos2 = Array.isArray(j.balance_infos) ? j.balance_infos : [];
+    if (!minfos2.length) return "";
+    return minfos2.map(function (x) {
+      var curM = x.currency || "CNY";
+      var tM = "总可用 " + fmtLlmMoney(x.total_available, curM);
+      if (llmNum(x.cash_balance) !== null) tM += "（现金 " + fmtLlmMoney(x.cash_balance, curM) + "）";
+      if (llmNum(x.gift_balance) !== null) tM += "；赠金 " + fmtLlmMoney(x.gift_balance, curM);
+      if (llmNum(x.frozen_balance) > 0) tM += "；冻结 " + fmtLlmMoney(x.frozen_balance, curM);
+      if (llmNum(x.credit_available) > 0) tM += "；可用授信 " + fmtLlmMoney(x.credit_available, curM);
+      return tM;
+    }).join("；") + (j.is_available === false ? "；当前无可用余额" : "");
+  }
   if (c.provider === "minimax") {
     var remains = Array.isArray(j.model_remains) ? j.model_remains : [];
     var row = remains.filter(function (x) { return x.model_name === "general"; })[0] || remains[0];
@@ -20255,7 +20324,10 @@ async function queryLlmBalance() {
     result.className = "llm-usage-line";
   } catch (err) {
     var hint = (c.provider === "glm" || c.provider === "minimax")
-      ? "这项只支持套餐 Key，普通按量 Key 查不到。" : "";
+      ? "这项只支持套餐 Key，普通按量 Key 查不到。"
+      : c.provider === "mimo"
+      ? "MiMo 官方财务接口未开放浏览器跨域，网页直查可能被浏览器拦下；余额/套餐去 MiMo 平台看。sk- 与 tp- Key 也不能混查。"
+      : "";
     if (llmQuotaPieFor === llmUsageKeyOf(c)) { llmQuotaPie = null; llmQuotaPieFor = ""; }
     syncLlmUsageUI();
     result.textContent = "查不到官方额度：" + (err && err.message ? err.message : "网络错误") +
