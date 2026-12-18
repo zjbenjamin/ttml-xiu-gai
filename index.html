@@ -4974,6 +4974,36 @@
       @media (prefers-reduced-motion:reduce){
         #previewPanel .pv-line.active,
         #previewPanel .pv-line[data-dist="1"]{will-change:auto}}
+
+      /* ---- Apple Music 高亮动画（终调）----
+         当前行明显放大、唱过纯白、未唱压到约四成灰，
+         填充前沿带一线亮边软扫过（羽化约词宽 15%，
+         唱到九成才全白，不提前亮完）；下一行还能读、
+         上方唱过的退得更快。注音未唱保留五成半白。 */
+      #previewPanel .pv-line{transform:scale(.994)}
+      #previewPanel .pv-line.active{transform:scale(1.02)}
+      #previewPanel .pv-line[data-dist="1"]{opacity:.58 !important;filter:blur(.7px) !important}
+      #previewPanel .pv-line[data-dist="2"]{opacity:.42 !important;filter:blur(1.6px) !important}
+      #previewPanel .pv-line[data-dist="3"]{opacity:.30 !important;filter:blur(2.6px) !important}
+      #previewPanel .pv-line[data-dist="far"]{opacity:.22 !important;filter:blur(3.6px) !important}
+      #previewPanel .pv-line.done[data-dist="1"]{opacity:.30 !important;filter:blur(1.8px) !important}
+      #previewPanel .pv-line.done[data-dist="2"]{opacity:.18 !important;filter:blur(3px) !important}
+      #previewPanel .pv-line.done[data-dist="3"]{opacity:.12 !important;filter:blur(4px) !important}
+      #previewPanel .pv-line.done[data-dist="far"]{opacity:.09 !important;filter:blur(5px) !important}
+      #previewPanel .pv-line .kw,
+      #previewPanel .pv-line .pv-bg .kw{
+        background-image:linear-gradient(90deg,
+          #ffffff max(calc(var(--p,0%) * 1.3 - 15%),0%),
+          rgba(255,255,255,.94) max(calc(var(--p,0%) * 1.3 - 3%),0%),
+          rgba(255,255,255,.42) calc(var(--p,0%) * 1.3)) !important}
+      #previewPanel .pv-line .pv-roman .kw,
+      #previewPanel .pv-line .pv-bg-roman .kw{
+        background-image:linear-gradient(90deg,
+          #ffffff max(calc(var(--p,0%) * 1.3 - 15%),0%),
+          rgba(255,255,255,.94) max(calc(var(--p,0%) * 1.3 - 3%),0%),
+          rgba(255,255,255,.55) calc(var(--p,0%) * 1.3)) !important}
+      @media (prefers-reduced-motion:reduce){
+        #previewPanel .pv-line,#previewPanel .pv-line.active{transform:none !important}}
     </style>
   </head>
   <body>
@@ -14089,8 +14119,8 @@ function pvTailEnsureItems() {
     var bg = el.querySelector(".pv-bg-wrap");
     return { el: el, idx: parseInt(el.getAttribute("data-pv"), 10),
       y: 0, vy: 0, target: 0, written: null,
-      scale: el.classList.contains("active") ? 1.012 : 0.996,
-      wantScale: el.classList.contains("active") ? 1.012 : 0.996,
+      scale: el.classList.contains("active") ? 1.02 : 0.994,
+      wantScale: el.classList.contains("active") ? 1.02 : 0.994,
       bgWrap: bg,
       bgY: 0, bgVy: 0, bgTarget: 0, bgWritten: null };
   });
@@ -14126,7 +14156,7 @@ function pvTailKick(vel, focusEl) {
   var hi = pos >= 0 ? Math.min(pvTail.items.length - 1, pos + 5)
                     : pvTail.items.length - 1;
   for (var i2 = lo; i2 <= hi; i2++) { var it = pvTail.items[i2];
-    it.wantScale = it.el.classList.contains("active") ? 1.012 : 0.996;
+    it.wantScale = it.el.classList.contains("active") ? 1.02 : 0.994;
     var signed = pos >= 0 ? i2 - pos : 0;
     var dist = Math.abs(signed);
     if (dist > 4) { it.target = 0; it.bgTarget = 0; continue; }
@@ -14167,7 +14197,7 @@ function pvTailStep(ts) {
                     : pvTail.items.length - 1;
   for (var i2 = lo; i2 <= hi; i2++) { var it = pvTail.items[i2];
     var wantScale = it.wantScale != null ? it.wantScale
-      : (it.el.classList.contains("active") ? 1.012 : 0.996);
+      : (it.el.classList.contains("active") ? 1.02 : 0.994);
     if (!it.y && !it.bgY && !it.target && !it.bgTarget &&
         it.scale === wantScale) continue;
     /* 非线性指数趋近：tau 随离当前行的距离增大（后行拖尾更久，
@@ -14364,8 +14394,8 @@ function scrollPreviewToLine(el, force, instant, keepRecenter) {
   }
   var anim = { target: target, from: body.scrollTop, x: body.scrollTop,
                vel: 0, raf: 0, start: 0, el: el, keepRecenter: !!keepRecenter,
-               dur: Math.max(700, Math.min(1080,
-                      640 + Math.abs(target - body.scrollTop) * 0.6)) };
+               dur: Math.max(620, Math.min(950,
+                      560 + Math.abs(target - body.scrollTop) * 0.55)) };
   pvScrollAnim = anim;
   function step(ts) {
     if (pvScrollAnim !== anim) return;
@@ -14690,7 +14720,7 @@ function pvKwEmphasis(c, t, on) {
   var target = 0;
   if (on && !pvReducedMotion) {
     var into = t - c.b, remain = c.e - t;
-    var atk = Math.min(Math.max(into / 0.55, 0), 1);
+    var atk = Math.min(Math.max(into / 0.4, 0), 1);
     var u = atk - 1;
     var env = 1 + 2.2 * u * u * u + 1.2 * u * u; /* easeOutBack, 轻过冲 */
     var rel = Math.min(Math.max(remain / 0.5, 0), 1);
@@ -14699,10 +14729,10 @@ function pvKwEmphasis(c, t, on) {
     if (c.long === undefined) c.long = c.el.classList.contains("long");
     if (c.long) {
       var sustain = Math.min(Math.max(into / 1.1, 0), 1) * rel;
-      target = 0.036 * env +
-        0.008 * Math.sin(into / 4.4 * Math.PI * 2 - Math.PI / 2) * sustain;
+      target = 0.045 * env +
+        0.010 * Math.sin(into / 4.4 * Math.PI * 2 - Math.PI / 2) * sustain;
     } else {
-      target = 0.013 * env;
+      target = 0.020 * env;
     }
     if (target < 0) target = 0;
   }
@@ -14785,10 +14815,10 @@ var PV_FADE_WIN = 0.7;
 /* 参考 Apple Music（golden hour）：上下不对称——下方未唱行
    还能读（下一行约半亮、轻糊），上方唱过的行退得更快更糊，
    视线自然被当前行和下一行带走。 */
-var PV_FADE_OP = [1, 0.52, 0.38, 0.28, 0.20];
-var PV_FADE_BLUR = [0, 0.9, 1.9, 2.9, 4.0];
-var PV_FADE_OP_UP = [1, 0.34, 0.20, 0.14, 0.10];
-var PV_FADE_BLUR_UP = [0, 1.6, 2.8, 3.8, 4.8];
+var PV_FADE_OP = [1, 0.58, 0.42, 0.30, 0.22];
+var PV_FADE_BLUR = [0, 0.7, 1.6, 2.6, 3.6];
+var PV_FADE_OP_UP = [1, 0.30, 0.18, 0.12, 0.09];
+var PV_FADE_BLUR_UP = [0, 1.8, 3.0, 4.0, 5.0];
 function pvSmoother(k) {
   k = k < 0 ? 0 : (k > 1 ? 1 : k);
   return k * k * k * (k * (k * 6 - 15) + 10);
