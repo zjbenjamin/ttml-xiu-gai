@@ -1294,6 +1294,10 @@
       .ghx-line.voice-center .ghx-roman{text-align:center}
       .ghx-tr{color:#dbe6ff;font-size:14px;line-height:1.6;margin-top:7px;overflow-wrap:break-word}
       .ghx-bg{color:#f3c6dc;font-size:14px;line-height:1.6;margin-top:7px;overflow-wrap:break-word}
+      .pv-bg-roman,.ghx-bg-roman{color:#ffffff !important;font-size:11px;letter-spacing:.1em;line-height:1.5;margin-top:6px;overflow-wrap:anywhere}
+      .pv-bg-roman .kw,.ghx-bg-roman .kw{color:#ffffff !important}
+      .pv-bg .rw-roman,.ghx-bg .rw-roman,.pv-bg .rw-rt,.ghx-bg .rw-rt,.pv-bg rt,.ghx-bg rt{color:#ffffff !important}
+      .pv-bg-tr,.ghx-bg-tr{margin-top:2px}
       .ghx-bg .ghx-chip{margin-right:6px;vertical-align:1px}
       .ghx-line *{color:inherit;-webkit-text-fill-color:currentColor;background:none!important;
         transform:none!important;animation:none!important;filter:none!important;opacity:1!important}
@@ -3096,10 +3100,21 @@
         -webkit-background-clip:text !important;background-clip:text !important;
         transform:none !important;filter:none !important;transition:none !important;
         text-shadow:none}
-      #previewPanel .pv-line .kw.on,#previewPanel .pv-line .pv-bg .kw.on{
-        text-shadow:0 0 14px rgba(255,255,255,.45)}
+      /* 短音只平滑填充、不高亮：正在唱/已唱完的普通字无光晕、
+         无放大；只有停留长的长音（.long，≥0.9s）才光晕高亮，
+         主行/背景/注音一致。光晕用静态 text-shadow，不动画
+         filter，避免闪烁。 */
+      #previewPanel .pv-line .kw.on,#previewPanel .pv-line .pv-bg .kw.on,
       #previewPanel .pv-line .kw.done,#previewPanel .pv-line .pv-bg .kw.done{
-        text-shadow:0 0 10px rgba(255,255,255,.22)}
+        text-shadow:none !important;filter:none !important;transform:none !important}
+      /* 手动点歌词快速平滑定位：容器不吃全局 smooth，
+         由 JS 短时缓动驱动，不瞬移也不慢滑 */
+      #previewPanel .pv-body{scroll-behavior:auto !important}
+      #previewPanel .pv-line .kw.long.on,
+      #previewPanel .pv-line .pv-bg .kw.long.on,
+      #previewPanel .pv-line .pv-roman .kw.long.on,
+      #previewPanel .pv-line .pv-bg-roman .kw.long.on{
+        text-shadow:0 0 10px rgba(255,255,255,.55),0 0 22px rgba(255,255,255,.30) !important}
       #previewPanel .pv-line .pv-bg{color:#ffffff !important}
       @supports not ((-webkit-background-clip:text) or (background-clip:text)){
         #previewPanel .pv-line .kw,#previewPanel .pv-line .pv-bg .kw{
@@ -3132,6 +3147,43 @@
       .gh-search .btn{flex:none;height:44px;min-height:44px;padding:0 20px;border-radius:999px;
         display:inline-flex;align-items:center;justify-content:center;font-size:14.5px}
       .gh-search .btn.ghost{padding:0 14px;color:rgba(255,255,255,.78) !important}
+
+      /* ---- v2.4.9：整页滚动性能 ----
+         卡顿主因是几十上百个 backdrop-filter 毛玻璃（每行歌词
+         卡、每个按钮/输入框都在滚动时重算模糊）+ 固定背景层
+         无限漂移动画。保留深色毛玻璃观感，但：
+         ① 背景渐变静止、不再漂移，层尺寸收到视口内；
+         ② 重复元素（歌词行卡/按钮/输入框/贡献行）去掉
+            backdrop-filter，改半透明深色底，视觉几乎不变；
+         ③ 大面板保留毛玻璃但模糊 20px→12px；
+         ④ 长列表行 content-visibility 跳过屏外渲染；
+         ⑤ 去掉面板 box-shadow/opacity 过渡，滚动不叠动画。 */
+      body::before{inset:0 !important;animation:none !important;
+        transform:translateZ(0)}
+      .line,.gh-file,.btn,.chip,.preset,.filebar-toggle,.ui-lang-btn,
+      .gh-top-btn,.dropzone,.pastebox textarea,select,
+      input[type="text"],input[type="search"],input[type="url"],
+      input[type="password"],textarea,.seg,.seg button,.ed-toolbar .search{
+        backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+      .panel,.steps,.import-deck,.intro-panel,.filebar,.operator,
+      .gh-repo-bar,.audio-card,.translate-box,.llm-box,.overwrite-gate,
+      .actionbar,.toast,.gh-top-menu,.ed-toolbar{
+        backdrop-filter:blur(12px) saturate(1.05) brightness(.85) !important;
+        -webkit-backdrop-filter:blur(12px) saturate(1.05) brightness(.85) !important}
+      .line{content-visibility:auto;contain-intrinsic-size:auto 190px}
+      .gh-file{content-visibility:auto;contain-intrinsic-size:auto 76px}
+      .panel,.steps,.import-deck,.gh-repo-bar,.gh-file,.line{
+        transition:border-color .25s ease !important}
+      .btn,.chip,.preset,.ui-lang-btn,.gh-top-btn,.filebar-toggle,.seg button{
+        transition:background-color .2s ease,border-color .2s ease,
+          color .2s ease,transform .2s ease !important}
+      @media (max-width:760px){
+        /* 手机上大面板也去掉毛玻璃：滚动跟手优先，底色加深补偿 */
+        .panel,.steps,.import-deck,.intro-panel,.filebar,.operator,
+        .gh-repo-bar,.audio-card,.translate-box,.llm-box,.overwrite-gate,
+        .actionbar,.ed-toolbar{
+          backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+      }
     </style>
   </head>
   <body>
@@ -3762,7 +3814,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.4.8";
+var APP_VERSION = "v2.4.9";
 /* Brand logos: inline SVG marks per LLM provider (no external
    requests). Official brand marks (Simple Icons / Lobe Icons paths) so each provider /
    model is recognisable at chip size. */
@@ -4051,6 +4103,20 @@ function findBgTrans(bgEl) {
   var all = bgEl.getElementsByTagName("*"), i;
   for (i = 0; i < all.length; i++) if (isTransEl(all[i])) return all[i];
   return null;
+}
+function findBgRoman(bgEl) {
+  if (!bgEl) return null;
+  var all = bgEl.getElementsByTagName("*"), i;
+  for (i = 0; i < all.length; i++) if (isRomanEl(all[i])) return all[i];
+  return null;
+}
+/* 背景译文不带括号：整行外层 （）/() 以及括号里的引号一并去掉，
+   显示、生成、导出共用（"走我自己的路" 不留 ("…") 形状） */
+function stripBgTranslationParens(text) {
+  var t = stripWrapParens(text);
+  t = t.replace(/^[\s"'\u201c\u201d\u2018\u2019\u300c\u300d\u300e\u300f]+/, "")
+       .replace(/[\s"'\u201c\u201d\u2018\u2019\u300c\u300d\u300e\u300f]+$/, "").trim();
+  return stripWrapParens(t);
 }
 /* Text of an element, skipping subtrees matched by any test. */
 function textExcluding(el, tests) {
@@ -5918,6 +5984,60 @@ function romanBodyUnits(line) {
   }
   return effectiveBodyUnits(line);
 }
+/* 背景歌词注音：把背景行适配成一条普通歌词行，生成 / 校验 /
+   分段 / 显示全部复用主行同一套引擎——语言严格绑定、英语不注、
+   逐背景段一一对齐，规则与主行完全一致，不另写一套。 */
+function bgRomanLine(line) {
+  if (!line || line.bg === null || line.bg === undefined) return null;
+  var timed = line.bgTimed || [];
+  return {
+    _isBgRoman: true, _parentLine: line,
+    agent: line.agent || "", key: line.key || "",
+    begin: timed.length ? timed[0].begin : (line.begin || ""),
+    end: timed.length ? timed[timed.length - 1].end : (line.end || ""),
+    segments: [], mainText: String(line.bg || ""), editedMain: null,
+    roman: line.bgRoman !== undefined ? line.bgRoman : null,
+    romanOrig: line.bgRomanOrig !== undefined ? line.bgRomanOrig : null,
+    romanRaw: line.bgRomanRaw !== undefined ? line.bgRomanRaw : null,
+    romanTimedRaw: line.bgRomanTimedRaw || null,
+    romanLang: line.bgRomanLang || "",
+    romanSource: line.bgRomanSource || null,
+    romanTimed: line.bgRomanTimed || [],
+    romanGaps: line.bgRomanGaps || [],
+    romanTimedCover: !!line.bgRomanTimedCover,
+    romanMissing: line.bgRomanMissing || [],
+    translation: null, bg: null, bgTranslation: null,
+    timedSpans: timed, timedGaps: line.bgGaps || [],
+    timedCover: !!line.bgTimedCover,
+    hasRuby: timed.some(function (u) { return !!u.hasRuby; }),
+    syllUnits: null, syllCount: 0,
+    _docLang: line._docLang || "", _hintLines: line._hintLines || null,
+    _metaBlock: line._metaBlock, _romanSkip: line._romanSkip || null,
+    _romanSkipUser: line._romanSkipUser || null,
+    _romanSplitCache: line._bgRomanSplitCache || null
+  };
+}
+function bgRomanCandidate(line) {
+  if (!line || line.bg === null || line.bg === undefined || isCreditLine(line)) return false;
+  var pseudo = bgRomanLine(line);
+  return !!pseudo && romanCandidate(String(line.bg || "").trim(), pseudo);
+}
+function applyBgRomanResult(line, segRes, rom, lang) {
+  var pseudo = bgRomanLine(line);
+  if (!pseudo) return;
+  applyRomanResult(pseudo, segRes, rom, lang);
+  line.bgRoman = pseudo.roman;
+  line.bgRomanOrig = pseudo.romanOrig;
+  line.bgRomanRaw = pseudo.romanRaw;
+  line.bgRomanTimedRaw = pseudo.romanTimedRaw;
+  line.bgRomanTimed = pseudo.romanTimed;
+  line.bgRomanGaps = pseudo.romanGaps;
+  line.bgRomanTimedCover = pseudo.romanTimedCover;
+  line.bgRomanMissing = pseudo.romanMissing;
+  line.bgRomanSource = pseudo.romanSource;
+  line.bgRomanLang = romanLangTag(lang) || line.bgRomanLang || defaultRomanLang(line.bg || "");
+  line._bgRomanSplitCache = null;
+}
 /* 拉丁词不注音：英语等拉丁字母词本身可读，韩英 / 日英混排只注
    非拉丁的目标语言词。生成、显示、导出共用这一道清理：纯拉丁
    正文段的注音一律清空；混在同一正文段里的拉丁词，把注音里
@@ -7303,7 +7423,15 @@ function buildModel(doc, fileName) {
   var head = headTextMaps(doc);
   var lines = ps.map(function (p) {
     var segs = collectSegments(p);
-    var romanEl = findSpecial(p, isRomanEl);
+    var bgEl0 = findSpecial(p, isBgEl);
+    var allRomanEls = [];
+    var pAllR = p.getElementsByTagName("*"), ri2;
+    for (ri2 = 0; ri2 < pAllR.length; ri2++) if (isRomanEl(pAllR[ri2])) allRomanEls.push(pAllR[ri2]);
+    var inBgRomanEls = allRomanEls.filter(function (el) { return !!bgEl0 && isInside(el, p, isBgEl); });
+    var outBgRomanEls = allRomanEls.filter(function (el) { return !(bgEl0 && isInside(el, p, isBgEl)); });
+    var romanEl = outBgRomanEls.length ? outBgRomanEls[0] : null;
+    var bgRomanEl = inBgRomanEls.length ? inBgRomanEls[0]
+      : (bgEl0 && outBgRomanEls.length > 1 ? outBgRomanEls[1] : findBgRoman(bgEl0));
     var transEl = findMainTrans(p);
     /* head-stored counterparts, used only when the line itself carries
        no inline x-roman / x-translation span */
@@ -7401,6 +7529,8 @@ function buildModel(doc, fileName) {
             var bsegs = collectSegments(c);
             bgTimed.push({
               text: bsegs.map(function (s) { return s.text; }).join(""),
+              segs: bsegs,
+              hasRuby: bsegs.some(function (s) { return !!s.ruby; }),
               begin: c.getAttribute("begin") || "",
               end: c.getAttribute("end") || ""
             });
@@ -7452,8 +7582,64 @@ function buildModel(doc, fileName) {
       }
       romanText = String(romanText).replace(/\s+/g, " ").trim() || null;
     }
-    var romanTimed = headRoman ? headRoman.timed : [];
+    var romanTimed = headRoman ? headRoman.timed.slice() : [];
+    /* 背景注音解析：行内 x-roman（嵌在 x-bg 里或停在旁边）优先；
+       头部条目里与背景段 begin/end 完全对齐的 span 归背景，
+       其余归主行——同一条目可同时带主行与背景注音 */
+    var bgRomanText = null, bgRomanTimed = [], bgRomanLang = "", bgRomanSource = null;
+    if (bgRomanEl) {
+      bgRomanText = String(bgRomanEl.textContent || "").replace(/\s+/g, " ").trim() || null;
+      var brSpans = [], brAll = bgRomanEl.getElementsByTagName("*"), brI;
+      for (brI = 0; brI < brAll.length; brI++) {
+        if (brAll[brI].localName === "span" && brAll[brI].hasAttribute("begin")) {
+          brSpans.push({ text: String(brAll[brI].textContent || "").trim(),
+            begin: brAll[brI].getAttribute("begin") || "",
+            end: brAll[brI].getAttribute("end") || "" });
+        }
+      }
+      if (brSpans.length) {
+        bgRomanTimed = brSpans;
+        var brSpaced = brSpans.map(function (u) { return u.text; })
+          .filter(function (x) { return x !== ""; }).join(" ");
+        if (brSpaced && stripWs(brSpaced) === stripWs(bgRomanText || "")) bgRomanText = brSpaced;
+      }
+      bgRomanLang = normalizeRomanLangTag(bgRomanEl.getAttribute("xml:lang") || "");
+      bgRomanSource = "inline";
+    }
+    if (key && head.roman.__all && head.roman.__all[key] && bgTimed.length) {
+      var bgTimeKeys = {};
+      bgTimed.forEach(function (u) { bgTimeKeys[u.begin + "|" + u.end] = true; });
+      var mainTimeKeys = {};
+      timedSpans.forEach(function (u) { mainTimeKeys[u.begin + "|" + u.end] = true; });
+      head.roman.__all[key].forEach(function (entry) {
+        var bgSpans = (entry.timed || []).filter(function (t) {
+          return bgTimeKeys[t.begin + "|" + t.end] && !mainTimeKeys[t.begin + "|" + t.end];
+        });
+        if (!bgSpans.length) return;
+        if (!bgRomanText) {
+          bgRomanTimed = bgSpans.slice();
+          bgRomanText = bgSpans.map(function (t) { return String(t.text || "").trim(); })
+            .filter(function (x) { return x !== ""; }).join(" ") || null;
+          bgRomanLang = entry.lang || bgRomanLang;
+          bgRomanSource = "head";
+        }
+        if (headRoman && entry === headRoman) {
+          romanTimed = romanTimed.filter(function (t) {
+            return !(bgTimeKeys[t.begin + "|" + t.end] && !mainTimeKeys[t.begin + "|" + t.end]);
+          });
+          if (romanText !== null && romanText !== undefined && bgRomanText &&
+              stripWs(romanText).length > stripWs(bgRomanText).length &&
+              stripWs(romanText).slice(-stripWs(bgRomanText).length) === stripWs(bgRomanText)) {
+            romanText = romanTimed.map(function (t) { return String(t.text || "").trim(); })
+              .filter(function (x) { return x !== ""; }).join(" ") || null;
+          } else if (!romanTimed.length && entry.timed.length === bgSpans.length && !romanEl) {
+            romanText = null;
+          }
+        }
+      });
+    }
     var romanUnitsText = romanTimed.map(function (u) { return u.text; }).join("");
+    var bgRomanUnitsText = bgRomanTimed.map(function (u) { return u.text; }).join("");
     var transText = transEl ? transEl.textContent : (headTrans ? headTrans.text : null);
     /* 头部多语言译文盒（<translations> 里同 key 的其他语言）：
        主译文只取一盒，其余也要上歌词板，不能有译文却看不到 */
@@ -7493,7 +7679,17 @@ function buildModel(doc, fileName) {
       transLang: transEl ? (transEl.getAttribute("xml:lang") || "") : (headTrans ? headTrans.lang : ""),
       transSource: transEl ? "inline" : (headTrans ? "head" : null),
       bg: bgText,
-      bgTranslation: bgTransEl ? stripWrapParens(bgTransEl.textContent) : null,
+      bgRoman: bgRomanText,
+      bgRomanOrig: bgRomanText,
+      bgRomanRaw: bgRomanText,
+      bgRomanTimedRaw: bgRomanTimed.length ? bgRomanTimed.map(function (t) { return { text: t.text, begin: t.begin, end: t.end }; }) : null,
+      bgRomanLang: bgRomanLang,
+      bgRomanSource: bgRomanSource,
+      bgRomanTimed: bgRomanTimed,
+      bgRomanGaps: bgRomanTimed.length ? interUnitGaps(bgRomanText || "", bgRomanTimed) : [],
+      bgRomanTimedCover: bgRomanTimed.length > 0 && bgRomanText !== null && stripWs(bgRomanUnitsText) === stripWs(bgRomanText),
+      bgRomanMissing: [],
+      bgTranslation: bgTransEl ? stripBgTranslationParens(bgTransEl.textContent) : null,
       bgTransLang: bgTransEl ? (bgTransEl.getAttribute("xml:lang") || "") : "",
       extraTrans: extraTransEls.map(function (el) { return el.textContent; }),
       headExtraTrans: headExtraTrans,
@@ -7521,6 +7717,7 @@ function buildModel(doc, fileName) {
   lines.forEach(function (l) {
     if (l.romanSource === "head" && l.roman) romanCount++;
     else if (l._miaoFromTrans && l.roman) romanCount++;
+    if (l.bgRomanSource === "head" && l.bgRoman && l.romanSource !== "head") romanCount++;
     if (l.transSource === "head" && l.translation && String(l.translation).trim()) transCount++;
     if (l._transAttribution && l.transSource === "inline" && !l.translation) {
       transCount = Math.max(0, transCount - 1);
@@ -7587,6 +7784,38 @@ function buildModel(doc, fileName) {
     });
     l.romanTimedCover = true;
     l._romanSplitCache = null;
+  });
+  /* 背景注音载入清理与主行一致：英语等拉丁词注音清掉，
+     逐背景段对齐；romanOrig 同步移动不算手改 */
+  lines.forEach(function (l) {
+    if (!l.bgRoman || !String(l.bgRoman).trim()) return;
+    var pseudo = bgRomanLine(l);
+    if (!pseudo) return;
+    var spacedBg = spacedRomanText(pseudo);
+    if (spacedBg && spacedBg !== l.bgRoman) {
+      l.bgRoman = spacedBg; l.bgRomanOrig = spacedBg; pseudo.roman = spacedBg; pseudo.romanOrig = spacedBg;
+    }
+    var bodyBg = romanBodyUnits(pseudo);
+    if (!bodyBg.length) {
+      if (!romanCandidate(l.bg || "", pseudo)) {
+        l.bgRoman = ""; l.bgRomanOrig = ""; l.bgRomanRaw = "";
+        l.bgRomanTimed = []; l.bgRomanTimedRaw = null; l.bgRomanTimedCover = false;
+      }
+      return;
+    }
+    var partsBg = splitRomanToBodySpans(pseudo);
+    if (!partsBg) return;
+    var cleanedBg = partsBg.filter(function (x) { return !!x; }).join(" ");
+    if (cleanedBg === String(l.bgRoman).trim()) return;
+    l.bgRoman = cleanedBg; l.bgRomanOrig = cleanedBg; l.bgRomanRaw = cleanedBg;
+    l.bgRomanTimed = bodyBg.map(function (u, i) {
+      return { text: partsBg[i] || "", begin: u.begin, end: u.end };
+    });
+    l.bgRomanTimedRaw = l.bgRomanTimed.map(function (t) {
+      return { text: t.text, begin: t.begin, end: t.end };
+    });
+    l.bgRomanTimedCover = true;
+    l._bgRomanSplitCache = null;
   });
   /* head agent definitions （声部）: id -> {type, name}. Display
      only — export keeps the file's own agent data untouched. */
@@ -7831,8 +8060,15 @@ function ensureJaRomanBox(doc, langTag) {
     return sibling;
   }
   var head = allByLocalName(doc, "head")[0];
-  if (!head) return null;
   var TTML_NS = "http://www.w3.org/ns/ttml";
+  if (!head) {
+    /* 无 head 的文件也要能写头部注音：补建 head 插到 body 前 */
+    head = doc.createElementNS(TTML_NS, "head");
+    var bodyEl = allByLocalName(doc, "body")[0];
+    if (bodyEl && bodyEl.parentNode) bodyEl.parentNode.insertBefore(head, bodyEl);
+    else if (doc.documentElement) doc.documentElement.appendChild(head);
+    else return null;
+  }
   var itunes = allByLocalName(doc, "iTunesMetadata")[0];
   if (!itunes) {
     var meta = doc.createElementNS(TTML_NS, "metadata");
@@ -7972,7 +8208,20 @@ function normalizeHeadRomanEntries(doc, model, ps) {
         if (flat && flat !== t.textContent) t.textContent = flat;
         return;
       }
-      var bodyForEntry = hit && hit.line ? romanBodyUnits(hit.line) : [];
+      var bodyForEntry = [];
+      if (hit && hit.line) {
+        var mainLangN = detectRomanLang(hit.line).lang;
+        romanBodyUnits(hit.line).forEach(function (u) {
+          bodyForEntry.push({ text: u.text, begin: u.begin, end: u.end, lang: mainLangN });
+        });
+        var pseudoN = bgRomanLine(hit.line);
+        if (pseudoN) {
+          var bgLangN = detectRomanLang(pseudoN).lang;
+          romanBodyUnits(pseudoN).forEach(function (u) {
+            bodyForEntry.push({ text: u.text, begin: u.begin, end: u.end, lang: bgLangN });
+          });
+        }
+      }
       var parts = spans.map(function (sp) {
         return {
           text: String(sp.textContent || "").replace(/\s+/g, " ").trim(),
@@ -7985,10 +8234,13 @@ function normalizeHeadRomanEntries(doc, model, ps) {
         for (var bi = 0; bi < bodyForEntry.length; bi++) {
           if (x.begin === bodyForEntry[bi].begin &&
               x.end === bodyForEntry[bi].end &&
-              !segNeedsRoman(bodyForEntry[bi].text,
-                hit && hit.line ? detectRomanLang(hit.line).lang : "")) return false;
+              !segNeedsRoman(bodyForEntry[bi].text, bodyForEntry[bi].lang || "")) return false;
         }
         return true;
+      });
+      parts.sort(function (a, b) {
+        var ta = parseTime(a.begin), tb = parseTime(b.begin);
+        return (ta === null ? 0 : ta) - (tb === null ? 0 : tb);
       });
       while (t.firstChild) t.removeChild(t.firstChild);
       parts.forEach(function (part, pi) {
@@ -8270,7 +8522,8 @@ function buildExport(file, opts) {
           stripBgParensInPlace(bgEl2);
           var bgTransEl2 = bgTransElX || findBgTrans(bgEl2);
           var bwant = line._bgTransAttribution
-            ? composeBgAttributionText(line, opts) : line.bgTranslation;
+            ? composeBgAttributionText(line, opts)
+            : (line.bgTranslation ? stripBgTranslationParens(line.bgTranslation) : line.bgTranslation);
           if (opts.trans && !line._bgTransAttribution) bwant = null;
           if (bgTransEl2 && (bwant === null || bwant === undefined ||
                              String(bwant).trim() === "")) {
@@ -8376,8 +8629,11 @@ function buildExport(file, opts) {
       var jaMatch = jaAll.filter(function (e) { return e.lang === headLangTag; })[0];
       if (jaMatch) jaEntry = jaMatch;
       /* 切换注音语言后，清理同一行在其他语言盒子里的旧条目，避免导出重复注音 */
+      var bgKeepTag = (!opts.bg && line.bgRoman && String(line.bgRoman).trim())
+        ? (romanLangTag(detectRomanLang(bgRomanLine(line)).lang) ||
+           normalizeRomanLangTag(line.bgRomanLang)) : "";
       jaAll.forEach(function (e) {
-        if (e !== jaEntry && e.lang !== headLangTag && e.el && e.el.parentNode) {
+        if (e !== jaEntry && e.lang !== headLangTag && e.lang !== bgKeepTag && e.el && e.el.parentNode) {
           e.el.parentNode.removeChild(e.el);
           removed++;
         }
@@ -8505,6 +8761,126 @@ function buildExport(file, opts) {
         }
       }
     }
+
+    /* 背景歌词注音导出：与主行同一头部形状，逐背景段一一对齐；
+       与主行同语言合并进同一 <text for> 条目，不同语言进各自
+       xx-Latn 盒子；注音 / 背景开关关闭或创作者行一律清掉 */
+    (function exportBgRoman() {
+      var bgElR = findSpecial(p, isBgEl);
+      var keepBgRoman = !opts.roman && !opts.bg && !creditLine &&
+        line.bgRoman !== null && line.bgRoman !== undefined &&
+        String(line.bgRoman).trim() !== "" && !!bgElR;
+      var pseudoR = bgRomanLine(line);
+      var bgUnitsR = pseudoR ? romanBodyUnits(pseudoR) : [];
+      var bgTimeSet = {};
+      bgUnitsR.forEach(function (u) { bgTimeSet[u.begin + "|" + u.end] = true; });
+      var mainTimeSet = {};
+      romanBodyUnits(line).forEach(function (u) { mainTimeSet[u.begin + "|" + u.end] = true; });
+      function removeInlineBgRoman() {
+        var els = Array.prototype.slice.call(p.getElementsByTagName("*")).filter(isRomanEl);
+        var inBg = els.filter(function (el) { return !!bgElR && isInside(el, p, isBgEl); });
+        var outBg = els.filter(function (el) { return !(bgElR && isInside(el, p, isBgEl)); });
+        var targets = inBg.length ? inBg : (bgElR && outBg.length > 1 ? [outBg[1]] : []);
+        targets.forEach(function (el) {
+          if (el.parentNode) { el.parentNode.removeChild(el); removed++; }
+        });
+      }
+      function stripBgSpansFromHead() {
+        if (!line.key || !romanHead.__all || !romanHead.__all[line.key]) return;
+        romanHead.__all[line.key].forEach(function (e) {
+          if (!e.el || !e.el.parentNode) return;
+          var spans = Array.prototype.slice.call(e.el.getElementsByTagName("*"))
+            .filter(function (el) { return el.localName === "span" && el.hasAttribute("begin"); });
+          var changed = false;
+          spans.forEach(function (sp) {
+            var k = (sp.getAttribute("begin") || "") + "|" + (sp.getAttribute("end") || "");
+            if (bgTimeSet[k] && !mainTimeSet[k] && sp.parentNode) {
+              sp.parentNode.removeChild(sp); changed = true;
+            }
+          });
+          if (changed && !String(e.el.textContent || "").trim() && e.el.parentNode) {
+            e.el.parentNode.removeChild(e.el); removed++;
+          }
+        });
+      }
+      if (!keepBgRoman) {
+        if (opts.bg || creditLine ||
+            (line.bgRoman !== null && line.bgRoman !== undefined &&
+             String(line.bgRoman).trim() === "")) {
+          removeInlineBgRoman();
+          if (!opts.roman) stripBgSpansFromHead();
+        }
+        return;
+      }
+      var bgLangTag = romanLangTag(detectRomanLang(pseudoR).lang) ||
+        normalizeRomanLangTag(line.bgRomanLang) || defaultRomanLang(line.bg || "");
+      var partsR = splitRomanToBodySpans(pseudoR);
+      if (!partsR || !bgUnitsR.length) {
+        /* 无逐段时间的背景：行内 x-roman 嵌在背景里 */
+        removeInlineBgRoman();
+        stripBgSpansFromHead();
+        var brSpan = doc.createElementNS(bgElR.namespaceURI || TTML_NS, "span");
+        brSpan.setAttribute("ttm:role", "x-roman");
+        if (bgLangTag) brSpan.setAttribute("xml:lang", bgLangTag);
+        brSpan.textContent = String(line.bgRoman).trim();
+        bgElR.appendChild(brSpan);
+        return;
+      }
+      var bgKey = line.key || p.getAttribute("itunes:key") || "";
+      if (!bgKey) {
+        var kn2 = idx + 1;
+        while (romanHead["L" + kn2]) kn2++;
+        bgKey = "L" + kn2;
+        var rootEl2 = doc.documentElement;
+        if (rootEl2 && !rootEl2.getAttribute("xmlns:itunes")) {
+          try { rootEl2.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns:itunes", ITUNES_NS); } catch (e) {}
+        }
+        try { p.setAttributeNS(ITUNES_NS, "itunes:key", bgKey); } catch (e) {
+          try { p.setAttribute("itunes:key", bgKey); } catch (e2) {}
+        }
+      }
+      var boxR = ensureJaRomanBox(doc, bgLangTag);
+      if (!boxR) return;
+      var entryR = null;
+      allByLocalName(boxR, "text").forEach(function (t) {
+        if (!entryR && (t.getAttribute("for") || "") === bgKey) entryR = t;
+      });
+      if (!entryR) {
+        entryR = doc.createElementNS(boxR.namespaceURI || TTML_NS, "text");
+        entryR.setAttribute("for", bgKey);
+        boxR.appendChild(entryR);
+      }
+      /* 保留同条目里的主行 span，背景 span 换成当前逐段注音 */
+      var kept = Array.prototype.slice.call(entryR.getElementsByTagName("*"))
+        .filter(function (el) { return el.localName === "span" && el.hasAttribute("begin"); })
+        .map(function (sp) {
+          return { text: String(sp.textContent || "").trim(),
+                   begin: sp.getAttribute("begin") || "", end: sp.getAttribute("end") || "" };
+        })
+        .filter(function (x) {
+          return x.text && mainTimeSet[x.begin + "|" + x.end] &&
+            !(bgTimeSet[x.begin + "|" + x.end] && !mainTimeSet[x.begin + "|" + x.end]);
+        });
+      var merged = kept.concat(bgUnitsR.map(function (u, ui) {
+        return { text: String(partsR[ui] || "").trim(), begin: u.begin, end: u.end };
+      }).filter(function (x) { return !!x.text; }));
+      merged.sort(function (a, b) {
+        var ta = parseTime(a.begin), tb = parseTime(b.begin);
+        return (ta === null ? 0 : ta) - (tb === null ? 0 : tb);
+      });
+      while (entryR.firstChild) entryR.removeChild(entryR.firstChild);
+      merged.forEach(function (part, pi) {
+        if (pi > 0) entryR.appendChild(doc.createTextNode(" "));
+        var sp2 = doc.createElementNS(entryR.namespaceURI || ITUNES_NS, "span");
+        sp2.setAttribute("begin", part.begin);
+        sp2.setAttribute("end", part.end);
+        sp2.textContent = part.text;
+        entryR.appendChild(sp2);
+      });
+      if (p.getAttribute("begin")) entryR.setAttribute("begin", p.getAttribute("begin"));
+      if (p.getAttribute("end")) entryR.setAttribute("end", p.getAttribute("end"));
+      removeInlineBgRoman();
+    })();
 
     /* main text edits: replace main content, keep special spans */
     if (line.editedMain !== null && line.editedMain !== undefined) {
@@ -10462,7 +10838,7 @@ function markPvUserScroll() {
     if (performance.now() >= pvUserScrollUntil) updatePvRecenterBtn(false);
   }, 3600);
 }
-function scrollPreviewToLine(el, force) {
+function scrollPreviewToLine(el, force, instant) {
   if (!force && performance.now() < pvUserScrollUntil) return;
   updatePvRecenterBtn(false);
   var body = $("pvBody");
@@ -10476,8 +10852,30 @@ function scrollPreviewToLine(el, force) {
   }
   var target = top + (el.offsetHeight || 0) / 2 - body.clientHeight * 0.5;
   target = Math.max(0, Math.min(target, Math.max(0, body.scrollHeight - body.clientHeight)));
+  /* 手动导航（点行 / 上下行 / 拖进度 / 回当前行）快速平滑：
+     180–380ms easeOutCubic 滑到位——不生硬瞬移，也不慢滑；
+     自动跟唱切行走下面的弹簧。 */
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     cancelPvScroll(); body.scrollTop = target; return;
+  }
+  if (instant) {
+    cancelPvScroll();
+    var dist = Math.abs(target - body.scrollTop);
+    if (dist < 2) { body.scrollTop = target; return; }
+    var dur = Math.max(180, Math.min(380, 180 + dist * 0.09));
+    var fast = { target: target, raf: 0, start: 0, from: body.scrollTop, dur: dur, fast: true };
+    pvScrollAnim = fast;
+    var fastStep = function (ts) {
+      if (pvScrollAnim !== fast) return;
+      if (!fast.start) fast.start = ts;
+      var k = Math.min(1, (ts - fast.start) / fast.dur);
+      var e = 1 - Math.pow(1 - k, 3);
+      body.scrollTop = fast.from + (fast.target - fast.from) * e;
+      if (k >= 1) { body.scrollTop = fast.target; pvScrollAnim = null; return; }
+      fast.raf = requestAnimationFrame(fastStep);
+    };
+    fast.raf = requestAnimationFrame(fastStep);
+    return;
   }
   if (pvScrollAnim) { pvScrollAnim.target = target; return; }
   if (Math.abs(body.scrollTop - target) < 2) { body.scrollTop = target; return; }
@@ -10495,9 +10893,9 @@ function scrollPreviewToLine(el, force) {
     var x = anim.x;
     var steps = 4, sdt = dt / steps, s;
     for (s = 0; s < steps; s++) {
-      var accel = (anim.target - x) * 82 - anim.vel * 18.2;
+      var accel = (anim.target - x) * 150 - anim.vel * 24.5;
       anim.vel += accel * sdt;
-      if (anim.vel > 980) anim.vel = 980; else if (anim.vel < -980) anim.vel = -980;
+      if (anim.vel > 1700) anim.vel = 1700; else if (anim.vel < -1700) anim.vel = -1700;
       x += anim.vel * sdt;
     }
     anim.x = x;
@@ -10514,11 +10912,14 @@ function scrollPreviewToLine(el, force) {
   }
   anim.raf = requestAnimationFrame(step);
 }
-function setActiveLine(idx, scroll) {
-  /* 点行 = 选中该行并跳播（歌词板仍多行同时展示） */
+function setActiveLine(idx, scroll, instant) {
+  /* 点行 = 选中该行并跳播（歌词板仍多行同时展示）；
+     手动点行快速平滑定位，不慢滑不瞬移 */
   pvState.manualFocus = idx;
   if (scroll) pvUserScrollUntil = 0;
+  if (instant) pvState.instantScroll = true;
   applyPvTime(pvNow(), !!scroll, true);
+  if (scroll && instant) scrollPreviewToLine(pvLineEl(idx), true, true);
 }
 function updateAudioNowLine(t) {
   var box = $("audioNowLine");
@@ -10581,9 +10982,10 @@ function seekToLine(idx, play) {
   if (!file || !file.model || !file.model.lines[idx]) return;
   var b = parseTime(file.model.lines[idx].begin);
   if (b === null) { toast("这行没时间，跳不过去"); return; }
-  if (!audioState.loaded) { setActiveLine(idx, true); toast("先加歌曲文件，才能点行跳播"); return; }
+  if (!audioState.loaded) { setActiveLine(idx, true, true); toast("先加歌曲文件，才能点行跳播"); return; }
+  pvState.instantScroll = true;
   seekAudioTo(b, play);
-  setActiveLine(idx, true);
+  setActiveLine(idx, true, true);
 }
 function updateAudioTimeUI() {
   var a = audioEl();
@@ -10610,7 +11012,7 @@ function setPlayIcon(playing) {
    begin / end passes, filling background-vocal lines the same way on
    their own timings, and scrolling line by line. When a song file is
    loaded, the same renderer is driven by the audio clock instead. */
-var pvState = { demoT: 0, demoPlaying: false, rate: 1, raf: 0, lastTs: 0, duration: 0, lastActive: -2, lastActives: [], lastActivesKey: "", manualFocus: -1, lastFocus: -2, scrubbing: false, lastInter: null, lastTransportSec: -1, lastPlaying: null, lastFill: "", smoothT: -1, smoothTs: 0, lastApplyT: -1, lastNowKey: "", lastSeekVal: -1, lastAudioSec: -1 };
+var pvState = { demoT: 0, demoPlaying: false, rate: 1, raf: 0, lastTs: 0, duration: 0, lastActive: -2, lastActives: [], lastActivesKey: "", manualFocus: -1, lastFocus: -2, scrubbing: false, lastInter: null, lastTransportSec: -1, lastPlaying: null, lastFill: "", smoothT: -1, smoothTs: 0, lastApplyT: -1, lastNowKey: "", lastSeekVal: -1, lastAudioSec: -1, instantScroll: false };
 /* DOM caches rebuilt by renderPreview(): applyPvTime runs at 60fps,
    so it must never querySelectorAll the whole board per frame. */
 var pvCache = { lines: [], lineMeta: [], kwByLine: {}, inters: [], interMeta: [], editorLines: [], editorMeta: [], timedLines: [], timedSig: "" };
@@ -10795,7 +11197,10 @@ function applyPvTime(t, scroll, forceAll) {
   pvState.lastActivesKey = activesKey;
   pvState.lastActive = idx;
   pvState.lastFocus = focus;
-  if (scroll && focus >= 0 && (activeChanged || focusChanged)) scrollPreviewToLine(pvLineEl(focus));
+  if (scroll && focus >= 0 && (activeChanged || focusChanged || pvState.instantScroll)) {
+    scrollPreviewToLine(pvLineEl(focus), !!pvState.instantScroll, !!pvState.instantScroll);
+  }
+  if (scroll) pvState.instantScroll = false;
   /* AMLL interlude dots: while the clock sits inside a >= 3s break,
      show that break's dot row — dots grow with gap progress (--ip)
      and the row shrinks / fades over the final second. */
@@ -10818,7 +11223,7 @@ function applyPvTime(t, scroll, forceAll) {
     if (tf !== iMeta.tf) { iMeta.tf = tf; iEl.style.transform = tf; }
     var op = remain < 1 ? Math.max(0, remain).toFixed(2) : "";
     if (op !== iMeta.op) { iMeta.op = op; iEl.style.opacity = op; }
-    if (scroll && pvState.lastInter !== iEl) scrollPreviewToLine(iEl);
+    if (scroll && pvState.lastInter !== iEl) scrollPreviewToLine(iEl, false, !!pvState.instantScroll);
     pvState.lastInter = iEl;
   } else pvState.lastInter = null;
   updatePvTransport(t);
@@ -11252,6 +11657,7 @@ function liveCompCounts(model) {
   var roman = 0, bg = 0;
   model.lines.forEach(function (l) {
     if (l.roman && String(l.roman).trim() && !isCreditLine(l)) roman++;
+    if (l.bgRoman && String(l.bgRoman).trim() && !isCreditLine(l)) roman++;
     if (l.bg !== null && l.bg !== undefined) bg++;
   });
   return {
@@ -11311,14 +11717,21 @@ var lastOverwriteFailedScope = null;
    retries only those lines, never the whole song. */
 var pendingPartial = null;
 var lastFailedRetry = null;
-function romanTargetIndexes(model) {
+function romanTargetList(model) {
   var out = [];
   if (!model) return out;
   model.lines.forEach(function (line, i) {
+    if (isCreditLine(line)) return;
     var src = (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText || "").trim();
-    if (src && romanCandidate(src, line) && !isCreditLine(line)) out.push(i);
+    if (src && romanCandidate(src, line)) out.push({ i: i, part: "main", src: src });
+    var bgSrc = String(line.bg || "").trim();
+    if (bgSrc && bgRomanCandidate(line)) out.push({ i: i, part: "bg", src: bgSrc });
   });
   return out;
+}
+function romanTargetIndexes(model) { return romanTargetList(model); }
+function romanJobLine(line, part) {
+  return part === "bg" ? bgRomanLine(line) : line;
 }
 function transTargetList(model) {
   var out = [];
@@ -11420,19 +11833,17 @@ function syncComponentUI() {
         "跟自动识别不一致也以手选为准，生成不了的行会标记失败，不串别的语言。";
     } else if (file && file.model) {
       var counts2 = {}, amb2 = 0;
-      file.model.lines.forEach(function (l) {
-        var src2 = (l.editedMain !== null && l.editedMain !== undefined ? l.editedMain : l.mainText || "").trim();
-        if (!src2 || !romanCandidate(src2, l) || isCreditLine(l)) return;
-        var d2 = detectRomanLang(l);
+      romanTargetList(file.model).forEach(function (job2) {
+        var d2 = detectRomanLang(romanJobLine(file.model.lines[job2.i], job2.part));
         if (d2.lang) counts2[d2.lang] = (counts2[d2.lang] || 0) + 1;
         else amb2++;
       });
       var parts2 = Object.keys(counts2).map(function (k) {
-        return romanLangName(k) + "（" + romanLangTag(k) + "）" + counts2[k] + " 行";
+        return romanLangName(k) + "（" + romanLangTag(k) + "）" + counts2[k] + " 处";
       });
       detEl.textContent = parts2.length || amb2
         ? "自动识别：" + (parts2.join(" · ") || "无") +
-          (amb2 ? "；未识别 " + amb2 + " 行（特征不足，请手动选择具体方言 / 语言）" : "")
+          (amb2 ? "；未识别 " + amb2 + " 处（特征不足，请手动选择具体方言 / 语言）" : "")
         : "自动识别：没有需要注音的行。";
     } else {
       detEl.textContent = "载入后这里显示认出的语言，认错了手动改。";
@@ -11466,6 +11877,11 @@ function snapshotOverwrite(file, scope) {
         romanSource: l.romanSource, romanTimed: l.romanTimed,
         romanGaps: l.romanGaps, romanTimedCover: l.romanTimedCover,
         romanMissing: l.romanMissing, headRomanAlt: l.headRomanAlt,
+        bgRoman: l.bgRoman, bgRomanOrig: l.bgRomanOrig, bgRomanLang: l.bgRomanLang,
+        bgRomanRaw: l.bgRomanRaw, bgRomanTimedRaw: l.bgRomanTimedRaw,
+        bgRomanSource: l.bgRomanSource, bgRomanTimed: l.bgRomanTimed,
+        bgRomanGaps: l.bgRomanGaps, bgRomanTimedCover: l.bgRomanTimedCover,
+        bgRomanMissing: l.bgRomanMissing,
         translation: l.translation, transLang: l.transLang, transOrig: l.transOrig,
         bgTranslation: l.bgTranslation, bgTransLang: l.bgTransLang,
         extraTransGone: l.extraTransGone
@@ -11474,9 +11890,12 @@ function snapshotOverwrite(file, scope) {
   };
 }
 function recountModel(file) {
-  file.model.counts.roman = file.model.lines.filter(function (l) {
-    return l.roman && String(l.roman).trim() && !isCreditLine(l);
-  }).length;
+  file.model.counts.roman = file.model.lines.reduce(function (n, l) {
+    if (isCreditLine(l)) return n;
+    if (l.roman && String(l.roman).trim()) n++;
+    if (l.bgRoman && String(l.bgRoman).trim()) n++;
+    return n;
+  }, 0);
   file.model.counts.trans = countExistingTranslations(file.model);
 }
 function undoOverwrite() {
@@ -11495,6 +11914,11 @@ function undoOverwrite() {
       l.romanGaps = s.romanGaps; l.romanTimedCover = s.romanTimedCover;
       l.romanMissing = s.romanMissing; l.headRomanAlt = s.headRomanAlt;
       l._romanSplitCache = null;
+      l.bgRoman = s.bgRoman; l.bgRomanOrig = s.bgRomanOrig; l.bgRomanLang = s.bgRomanLang;
+      l.bgRomanRaw = s.bgRomanRaw; l.bgRomanTimedRaw = s.bgRomanTimedRaw;
+      l.bgRomanSource = s.bgRomanSource; l.bgRomanTimed = s.bgRomanTimed;
+      l.bgRomanGaps = s.bgRomanGaps; l.bgRomanTimedCover = s.bgRomanTimedCover;
+      l.bgRomanMissing = s.bgRomanMissing; l._bgRomanSplitCache = null;
     }
     if (b.scope === "trans") {
       l.translation = s.translation; l.transLang = s.transLang; l.transOrig = s.transOrig;
@@ -11520,20 +11944,37 @@ function romanAlignIssueLines(model, cheap) {
   if (!model) return out;
   model.lines.forEach(function (line, i) {
     if (lineRomanAlignIssue(line, cheap)) out.push(i);
+    else {
+      var pseudo = bgRomanLine(line);
+      if (pseudo && lineRomanAlignIssue(pseudo, cheap)) out.push(i);
+    }
   });
   return out;
 }
 function repairRomanAlignment() {
   var file = state.files[state.active];
   if (!file || !file.model || overwriteJob) return;
-  var targets = romanAlignIssueLines(file.model, false);
+  var targets = [];
+  file.model.lines.forEach(function (line, i) {
+    if (lineRomanAlignIssue(line, false)) targets.push({ i: i, part: "main" });
+    var pseudo0 = bgRomanLine(line);
+    if (pseudo0 && lineRomanAlignIssue(pseudo0, false)) targets.push({ i: i, part: "bg" });
+  });
   /* tone digits while the switch is off are also repairable here:
      取消勾选后点修复，粤拼等注音去掉 1-6 数字 */
   if (!jyutToneOn()) {
     file.model.lines.forEach(function (line, i) {
-      if (targets.indexOf(i) >= 0) return;
       if (!isCreditLine(line) && line.roman && /[A-Za-z][1-6](\s|$)/.test(line.roman) &&
-          romanToneStripApplies(detectRomanLang(line).lang)) targets.push(i);
+          romanToneStripApplies(detectRomanLang(line).lang) &&
+          !targets.some(function (t) { return t.i === i && t.part === "main"; })) {
+        targets.push({ i: i, part: "main" });
+      }
+      var pseudoT = bgRomanLine(line);
+      if (pseudoT && line.bgRoman && /[A-Za-z][1-6](\s|$)/.test(line.bgRoman) &&
+          romanToneStripApplies(detectRomanLang(pseudoT).lang) &&
+          !targets.some(function (t) { return t.i === i && t.part === "bg"; })) {
+        targets.push({ i: i, part: "bg" });
+      }
     });
   }
   if (!targets.length) {
@@ -11542,11 +11983,11 @@ function repairRomanAlignment() {
     return;
   }
   var staged = [], failed = [];
-  targets.forEach(function (idx) {
-    var line = file.model.lines[idx];
+  targets.forEach(function (tgt) {
+    var line = romanJobLine(file.model.lines[tgt.i], tgt.part);
     var parts = splitRomanToBodySpans(line);
-    if (!parts) { failed.push(idx + 1); return; }
-    staged.push({ i: idx, parts: parts });
+    if (!parts) { if (failed.indexOf(tgt.i + 1) < 0) failed.push(tgt.i + 1); return; }
+    staged.push({ i: tgt.i, part: tgt.part, parts: parts });
   });
   if (!staged.length) {
     var names0 = failed.map(function (n) { return "第 " + n + " 行"; }).join("、");
@@ -11557,23 +11998,37 @@ function repairRomanAlignment() {
   }
   file.replaceBackup = snapshotOverwrite(file, "roman");
   staged.forEach(function (item) {
-    var line = file.model.lines[item.i];
+    var realLine = file.model.lines[item.i];
+    var line = romanJobLine(realLine, item.part);
     var body = romanBodyUnits(line);
     var rlang = detectRomanLang(line).lang;
     if (romanToneStripApplies(rlang) && !jyutToneOn()) {
       item.parts = item.parts.map(function (x) { return stripJyutTones(x); });
     }
-    if (rlang) line.romanLang = romanLangTag(rlang);
-    line.roman = item.parts.join(" ");
-    line.romanOrig = line.roman;
-    line.romanTimed = body.map(function (u, k) {
+    var timedNew = body.map(function (u, k) {
       return { text: item.parts[k], begin: u.begin, end: u.end };
     });
-    line.romanGaps = spacedGaps(body.length);
-    line.romanTimedCover = true;
-    line.romanMissing = [];
-    if (line.romanSource !== "head") line.romanSource = "generated";
-    line._romanSplitCache = null;
+    if (item.part === "bg") {
+      if (rlang) realLine.bgRomanLang = romanLangTag(rlang);
+      realLine.bgRoman = item.parts.filter(function (x) { return !!x; }).join(" ");
+      realLine.bgRomanOrig = realLine.bgRoman;
+      realLine.bgRomanTimed = timedNew;
+      realLine.bgRomanGaps = spacedGaps(body.length);
+      realLine.bgRomanTimedCover = true;
+      realLine.bgRomanMissing = [];
+      if (realLine.bgRomanSource !== "head") realLine.bgRomanSource = "generated";
+      realLine._bgRomanSplitCache = null;
+    } else {
+      if (rlang) line.romanLang = romanLangTag(rlang);
+      line.roman = item.parts.join(" ");
+      line.romanOrig = line.roman;
+      line.romanTimed = timedNew;
+      line.romanGaps = spacedGaps(body.length);
+      line.romanTimedCover = true;
+      line.romanMissing = [];
+      if (line.romanSource !== "head") line.romanSource = "generated";
+      line._romanSplitCache = null;
+    }
   });
   recountModel(file);
   $("optRoman").checked = true;
@@ -11699,7 +12154,7 @@ function jaWordGroupRomanText(line, timed) {
 function repairValidateStagedRoman(staged, model) {
   var ok = [], bad = [];
   staged.forEach(function (item) {
-    var line = model && model.lines ? model.lines[item.i] : null;
+    var line = model && model.lines ? romanJobLine(model.lines[item.i], item.part || "main") : null;
     /* strict binding: the generated language must equal the
        settled language (manual choice, else per-line detection).
        A mismatch is a failed line — never relabel another
@@ -11707,7 +12162,7 @@ function repairValidateStagedRoman(staged, model) {
     if (line) {
       var det = detectRomanLang(line);
       if (det.lang && item.gen.lang && item.gen.lang !== det.lang) {
-        bad.push({ i: item.i, msg: "生成语言与" + (det.manual ? "手选" : "识别") +
+        bad.push({ i: item.i, part: item.part || "main", msg: "生成语言与" + (det.manual ? "手选" : "识别") +
           "不一致（生成" + romanLangName(item.gen.lang) + "、应为" +
           romanLangName(det.lang) + "），已拦截，旧注音保留" });
         return;
@@ -11729,9 +12184,9 @@ function repairValidateStagedRoman(staged, model) {
         item.gen.rom = rom;
       }
     }
-    if (!rom) { bad.push({ i: item.i, msg: "没有生成出注音" }); return; }
+    if (!rom) { bad.push({ i: item.i, part: item.part || "main", msg: "没有生成出注音" }); return; }
     if (seg && seg.missing && seg.missing.length) {
-      bad.push({ i: item.i, msg: romanLangName(item.gen.lang) + "定不了读音（缺：" +
+      bad.push({ i: item.i, part: item.part || "main", msg: romanLangName(item.gen.lang) + "定不了读音（缺：" +
         seg.missing.join("、") + "），需联网或填大模型 Key" +
         (isDialectLang(item.gen.lang) ? "，不会用普通话拼音冒充" : "") +
         recentGtxErrorNote() });
@@ -11779,7 +12234,7 @@ function repairValidateStagedRoman(staged, model) {
         }
       }
       if (boundaryBad) {
-        bad.push({ i: item.i, msg: romanLangName(item.gen.lang) +
+        bad.push({ i: item.i, part: item.part || "main", msg: romanLangName(item.gen.lang) +
           "注音词与词黏在一起且无法可靠分词，已拦截，旧注音保留" });
         return;
       }
@@ -11789,7 +12244,7 @@ function repairValidateStagedRoman(staged, model) {
       validRom = jaWordGroupRomanText(line, seg.timed) || rom;
     }
     if (!item.gen.lang || !romanResultValidForLang(validRom, item.src, item.gen.lang)) {
-      bad.push({ i: item.i, msg: item.gen.lang === "ja"
+      bad.push({ i: item.i, part: item.part || "main", msg: item.gen.lang === "ja"
         ? "转写混入中文拼音或校验不合格，已拦截，旧注音保留"
         : item.gen.lang === "yue"
           ? "转写不是粤拼，已拦截，旧注音保留"
@@ -11828,7 +12283,7 @@ function repairValidateStagedRoman(staged, model) {
           if (!split || split.some(function (x, xi) {
             return !String(x || "").trim() && segNeedsRoman(body[xi].text, item.gen.lang);
           })) {
-            bad.push({ i: item.i, msg: "注音分段与正文对不齐，自动重切仍失败，旧注音保留" });
+            bad.push({ i: item.i, part: item.part || "main", msg: "注音分段与正文对不齐，自动重切仍失败，旧注音保留" });
             return;
           }
           item.gen.seg = {
@@ -11887,7 +12342,7 @@ function validateStagedTrans(staged) {
    the old version entire. Stopping mid-run keeps whatever had
    already finished for the same choice. */
 function failurePartLabel(part) {
-  return part === "roman" ? "注音" : part === "bg" ? "背景翻译" : "翻译";
+  return part === "roman" ? "注音" : part === "bgRoman" ? "背景注音" : part === "bg" ? "背景翻译" : "翻译";
 }
 function dedupeFailures(failures) {
   var seen = {}, out = [];
@@ -12045,13 +12500,19 @@ function commitOverwrite(file, scope, stagedRoman, stagedTrans, failures, counts
       l.roman = null; l.romanOrig = null; l.romanTimed = [];
       l.romanGaps = []; l.romanTimedCover = false;
       l.romanMissing = []; l.headRomanAlt = null;
+      l.bgRoman = null; l.bgRomanOrig = null; l.bgRomanTimed = [];
+      l.bgRomanGaps = []; l.bgRomanTimedCover = false; l.bgRomanMissing = [];
     });
   }
   stagedRoman.forEach(function (item) {
     var line = file.model.lines[item.i];
-    applyRomanResult(line, item.gen.seg, item.gen.rom, item.gen.lang);
-    line.romanLang = romanLangTag(item.gen.lang) || line.romanLang || defaultRomanLang(item.src);
-    line.headRomanAlt = null;
+    if (item.part === "bg") {
+      applyBgRomanResult(line, item.gen.seg, item.gen.rom, item.gen.lang);
+    } else {
+      applyRomanResult(line, item.gen.seg, item.gen.rom, item.gen.lang);
+      line.romanLang = romanLangTag(item.gen.lang) || line.romanLang || defaultRomanLang(item.src);
+      line.headRomanAlt = null;
+    }
   });
   if (doTrans && stagedTrans.length) {
     /* 中文创作者信息自带的翻译随覆盖一并移除，不写回 */
@@ -12083,7 +12544,7 @@ function commitOverwrite(file, scope, stagedRoman, stagedTrans, failures, counts
   if (doTrans && stagedTrans.length) $("optTrans").checked = true;
   renderAll();
   var parts = [];
-  if (stagedRoman.length) parts.push("注音 " + stagedRoman.length + " 行");
+  if (stagedRoman.length) parts.push("注音 " + stagedRoman.length + " 处");
   if (stagedTrans.length) parts.push("翻译 " + stagedTrans.length + " 处");
   var verb = (scope === "roman" && countsBefore.roman > 0) || (scope === "trans" && countsBefore.trans > 0) ? "已覆盖" : "已生成";
   var failNote = failures.length
@@ -12167,8 +12628,13 @@ async function overwriteComponents(scope, opts) {
     srcPending.failures.forEach(function (f) {
       var line = file.model.lines[f.i];
       if (!line) return;
-      if (f.part === "roman") {
-        if (romanIdx.indexOf(f.i) < 0) romanIdx.push(f.i);
+      if (f.part === "roman" || f.part === "bgRoman") {
+        var fPart = f.part === "bgRoman" ? "bg" : "main";
+        if (!romanIdx.some(function (j) { return j.i === f.i && j.part === fPart; })) {
+          romanIdx.push({ i: f.i, part: fPart,
+            src: fPart === "bg" ? String(line.bg || "").trim()
+              : (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText || "").trim() });
+        }
       } else {
         var srcText = f.part === "bg" ? String(line.bg || "").trim()
           : (line.editedMain !== null && line.editedMain !== undefined
@@ -12184,7 +12650,7 @@ async function overwriteComponents(scope, opts) {
       countsBefore = liveCompCounts(file.model);
     }
   } else {
-    romanIdx = doRoman ? romanTargetIndexes(file.model) : [];
+    romanIdx = doRoman ? romanTargetList(file.model) : [];
     transJobs = doTrans ? transTargetList(file.model) : [];
     countsBefore = liveCompCounts(file.model);
   }
@@ -12211,9 +12677,9 @@ async function overwriteComponents(scope, opts) {
      rest of the song, and retrying after a manual selection
      picks exactly those lines up again */
   var ambFailures = [], runnableRoman = [];
-  romanIdx.forEach(function (i) {
-    if (detectRomanLang(file.model.lines[i]).lang) runnableRoman.push(i);
-    else ambFailures.push({ i: i, part: "roman",
+  romanIdx.forEach(function (job0) {
+    if (detectRomanLang(romanJobLine(file.model.lines[job0.i], job0.part)).lang) runnableRoman.push(job0);
+    else ambFailures.push({ i: job0.i, part: job0.part === "bg" ? "bgRoman" : "roman",
       msg: "识别不了具体语言 / 方言（特征不足），请在「语言 / 方言」里手动选择后只重试失败的，不会默认按普通话拼音生成" });
   });
   var romanTotal = runnableRoman.length;
@@ -12239,8 +12705,8 @@ async function overwriteComponents(scope, opts) {
       done: job.romanDone, total: romanTotal,
       state: job.romanDone >= romanTotal ? (job.failRoman > 0 ? "err" : "done") : "running",
       text: job.romanDone >= romanTotal
-        ? ("注音完成（" + job.okRoman + "/" + romanTotal + " 行）")
-        : ("注音 " + job.romanDone + "/" + romanTotal + " 行")
+        ? ("注音完成（" + job.okRoman + "/" + romanTotal + " 处）")
+        : ("注音 " + job.romanDone + "/" + romanTotal + " 处")
     } : null;
     var transPart = doTrans && transTotal > 0 ? {
       done: job.transDone, total: transTotal,
@@ -12269,20 +12735,21 @@ async function overwriteComponents(scope, opts) {
     var queue = runnableRoman.slice();
     async function romanWorker() {
       while (queue.length && !job.cancelled) {
-        var idx = queue.shift();
-        var line = file.model.lines[idx];
-        var src = (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText || "").trim();
+        var jobR = queue.shift();
+        var idx = jobR.i;
+        var line = romanJobLine(file.model.lines[idx], jobR.part);
+        var src = jobR.src || String(line.mainText || "").trim();
         try {
           var cacheKey = detectRomanLang(line).lang + "\n" + src + "\n" +
             (line.timedSpans ? line.timedSpans.map(function (u) { return u.text; }).join("\u0001") : "");
           if (!romanBySrc[cacheKey]) romanBySrc[cacheKey] = generateRomanForLine(line, src, true);
           var gen = await romanBySrc[cacheKey];
-          stagedRoman.push({ i: idx, src: src, gen: cloneGenForLine(gen, line) });
+          stagedRoman.push({ i: idx, part: jobR.part, src: src, gen: cloneGenForLine(gen, line) });
           job.okRoman++;
         } catch (e) {
-          failures.push({ i: idx, part: "roman",
+          failures.push({ i: idx, part: jobR.part === "bg" ? "bgRoman" : "roman",
             msg: friendlyNetReason(e) });
-          romanFailedIdx.push(idx);
+          romanFailedIdx.push(jobR);
           job.failRoman++;
         }
         job.romanDone++;
@@ -12300,12 +12767,15 @@ async function overwriteComponents(scope, opts) {
       await sleep(800);
       var retryIdx = romanFailedIdx.slice();
       for (var ri = 0; ri < retryIdx.length && !job.cancelled; ri++) {
-        var rIdx = retryIdx[ri], rLine = file.model.lines[rIdx];
-        var rSrc = (rLine.editedMain !== null && rLine.editedMain !== undefined ? rLine.editedMain : rLine.mainText || "").trim();
+        var rJob = retryIdx[ri], rIdx = rJob.i;
+        var rLine = romanJobLine(file.model.lines[rIdx], rJob.part);
+        var rSrc = rJob.src || String(rLine.mainText || "").trim();
         try {
           var rGen = await generateRomanForLine(rLine, rSrc, true);
-          stagedRoman.push({ i: rIdx, src: rSrc, gen: cloneGenForLine(rGen, rLine) });
-          failures = failures.filter(function (f) { return !(f.i === rIdx && f.part === "roman"); });
+          stagedRoman.push({ i: rIdx, part: rJob.part, src: rSrc, gen: cloneGenForLine(rGen, rLine) });
+          failures = failures.filter(function (f) {
+            return !(f.i === rIdx && f.part === (rJob.part === "bg" ? "bgRoman" : "roman"));
+          });
           job.okRoman++; job.failRoman--;
           progress();
         } catch (e2) { /* keep original failure entry */ }
@@ -12328,7 +12798,7 @@ async function overwriteComponents(scope, opts) {
       onGroup: function (g, zh, err) {
         if (zh) {
           g.targets.forEach(function (t) {
-            stagedTrans.push({ i: t.i, part: t.part, src: t.src, zh: t.part === "bg" ? stripWrapParens(zh) : zh });
+            stagedTrans.push({ i: t.i, part: t.part, src: t.src, zh: t.part === "bg" ? stripBgTranslationParens(zh) : zh });
           });
           job.okTrans += g.targets.length;
         } else {
@@ -12364,7 +12834,7 @@ async function overwriteComponents(scope, opts) {
      failure list with its reason; its neighbours still apply */
   var romanCheck = repairValidateStagedRoman(stagedRoman, file.model);
   romanCheck.bad.forEach(function (b) {
-    failures.push({ i: b.i, part: "roman", msg: b.msg });
+    failures.push({ i: b.i, part: b.part === "bg" ? "bgRoman" : "roman", msg: b.msg });
   });
   var transCheck = repairValidateStagedTrans(stagedTrans);
   transCheck.bad.forEach(function (b) {
@@ -12374,7 +12844,9 @@ async function overwriteComponents(scope, opts) {
   /* merge carried successes from the partial the user retried from */
   var mergedRoman = carryRoman.slice(), mergedTrans = carryTrans.slice();
   romanCheck.ok.forEach(function (item) {
-    mergedRoman = mergedRoman.filter(function (x) { return x.i !== item.i; });
+    mergedRoman = mergedRoman.filter(function (x) {
+      return !(x.i === item.i && (x.part || "main") === (item.part || "main"));
+    });
     mergedRoman.push(item);
   });
   transCheck.ok.forEach(function (item) {
@@ -12385,7 +12857,7 @@ async function overwriteComponents(scope, opts) {
   });
   /* a line that succeeded this round is no longer a failure */
   var okKeys = {};
-  mergedRoman.forEach(function (x) { okKeys[x.i + "|roman"] = true; });
+  mergedRoman.forEach(function (x) { okKeys[x.i + "|" + (x.part === "bg" ? "bgRoman" : "roman")] = true; });
   mergedTrans.forEach(function (x) { okKeys[x.i + "|" + x.part] = true; });
   failures = failures.filter(function (f) { return !okKeys[f.i + "|" + f.part]; });
   var stagedCount = mergedRoman.length + mergedTrans.length;
@@ -12399,7 +12871,7 @@ async function overwriteComponents(scope, opts) {
       done: Math.max(1, total), total: Math.max(1, total),
       overallText: "全部完成（" + stagedCount + " 处已应用）",
       pvText: overwriteScopeName(scope) + "已完成",
-      roman: doRoman && romanTotal > 0 ? { done: romanTotal, total: romanTotal, state: "done", text: "注音完成（" + mergedRoman.length + " 行）" } : null,
+      roman: doRoman && romanTotal > 0 ? { done: romanTotal, total: romanTotal, state: "done", text: "注音完成（" + mergedRoman.length + " 处）" } : null,
       trans: doTrans && transTotal > 0 ? { done: transTotal, total: transTotal, state: "done", text: "翻译完成（" + mergedTrans.length + " 处）" } : null
     });
     syncComponentUI();
@@ -12427,8 +12899,8 @@ async function overwriteComponents(scope, opts) {
     done: job.done, total: Math.max(1, total),
     overallText: (job.cancelled ? "已停止" : "部分完成") + "（成功 " + stagedCount + " · 失败 " + failures.length + "）",
     pvText: (job.cancelled ? "已停止 · " : "部分失败 · ") + "成功 " + stagedCount + " / 失败 " + failures.length,
-    roman: doRoman && romanTotal > 0 ? { done: job.romanDone, total: romanTotal, state: failures.some(function (f) { return f.part === "roman"; }) ? "err" : "done", text: "注音成功 " + mergedRoman.length + " 行" } : null,
-    trans: doTrans && transTotal > 0 ? { done: job.transDone, total: transTotal, state: failures.some(function (f) { return f.part !== "roman"; }) ? "err" : "done", text: "翻译成功 " + mergedTrans.length + " 处" } : null
+    roman: doRoman && romanTotal > 0 ? { done: job.romanDone, total: romanTotal, state: failures.some(function (f) { return f.part === "roman" || f.part === "bgRoman"; }) ? "err" : "done", text: "注音成功 " + mergedRoman.length + " 处" } : null,
+    trans: doTrans && transTotal > 0 ? { done: job.transDone, total: transTotal, state: failures.some(function (f) { return f.part !== "roman" && f.part !== "bgRoman"; }) ? "err" : "done", text: "翻译成功 " + mergedTrans.length + " 处" } : null
   });
   toast(stagedCount ? "一部分成功了，选怎么处理" : "生成失败，旧版保留");
   syncComponentUI();
@@ -12470,7 +12942,7 @@ function lineSearchHaystack(line, i) {
   var ruby = (line.segments || []).map(function (sg) { return sg.ruby || ""; }).join(" ");
   return normalizeSearchText([
     main || "", line.translation || "", line.roman || "", ruby,
-    line.bg || "", line.bgTranslation || "",
+    line.bg || "", line.bgRoman || "", line.bgTranslation || "",
     line.agentName || "", line.agent || "",
     line._singerName || "", line._bgSingerName || "",
     "L" + (i + 1), String(i + 1), line.begin || "", line.end || ""
@@ -12496,13 +12968,16 @@ function lineMatchesFilterKey(line, key) {
     return !!(mp || bp);
   }
   if (key === "pendingRoman") {
-    return !isCreditLine(line) && romanCandidate(main || "", line) &&
-      !(line.roman && String(line.roman).trim());
+    if (isCreditLine(line)) return false;
+    return (romanCandidate(main || "", line) && !(line.roman && String(line.roman).trim())) ||
+      (bgRomanCandidate(line) && !(line.bgRoman && String(line.bgRoman).trim()));
   }
   if (key === "romanIssue") {
-    return !isCreditLine(line) && (!!lineRomanAlignIssue(line, true) || !!lineRomanNeedsFix(line));
+    var pseudoIssue = bgRomanLine(line);
+    return !isCreditLine(line) && (!!lineRomanAlignIssue(line, true) || !!lineRomanNeedsFix(line) ||
+      (!!pseudoIssue && (!!lineRomanAlignIssue(pseudoIssue, true) || !!lineRomanNeedsFix(pseudoIssue))));
   }
-  if (key === "pinyin") return !isCreditLine(line) && !!(line.hasRuby || line.roman);
+  if (key === "pinyin") return !isCreditLine(line) && !!(line.hasRuby || line.roman || line.bgRoman);
   if (key === "bg") return line.bg !== null;
   return true;
 }
@@ -12570,6 +13045,9 @@ function renderLines(opts) {
     } else if (line.roman) badges += '<span class="badge py' + (opts.roman ? " off" : "") + '">音译</span>';
     if (lineRomanNeedsFix(line)) badges += '<span class="badge py" title="原注音疑似错语言或读音不准（如日语混入拼音、韩语截断），点「覆盖新注音」纠正">注音待纠正</span>';
     if (lineRomanAlignIssue(line, true)) badges += '<span class="badge py" title="注音合并跨了多段正文，光锥音乐只显示与正文单段完全对齐的注音。点「1 · 注音和翻译」里的「按正文分段修注音」，或直接导出（导出时自动拆分）">注音分段不一致</span>';
+    var pseudoBadge = bgRomanLine(line);
+    if (pseudoBadge && lineRomanNeedsFix(pseudoBadge)) badges += '<span class="badge py" title="背景注音疑似错语言或读音不准，点「覆盖新注音」纠正">背景注音待纠正</span>';
+    if (pseudoBadge && lineRomanAlignIssue(pseudoBadge, true)) badges += '<span class="badge py" title="背景注音合并跨了多段背景歌词，点「按正文分段修注音」或直接导出自动拆分">背景注音分段不一致</span>';
     if (line.translation && !isChineseMetaLine(line)) badges += '<span class="badge tr">翻译</span>';
     if (line.bg !== null) badges += '<span class="badge bg">背景人声</span>';
     if (line.syllUnits) badges += '<span class="badge tr">已分音节 ' + line.syllCount + ' 段</span>';
@@ -12599,6 +13077,17 @@ function renderLines(opts) {
          (showRomGen ? '<button type="button" class="btn small trans-auto-btn" data-autorm="' + i + '" title="重新生成这行注音">' + (line.roman ? "本行重注音" : "本行注音") + '</button>' : "") +
          "</div>";
     if (line.bg !== null) h += '<div class="line-bg' + (opts.bg ? " off" : "") + '">背景：' + esc(line.bg) + "</div>";
+    if (line.bg !== null) {
+      var showBgRomGen = bgRomanCandidate(line) && !skipReason;
+      h += '<div class="trans-row"><label for="bgrm-' + i + '">背景音译</label>' +
+           '<input id="bgrm-' + i + '" data-bgroman="' + i + '" type="text" autocomplete="off" spellcheck="false" ' +
+           (skipReason
+             ? 'placeholder="（' + (skipReason === "title" ? "歌名行" : "创作者信息") + '，不参与注音）" value="" disabled'
+             : 'placeholder="（背景行无音译，可在此添加）" value="' + esc(line.bgRoman || "") + '"') +
+           (opts.roman || opts.bg ? ' class="off"' : "") + " />" +
+           (showBgRomGen ? '<button type="button" class="btn small trans-auto-btn" data-autobgroman="' + i + '" title="重新生成背景歌词注音">' + (line.bgRoman ? "背景重注音" : "背景注音") + '</button>' : "") +
+           "</div>";
+    }
     var zhMetaTr = isChineseMetaLine(line);
     h += '<div class="trans-row"><label for="tr-' + i + '">翻译</label>' +
          '<input id="tr-' + i + '" data-tr="' + i + '" type="text" autocomplete="off" spellcheck="false" ' +
@@ -12622,7 +13111,7 @@ function renderLines(opts) {
            '<input id="bgtr-' + i + '" data-bgtr="' + i + '" type="text" autocomplete="off" spellcheck="false" ' +
            (zhMetaTr
              ? 'placeholder="（中文创作者信息，不翻译）" value="" disabled'
-             : 'placeholder="（背景行无翻译，可在此添加）" value="' + esc(line.bgTranslation || "") + '"') +
+             : 'placeholder="（背景行无翻译，可在此添加）" value="' + esc(line.bgTranslation ? stripBgTranslationParens(line.bgTranslation) : "") + '"') +
            (opts.trans || opts.bg ? ' class="off"' : "") + " />" +
            (!zhMetaTr && hasForeignSeg(line.bg) ? '<button type="button" class="btn small trans-auto-btn" data-autobg="' + i + '" title="重新翻译背景行">' + (line.bgTranslation ? "背景重译" : "背景翻译") + '</button>' : "") +
            "</div>";
@@ -12919,6 +13408,30 @@ function voiceInfoForModel(model) {
 /* 歌词板译文集合：主译文 + 背景译文 + 行内多语言译文 +
    头部多语言译文盒。播放歌词板与贡献预览共用，芯片计数与
    译文行显示读同一集合，有译文就显示、不会误报「无译文」。 */
+/* 背景歌词板：背景注音（白色）在背景词上方——能逐词配对时
+   ruby 贴在背景词上，否则白色注音行紧贴背景歌词上方；
+   背景译文由调用方紧贴背景歌词下方渲染、不带括号 */
+function bgBoardParts(line, opts, prefix) {
+  var pseudo = bgRomanLine(line);
+  var jaPairs = (!opts.roman && pseudo && line.bgTimed && line.bgTimed.length &&
+    line.bgTimedCover && !isCreditLine(line)) ? jaRubyGroups(pseudo) : null;
+  var romanHTML = "";
+  if (!opts.roman && line.bgRoman && String(line.bgRoman).trim() &&
+      !jaPairs && !isCreditLine(line) && pseudo) {
+    var edited = line.bgRomanOrig !== null && line.bgRomanOrig !== undefined &&
+      String(line.bgRoman) !== String(line.bgRomanOrig);
+    romanHTML = '<div class="' + prefix + '-bg-roman">' +
+      (line.bgRomanTimedCover && !edited ? pvRomanHTML(pseudo)
+        : esc(spacedRomanText(pseudo) || line.bgRoman)) + "</div>";
+  }
+  var bgHTML;
+  if (pseudo && line.bgTimed && line.bgTimed.length && line.bgTimedCover) {
+    bgHTML = pvUnitsHTML(pseudo, opts);
+  } else if (prefix === "pv" && line.begin && line.end) {
+    bgHTML = pvTextKwHTML(String(line.bg || ""), pvT(line.begin), pvT(line.end));
+  } else bgHTML = esc(line.bg);
+  return { romanHTML: romanHTML, bgHTML: bgHTML };
+}
 function lineBoardTranslations(line) {
   var out = { main: "", bg: "", extra: [] }, seen = {};
   function take(t) {
@@ -12930,10 +13443,15 @@ function lineBoardTranslations(line) {
     return v;
   }
   out.main = take(line.translation);
-  out.bg = take(line.bgTranslation);
+  /* 背景译文不要括号：("走我自己的路") 显示为 走我自己的路 */
+  out.bg = take(line.bgTranslation ? stripBgTranslationParens(line.bgTranslation) : "");
   if (!line.extraTransGone) {
-    (line.extraTrans || []).forEach(function (t) { var v = take(t); if (v) out.extra.push(v); });
-    (line.headExtraTrans || []).forEach(function (t) { var v = take(t); if (v) out.extra.push(v); });
+    (line.extraTrans || []).forEach(function (t) {
+      var v = take(stripBgTranslationParens(t)); if (v) out.extra.push(v);
+    });
+    (line.headExtraTrans || []).forEach(function (t) {
+      var v = take(stripBgTranslationParens(t)); if (v) out.extra.push(v);
+    });
   }
   return out;
 }
@@ -13026,7 +13544,7 @@ function renderPreview(opts) {
     var zhMetaPv = isChineseMetaLine(line);
     var boardTr = lineBoardTranslations(line);
     var hasTr = !zhMetaPv && !!(boardTr.main || boardTr.bg || boardTr.extra.length);
-    var hasRom = !!((line.roman && String(line.roman).trim()) || line.hasRuby);
+    var hasRom = !!((line.roman && String(line.roman).trim()) || (line.bgRoman && String(line.bgRoman).trim()) || line.hasRuby);
     var st = '<div class="pv-status">';
     if ((multiAgent && voiceSide) || line._singerName || line._bgSingerName) {
       st += '<span class="pv-chip agent">声部 ' + esc(voiceInfo.labelOf(line)) + "</span>";
@@ -13061,23 +13579,14 @@ function renderPreview(opts) {
     h += '<div class="pv-main">' + mainHTML + "</div>";
     if (!zhMetaPv && !opts.trans && boardTr.main) h += '<div class="pv-tr">' + esc(boardTr.main) + "</div>";
     if (!opts.bg && line.bg !== null) {
-      var bgHTML;
-      if (line.bgTimed && line.bgTimed.length && line.bgTimedCover) {
-        var bgGaps = line.bgGaps || [];
-        bgHTML = "";
-        line.bgTimed.forEach(function (u, ui) {
-          if (bgGaps[ui] && !/^\s+$/.test(bgGaps[ui])) bgHTML += esc(bgGaps[ui]);
-          else if (ui > 0 && (/\s/.test(bgGaps[ui] || "") ||
-              /\s$/.test(line.bgTimed[ui - 1].text || "") ||
-              /^\s/.test(u.text || ""))) bgHTML += " ";
-          bgHTML += pvTextKwHTML(String(u.text || "").trim(), pvT(u.begin), pvT(u.end));
-        });
-      } else bgHTML = (line.begin && line.end)
-        ? pvTextKwHTML(String(line.bg || ""), pvT(line.begin), pvT(line.end))
-        : esc(line.bg);
-      h += '<div class="pv-bg"><span class="pv-bg-tag">背景</span>' + bgHTML + "</div>";
+      var bgParts = bgBoardParts(line, opts, "pv");
+      h += bgParts.romanHTML;
+      h += '<div class="pv-bg"><span class="pv-bg-tag">背景</span>' + bgParts.bgHTML + "</div>";
+      /* 背景译文紧贴对应背景歌词下方，不带括号 */
+      if (!zhMetaPv && !opts.trans && boardTr.bg) {
+        h += '<div class="pv-tr pv-bg-tr">' + esc(boardTr.bg) + "</div>";
+      }
     }
-    if (!zhMetaPv && !opts.bg && !opts.trans && boardTr.bg) h += '<div class="pv-tr">' + esc(boardTr.bg) + "</div>";
     if (!zhMetaPv && !opts.trans) boardTr.extra.forEach(function (t) {
       h += '<div class="pv-tr pv-tr-extra">' + esc(t) + "</div>";
     });
@@ -15013,7 +15522,7 @@ async function translateBgAt(idx, btn) {
       toast("新翻译没生成，旧版保留");
       return;
     }
-    zh = stripWrapParens(zh);
+    zh = stripBgTranslationParens(zh);
     file.replaceBackup = snapshotOverwrite(file, "trans");
     ensureTranslationsKept();
     line.bgTranslation = zh;
@@ -15518,10 +16027,17 @@ function countRomanPending(model) {
   model.lines.forEach(function (line) {
     if (isCreditLine(line)) return;
     var src = (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText || "").trim();
-    if (!src) return;
-    if (!line.roman && romanCandidate(src, line)) n++;
-    else if (lineRomanNeedsFix(line)) n++;
-    else if (line.romanMissing && line.romanMissing.length) n++;
+    if (src) {
+      if (!line.roman && romanCandidate(src, line)) n++;
+      else if (lineRomanNeedsFix(line)) n++;
+      else if (line.romanMissing && line.romanMissing.length) n++;
+    }
+    var pseudoPend = bgRomanLine(line);
+    if (pseudoPend && bgRomanCandidate(line)) {
+      if (!line.bgRoman) n++;
+      else if (lineRomanNeedsFix(pseudoPend)) n++;
+      else if (line.bgRomanMissing && line.bgRomanMissing.length) n++;
+    }
   });
   return n;
 }
@@ -17618,13 +18134,16 @@ function ensureRomanKept() {
 /* Single-line 覆盖新注音: generate + validate first (every word
    group covered, right language), only then swap this line's
    注音. Incomplete or failed generation keeps the old 注音. */
-async function romanizeLineAt(idx, btn) {
+async function romanizeLineAt(idx, btn, part) {
   var file = state.files[state.active];
   if (!file || !file.model) return;
   var line = file.model.lines[idx];
   if (!line) return;
-  var src = (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText || "").trim();
-  if (!src) { toast("这一行没有原文可注音"); return; }
+  var isBgPart = part === "bg";
+  var lineLike = isBgPart ? bgRomanLine(line) : line;
+  var src = isBgPart ? String(line.bg || "").trim()
+    : (line.editedMain !== null && line.editedMain !== undefined ? line.editedMain : line.mainText || "").trim();
+  if (!src || !lineLike) { toast(isBgPart ? "这一行没有背景歌词可注音" : "这一行没有原文可注音"); return; }
   if (overwriteLlmGate()) {
     setRomanStatus("大模型还没填好，先填好再注音，旧注音保留。", "err");
     openLlmConfigForOverwrite();
@@ -17640,8 +18159,8 @@ async function romanizeLineAt(idx, btn) {
     roman: { done: 1, total: 2, text: "生成 L" + (idx + 1) + " 注音中…" }
   });
   try {
-    var gen = await generateRomanForLine(line, src, true);
-    var bad = validateStagedRoman([{ i: idx, src: src, gen: gen }], file.model);
+    var gen = await generateRomanForLine(lineLike, src, true);
+    var bad = validateStagedRoman([{ i: idx, part: isBgPart ? "bg" : "main", src: src, gen: gen }], file.model);
     if (bad.length) {
       var missing = gen.seg && gen.seg.missing && gen.seg.missing.length ? "（缺：" + gen.seg.missing.join("、") + "）" : "";
       setRomanStatus("第 " + (idx + 1) + " 行新注音没生成完整" + missing + "，旧注音保留，可重试。", "err");
@@ -17655,12 +18174,18 @@ async function romanizeLineAt(idx, btn) {
     }
     file.replaceBackup = snapshotOverwrite(file, "roman");
     ensureRomanKept();
-    applyRomanResult(line, gen.seg, gen.rom, gen.lang);
-    line.romanLang = romanLangTag(gen.lang) || line.romanLang || defaultRomanLang(src);
-    line.headRomanAlt = null;
+    if (isBgPart) {
+      applyBgRomanResult(line, gen.seg, gen.rom, gen.lang);
+      var optBgEl = $("optBg");
+      if (optBgEl && !optBgEl.checked) optBgEl.checked = true;
+    } else {
+      applyRomanResult(line, gen.seg, gen.rom, gen.lang);
+      line.romanLang = romanLangTag(gen.lang) || line.romanLang || defaultRomanLang(src);
+      line.headRomanAlt = null;
+    }
     recountModel(file);
     renderAll();
-    setRomanStatus("第 " + (idx + 1) + " 行已覆盖新" + romanLangName(gen.lang) + "注音：" + line.roman + "，可撤销覆盖。", "ok");
+    setRomanStatus("第 " + (idx + 1) + " 行已覆盖新" + romanLangName(gen.lang) + (isBgPart ? "背景注音：" + line.bgRoman : "注音：" + line.roman) + "，可撤销覆盖。", "ok");
     setOverwriteStatus("第 " + (idx + 1) + " 行已覆盖新注音，可撤销覆盖。", "ok");
     syncLinkedProgress({
       active: true, state: "done", autoHideMs: 1400, done: 1, total: 1,
@@ -17836,7 +18361,11 @@ function pasteScrollCheck() {
     return;
   }
   if (document.activeElement === $("pasteArea")) return; /* mid-edit: never shrink */
-  var anchor = box.getBoundingClientRect().top + y;
+  /* 锚点缓存：滚动中每帧 getBoundingClientRect 会强制重排 */
+  if (pasteMini.anchorCache === null || pasteMini.anchorCache === undefined) {
+    pasteMini.anchorCache = box.getBoundingClientRect().top + y;
+  }
+  var anchor = pasteMini.anchorCache;
   if (pasteMini.pinned) {
     if (y < anchor + 40) pasteMini.pinned = false;
     else return;
@@ -17848,7 +18377,7 @@ function pasteScrollCheck() {
       var b2 = pasteBoxEl();
       if (b2 && b2.classList.contains("open") && !b2.classList.contains("mini") &&
           document.activeElement !== $("pasteArea") &&
-          window.scrollY > b2.getBoundingClientRect().top + window.scrollY + 150) {
+          window.scrollY > (pasteMini.anchorCache || 0) + 150) {
         pasteSetMini(true);
       }
     }, 110);
@@ -17856,7 +18385,10 @@ function pasteScrollCheck() {
     clearTimeout(pasteMini.timer); pasteMini.timer = null;
   }
 }
-window.addEventListener("resize", function () { syncActionbarHeight(); });
+window.addEventListener("resize", function () {
+  pasteMini.anchorCache = null;
+  syncActionbarHeight();
+});
 window.addEventListener("scroll", function () {
   if (pasteMini.ticking) return;
   pasteMini.ticking = true;
@@ -18158,6 +18690,12 @@ $("lineList").addEventListener("click", function (e) {
     if (!isNaN(ridx)) romanizeLineAt(ridx, rbtn);
     return;
   }
+  var brbtn = e.target.closest ? e.target.closest("[data-autobgroman]") : null;
+  if (brbtn) {
+    var bridx = parseInt(brbtn.getAttribute("data-autobgroman"), 10);
+    if (!isNaN(bridx)) romanizeLineAt(bridx, brbtn, "bg");
+    return;
+  }
   var btn = e.target.closest ? e.target.closest("[data-autotr]") : null;
   if (btn) {
     var idx = parseInt(btn.getAttribute("data-autotr"), 10);
@@ -18194,6 +18732,12 @@ $("lineList").addEventListener("input", function (e) {
     file.model.lines[ri]._romanSplitCache = null;
     if (String(t.value).trim()) { ensureRomanKept(); t.classList.remove("off"); }
     scheduleLineEditRefresh();
+  } else if (t.hasAttribute("data-bgroman")) {
+    var bri = parseInt(t.getAttribute("data-bgroman"), 10);
+    file.model.lines[bri].bgRoman = t.value;
+    file.model.lines[bri]._bgRomanSplitCache = null;
+    if (String(t.value).trim()) { ensureRomanKept(); t.classList.remove("off"); }
+    scheduleLineEditRefresh();
   } else if (t.hasAttribute("data-tr")) {
     var i = parseInt(t.getAttribute("data-tr"), 10);
     if (isChineseMetaLine(file.model.lines[i])) return;
@@ -18203,7 +18747,7 @@ $("lineList").addEventListener("input", function (e) {
   } else if (t.hasAttribute("data-bgtr")) {
     var k2 = parseInt(t.getAttribute("data-bgtr"), 10);
     if (isChineseMetaLine(file.model.lines[k2])) return;
-    file.model.lines[k2].bgTranslation = t.value;
+    file.model.lines[k2].bgTranslation = stripBgTranslationParens(t.value);
     if (String(t.value).trim()) { ensureTranslationsKept(); t.classList.remove("off"); }
     scheduleLineEditRefresh();
   } else if (t.hasAttribute("data-singer") || t.hasAttribute("data-bgsinger")) {
@@ -18236,13 +18780,14 @@ $("lineList").addEventListener("change", function (e) {
   var file = state.files[state.active];
   if (!file || !file.model) return;
   var t = e.target;
-  if (!t.hasAttribute || !t.hasAttribute("data-roman")) return;
-  var ri = parseInt(t.getAttribute("data-roman"), 10);
+  if (!t.hasAttribute || (!t.hasAttribute("data-roman") && !t.hasAttribute("data-bgroman"))) return;
+  var isBgEdit = t.hasAttribute("data-bgroman");
+  var ri = parseInt(t.getAttribute(isBgEdit ? "data-bgroman" : "data-roman"), 10);
   var line = file.model.lines[ri];
-  if (!line || !line.roman) return;
-  var spaced = spacedRomanText(line);
-  if (spaced && spaced !== line.roman) {
-    line.roman = spaced;
+  if (!line || !(isBgEdit ? line.bgRoman : line.roman)) return;
+  var spaced = spacedRomanText(isBgEdit ? bgRomanLine(line) : line);
+  if (spaced && spaced !== (isBgEdit ? line.bgRoman : line.roman)) {
+    if (isBgEdit) line.bgRoman = spaced; else line.roman = spaced;
     t.value = spaced;
     recountModel(file);
     refreshExportOnly();
@@ -18277,15 +18822,20 @@ $("pvBody").addEventListener("click", function (e) {
   var idx = parseInt(el.getAttribute("data-pv"), 10);
   if (isNaN(idx)) return;
   pvState.manualFocus = idx;
+  pvUserScrollUntil = 0;
+  pvState.instantScroll = true;
+  scrollPreviewToLine(el, true, true);
   if (audioState.loaded) { seekToLine(idx, true); return; }
   /* demo mode: jump the preview clock to this line and play from there */
   var file = state.files[state.active];
   var b = file && file.model && file.model.lines[idx] ? parseTime(file.model.lines[idx].begin) : null;
-  if (b === null) { setActiveLine(idx, true); return; }
+  if (b === null) { setActiveLine(idx, true, true); return; }
   /* pointerdown 已记了手动滚动冷却，点行跳播要清掉才能滚到该行 */
   pvUserScrollUntil = 0;
+  pvState.instantScroll = true;
   pvState.demoT = b;
   applyPvTime(b, true, true);
+  scrollPreviewToLine(el, true, true);
   if (!pvState.demoPlaying) { pvState.demoPlaying = true; setPvIcon(true); pvStartLoop(); }
 });
 
@@ -18312,9 +18862,11 @@ function pvStepLine(dir) {
   var b = parseTime(lines[target].begin);
   if (b === null) return;
   pvUserScrollUntil = 0;
-  if (pvUseAudio()) { seekAudioTo(b, true); setActiveLine(target, true); return; }
+  pvState.instantScroll = true;
+  if (pvUseAudio()) { seekAudioTo(b, true); setActiveLine(target, true, true); return; }
   pvState.demoT = b;
   applyPvTime(b, true, true);
+  scrollPreviewToLine(pvLineEl(target), true, true);
   if (!pvState.demoPlaying) { pvState.demoPlaying = true; setPvIcon(true); pvStartLoop(); }
 }
 $("pvPlayBtn").addEventListener("click", function () { pvTogglePlay(); });
@@ -18399,20 +18951,22 @@ function applySongMetaCollapsed(collapsed, announce) {
       pvUserScrollUntil = 0;
       updatePvRecenterBtn(false);
       var idx = pvState.lastFocus >= 0 ? pvState.lastFocus : pvState.lastActive;
-      if (idx >= 0) scrollPreviewToLine(pvLineEl(idx), true);
+      if (idx >= 0) scrollPreviewToLine(pvLineEl(idx), true, true);
     });
   }
 })();
 $("pvSeek").addEventListener("input", function () {
   var v = parseFloat(this.value);
   if (!isFinite(v)) return;
+  pvUserScrollUntil = 0;
+  pvState.instantScroll = true;
   if (pvUseAudio()) {
     try { audioEl().currentTime = v; } catch (err) {}
     pvState.smoothT = -1; pvState.smoothTs = 0;
-    applyPvTime(v, false, true);
+    applyPvTime(v, true, true);
   } else {
     pvState.demoT = v;
-    applyPvTime(v, false, true);
+    applyPvTime(v, true, true);
   }
 });
 (function(){
@@ -18485,7 +19039,7 @@ function setImmersive(on) {
   setTimeout(function () {
     pvUserScrollUntil = 0;
     var idx = pvState.lastFocus >= 0 ? pvState.lastFocus : pvState.lastActive;
-    if (idx >= 0) scrollPreviewToLine(pvLineEl(idx), true);
+    if (idx >= 0) scrollPreviewToLine(pvLineEl(idx), true, true);
     else $("pvBody").scrollTop = 0;
   }, 90);
 }
@@ -19009,7 +19563,7 @@ function ghRenderPreviewBoard(model, name) {
     var zhMetaPv = isChineseMetaLine(line);
     var boardTr = lineBoardTranslations(line);
     var hasTr = !zhMetaPv && !!(boardTr.main || boardTr.bg || boardTr.extra.length);
-    var hasRom = !!((line.roman && String(line.roman).trim()) || line.hasRuby);
+    var hasRom = !!((line.roman && String(line.roman).trim()) || (line.bgRoman && String(line.bgRoman).trim()) || line.hasRuby);
     var st = '<div class="ghx-status">';
     if ((voiceInfo.duet && voiceSide) || line._singerName || line._bgSingerName) {
       st += '<span class="ghx-chip agent">声部 ' + esc(voiceInfo.labelOf(line)) + "</span>";
@@ -19039,21 +19593,13 @@ function ghRenderPreviewBoard(model, name) {
     h += '<div class="ghx-main">' + mainHTML + "</div>";
     if (!zhMetaPv && !opts.trans && boardTr.main) h += '<div class="ghx-tr">' + esc(boardTr.main) + "</div>";
     if (line.bg !== null) {
-      var bgHTML;
-      if (line.bgTimed && line.bgTimed.length && line.bgTimedCover) {
-        var bgGaps = line.bgGaps || [];
-        bgHTML = "";
-        line.bgTimed.forEach(function (u, ui) {
-          if (bgGaps[ui] && !/^\s+$/.test(bgGaps[ui])) bgHTML += esc(bgGaps[ui]);
-          else if (ui > 0 && (/\s/.test(bgGaps[ui] || "") ||
-              /\s$/.test(line.bgTimed[ui - 1].text || "") ||
-              /^\s/.test(u.text || ""))) bgHTML += " ";
-          bgHTML += pvTextKwHTML(String(u.text || "").trim(), pvT(u.begin), pvT(u.end));
-        });
-      } else bgHTML = esc(line.bg);
-      h += '<div class="ghx-bg"><span class="ghx-chip">背景</span>' + bgHTML + "</div>";
+      var bgPartsG = bgBoardParts(line, opts, "ghx");
+      h += bgPartsG.romanHTML;
+      h += '<div class="ghx-bg"><span class="ghx-chip">背景</span>' + bgPartsG.bgHTML + "</div>";
+      if (!zhMetaPv && !opts.trans && boardTr.bg) {
+        h += '<div class="ghx-tr ghx-bg-tr">' + esc(boardTr.bg) + "</div>";
+      }
     }
-    if (!zhMetaPv && !opts.trans && boardTr.bg) h += '<div class="ghx-tr">' + esc(boardTr.bg) + "</div>";
     if (!zhMetaPv && !opts.trans) boardTr.extra.forEach(function (t) {
       h += '<div class="ghx-tr ghx-tr-extra">' + esc(t) + "</div>";
     });
