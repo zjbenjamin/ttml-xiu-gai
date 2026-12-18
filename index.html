@@ -4584,16 +4584,30 @@
          一层。背景未到时间高度收起隐藏，
          到点 grid 展开 + 淡入上浮。 */
       #previewPanel .pv-body{overflow-anchor:none}
+      /* 渐显渐隐连贯：播放中由 JS 按播放时间连续插值写
+         opacity/filter（下一行提前 0.65s 渐显、上一行同步
+         渐隐，中间行距离连续变化），此时关 CSS 过渡避免
+         逐帧写入被过渡拖尾；暂停/点选时 JS 清掉内联值，
+         交回下面这条同速同缓动的 CSS 过渡收尾。 */
       #previewPanel .pv-line{
         transform:scale(.99);
-        transition:opacity .45s cubic-bezier(.25,.8,.25,1),
-                   filter .38s cubic-bezier(.25,.8,.25,1) !important}
+        transition:opacity .6s cubic-bezier(.25,.8,.25,1),
+                   filter .6s cubic-bezier(.25,.8,.25,1) !important}
+      #previewPanel.pv-fade-js .pv-line{transition:none !important}
+      /* 行内文字颜色与整行渐显同速同缓动，不再各走各的时长 */
+      #previewPanel .pv-line .pv-main,#previewPanel .pv-line .pv-tr,
+      #previewPanel .pv-line .pv-bg,#previewPanel .pv-line .pv-roman,
+      #previewPanel .pv-line .pv-bg-roman,
+      #previewPanel .pv-line .pv-main ruby rt,
+      #previewPanel .pv-line .pv-main .rw-rt,
+      #previewPanel .pv-line .pv-bg .rw-rt{
+        transition:color .6s cubic-bezier(.25,.8,.25,1) !important}
       #previewPanel .pv-line.active{
         transform:scale(1.018)}
       #previewPanel .pv-bg-wrap{
         display:grid;grid-template-rows:0fr;opacity:0;
         transition:grid-template-rows .42s cubic-bezier(.22,1,.36,1),
-                   opacity .34s ease}
+                   opacity .42s cubic-bezier(.22,1,.36,1)}
       #previewPanel .pv-bg-wrap.bg-open{
         grid-template-rows:1fr;opacity:1}
       /* 展开上浮放内层：外层 transform 归 JS 甩尾逐帧写，
@@ -13035,6 +13049,7 @@ function clearNowHighlight() {
   pvState.lastActive = -2; pvState.lastActives = []; pvState.lastActivesKey = "";
   pvState.lastFocus = -2; pvState.lastPlaying = null; pvState.lastInter = null;
   pvState.smoothT = -1; pvState.smoothTs = 0; pvState.preScrollIdx = -1;
+  if (typeof pvFadeClear === "function") pvFadeClear();
   var panel = $("previewPanel");
   if (panel) panel.classList.remove("is-playing");
   if (document.body) document.body.classList.remove("pv-playing");
@@ -13433,7 +13448,7 @@ function setPlayIcon(playing) {
 var pvState = { demoT: 0, demoPlaying: false, rate: 1, raf: 0, lastTs: 0, duration: 0, lastActive: -2, lastActives: [], lastActivesKey: "", manualFocus: -1, lastFocus: -2, scrubbing: false, lastInter: null, lastTransportSec: -1, lastPlaying: null, lastFill: "", smoothT: -1, smoothTs: 0, lastApplyT: -1, lastNowKey: "", lastSeekVal: -1, lastAudioSec: -1, instantScroll: false, preScrollIdx: -1 };
 /* DOM caches rebuilt by renderPreview(): applyPvTime runs at 60fps,
    so it must never querySelectorAll the whole board per frame. */
-var pvCache = { lines: [], lineMeta: [], kwByLine: {}, inters: [], interMeta: [], editorLines: [], editorMeta: [], timedLines: [], timedSig: "", bgMeta: [] };
+var pvCache = { lines: [], lineMeta: [], kwByLine: {}, inters: [], interMeta: [], editorLines: [], editorMeta: [], timedLines: [], timedSig: "", bgMeta: [], posByIdx: {} };
 function rebuildPvCache() {
   pvCache.timedSig = "";
   pvCache.lines = Array.prototype.slice.call(document.querySelectorAll(".pv-line"));
@@ -13445,8 +13460,12 @@ function rebuildPvCache() {
   pvCache.lineMeta = pvCache.lines.map(function (el) {
     return { el: el, idx: parseInt(el.getAttribute("data-pv"), 10),
       active: el.classList.contains("active"), done: el.classList.contains("done"),
-      dist: el.getAttribute("data-dist") || "" };
+      dist: el.getAttribute("data-dist") || "", fadeOp: null, fadeBlur: null };
   });
+  pvCache.posByIdx = {};
+  pvCache.lineMeta.forEach(function (m, pos) { pvCache.posByIdx[m.idx] = pos; });
+  var fadePanel = $("previewPanel");
+  if (fadePanel) fadePanel.classList.remove("pv-fade-js");
   pvCache.editorMeta = pvCache.editorLines.map(function (el) {
     return { el: el, idx: parseInt(el.getAttribute("data-i"), 10), now: el.classList.contains("now") };
   });
@@ -13525,6 +13544,143 @@ function pvLineEl(idx) {
     return null;
   }
   return document.querySelector('.pv-line[data-pv="' + idx + '"]');
+}
+/* ---- 歌词渐显渐隐连贯（连续插值，不再切行瞬间跳档）----
+   原来 data-dist 是离散档位：切行那一刻下一行才从 .58/blur1
+   开始 .45s 过渡、上一行同时往下掉，渐显渐隐各走各的、还
+   慢半拍，看着断档。现在播放中按播放时间连续算：
+   ① 中心位置在下一行开唱前 0.65s 内用 smootherstep 从上一
+      行滑到下一行（与提前滚动同窗），每行按到中心的连续
+      距离在锚点间插值 opacity/blur——下一行提前渐显、
+      上一行同步渐隐、更远的行也依次连续变淡/变清；
+   ② 对唱第二声部等不走中心的行，按自身起止时间在前后
+      0.65s 内渐显/渐隐，与中心插值取更清的一边。
+   只写中心 ±5 窗口且变化够大才写；静止时段数值不变、
+   零写入，不给滚动添重绘。暂停/点选时清内联值，交回
+   CSS 同速过渡。 */
+var PV_FADE_WIN = 0.65;
+var PV_FADE_OP = [1, 0.58, 0.40, 0.30, 0.22];
+var PV_FADE_BLUR = [0, 1, 2.1, 3.1, 4.2];
+function pvSmoother(k) {
+  k = k < 0 ? 0 : (k > 1 ? 1 : k);
+  return k * k * k * (k * (k * 6 - 15) + 10);
+}
+function pvFadeClear() {
+  pvState.fadeCenter = null; pvState.fadeLastT = null;
+  var panel = $("previewPanel");
+  if (panel) panel.classList.remove("pv-fade-js");
+  pvCache.lineMeta.forEach(function (m) {
+    if (m.fadeOp !== null) {
+      m.fadeOp = null; m.fadeBlur = null;
+      m.el.style.removeProperty("opacity");
+      m.el.style.removeProperty("filter");
+    }
+  });
+}
+function applyPvFade(t, focus, actives) {
+  var panel = $("previewPanel");
+  var timed = getCachedTimedLines();
+  var meta = pvCache.lineMeta;
+  if (!panel || !timed || !timed.length || !meta.length) { pvFadeClear(); return; }
+  var posByIdx = pvCache.posByIdx || {};
+  var focusPos = posByIdx[focus];
+  if (focusPos === undefined) { pvFadeClear(); return; }
+  /* 上一行（b<=t 的最后一行）与下一行（b>t 的第一行） */
+  var lo = 0, hi = timed.length - 1, pos = -1;
+  while (lo <= hi) {
+    var mid = (lo + hi) >> 1;
+    if (timed[mid].b <= t) { pos = mid; lo = mid + 1; }
+    else hi = mid - 1;
+  }
+  var prev = pos >= 0 ? timed[pos] : null;
+  var next = pos + 1 < timed.length ? timed[pos + 1] : null;
+  var center = focusPos;
+  var crossfade = !!(next && next.b - t <= PV_FADE_WIN &&
+      (!prev || next.b >= prev.e - 0.18));
+  if (crossfade) {
+    /* 交叉渐变窗：中心从上一行（首行前则从虚拟的上一位）
+       连续滑到下一行，开唱时正好到位全清 */
+    var np = posByIdx[next.i];
+    var pp = prev ? posByIdx[prev.i] : (np !== undefined ? np - 1 : undefined);
+    if (np !== undefined && pp !== undefined && np !== pp) {
+      center = pp + (np - pp) * pvSmoother(1 - (next.b - t) / PV_FADE_WIN);
+    }
+  } else if (next && !actives.length && prev && t >= prev.e) {
+    /* 间奏/长间隙：中心停在上一行，下一行保持邻行淡度，
+       等进入渐变窗再渐显，不提前全清 */
+    var pp2 = posByIdx[prev.i];
+    if (pp2 !== undefined) center = pp2;
+  } else if (!prev && next) {
+    var np2 = posByIdx[next.i];
+    if (np2 !== undefined) center = np2 - 1;
+  }
+  /* 中心位置本身也平滑：对唱一声部结束导致 focus 跳行时，
+     中心指数趋近新目标而不是瞬间跳一格（远行邻居的淡度
+     不会跟着跳档）；交叉渐变窗与 seek 时直接跟随。 */
+  var dtF = pvState.fadeLastT == null ? 0 : t - pvState.fadeLastT;
+  pvState.fadeLastT = t;
+  if (pvState.fadeCenter == null || crossfade || dtF < 0 || dtF > 0.5 ||
+      Math.abs(center - pvState.fadeCenter) > 2.5) {
+    pvState.fadeCenter = center;
+  } else {
+    pvState.fadeCenter += (center - pvState.fadeCenter) *
+      (1 - Math.exp(-Math.max(dtF, 0.001) / 0.16));
+  }
+  center = pvState.fadeCenter;
+  panel.classList.add("pv-fade-js");
+  var byIdx = timed._byIdx || {};
+  var cRound = Math.round(center);
+  var wLo = Math.max(0, cRound - 5), wHi = Math.min(meta.length - 1, cRound + 5);
+  (actives || []).forEach(function (a) {
+    var ap = posByIdx[a.i];
+    if (ap !== undefined) {
+      if (ap - 1 < wLo) wLo = Math.max(0, ap - 1);
+      if (ap + 1 > wHi) wHi = Math.min(meta.length - 1, ap + 1);
+    }
+  });
+  for (var i = 0; i < meta.length; i++) {
+    var m = meta[i];
+    if (i < wLo || i > wHi) {
+      if (m.fadeOp !== null) {
+        m.fadeOp = null; m.fadeBlur = null;
+        m.el.style.removeProperty("opacity");
+        m.el.style.removeProperty("filter");
+      }
+      continue;
+    }
+    var d = Math.abs(i - center);
+    var op, blur;
+    if (d >= 4) { op = PV_FADE_OP[4]; blur = PV_FADE_BLUR[4]; }
+    else {
+      var d0 = Math.floor(d), f = d - d0;
+      op = PV_FADE_OP[d0] + (PV_FADE_OP[d0 + 1] - PV_FADE_OP[d0]) * f;
+      blur = PV_FADE_BLUR[d0] + (PV_FADE_BLUR[d0 + 1] - PV_FADE_BLUR[d0]) * f;
+    }
+    /* 自身时间渐显/渐隐（对唱第二声部、背景式晚入场行）；
+       交叉渐变窗内的上一行/下一行不走这条——上一行若被
+       「正在唱=全清」顶住，渐隐会被压缩到唱完后的短窗里，
+       与下一行渐显不对称，中心插值本身就是对称交叉。 */
+    var tm = (crossfade && ((prev && m.idx === prev.i) ||
+      (next && m.idx === next.i))) ? null : byIdx[m.idx];
+    if (tm) {
+      var k = 0;
+      if (t >= tm.b && t < tm.e) k = 1;
+      else if (t < tm.b && tm.b - t < PV_FADE_WIN) k = pvSmoother(1 - (tm.b - t) / PV_FADE_WIN);
+      else if (t >= tm.e && t - tm.e < PV_FADE_WIN) k = 1 - pvSmoother((t - tm.e) / PV_FADE_WIN);
+      if (k > 0) {
+        var tOp = 0.22 + 0.78 * k, tBlur = 4.2 * (1 - k);
+        if (tOp > op) op = tOp;
+        if (tBlur < blur) blur = tBlur;
+      }
+    }
+    if (m.fadeOp === null || Math.abs(op - m.fadeOp) >= 0.004 ||
+        Math.abs(blur - m.fadeBlur) >= 0.04) {
+      m.fadeOp = op; m.fadeBlur = blur;
+      m.el.style.setProperty("opacity", op.toFixed(3), "important");
+      m.el.style.setProperty("filter",
+        blur < 0.02 ? "none" : "blur(" + blur.toFixed(2) + "px)", "important");
+    }
+  }
 }
 function applyPvTime(t, scroll, forceAll) {
   /* rAF 与 timeupdate 双驱动会用粗粒度旧时钟回打一帧造成闪烁：
@@ -13610,6 +13766,10 @@ function applyPvTime(t, scroll, forceAll) {
       });
     }
   }
+  /* 渐显渐隐：播放中逐帧连续插值；暂停/点选清内联值，
+     交回 CSS 同速过渡（reduced-motion 不走 JS 插值） */
+  if (pvPlaying && !pvTailReduced()) applyPvFade(t, focus, actives);
+  else pvFadeClear();
   if (forceAll) {
     for (i = 0; i < nodes.length; i++) setKwFill(nodes[i], t);
   } else {
