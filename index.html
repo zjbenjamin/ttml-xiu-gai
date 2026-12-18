@@ -5006,7 +5006,7 @@
          距离：blur=min(dist*1.15,4.2)，JS 防闪量化到 .5px；
          未唱 opacity=max(.16,.42-dist*.05)，已唱
          max(.16,.28-dist*.05)，非当前行 scale .96。
-         逐字：固定像素羽化（字号 .52 倍、最小 10px），
+         逐字：固定像素羽化（字号 .68 倍、最小 14px），
          JS 按每词实测宽度写 --g1/--g2，未唱白色 .32。
          背景提前 320ms 展开、结束延迟 420ms 收起（JS 窗口），
          展开 .52s / 淡入 .42s，内层 -4px、scale .92 落位。
@@ -5219,13 +5219,17 @@
       #previewPanel .pv-line .kw.long,
       #previewPanel .pv-line .kw.long.on,
       #previewPanel .pv-line .pv-roman .kw,
+      #previewPanel .pv-line .pv-roman .kw.long,
       #previewPanel .pv-line .pv-roman .kw.long.on,
       #previewPanel .pv-line .pv-bg .kw,
       #previewPanel .pv-line .pv-bg .kw.on,
       #previewPanel .pv-line .pv-bg .kw.done,
+      #previewPanel .pv-line .pv-bg .kw.long,
       #previewPanel .pv-line .pv-bg .kw.long.on,
       #previewPanel .pv-line .pv-bg-roman .kw,
+      #previewPanel .pv-line .pv-bg-roman .kw.long,
       #previewPanel .pv-line .pv-bg-roman .kw.long.on{
+        transform:none !important;
         filter:none !important;
         transition:none !important;
         text-shadow:none !important;
@@ -15191,7 +15195,7 @@ function rebuildPvCache() {
         e: parseFloat(kw.getAttribute("data-e")),
         bgB: bgWrap ? parseFloat(bgWrap.getAttribute("data-bg-b")) : null,
         bgE: bgWrap ? parseFloat(bgWrap.getAttribute("data-bg-e")) : null,
-        sub: sub, w: 0, feather: 12, lastG1: null, lastG2: null,
+        sub: sub, w: 0, feather: 14, lastG1: null, lastG2: null,
         curLift: 0, curScale: 1, curGlow: 0, settled: true,
         lastP: -1, on: false, done: false };
       var box = kw.closest ? (kw.closest(".rw") || kw.closest("ruby")) : null;
@@ -15217,8 +15221,8 @@ function rebuildPvCache() {
   pvWatchKwMeasure();
 }
 /* 固定像素羽化实测：每词布局宽度（offsetWidth 不受行
-   scale/上浮 transform 影响）+ 字号 .52 倍羽化（最小
-   10px）。只读不写、批量完成，避免逐词强制重排；
+   scale/上浮 transform 影响）+ 字号 .68 倍羽化（最小
+   14px）。只读不写、批量完成，避免逐词强制重排；
    字号按轨道类别缓存。窗口/沉浸宽度变化与字体加载后
    重测，并强制补一帧让已唱词的羽化终点跟上新宽度。 */
 function pvMeasureKwCache() {
@@ -15235,7 +15239,7 @@ function pvMeasureKwCache() {
         fontByCat[cat] = fs;
       }
       c.w = Math.max(1, c.el.offsetWidth || 1);
-      c.feather = Math.max(10, fontByCat[cat] * 0.52);
+      c.feather = Math.max(14, fontByCat[cat] * 0.68);
       c.lastP = -1; c.lastG1 = null; c.lastG2 = null;
     });
   });
@@ -15281,70 +15285,90 @@ function setPvIcon(playing) {
   var el = $("pvPlayIcon");
   if (el) el.innerHTML = playing ? '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>' : '<path d="M7 4.5v15l13-7.5z"/>';
 }
-/* Apple Music 逐字上浮 + 长音发光包络（阻尼整合）：
-   普通词随自身进度 easeOutCubic 上浮至 2.6px，当前行内
-   保持，切行后回落；长音（沿用本工具 ≥0.9s 判定及父级
-   继承）额外上浮 2.2px、放大 5.5%，发光前 18% 渐亮、
-   后 26% 消退。当前值以阻尼速度 13 指数趋近目标
-   cur += (target-cur)*(1-exp(-13*dt))，单调无过冲；
-   seek/暂停/切歌由 pvState.kwSnap 直接落位，不残留。
-   整行音译副轨上浮收敛（约三分之一），主行/背景同级。
-   transform/filter 量化后才写，避免每帧重绘忽闪。 */
+/* Apple Music 原生质感：单字绝不放大（缩放只留给整行），
+   只保留极轻柔的流水微浮 + 长拖音（>=1.25s）克制柔光。
+   字段适配：c.b/c.e 秒、c.sub 音译/注音副轨（绝对平稳）、
+   pvState.kwSnap/kwDt、pvReducedMotion；curScale 恒 1，
+   兼容 setKwFill 既有 settled/lastEmph 跳过逻辑。 */
+var PV_KW_CFG = {
+  LIFT_MAX: 1.2,      // 普通字最大上浮（px）；想完全平铺不动可直接改为 0
+  LIFT_LONG_ADD: 0.6, // 长音额外微浮（px），总计 <= 1.8px
+  LONG_MIN_SEC: 1.25, // 真正长拖音才触发柔光，避免普通慢字乱闪
+  LIFT_DAMP: 4.8,     // 慢阻尼平滑漂浮（原 13 太急促像弹跳）
+  GLOW_DAMP: 6.0      // 柔光淡入淡出阻尼
+};
 var pvReducedMotion = null;
 function pvKwEmphasis(c, t, on, lineActive) {
   if (pvReducedMotion === null) {
     try { pvReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
     catch (e) { pvReducedMotion = false; }
   }
-  var tLift = 0, tScale = 1, tGlow = 0;
-  if (lineActive && !pvReducedMotion && isFinite(c.b) && isFinite(c.e) && c.e > c.b) {
-    var prog = (t - c.b) / (c.e - c.b);
+  var tLift = 0, tGlow = 0;
+  var dur = (isFinite(c.b) && isFinite(c.e)) ? (c.e - c.b) : 0;
+
+  /* 音译/注音副轨（c.sub）保持绝对平稳，不上浮、不发光 */
+  if (lineActive && !c.sub && !pvReducedMotion && dur > 0) {
+    var prog = (t - c.b) / dur;
     prog = prog < 0 ? 0 : (prog > 1 ? 1 : prog);
-    if (c.long === undefined) c.long = c.el.classList.contains("long");
-    if (c.long && prog > 0 && prog < 1) {
-      tGlow = Math.min(Math.min(prog / 0.18, 1), Math.min((1 - prog) / 0.26, 1));
+
+    /* smoothstep 代替 easeOutCubic：起步柔和，消除逐字急跳 */
+    var smooth = prog * prog * (3 - 2 * prog);
+
+    /* 只有真正拖音（>=1.25s）才给平滑柔光包络，前 25% 渐入、后 35% 渐出 */
+    if (dur >= PV_KW_CFG.LONG_MIN_SEC && prog > 0 && prog < 1) {
+      var aIn = Math.min(prog / 0.25, 1);
+      var aOut = Math.min((1 - prog) / 0.35, 1);
+      var env = Math.min(aIn, aOut);
+      tGlow = env * env * (3 - 2 * env);
     }
-    var ease = 1 - Math.pow(1 - prog, 3);
-    var liftK = c.sub ? 0.35 : 1;
-    tLift = (ease * 2.6 + tGlow * 2.2) * liftK;
-    tScale = 1 + tGlow * (c.sub ? 0.02 : 0.055);
+
+    tLift = smooth * PV_KW_CFG.LIFT_MAX + tGlow * PV_KW_CFG.LIFT_LONG_ADD;
   }
-  if (c.curLift === undefined) { c.curLift = 0; c.curScale = 1; c.curGlow = 0; }
+
+  if (c.curLift === undefined) { c.curLift = 0; c.curGlow = 0; }
   var snap = pvState.kwSnap || pvReducedMotion || !(pvState.kwDt > 0);
   if (snap) {
-    c.curLift = tLift; c.curScale = tScale; c.curGlow = tGlow;
+    c.curLift = tLift;
+    c.curGlow = tGlow;
   } else {
-    var a = 1 - Math.exp(-13 * Math.min(0.05, pvState.kwDt));
-    c.curLift += (tLift - c.curLift) * a;
-    c.curScale += (tScale - c.curScale) * a;
-    c.curGlow += (tGlow - c.curGlow) * a;
-    if (Math.abs(tLift - c.curLift) < 0.03 &&
-        Math.abs(tScale - c.curScale) < 0.0005 &&
-        Math.abs(tGlow - c.curGlow) < 0.02) {
-      c.curLift = tLift; c.curScale = tScale; c.curGlow = tGlow;
+    var dt = Math.min(0.05, pvState.kwDt);
+    c.curLift += (tLift - c.curLift) * (1 - Math.exp(-PV_KW_CFG.LIFT_DAMP * dt));
+    c.curGlow += (tGlow - c.curGlow) * (1 - Math.exp(-PV_KW_CFG.GLOW_DAMP * dt));
+    if (Math.abs(tLift - c.curLift) < 0.02) c.curLift = tLift;
+    if (Math.abs(tGlow - c.curGlow) < 0.015) c.curGlow = tGlow;
+  }
+
+  c.curScale = 1;
+  c.settled = (c.curLift === tLift && c.curGlow === tGlow);
+
+  var lift = Math.round(c.curLift * 20) / 20;
+  var glow = Math.round(c.curGlow * 25) / 25;
+
+  /* 只做极轻 Y 轴漂浮，彻底移除 scale() */
+  if (c.lastLift !== lift) {
+    c.lastLift = lift;
+    if (lift > 0) {
+      c.el.style.setProperty("transform", "translate3d(0," + (-lift).toFixed(2) + "px,0)", "important");
+    } else {
+      c.el.style.removeProperty("transform");
     }
   }
-  c.settled = c.curLift === tLift && c.curScale === tScale && c.curGlow === tGlow;
-  var lift = Math.round(c.curLift * 20) / 20;
-  var scale = Math.round(c.curScale * 1000) / 1000;
-  var glow = Math.round(c.curGlow * 25) / 25;
-  if (c.lastLift !== lift || c.lastScale !== scale) {
-    c.lastLift = lift; c.lastScale = scale;
-    if (lift || scale !== 1)
-      c.el.style.setProperty("transform",
-        "translate3d(0," + (-lift).toFixed(2) + "px,0) scale(" + scale.toFixed(3) + ")",
-        "important");
-    else c.el.style.removeProperty("transform");
-  }
+
+  /* 长音柔光：克制透明度，不糊字 */
   if (c.lastGlow !== glow) {
     c.lastGlow = glow;
-    if (glow > 0)
-      c.el.style.setProperty("filter",
-        "drop-shadow(0 0 " + (glow * 14).toFixed(1) + "px rgba(255,255,255," +
-        (glow * 0.9).toFixed(2) + "))", "important");
-    else c.el.style.removeProperty("filter");
+    if (glow > 0) {
+      c.el.style.setProperty(
+        "filter",
+        "drop-shadow(0 0 " + (glow * 12).toFixed(1) + "px rgba(255,255,255," + (glow * 0.55).toFixed(2) + "))",
+        "important"
+      );
+    } else {
+      c.el.style.removeProperty("filter");
+    }
   }
-  c.lastEmph = (lift || scale !== 1 || glow || !c.settled) ? 1 : 0;
+
+  c.lastEmph = (lift > 0 || glow > 0 || !c.settled) ? 1 : 0;
 }
 function setKwFill(scopeEl, t) {
   if (!scopeEl) return;
@@ -15362,8 +15386,12 @@ function setKwFill(scopeEl, t) {
          不会被误跳。阻尼未落定的行登记继续推进。 */
       var wordActive = lineActive ||
         (isFinite(c.bgB) && isFinite(c.bgE) && t >= c.bgB && t < c.bgE);
+      /* 新强调无缩放：主行唱完在当前行内保持微浮（lastLift>0）
+         可跳过；副轨/reduced-motion 目标恒 0 且无残留也可跳过，
+         避免副轨每帧空跑。行刚激活、微浮尚未升起（lastLift=0
+         且非副轨）不跳，交给 pvKwEmphasis 慢阻尼升起。 */
       if (t >= c.e && c.done && c.lastP === 1 && !c.on && c.settled &&
-          ((wordActive && c.lastLift > 0) ||
+          ((wordActive && (c.lastLift > 0 || c.sub || pvReducedMotion)) ||
            (!wordActive && !c.lastEmph))) continue;
       if (t < c.b && !c.done && c.lastP === 0 && !c.on &&
           !c.lastEmph && c.settled) continue;
@@ -15373,7 +15401,7 @@ function setKwFill(scopeEl, t) {
          后才写，短词/长词扫光边缘宽度一致。--p 保留给
          不支持 background-clip 的降级着色。 */
       if (!c.w) { c.w = Math.max(1, c.el.offsetWidth || 1); }
-      if (!c.feather) c.feather = 12;
+      if (!c.feather) c.feather = 14;
       var g2 = Math.round(p * (c.w + c.feather) * 2) / 2;
       var g1 = Math.round((g2 - c.feather) * 2) / 2;
       if (g1 !== c.lastG1) {
@@ -15425,7 +15453,7 @@ function setKwFill(scopeEl, t) {
       catch (err) {}
       kw._emph = { el: kw, b: b, e: e, lastEmph: 0,
         w: Math.max(1, kw.offsetWidth || 1),
-        feather: Math.max(10, fs2 * 0.52),
+        feather: Math.max(14, fs2 * 0.68),
         curLift: 0, curScale: 1, curGlow: 0, settled: true,
         sub: !!(kw.closest && (kw.closest(".pv-roman") ||
           kw.closest(".pv-bg-roman"))) };
