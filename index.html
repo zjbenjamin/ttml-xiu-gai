@@ -3758,7 +3758,7 @@
 /* Single source of truth for the page version: the footer renders
    from this constant, and the update check below compares it with
    the version published on GitHub Pages. Bump only here. */
-var APP_VERSION = "v2.4.6";
+var APP_VERSION = "v2.4.7";
 /* Brand logos: inline SVG marks per LLM provider (no external
    requests). Simplified brand-coloured glyphs so each provider /
    model is recognisable at chip size. */
@@ -19306,16 +19306,38 @@ function ghReleaseTagBase(title) {
     String(d.getDate()).padStart(2, "0");
   return slug + "-" + stamp;
 }
+function ghMdEscape(s) {
+  return String(s || "").replace(/([\\`*_\[\]<>|])/g, "\\$1");
+}
+function ghReleaseName(name) {
+  var meta = ghSongMeta(name);
+  return meta.artist ? meta.title + " - " + meta.artist : meta.title;
+}
 function ghReleaseBody(gh, parts, path, name, contributor) {
   var meta = ghSongMeta(name);
+  var full = ghReleaseName(name);
   var fileUrl = "https://github.com/" + parts.owner + "/" + parts.repo +
     "/blob/" + encodeURIComponent(gh.branch) + "/" + ghEncodePath(path);
-  return "歌名：" + meta.title +
-    (meta.artist ? "\n艺人：" + meta.artist : "") +
-    "\n\n来源：由 TTML 修改生成，一键贡献" +
-    (contributor ? "，贡献者 @" + contributor : "") + "。\n" +
-    "仓库文件：" + fileUrl + "\n" +
-    "附件即歌词文件 " + name + "，可直接下载。";
+  var rawUrl = "https://raw.githubusercontent.com/" + parts.owner + "/" +
+    parts.repo + "/" + encodeURIComponent(gh.branch) + "/" + ghEncodePath(path);
+  var previewUrl = "https://zjbenjamin.github.io/ttml-xiu-gai/?preview=" +
+    encodeURIComponent(name);
+  var who = contributor ? "@" + contributor : "TTML 修改";
+  return "## 🎵 " + ghMdEscape(full) + "\n\n" +
+    "> TTML 逐字歌词 · 由 " + who + " 一键贡献\n\n" +
+    "| 项目 | 内容 |\n| --- | --- |\n" +
+    "| 🎤 歌名 | " + ghMdEscape(meta.title) + " |\n" +
+    (meta.artist ? "| 🌟 歌手 | " + ghMdEscape(meta.artist) + " |\n" : "") +
+    "| 📄 文件 | `" + name.replace(/`/g, "") + "` |\n" +
+    "| 🙌 贡献者 | " + who + " |\n" +
+    "| 🛠️ 来源 | [TTML 修改](https://zjbenjamin.github.io/ttml-xiu-gai/) 一键贡献 |\n\n" +
+    "[⬇️ **下载歌词**](" + rawUrl + ")　" +
+    "[▶️ **预览歌词**](" + previewUrl + ")　" +
+    "[📂 **仓库文件**](" + fileUrl + ")\n\n" +
+    "---\n\n" +
+    "附件即歌词文件，下载后导入支持 TTML 的播放器（如光锥音乐）即可使用。" +
+    (contributor ? "感谢 @" + contributor + " 的贡献。" : "") +
+    "想贡献你的歌词：打开 [TTML 修改](https://zjbenjamin.github.io/ttml-xiu-gai/)，登录 GitHub 后一键贡献即可。";
 }
 function ghSafeAssetName(name) {
   /* GitHub sanitizes non-ASCII asset names (情蛊… -> -.TTML.ttml),
@@ -19407,7 +19429,7 @@ async function ghPublishRelease(gh, parts, path, text, name) {
   }
   if (!existing) {
     for (var k = 0; k < rels.length; k++) {
-      if (rels[k].name === meta.title) { existing = rels[k]; break; }
+      if (rels[k].name === meta.title || rels[k].name === ghReleaseName(name)) { existing = rels[k]; break; }
     }
   }
   var reused = !!existing;
@@ -19417,7 +19439,7 @@ async function ghPublishRelease(gh, parts, path, text, name) {
       existing = await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) + "/" +
         encodeURIComponent(parts.repo) + "/releases/" + existing.id, {
           method: "PATCH",
-          body: { name: meta.title, body: body },
+          body: { name: ghReleaseName(name), body: body },
           action: "更新发行版"
         }) || existing;
     } catch (e) { /* keep the existing release as-is */ }
@@ -19441,7 +19463,7 @@ async function ghPublishRelease(gh, parts, path, text, name) {
             method: "POST",
             body: {
               tag_name: tag, target_commitish: gh.branch,
-              name: meta.title, body: body, draft: false, prerelease: false
+              name: ghReleaseName(name), body: body, draft: false, prerelease: false
             },
             action: "创建发行版"
           });
@@ -19533,8 +19555,8 @@ async function ghContributeViaPr(gh, parts, path, text, name, directErr, replace
       await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) + "/" +
         encodeURIComponent(parts.repo) + "/pulls/" + existingPr.number, {
           method: "PATCH",
-          body: { body: "由 TTML 修改生成，一键贡献。\n\n歌名：" + meta0.title +
-            (meta0.artist ? "\n艺人：" + meta0.artist : "") + "\n文件：" + path +
+          body: { body: "## 🎵 " + ghMdEscape(ghReleaseName(name)) + "\n\n> 由 @" + login + " 通过 TTML 修改一键贡献\n\n| 项目 | 内容 |\n| --- | --- |\n| 🎤 歌名 | " + ghMdEscape(meta0.title) + " |\n" +
+            (meta0.artist ? "| 🌟 歌手 | " + ghMdEscape(meta0.artist) + " |\n" : "") + "| 📄 文件 | `" + path.replace(/`/g, "") + "` |\n" +
             (replaceOldName ? "\n\n仓库旧文件「" + replaceOldName + "」与本文件同歌，合并后请删除旧文件，保留「歌名 - 歌手」命名。" : "") +
             (replaceOldName ? "\n\n仓库旧文件「" + replaceOldName + "」与本文件同歌，合并后请删除旧文件，保留「歌名 - 歌手」命名。" : "") +
             "\n\n来源：贡献者 @" + login + "。合并后将自动发布发行版" +
@@ -19639,8 +19661,8 @@ async function ghContributeViaPr(gh, parts, path, text, name, directErr, replace
           title: prTitle,
           head: login + ":" + branch,
           base: gh.branch,
-          body: "由 TTML 修改生成，一键贡献。\n\n歌名：" + title +
-            (artist ? "\n艺人：" + artist : "") + "\n文件：" + path +
+          body: "## 🎵 " + ghMdEscape(ghReleaseName(name)) + "\n\n> 由 @" + login + " 通过 TTML 修改一键贡献\n\n| 项目 | 内容 |\n| --- | --- |\n| 🎤 歌名 | " + ghMdEscape(title) + " |\n" +
+            (artist ? "| 🌟 歌手 | " + ghMdEscape(artist) + " |\n" : "") + "| 📄 文件 | `" + path.replace(/`/g, "") + "` |\n" +
             "\n\n来源：贡献者 @" + login + "。合并后将自动发布发行版" +
             "（仓库已配自动发布），发行版附件即本歌词文件，并注明来源。"
         },
