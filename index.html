@@ -4290,13 +4290,13 @@
         font-size:14px;font-weight:650;white-space:nowrap;
         border:1px solid transparent !important;box-shadow:none !important;
         transition:background .18s ease,transform .12s ease}
-      body .actionbar #copyBtn,body .actionbar #downloadAllBtn{
+      body .actionbar #copyBtn{
         background:rgba(255,255,255,.08) !important;color:#ffffff !important}
       body .actionbar #ghSaveBtn{
         background:#2c2c2e !important;color:#ffffff !important}
       body .actionbar #downloadBtn{
         background:#ffffff !important;color:#000000 !important;font-weight:700}
-      body .actionbar #copyBtn:hover,body .actionbar #downloadAllBtn:hover{
+      body .actionbar #copyBtn:hover{
         background:rgba(255,255,255,.14) !important}
       body .actionbar #ghSaveBtn:hover{background:#3a3a3c !important}
       body .actionbar #downloadBtn:hover{background:#e8e8ed !important}
@@ -4939,7 +4939,6 @@
       <div class="inner">
         <span class="summary" id="actionSummary">还没载入文件</span>
         <button class="btn" id="copyBtn" type="button">复制代码</button>
-        <button class="btn" id="downloadAllBtn" type="button" hidden>下载全部</button>
         <button class="btn primary" id="ghSaveBtn" type="button">一键贡献</button>
         <button class="btn primary" id="downloadBtn" type="button">下载 TTML</button>
       </div>
@@ -11949,7 +11948,6 @@ function clearEditorToEmpty() {
   state.exportCache = "";
   $("fileName").textContent = "—";
   $("fileSwitch").hidden = true;
-  $("downloadAllBtn").hidden = true;
   $("chipLines").textContent = "0 行";
   $("chipPinyin").hidden = true;
   $("chipTrans").hidden = true;
@@ -12800,11 +12798,9 @@ function renderAll() {
     sw.innerHTML = state.files.map(function (f, i) {
       return '<option value="' + i + '"' + (i === state.active ? " selected" : "") + ">" + esc(f.name) + "</option>";
     }).join("");
-    $("downloadAllBtn").hidden = false;
   } else {
     sw.hidden = true;
-    $("downloadAllBtn").hidden = true;
-  }
+    }
   updateFilebarChips(file);
 
   $("cntRuby").textContent = model.counts.ruby;
@@ -20468,18 +20464,6 @@ $("downloadBtn").addEventListener("click", function () {
   if (!file || !guardExport(file)) return;
   downloadText(outputName(file.name), state.exportCache);
   toast("已下载 " + outputName(file.name));
-});
-$("downloadAllBtn").addEventListener("click", function () {
-  scheduleLineEditRefresh.flush();
-  var opts = options();
-  for (var gi = 0; gi < state.files.length; gi++) {
-    if (!guardExport(state.files[gi])) return;
-  }
-  state.files.forEach(function (f, i) {
-    var exp = buildExport(f, opts);
-    setTimeout(function () { downloadText(outputName(f.name), exp.text); }, i * 500);
-  });
-  toast("正在逐个下载 " + state.files.length + " 个文件");
 });
 $("copyBtn").addEventListener("click", function () {
   scheduleLineEditRefresh.flush();
