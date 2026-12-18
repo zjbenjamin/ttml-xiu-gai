@@ -3268,6 +3268,44 @@
       /* 歌词板原样：恢复板内边框/高光，不吃上面降淡 */
       #previewPanel .btn,#previewPanel .chip,.gh-pv .btn,.gh-pv .chip{
         border-color:rgba(255,255,255,.14) !important}
+
+      /* ---- 边框均匀化（歌词板不动） ----
+         一边薄一边厚的根源不是 border 宽度，而是卡片底色为
+         左上亮、右下透的斜向渐变且半透明：左/上边与底色
+         叠亮显得粗，右/下边显得细。板外改均匀实色底，
+         四边同一 1px 同色边，无方向性渐变、无边缘高光。 */
+      .panel:not(#previewPanel),.steps,.import-deck,.intro-panel,.filebar,
+      .operator,.gh-repo-bar,.toast,.gh-top-menu,.actionbar,.ed-toolbar{
+        background:#17181c !important;background-image:none !important;
+        border:1px solid rgba(255,255,255,.09) !important;
+        box-shadow:none !important}
+      .audio-card,.translate-box,.llm-box,.overwrite-gate,.line,.gh-file,
+      .comp,.gh-repo,.alert,
+      .song-meta:not(#previewPanel .song-meta){
+        background:#1a1b1f !important;background-image:none !important;
+        border:1px solid rgba(255,255,255,.08) !important;
+        box-shadow:none !important}
+      .import-deck .audio-card,.import-deck .gh-repo,.panel:not(#previewPanel) .line{
+        border-color:rgba(255,255,255,.08) !important}
+      body .btn:not(#previewPanel .btn):not(.gh-pv .btn),
+      body .chip:not(#previewPanel .chip):not(.gh-pv .chip),
+      body .preset,body .filebar-toggle,body .ui-lang-btn,body .gh-top-btn,
+      body .op-chip,body .fchip,.dz-icon,.feat-ic,.step .n{
+        background:#1c1d21 !important;background-image:none !important;
+        border:1px solid rgba(255,255,255,.10) !important;
+        box-shadow:none !important}
+      body .btn.primary:not(#previewPanel .btn):not(.gh-pv .btn),
+      body .comp-overwrite{
+        background:#93a7d8 !important;background-image:none !important;
+        border:1px solid transparent !important;box-shadow:none !important}
+      .dropzone,select,input[type="text"],input[type="search"],
+      input[type="url"],input[type="password"],textarea,.pastebox textarea,
+      .seg,.ed-toolbar .search,.gh-search input[type="search"]{
+        background-color:#101114 !important;
+        border:1px solid rgba(255,255,255,.10) !important;
+        box-shadow:none !important}
+      .dropzone{border-style:dashed !important}
+      .gh-search input[type="search"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2393a7d8' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.8-3.8'/%3E%3C/svg%3E") !important}
     </style>
   </head>
   <body>
