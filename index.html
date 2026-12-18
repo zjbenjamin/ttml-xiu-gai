@@ -4000,6 +4000,22 @@
 
       /* 进度条拖动：横向拖动不被页面滚动抢走（不改样式） */
       #pvSeek,#audioSeek{touch-action:none}
+
+      /* 按钮不支持长按：无长按菜单、不选中文字、不可拖拽 */
+      button,a,summary,label,[role="button"],
+      input[type="button"],input[type="submit"],input[type="reset"],
+      input[type="checkbox"],input[type="radio"],select{
+        -webkit-touch-callout:none;
+        -webkit-user-select:none;
+        user-select:none;
+        -webkit-user-drag:none;
+        touch-action:manipulation}
+      button img,button svg,a img,a svg,[role="button"] img,[role="button"] svg{
+        -webkit-touch-callout:none;
+        -webkit-user-select:none;
+        user-select:none;
+        -webkit-user-drag:none;
+        pointer-events:none}
     </style>
   </head>
   <body>
@@ -22383,6 +22399,21 @@ function undoLyricsZh() {
     }
     sync();
   }
+})();
+</script>
+<script>
+/* 按钮不支持长按：拦截长按菜单、文字选中与拖拽（输入框/文本域不受影响） */
+(function () {
+  var SEL = 'button,a,summary,label,[role="button"],select,' +
+    'input[type="button"],input[type="submit"],input[type="reset"],' +
+    'input[type="checkbox"],input[type="radio"],input[type="range"]';
+  function guard(e) {
+    var t = e.target;
+    if (t && t.closest && t.closest(SEL)) e.preventDefault();
+  }
+  document.addEventListener("contextmenu", guard, true);
+  document.addEventListener("dragstart", guard, true);
+  document.addEventListener("selectstart", guard, true);
 })();
 </script>
   </body>
