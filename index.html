@@ -1590,6 +1590,9 @@
       .gh-top-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; min-width: 150px; padding: 6px; border-radius: 14px; border: 1px solid var(--glass-rim); background: var(--bg-raise-solid); box-shadow: var(--shadow); }
       .gh-top-menu[hidden] { display: none; }
       .gh-top-menu .gh-top-who { padding: 6px 10px; font-size: 12px; color: var(--ink-2); overflow-wrap: anywhere; }
+      .gh-top-menu .gh-expiry-text { display: block; padding: 0 10px 6px; font-size: 12px; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+      .gh-expiry-text.gh-expiry-warn { color: #ff9f0a !important; }
+      .gh-login .gh-expiry-text { display: block; margin-top: 2px; font-variant-numeric: tabular-nums; }
       .gh-top-menu button { display: block; width: 100%; text-align: left; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; color: var(--danger); background: transparent; border: 0; border-radius: 9px; padding: 8px 10px; min-height: 36px; }
       .gh-top-menu button:hover { background: var(--danger-soft); }
       @media (max-width: 560px) {
@@ -21226,15 +21229,155 @@ function normalizeGithubConfig(raw) {
     dir: String(raw.dir || "").trim().replace(/^\/+|\/+$/g, ""),
     token: String(raw.token || "").trim(),
     user: String(raw.user || "").trim(),
-    avatar: String(raw.avatar || "").trim()
+    avatar: String(raw.avatar || "").trim(),
+    /* 登录时效：kind=at 有到期时间 / none GitHub 未设过期 / unknown 旧登录未记录 */
+    expiryKind: (raw.expiryKind === "at" || raw.expiryKind === "none") ? raw.expiryKind : "unknown",
+    expiresAt: Number(raw.expiresAt) > 0 ? Number(raw.expiresAt) : 0,
+    refreshToken: String(raw.refreshToken || "").trim(),
+    refreshExpiresAt: Number(raw.refreshExpiresAt) > 0 ? Number(raw.refreshExpiresAt) : 0,
+    loginAt: Number(raw.loginAt) > 0 ? Number(raw.loginAt) : 0
   };
 }
 var ghMemoryToken = "";
 var ghAuthUser = "";
 var ghAuthAvatar = "";
+var ghTokenExpiryKind = "unknown"; /* at | none | unknown */
+var ghTokenExpiresAt = 0;
+var ghRefreshToken = "";
+var ghRefreshExpiresAt = 0;
+var ghLoginAt = 0;
+var ghExpiryTimer = null;
+var ghRefreshInFlight = null;
+var ghExpiryHandledFor = 0;
+function ghSetTokenMeta(meta) {
+  meta = meta || {};
+  ghTokenExpiryKind = (meta.expiryKind === "at" || meta.expiryKind === "none") ? meta.expiryKind : "unknown";
+  ghTokenExpiresAt = Number(meta.expiresAt) > 0 ? Number(meta.expiresAt) : 0;
+  if (ghTokenExpiryKind === "at" && !ghTokenExpiresAt) ghTokenExpiryKind = "unknown";
+  ghRefreshToken = String(meta.refreshToken || "").trim();
+  ghRefreshExpiresAt = Number(meta.refreshExpiresAt) > 0 ? Number(meta.refreshExpiresAt) : 0;
+  ghLoginAt = Number(meta.loginAt) > 0 ? Number(meta.loginAt) : 0;
+  ghExpiryHandledFor = 0;
+}
+function ghClearTokenMeta() {
+  ghSetTokenMeta(null);
+  if (ghExpiryTimer) { clearInterval(ghExpiryTimer); ghExpiryTimer = null; }
+}
+function ghTokenMetaFromOAuth(tok) {
+  var now = Date.now();
+  var expIn = Number(tok && tok.expires_in) || 0;
+  var refIn = Number(tok && tok.refresh_token_expires_in) || 0;
+  return {
+    /* GitHub 没回 expires_in = 这次登录的令牌不设过期（长期有效，
+       直到撤销授权/退出）；回了通常是 28800 秒（8 小时）。 */
+    expiryKind: expIn > 0 ? "at" : "none",
+    expiresAt: expIn > 0 ? now + expIn * 1000 : 0,
+    refreshToken: String((tok && tok.refresh_token) || "").trim(),
+    refreshExpiresAt: refIn > 0 ? now + refIn * 1000 : 0,
+    loginAt: now
+  };
+}
+function ghFmtCountdown(ms) {
+  var sec = Math.max(0, Math.floor(ms / 1000));
+  var d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600);
+  var m = Math.floor(sec % 3600 / 60), ss = sec % 60;
+  if (d > 0) return d + " 天 " + h + " 小时 " + m + " 分 " + ss + " 秒";
+  if (h > 0) return h + " 小时 " + m + " 分 " + ss + " 秒";
+  if (m > 0) return m + " 分 " + ss + " 秒";
+  return ss + " 秒";
+}
+function ghFmtClock(ts) {
+  var d = new Date(ts), now = new Date();
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  var base = (d.getMonth() + 1) + "月" + d.getDate() + "日 " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  return d.getFullYear() !== now.getFullYear() ? d.getFullYear() + "年" + base : base;
+}
+function ghCanAutoRefresh() {
+  return !!ghRefreshToken && (!ghRefreshExpiresAt || ghRefreshExpiresAt > Date.now());
+}
+function ghExpiryText() {
+  if (!ghMemoryToken) return "";
+  if (ghTokenExpiryKind === "none") {
+    return "登录时效：长期有效（GitHub 未设过期时间），撤销授权或退出登录后失效。";
+  }
+  if (ghTokenExpiryKind === "at" && ghTokenExpiresAt) {
+    var remain = ghTokenExpiresAt - Date.now();
+    if (remain > 0) {
+      return "登录时效：还剩 " + ghFmtCountdown(remain) + "（至 " + ghFmtClock(ghTokenExpiresAt) + "）" +
+        (ghCanAutoRefresh() ? "，到期自动续期，不用重新登录。" : "，到期需重新登录。");
+    }
+    return ghCanAutoRefresh() ? "登录时效：已到期，正在自动续期…"
+      : "登录时效：已过期，请重新登录。";
+  }
+  return "登录时效：这次登录没记录到期时间。若 GitHub 设了过期（通常 8 小时），到期会提示重新登录；重新登录一次即可显示倒计时。";
+}
+function ghExpireLogin() {
+  if (!ghMemoryToken || ghExpiryHandledFor === ghTokenExpiresAt) return;
+  ghExpiryHandledFor = ghTokenExpiresAt;
+  ghMemoryToken = ""; ghAuthUser = ""; ghAuthAvatar = "";
+  ghClearTokenMeta();
+  syncGhLoginUI();
+  saveAutoConfig();
+  setGhStatus("GitHub 登录已过期，请点右上角重新登录。", "err");
+  toast("GitHub 登录已过期，请重新登录");
+  if (typeof ghPrefetchDeviceCode === "function") ghPrefetchDeviceCode();
+}
+async function ghRefreshAccessToken() {
+  if (ghRefreshInFlight) return ghRefreshInFlight;
+  if (!ghCanAutoRefresh()) return false;
+  var refreshTok = ghRefreshToken;
+  ghRefreshInFlight = (async function () {
+    try {
+      var tok = await ghLoginFetch("/login/oauth/access_token", {
+        client_id: GH_OAUTH_CLIENT_ID,
+        grant_type: "refresh_token",
+        refresh_token: refreshTok
+      }, 15000);
+      if (!tok || !tok.access_token) return false;
+      ghMemoryToken = tok.access_token;
+      ghSetTokenMeta(ghTokenMetaFromOAuth(tok));
+      syncGhLoginUI();
+      await saveAutoConfig();
+      setGhStatus("GitHub 登录已自动续期" +
+        (ghTokenExpiryKind === "at" && ghTokenExpiresAt ? "，有效至 " + ghFmtClock(ghTokenExpiresAt) : "") + "。", "ok");
+      return true;
+    } catch (e) { return false; }
+  })();
+  try { return await ghRefreshInFlight; }
+  finally { ghRefreshInFlight = null; }
+}
+function ghUpdateExpiryUI() {
+  var text = ghExpiryText();
+  var warn = ghTokenExpiryKind === "at" && ghTokenExpiresAt &&
+    ghTokenExpiresAt - Date.now() < 3600000;
+  document.querySelectorAll(".gh-expiry-text").forEach(function (el) {
+    if (el.textContent !== text) el.textContent = text;
+    el.classList.toggle("gh-expiry-warn", !!warn);
+  });
+  if (!ghMemoryToken || ghTokenExpiryKind !== "at" || !ghTokenExpiresAt) return;
+  var remain = ghTokenExpiresAt - Date.now();
+  if (remain <= 300000 && ghCanAutoRefresh()) {
+    ghRefreshAccessToken().then(function (ok) {
+      if (!ok && ghTokenExpiresAt && ghTokenExpiresAt <= Date.now()) ghExpireLogin();
+    });
+  } else if (remain <= 0) {
+    ghExpireLogin();
+  }
+}
+function ghStartExpiryTicker() {
+  if (ghExpiryTimer) { clearInterval(ghExpiryTimer); ghExpiryTimer = null; }
+  if (!ghMemoryToken) return;
+  ghUpdateExpiryUI();
+  /* 有到期时间才每秒跳倒计时；长期有效/未记录不空转。 */
+  if (ghTokenExpiryKind === "at" && ghTokenExpiresAt) {
+    ghExpiryTimer = setInterval(ghUpdateExpiryUI, 1000);
+  }
+}
 var ghTokenRevealedFromMemory = false;
 function currentGithubConfig() {
   var typed = $("ghToken") ? $("ghToken").value.trim() : "";
+  /* 手填令牌（PAT）时效由 GitHub 后台决定，本页不知道，不套登录倒计时。 */
+  var isLoginToken = !typed || typed === ghMemoryToken;
   /* 贡献仓库按当前 Pages 地址绑定（原站或 fork），不让用户改。 */
   return normalizeGithubConfig({
     repo: BOUND_GITHUB_REPO,
@@ -21242,7 +21385,12 @@ function currentGithubConfig() {
     dir: "",
     token: typed || ghMemoryToken,
     user: ghAuthUser,
-    avatar: ghAuthAvatar
+    avatar: ghAuthAvatar,
+    expiryKind: isLoginToken ? ghTokenExpiryKind : "unknown",
+    expiresAt: isLoginToken ? ghTokenExpiresAt : 0,
+    refreshToken: isLoginToken ? ghRefreshToken : "",
+    refreshExpiresAt: isLoginToken ? ghRefreshExpiresAt : 0,
+    loginAt: isLoginToken ? ghLoginAt : 0
   });
 }
 function currentLlmConfig() {
@@ -21376,7 +21524,7 @@ async function saveAutoConfig() {
       var plain = {
         provider: cfg.provider, base: cfg.base, model: cfg.model,
         mode: cfg.mode, polish: cfg.polish,
-        github: { repo: cfg.github.repo, branch: cfg.github.branch, dir: cfg.github.dir, user: cfg.github.user, avatar: cfg.github.avatar }
+        github: { repo: cfg.github.repo, branch: cfg.github.branch, dir: cfg.github.dir, user: cfg.github.user, avatar: cfg.github.avatar, expiryKind: cfg.github.expiryKind, expiresAt: cfg.github.expiresAt, loginAt: cfg.github.loginAt }
       };
       envelope = JSON.stringify({ v: 1, plain: plain, keyOmitted: !!(cfg.key || cfg.github.token) });
     }
@@ -21446,6 +21594,7 @@ function applyGithubConfig(gh) {
   }
   ghAuthUser = gh.token ? (gh.user || "") : "";
   ghAuthAvatar = gh.token ? (gh.avatar || "") : "";
+  if (gh.token) ghSetTokenMeta(gh); else ghClearTokenMeta();
   syncGhLoginUI();
   if (gh.repo) setGhPanelOpen(true);
   /* 恢复的令牌验一次真伪：失效就清掉并提示重新登录，
@@ -21460,10 +21609,15 @@ function applyGithubConfig(gh) {
     }).catch(function (e) {
       if (ghMemoryToken !== checkTok) return;
       if (e && (e.status === 401)) {
-        ghMemoryToken = ""; ghAuthUser = ""; ghAuthAvatar = "";
-        syncGhLoginUI(); saveAutoConfig();
-        setGhStatus("GitHub 登录已失效，请点右上角重新登录。", "err");
-        if (typeof ghPrefetchDeviceCode === "function") ghPrefetchDeviceCode();
+        /* 到期先自动续期，续不上才清登录提示重登。 */
+        ghRefreshAccessToken().then(function (ok) {
+          if (ok || ghMemoryToken !== checkTok) return;
+          ghMemoryToken = ""; ghAuthUser = ""; ghAuthAvatar = "";
+          ghClearTokenMeta();
+          syncGhLoginUI(); saveAutoConfig();
+          setGhStatus("GitHub 登录已过期，请点右上角重新登录。", "err");
+          if (typeof ghPrefetchDeviceCode === "function") ghPrefetchDeviceCode();
+        });
       }
     });
     };
@@ -27851,6 +28005,10 @@ function syncGhLoginUI() {
       who.className = "gh-top-who"; who.style.display = "block";
       who.textContent = ghAuthUser ? ("已登录：" + ghAuthUser) : "已登录 GitHub";
       menu.appendChild(who);
+      var expiry = document.createElement("span");
+      expiry.className = "gh-expiry-text";
+      expiry.textContent = ghExpiryText();
+      menu.appendChild(expiry);
       var out = document.createElement("button");
       out.type = "button"; out.textContent = "退出登录";
       out.addEventListener("click", function (e) { e.stopPropagation(); ghLogout(); });
@@ -27904,9 +28062,16 @@ function syncGhLoginUI() {
       ? ("已登录" + (ghAuthUser ? ("：" + ghAuthUser) : "") + "，可一键贡献。")
       : (ghReadPending()
           ? "GitHub 授权等待中：授权后回到本站任意页面会自动完成登录。"
-          : "未登录：点右上角「GitHub 登录」。");
+          : "未登录：点右上角「GitHub 登录」。登录后这里会显示有效期倒计时。");
     row.appendChild(hint);
+    if (loggedIn) {
+      var expiry2 = document.createElement("span");
+      expiry2.className = "t-hint gh-expiry-text";
+      expiry2.textContent = ghExpiryText();
+      row.appendChild(expiry2);
+    }
   }
+  ghStartExpiryTicker();
 }
 document.addEventListener("click", function () {
   var menu = document.querySelector(".gh-top-menu");
@@ -27920,6 +28085,7 @@ function ghLogout() {
   ghBroadcastLogin({ type: "logout" });
   ghDeviceStop("");
   ghAuthUser = ""; ghAuthAvatar = ""; ghMemoryToken = "";
+  ghClearTokenMeta();
   var tok = $("ghToken"); if (tok) { tok.value = ""; tok.placeholder = "github_pat_…（公开仓库载入可不填）"; }
   syncGhLoginUI();
   saveAutoConfig();
@@ -28177,7 +28343,7 @@ function ghStartDevicePoll(data, opts) {
     if (ghDevicePoll !== poll) return;
     if (tok.access_token) {
       ghDeviceStop("");
-      await ghFinishLogin(tok.access_token);
+      await ghFinishLogin(tok.access_token, false, ghTokenMetaFromOAuth(tok));
       return;
     }
     if (tok.error === "authorization_pending") {
@@ -28304,10 +28470,11 @@ try {
       if (!msg) return;
       if (msg.type === "login" && msg.accessToken && !ghMemoryToken) {
         ghDeviceStop("", "", true);
-        ghFinishLogin(msg.accessToken, true);
+        ghFinishLogin(msg.accessToken, true, msg.tokenMeta || null);
       } else if (msg.type === "logout" && ghMemoryToken) {
         ghDeviceStop("");
         ghAuthUser = ""; ghAuthAvatar = ""; ghMemoryToken = "";
+        ghClearTokenMeta();
         var tok = $("ghToken");
         if (tok) { tok.value = ""; tok.placeholder = "github_pat_…（公开仓库载入可不填）"; }
         syncGhLoginUI();
@@ -28319,11 +28486,12 @@ try {
 function ghBroadcastLogin(msg) {
   try { if (ghLoginChannel) ghLoginChannel.postMessage(msg); } catch (e) {}
 }
-async function ghFinishLogin(accessToken, fromBroadcast) {
+async function ghFinishLogin(accessToken, fromBroadcast, tokenMeta) {
   if (!fromBroadcast) {
-    ghBroadcastLogin({ type: "login", accessToken: accessToken });
+    ghBroadcastLogin({ type: "login", accessToken: accessToken, tokenMeta: tokenMeta || null });
   }
   ghMemoryToken = accessToken;
+  ghSetTokenMeta(tokenMeta);
   var tok = $("ghToken"); if (tok) tok.value = "";
   ghAuthUser = ""; ghAuthAvatar = "";
   for (var attempt = 0; attempt < 2; attempt++) {
@@ -28338,7 +28506,8 @@ async function ghFinishLogin(accessToken, fromBroadcast) {
   }
   syncGhLoginUI();
   await saveAutoConfig();
-  setGhStatus(ghAuthUser ? ("已登录 GitHub：" + ghAuthUser + "，可以一键贡献了。") : "已登录 GitHub，可以一键贡献了。", "ok");
+  setGhStatus((ghAuthUser ? ("已登录 GitHub：" + ghAuthUser + "，可以一键贡献了。") : "已登录 GitHub，可以一键贡献了。") +
+    (ghExpiryText() ? " " + ghExpiryText() : ""), "ok");
   toast("GitHub 登录成功");
 }
 
