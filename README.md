@@ -52,7 +52,7 @@
 ## 更新日志
 
 <!-- changelog:start -->
-<p align="center"><img alt="更新日志：v3.0.3 之后未发版的更新" src="assets/changelog.svg?v=33675496" width="920"></p>
+<p align="center"><img alt="更新日志：v3.0.3 之后未发版的更新" src="assets/changelog.svg?v=c7b13b54" width="920"></p>
 <!-- changelog:end -->
 
 ## 联系
