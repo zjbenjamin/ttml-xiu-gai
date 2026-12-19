@@ -6498,6 +6498,58 @@
         white-space:normal;line-height:1.35}
       .llm-box .llm-usage-stat .llm-usage-sub{
         font-size:clamp(9px,3.2cqw,10px);overflow-wrap:anywhere}
+      /* 额度饼图区再美化（2026-12-19）：图例标签横排不竖排——
+         标签 nowrap 且不被金额/百分比挤压，饼图收小给图例让位。 */
+      .llm-box .llm-usage-pie-row{gap:14px;padding:14px;
+        background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.018));
+        border:1px solid rgba(255,255,255,.055);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+      .llm-box .llm-pie{width:82px;height:82px;
+        filter:drop-shadow(0 6px 14px rgba(0,0,0,.28))}
+      .llm-box .llm-pie::after{inset:10px;background:#29292c;
+        box-shadow:inset 0 0 0 1px rgba(255,255,255,.045)}
+      .llm-box .llm-pie-center b{font-size:15.5px;font-weight:700;
+        letter-spacing:-.02em;white-space:nowrap}
+      .llm-box .llm-pie-center span{font-size:9.5px;letter-spacing:.06em}
+      .llm-box .llm-pie-legend{gap:7px;min-width:0}
+      .llm-box .llm-pie-legend>div{min-height:40px;gap:7px;
+        padding:7px 10px;border-radius:13px;min-width:0;
+        background:rgba(255,255,255,.05);
+        border:1px solid rgba(255,255,255,.04)}
+      .llm-box .llm-pie-legend>div>span:first-of-type{
+        flex:0 1 auto;min-width:4em;white-space:nowrap;word-break:keep-all;
+        overflow:visible;
+        font-size:12.5px;line-height:1.2;color:rgba(235,235,245,.72)}
+      .llm-box .llm-pie-legend b{flex:none;white-space:nowrap;
+        font-size:13px;font-weight:700;letter-spacing:-.01em}
+      .llm-box .llm-pie-legend>div span:last-child{flex:none;
+        min-width:34px;padding:3px 6px;white-space:nowrap}
+      .llm-box .llm-dot{width:8px;height:8px;flex:none;
+        box-shadow:0 0 0 3px rgba(255,255,255,.045)}
+      @media (max-width:430px){
+        .llm-box .llm-usage-pie-row{gap:8px;padding:11px 10px}
+        .llm-box .llm-pie{width:64px;height:64px}
+        .llm-box .llm-pie::after{inset:8px}
+        .llm-box .llm-pie-center{padding:0 6px}
+        .llm-box .llm-pie-center b{font-size:12.5px}
+        .llm-box .llm-pie-center span{font-size:8.5px}
+        .llm-box .llm-pie-legend>div{gap:5px;padding:6px 7px;min-height:38px}
+        .llm-box .llm-pie-legend>div>span:first-of-type{font-size:11.5px}
+        .llm-box .llm-pie-legend b{font-size:11.5px}
+        .llm-box .llm-pie-legend>div span:last-child{min-width:27px;
+          padding:2px 4px;font-size:9.5px}
+      }
+      /* 更窄时饼图居中、图例整宽横排，标签/金额/百分比不再挤压溢出 */
+      @media (max-width:380px){
+        .llm-box .llm-usage{padding:13px}
+        .llm-box .llm-usage-pie-row{flex-direction:column;align-items:center;
+          gap:11px;padding:13px 12px}
+        .llm-box .llm-pie{width:80px;height:80px}
+        .llm-box .llm-pie::after{inset:10px}
+        .llm-box .llm-pie-center b{font-size:14.5px}
+        .llm-box .llm-pie-legend{width:100%}
+        .llm-box .llm-pie-legend>div{min-height:38px}
+      }
       .llm-advanced{margin-top:18px;border-top:1px solid rgba(255,255,255,.08);
         padding-top:4px}
       .llm-advanced>summary{
