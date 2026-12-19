@@ -1,75 +1,81 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="920" height="726" viewBox="0 0 920 726" role="img" aria-label="更新日志">
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="782" viewBox="0 0 920 782" role="img" aria-label="更新日志">
 <defs>
 <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b0f1c"/><stop offset=".55" stop-color="#120d18"/><stop offset="1" stop-color="#07131f"/></linearGradient>
 <radialGradient id="glow" cx=".85" cy=".08" r=".6"><stop offset="0" stop-color="#fa2c55" stop-opacity=".45"/><stop offset="1" stop-color="#fa2c55" stop-opacity="0"/></radialGradient>
 <style>text{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif}@keyframes rise{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:translateX(0)}}@keyframes dot{0%,100%{opacity:.45}50%{opacity:1}}@keyframes flow{to{stroke-dashoffset:-28}}@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}.row{opacity:0;animation:rise .55s ease forwards}.dot{animation:dot 2.2s ease-in-out infinite}.line{stroke-dasharray:5 9;animation:flow 1.6s linear infinite}.live{animation:pulse 1.8s ease-in-out infinite}@media(prefers-reduced-motion:reduce){*{animation:none!important}.row{opacity:1}}</style></defs>
-<rect width="920" height="726" rx="28" fill="url(#bg)"/>
-<rect width="920" height="726" rx="28" fill="url(#glow)"/>
-<rect x="1" y="1" width="918" height="724" rx="27" fill="none" stroke="#ffb3c2" stroke-opacity=".45" stroke-width="1.6"/>
+<rect width="920" height="782" rx="28" fill="url(#bg)"/>
+<rect width="920" height="782" rx="28" fill="url(#glow)"/>
+<rect x="1" y="1" width="918" height="780" rx="27" fill="none" stroke="#ffb3c2" stroke-opacity=".45" stroke-width="1.6"/>
 <circle class="live" cx="52" cy="52" r="7" fill="#fa2c55"/>
 <text x="72" y="61" font-size="30" font-weight="800" fill="#ffffff">更新日志</text>
-<text x="876" y="61" font-size="19" fill="#ff8fab" text-anchor="end" font-weight="700">未发版 · 10 项</text>
+<text x="876" y="61" font-size="19" fill="#ff8fab" text-anchor="end" font-weight="700">未发版 · 11 项</text>
 <text x="44" y="98" font-size="18" fill="#9b9ba4">自 v3.0.3（2026-12-18 21:30 发布）以来，尚未打包进发行版的更新 · 自动检测 · 时间为北京时间</text>
 <line x1="44" y1="116" x2="876" y2="116" stroke="#ffffff" stroke-opacity=".14"/>
-<line class="line" x1="58" y1="154" x2="58" y2="658" stroke="#fa2c55" stroke-opacity=".55" stroke-width="2"/>
+<line class="line" x1="58" y1="154" x2="58" y2="714" stroke="#fa2c55" stroke-opacity=".55" stroke-width="2"/>
 <g class="row" style="animation-delay:0.00s">
 <circle class="dot" cx="58" cy="154" r="6" fill="#fa2c55" style="animation-delay:0.00s"/>
 <rect x="82" y="134" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>
-<text x="180" y="160" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-19 10:47</text>
-<text x="302" y="161" font-size="21" fill="#ffffff">添加更新日志自动生成工作流</text>
+<text x="180" y="160" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-19 10:52</text>
+<text x="302" y="161" font-size="21" fill="#ffffff">背景人声与导出摘要优化</text>
 </g>
 <g class="row" style="animation-delay:0.12s">
 <circle class="dot" cx="58" cy="210" r="6" fill="#fa2c55" style="animation-delay:0.12s"/>
 <rect x="82" y="190" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>
-<text x="180" y="216" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-19 10:46</text>
-<text x="302" y="217" font-size="21" fill="#ffffff">更新日志动画卡</text>
+<text x="180" y="216" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-19 10:47</text>
+<text x="302" y="217" font-size="21" fill="#ffffff">添加更新日志自动生成工作流</text>
 </g>
 <g class="row" style="animation-delay:0.24s">
 <circle class="dot" cx="58" cy="266" r="6" fill="#fa2c55" style="animation-delay:0.24s"/>
 <rect x="82" y="246" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>
-<text x="180" y="272" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-19 10:43</text>
-<text x="302" y="273" font-size="21" fill="#ffffff">三板块美化</text>
+<text x="180" y="272" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-19 10:46</text>
+<text x="302" y="273" font-size="21" fill="#ffffff">更新日志动画卡</text>
 </g>
 <g class="row" style="animation-delay:0.36s">
 <circle class="dot" cx="58" cy="322" r="6" fill="#fa2c55" style="animation-delay:0.36s"/>
 <rect x="82" y="302" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>
-<text x="180" y="328" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-19 10:41</text>
-<text x="302" y="329" font-size="21" fill="#ffffff">一键贡献板块美化</text>
+<text x="180" y="328" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-19 10:43</text>
+<text x="302" y="329" font-size="21" fill="#ffffff">三板块美化</text>
 </g>
 <g class="row" style="animation-delay:0.48s">
 <circle class="dot" cx="58" cy="378" r="6" fill="#fa2c55" style="animation-delay:0.48s"/>
 <rect x="82" y="358" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>
-<text x="180" y="384" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-19 10:38</text>
-<text x="302" y="385" font-size="21" fill="#ffffff">倒计时样式重做</text>
+<text x="180" y="384" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-19 10:41</text>
+<text x="302" y="385" font-size="21" fill="#ffffff">一键贡献板块美化</text>
 </g>
 <g class="row" style="animation-delay:0.60s">
 <circle class="dot" cx="58" cy="434" r="6" fill="#fa2c55" style="animation-delay:0.60s"/>
 <rect x="82" y="414" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>
-<text x="180" y="440" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-19 10:35</text>
-<text x="302" y="441" font-size="21" fill="#ffffff">登录自动回页面</text>
+<text x="180" y="440" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-19 10:38</text>
+<text x="302" y="441" font-size="21" fill="#ffffff">倒计时样式重做</text>
 </g>
 <g class="row" style="animation-delay:0.72s">
 <circle class="dot" cx="58" cy="490" r="6" fill="#fa2c55" style="animation-delay:0.72s"/>
 <rect x="82" y="470" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>
-<text x="180" y="496" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-19 10:33</text>
-<text x="302" y="497" font-size="21" fill="#ffffff">登录时效倒计时</text>
+<text x="180" y="496" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-19 10:35</text>
+<text x="302" y="497" font-size="21" fill="#ffffff">登录自动回页面</text>
 </g>
 <g class="row" style="animation-delay:0.84s">
 <circle class="dot" cx="58" cy="546" r="6" fill="#fa2c55" style="animation-delay:0.84s"/>
 <rect x="82" y="526" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>
-<text x="180" y="552" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-19 10:30</text>
-<text x="302" y="553" font-size="21" fill="#ffffff">按钮点不动修复</text>
+<text x="180" y="552" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-19 10:33</text>
+<text x="302" y="553" font-size="21" fill="#ffffff">登录时效倒计时</text>
 </g>
 <g class="row" style="animation-delay:0.96s">
 <circle class="dot" cx="58" cy="602" r="6" fill="#fa2c55" style="animation-delay:0.96s"/>
 <rect x="82" y="582" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>
-<text x="180" y="608" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-18 21:37</text>
-<text x="302" y="609" font-size="21" fill="#ffffff">夜间模式适配</text>
+<text x="180" y="608" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-19 10:30</text>
+<text x="302" y="609" font-size="21" fill="#ffffff">按钮点不动修复</text>
 </g>
 <g class="row" style="animation-delay:1.08s">
 <circle class="dot" cx="58" cy="658" r="6" fill="#fa2c55" style="animation-delay:1.08s"/>
 <rect x="82" y="638" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>
-<text x="180" y="664" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-18 21:33</text>
-<text x="302" y="665" font-size="21" fill="#ffffff">README推翻重做</text>
+<text x="180" y="664" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-18 21:37</text>
+<text x="302" y="665" font-size="21" fill="#ffffff">夜间模式适配</text>
+</g>
+<g class="row" style="animation-delay:1.20s">
+<circle class="dot" cx="58" cy="714" r="6" fill="#fa2c55" style="animation-delay:1.20s"/>
+<rect x="82" y="694" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>
+<text x="180" y="720" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-18 21:33</text>
+<text x="302" y="721" font-size="21" fill="#ffffff">README推翻重做</text>
 </g>
 </svg>
