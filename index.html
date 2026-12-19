@@ -30400,9 +30400,9 @@ function ghReleaseBody(gh, parts, path, name, contributor, overwriteLines, sourc
       : "");
 }
 function ghSafeAssetName(name) {
-  /* GitHub sanitizes non-ASCII asset names (情蛊… -> -.TTML.ttml),
-     so upload under an ASCII-safe name and keep the original
-     filename as the asset label, which is what GitHub displays. */
+  /* 旧版附件的 ASCII 安全名，只用于认出存量附件（查重/落地校验），
+     不再作为新上传的附件名：新附件直接用原「歌名 - 歌手.ttml」
+     上传（见 ghUploadReleaseAsset），label 同为原文件名。 */
   var safe = String(name || "").replace(/[^A-Za-z0-9._-]+/g, "-")
     .replace(/-+/g, "-").replace(/^[-.]+/, "");
   safe = safe.replace(/-+(\.ttml)$/i, "$1");
@@ -30419,11 +30419,27 @@ function ghSafeAssetName(name) {
     safe = safe.replace(/\.ttml$/i, "") + "-" + ghHashKey(name) + ".ttml";
   return safe;
 }
+async function ghRestoreAssetName(gh, parts, asset, name) {
+  /* GitHub 上传时会净化附件实际名（空格/括号/非 ASCII 被改），
+     手机 App 资产列表只显示实际名、不显示 label，看起来就不是
+     上传的「歌名 - 歌手.ttml」。上传后用 PATCH 把实际名改回
+     原文件名（label 同步）；改不回也不挡发布，label 仍是原名，
+     网页端与下载按钮显示的都是完整原文件名。 */
+  if (!asset || !asset.id || asset.name === name) return asset;
+  try {
+    return await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) +
+      "/" + encodeURIComponent(parts.repo) + "/releases/assets/" + asset.id,
+      { method: "PATCH", body: { name: name, label: name },
+        action: "附件名改回原文件名" });
+  } catch (e) { return asset; }
+}
 async function ghUploadReleaseAsset(gh, parts, releaseId, name, text) {
+  /* 附件名保持上传样式：直接用原「歌名 - 歌手.ttml」作 name，
+     不再预先转成 ASCII slug+哈希；label 同为原文件名。 */
   var res = await ghFetch("https://uploads.github.com/repos/" +
       encodeURIComponent(parts.owner) + "/" + encodeURIComponent(parts.repo) +
       "/releases/" + releaseId + "/assets?name=" +
-      encodeURIComponent(ghSafeAssetName(name)) +
+      encodeURIComponent(name) +
       "&label=" + encodeURIComponent(name), {
         method: "POST",
         headers: {
@@ -30435,7 +30451,7 @@ async function ghUploadReleaseAsset(gh, parts, releaseId, name, text) {
         body: text
       }, 30000);
   if (!res.ok) throw ghAttachRetryAfter(ghError(res.status, "上传发行版附件"), res);
-  return res.json();
+  return ghRestoreAssetName(gh, parts, await res.json(), name);
 }
 async function ghUploadReleaseAssetVerified(gh, parts, releaseId, name, text) {
   /* Upload, then re-read the release and confirm the asset is really
@@ -30677,12 +30693,16 @@ async function ghPublishRelease(gh, parts, path, text, name, opts) {
     /* 重试/相同内容确认时，附件已完整落地就不再删了重传：
        上一轮可能只是校验响应丢了，重复删传反而容易把好附件弄没。 */
     var landed = await ghReleaseLandedAsset(existing, name, text);
-    if (landed) return {
+    if (landed) {
+      /* 内容已落地不重传，但存量附件的 slug+哈希名顺手改回原名 */
+      landed = await ghRestoreAssetName(gh, parts, landed, name) || landed;
+      return {
       reused: true, already: true, releaseUrl: existing.html_url,
       releaseName: existing.name || ghReleaseName(name),
       releaseTag: existing.tag_name || "",
-      assetUrl: landed.browser_download_url
-    };
+        assetUrl: landed.browser_download_url
+      };
+    }
   }
   if (reused) {
     /* 覆盖已有发行版：标题保持原来的不改（不加尾随序号、不按新
