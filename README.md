@@ -1,16 +1,16 @@
 <p align="center">
-  <img alt="TTML 修改 — 音译、原文、翻译三行对齐" src="assets/hero-v5.svg" width="920">
+  <img alt="TTML 修改 — 音译、原文、翻译三行对齐" src="assets/hero-v6.svg" width="920">
 </p>
 
 <p align="center">
   <a href="https://zjbenjamin.github.io/ttml-xiu-gai/"><img alt="在线使用" src="assets/buttons/online-v5.svg" width="132" height="40"></a>
   <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/latest"><img alt="下载最新版" src="assets/buttons/release-v5.svg" width="142" height="40"></a>
-  <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/tag/v3.0.3"><img alt="当前版本 v3.0.3" src="assets/buttons/version-v5.svg" width="104" height="40"></a>
+  <a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/tag/v3.0.4"><img alt="当前版本 v3.0.4" src="assets/buttons/version-v6.svg" width="104" height="40"></a>
   <a href="https://zjbenjamin.github.io/ttml-xiu-gai/notice.html"><img alt="使用须知" src="assets/buttons/notice-v5.svg" width="122" height="40"></a>
   <a href="https://github.com/zjbenjamin/ttml-lyrics"><img alt="歌词仓库" src="assets/buttons/lyrics-v5.svg" width="122" height="40"></a>
 </p>
 
-<p align="center"><sub>GitHub Pages 为最新版 <b>v3.0.3</b> · EdgeOne 暂时是旧版 · 第一次用先看使用须知</sub></p>
+<p align="center"><sub>GitHub Pages 为最新版 <b>v3.0.4</b> · EdgeOne 暂时是旧版 · 第一次用先看使用须知</sub></p>
 
 ---
 
@@ -52,7 +52,7 @@
 ## 更新日志
 
 <!-- changelog:start -->
-<p align="center"><img alt="更新日志：v3.0.3 之后未发版的更新" src="assets/changelog.svg?v=94c74b50" width="920"></p>
+<p align="center"><img alt="更新日志：v3.0.3 之后未发版的更新" src="assets/changelog.svg?v=9f0fdaf0" width="920"></p>
 <!-- changelog:end -->
 
 ## 联系
