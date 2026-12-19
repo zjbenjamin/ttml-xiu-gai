@@ -5656,6 +5656,11 @@
       .gh-status:empty{display:none}
       .gh-status{margin-top:12px;padding:11px 14px;border-radius:14px;
         background:#2c2c2e;font-size:13px;line-height:1.55}
+      .gh-status .gh-retry-btn{display:inline-flex;align-items:center;min-height:34px;
+        margin:8px 8px 0 0;padding:0 14px;border-radius:999px;border:1px solid transparent;
+        background:#fff;color:#000;font-size:13px;font-weight:700;cursor:pointer}
+      .gh-status .gh-retry-btn:disabled{opacity:.55;cursor:default}
+      .gh-status .gh-retry-link{display:inline-flex;align-items:center;min-height:34px;margin-top:8px}
       .gh-files{gap:10px !important;margin-top:12px !important}
       .gh-file{background:#2c2c2e !important;border:1px solid transparent !important;
         border-radius:16px !important;padding:14px !important;box-shadow:none !important}
@@ -29289,31 +29294,59 @@ function ghError(status, action, hasToken) {
   else msg = action + "失败（HTTP " + status + "），稍后再试。";
   var e = new Error(msg); e.status = status; return e;
 }
+function ghNetworkError(timedOut) {
+  var e = new Error(timedOut ? "连 GitHub 超时，网络可能不稳。" :
+    "连不上 GitHub，检查网络后再试。");
+  e.network = true; e.timedOut = !!timedOut;
+  return e;
+}
+async function ghFetch(url, init, timeoutMs) {
+  var ctrl = null, timer = null;
+  try {
+    if (typeof AbortController !== "undefined") {
+      ctrl = new AbortController();
+      init = Object.assign({}, init || {}, { signal: ctrl.signal });
+      timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} },
+        timeoutMs || 20000);
+    }
+    return await fetch(url, init);
+  } catch (e) {
+    throw ghNetworkError(!!(ctrl && ctrl.signal && ctrl.signal.aborted));
+  } finally { if (timer) clearTimeout(timer); }
+}
+function ghAttachRetryAfter(err, res) {
+  try {
+    var ra = Number(res.headers.get("retry-after"));
+    if (ra > 0) err.retryAfterMs = Math.min(15000, ra * 1000);
+    else if (res.headers.get("x-ratelimit-remaining") === "0") {
+      var reset = Number(res.headers.get("x-ratelimit-reset")) * 1000;
+      if (reset > Date.now()) err.retryAfterMs = Math.min(15000, reset - Date.now());
+      err.rateLimited = true;
+    }
+  } catch (e) {}
+  return err;
+}
 async function ghApi(gh, path, opts) {
   opts = opts || {};
   var headers = { "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" };
   if (gh.token) headers["Authorization"] = "Bearer " + gh.token;
   if (opts.body) headers["Content-Type"] = "application/json";
-  var res;
-  try {
-    res = await fetch("https://api.github.com" + path, {
-      method: opts.method || "GET", headers: headers,
-      body: opts.body ? JSON.stringify(opts.body) : undefined
-    });
-  } catch (e) {
-    throw new Error("连不上 GitHub，检查网络后再试。");
-  }
+  var res = await ghFetch("https://api.github.com" + path, {
+    method: opts.method || "GET", headers: headers,
+    body: opts.body ? JSON.stringify(opts.body) : undefined
+  }, opts.timeoutMs || 20000);
   if (!res.ok && res.status === 401 && gh.token && (!opts.method || opts.method === "GET")) {
     /* 令牌过期不该挡住公开仓库的搜索/下载：去掉令牌按公开接口重试一次 */
     try {
-      var pub = await fetch("https://api.github.com" + path, {
+      var pub = await ghFetch("https://api.github.com" + path, {
         method: "GET",
         headers: { "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }
-      });
+      }, opts.timeoutMs || 20000);
       if (pub.ok) return pub.status === 204 ? null : pub.json();
     } catch (e2) { /* 落回原错误 */ }
   }
-  if (!res.ok) throw ghError(res.status, opts.action || "请求", !!gh.token);
+  if (!res.ok) throw ghAttachRetryAfter(
+    ghError(res.status, opts.action || "请求", !!gh.token), res);
   return res.status === 204 ? null : res.json();
 }
 function ghContentsPath(parts, path) {
@@ -30042,9 +30075,7 @@ function ghSafeAssetName(name) {
   return safe;
 }
 async function ghUploadReleaseAsset(gh, parts, releaseId, name, text) {
-  var res;
-  try {
-    res = await fetch("https://uploads.github.com/repos/" +
+  var res = await ghFetch("https://uploads.github.com/repos/" +
       encodeURIComponent(parts.owner) + "/" + encodeURIComponent(parts.repo) +
       "/releases/" + releaseId + "/assets?name=" +
       encodeURIComponent(ghSafeAssetName(name)) +
@@ -30057,11 +30088,8 @@ async function ghUploadReleaseAsset(gh, parts, releaseId, name, text) {
           "Content-Type": "application/ttml+xml;charset=utf-8"
         },
         body: text
-      });
-  } catch (e) {
-    throw new Error("连不上 GitHub，检查网络后再试。");
-  }
-  if (!res.ok) throw ghError(res.status, "上传发行版附件");
+      }, 30000);
+  if (!res.ok) throw ghAttachRetryAfter(ghError(res.status, "上传发行版附件"), res);
   return res.json();
 }
 async function ghUploadReleaseAssetVerified(gh, parts, releaseId, name, text) {
@@ -30077,7 +30105,13 @@ async function ghUploadReleaseAssetVerified(gh, parts, releaseId, name, text) {
       lastErr = e;
       /* 422 can mean the asset already landed; fall through to verify. */
       if (!e || e.status !== 422) {
-        if (attempt < 2) continue;
+        if (e && (e.status === 401 || e.status === 404)) throw e;
+        if (attempt < 2) {
+          await new Promise(function (r) {
+            setTimeout(r, (e && e.retryAfterMs) || (700 * (attempt + 1)));
+          });
+          continue;
+        }
         throw e;
       }
     }
@@ -30097,7 +30131,8 @@ async function ghUploadReleaseAssetVerified(gh, parts, releaseId, name, text) {
   }
   throw lastErr || new Error("发行版附件上传失败");
 }
-async function ghPublishRelease(gh, parts, path, text, name) {
+async function ghPublishRelease(gh, parts, path, text, name, opts) {
+  opts = opts || {};
   var meta = ghSongMeta(name);
   var contributor = gh.user || "";
   if (!contributor) {
@@ -30124,6 +30159,19 @@ async function ghPublishRelease(gh, parts, path, text, name) {
     }
   }
   var reused = !!existing;
+  if (existing && opts.reuseIfAssetMatches) {
+    /* 重试/相同内容确认时，附件已完整落地就不再删了重传：
+       上一轮可能只是校验响应丢了，重复删传反而容易把好附件弄没。 */
+    var wantSize = new TextEncoder().encode(text).length;
+    var landed = (existing.assets || []).filter(function (a) {
+      return a && (a.label === name || a.name === name ||
+        a.name === ghSafeAssetName(name)) && Number(a.size) === wantSize;
+    })[0];
+    if (landed) return {
+      reused: true, already: true, releaseUrl: existing.html_url,
+      assetUrl: landed.browser_download_url
+    };
+  }
   if (existing) {
     /* Refresh title/notes (source credit) on the reused release. */
     try {
@@ -30170,6 +30218,81 @@ async function ghPublishRelease(gh, parts, path, text, name) {
     releaseUrl: existing.html_url,
     assetUrl: asset && asset.browser_download_url
   };
+}
+function ghReleaseRetryable(e) {
+  if (!e) return false;
+  if (e.network || e.rateLimited) return true;
+  return e.status === 403 || e.status === 409 || e.status === 422 ||
+    e.status === 429 || e.status >= 500;
+}
+async function ghPublishReleaseWithRetry(gh, parts, path, text, name, opts) {
+  opts = opts || {};
+  var delays = [900, 2000, 4000], lastErr = null;
+  for (var attempt = 0; attempt <= delays.length; attempt++) {
+    try {
+      return await ghPublishRelease(gh, parts, path, text, name, {
+        reuseIfAssetMatches: !!opts.reuseIfAssetMatches || attempt > 0
+      });
+    } catch (e) {
+      lastErr = e;
+      if (attempt >= delays.length || !ghReleaseRetryable(e)) throw e;
+      var wait = Math.max(delays[attempt], Math.min(15000, e.retryAfterMs || 0));
+      setGhStatus("歌词已在仓库，发行版这步没连稳，正在自动重试（" +
+        (attempt + 2) + "/" + (delays.length + 1) + "）…不会重复贡献。");
+      await new Promise(function (r) { setTimeout(r, wait); });
+    }
+  }
+  throw lastErr || new Error("发行版发布失败");
+}
+function ghRepoFileUrl(gh, parts, path) {
+  return "https://github.com/" + parts.owner + "/" + parts.repo +
+    "/blob/" + encodeURIComponent(gh.branch) + "/" + ghEncodePath(path);
+}
+function ghShowReleasePublished(name, rel, repoUrl, prefix) {
+  ghStatusLinks((prefix || "已贡献至仓库并") +
+    (rel.already ? "确认发行版：" : (rel.reused ? "更新发行版：" : "发布发行版：")) +
+    name + "（已注明来源）。", [
+      { url: rel.releaseUrl, text: "查看发行版" },
+      { url: rel.assetUrl, text: "下载附件" },
+      { url: repoUrl, text: "仓库文件" }
+    ]);
+}
+function ghShowReleaseFailed(gh, parts, path, text, name, repoUrl, err, prefix) {
+  var el = $("ghStatus");
+  if (!el) return;
+  el.className = "gh-status err";
+  el.textContent = "";
+  var msg = document.createElement("div");
+  msg.textContent = (prefix || "歌词已贡献至仓库") + "：" + path +
+    "，只差发行版没发布成功（" + ((err && err.message) || "未知错误") +
+    "）。不用重新贡献，点下面只重试发行版这一步。";
+  el.appendChild(msg);
+  var retry = document.createElement("button");
+  retry.type = "button"; retry.className = "gh-retry-btn";
+  retry.textContent = "只重试发行版";
+  retry.addEventListener("click", async function () {
+    var saveBtn = $("ghSaveBtn");
+    retry.disabled = true; retry.textContent = "重试中…";
+    if (saveBtn) saveBtn.disabled = true;
+    try {
+      setGhStatus("正在只重试发行版发布 …");
+      var rel = await ghPublishReleaseWithRetry(gh, parts, path, text, name,
+        { reuseIfAssetMatches: true });
+      ghShowReleasePublished(name, rel, repoUrl, "歌词已在仓库，并");
+      toast("发行版已发布");
+    } catch (e2) {
+      ghShowReleaseFailed(gh, parts, path, text, name, repoUrl, e2, prefix);
+      toast("发行版还是没发布成功");
+    } finally { if (saveBtn) saveBtn.disabled = false; }
+  });
+  el.appendChild(retry);
+  if (repoUrl) {
+    var a = document.createElement("a");
+    a.className = "gh-retry-link";
+    a.href = repoUrl; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.textContent = "在 GitHub 打开";
+    el.appendChild(a);
+  }
 }
 async function ghPutFile(gh, parts, path, text, branch, name) {
   var put = async function () {
@@ -30453,8 +30576,28 @@ async function ghSaveToRepo() {
     var dup = await ghCheckDuplicate(gh, parts, name, text);
     var replaceOld = null;
     if (dup && dup.identical && dup.item.name === name) {
-      setGhStatus("仓库里已有完全相同的内容：「" + dup.item.name + "」，无需重复贡献。", "ok");
-      toast("内容相同，无需重复贡献");
+      /* 内容相同不等于发行版已发：上一轮可能正卡在发行版这步。
+         不再直接返回，顺手确认/补发发行版（附件已在则不删不重传）。 */
+      var sameRepoUrl = ghRepoFileUrl(gh, parts, path);
+      setGhStatus("仓库里已有完全相同的内容，正在确认发行版 …");
+      try {
+        var sameRel = await ghPublishReleaseWithRetry(gh, parts, path, text, name,
+          { reuseIfAssetMatches: true });
+        ghShowReleasePublished(name, sameRel, sameRepoUrl,
+          "仓库里已有完全相同的内容，并");
+        toast("内容相同，发行版已确认");
+      } catch (sameErr) {
+        if (sameErr && (sameErr.status === 403 || sameErr.status === 404)) {
+          ghStatusLink("仓库里已有完全相同的内容：「" + dup.item.name +
+            "」，无需重复贡献。发行版发布需要仓库写权限，将由仓库主或自动流程处理。",
+            sameRepoUrl, "在 GitHub 打开");
+          toast("内容相同，无需重复贡献");
+        } else {
+          ghShowReleaseFailed(gh, parts, path, text, name, sameRepoUrl,
+            sameErr, "仓库里已有完全相同的内容");
+          toast("内容相同，发行版待补发");
+        }
+      }
       return;
     }
     if (dup) {
@@ -30484,20 +30627,15 @@ async function ghSaveToRepo() {
         catch (e) { /* new canonical file is in; old cleanup is best-effort */ }
       }
       setGhStatus("已贡献至仓库，正在发布发行版 …");
+      var repoUrl = (out.content && out.content.html_url) ||
+        ghRepoFileUrl(gh, parts, path);
       try {
-        var rel = await ghPublishRelease(gh, parts, path, text, name);
-        ghStatusLinks("已贡献至仓库并" + (rel.reused ? "更新" : "发布") +
-          "发行版：" + name + "（已注明来源）。", [
-            { url: rel.releaseUrl, text: "查看发行版" },
-            { url: rel.assetUrl, text: "下载附件" },
-            { url: out.content && out.content.html_url, text: "仓库文件" }
-          ]);
+        var rel = await ghPublishReleaseWithRetry(gh, parts, path, text, name);
+        ghShowReleasePublished(name, rel, repoUrl);
         toast("已贡献并发布发行版");
       } catch (relErr) {
-        ghStatusLink("已贡献至仓库：" + path + "，但发行版发布失败：" +
-          ((relErr && relErr.message) || "未知错误") + "再点一次一键贡献可重试发布。",
-          out.content && out.content.html_url, "在 GitHub 打开");
-        toast("已贡献至 GitHub 仓库");
+        ghShowReleaseFailed(gh, parts, path, text, name, repoUrl, relErr);
+        toast("已贡献至仓库，发行版待重试");
       }
     } else {
       var res = await ghContributeViaPr(gh, parts, path, text, name, directErr, replaceOld && replaceOld.name);
