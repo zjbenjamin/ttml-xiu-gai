@@ -32073,7 +32073,7 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
    入场都有流畅过渡。歌词文件、翻译方式、服务商、语言/方言
    四处统一；动态选项（文件列表）和程序改值都会同步按钮文字。 */
 (function () {
-  var pop = null, openFor = null, closeTimer = 0, openedAt = 0;
+  var pop = null, openFor = null, closeTimer = 0, openedAt = 0, repositionRaf = 0;
   function reduced() {
     return !!(window.matchMedia &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -32093,12 +32093,20 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
       if (e.key === "Escape") { var b = openFor.btn; closePop(); b.focus(); }
       else if (e.key === "Tab") closePop(true);
     });
-    window.addEventListener("resize", function () { closePop(true); });
+    /* 滚动/resize 不关弹窗：歌词板播放自动滚动、按钮聚焦落位
+       的平滑滚动、手机地址栏伸缩都会触发这两类事件，旧逻辑
+       一触发就关，表现为「开了就自动关」。改成跟随按钮重新
+       定位，按钮滚出屏幕才关；点外面/Esc/选一项照常关。 */
+    window.addEventListener("resize", scheduleReposition);
     window.addEventListener("scroll", function (e) {
-      /* 打开瞬间按钮聚焦/落位引发的滚动不算用户滚动，别误关 */
-      if (openFor && Date.now() - openedAt > 400 &&
-          e.target !== pop && !pop.contains(e.target)) closePop();
+      if (openFor && e.target !== pop &&
+          !(e.target instanceof Node && pop.contains(e.target)))
+        scheduleReposition();
     }, true);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", scheduleReposition);
+      window.visualViewport.addEventListener("scroll", scheduleReposition);
+    }
     pop.addEventListener("keydown", function (e) {
       if (e.key !== "ArrowDown" && e.key !== "ArrowUp" &&
           e.key !== "Home" && e.key !== "End") return;
@@ -32113,6 +32121,41 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
       opts[next].focus();
     });
     return pop;
+  }
+  function positionPop(entry) {
+    if (!pop || !entry) return false;
+    var r = entry.btn.getBoundingClientRect();
+    var vw = window.innerWidth, vh = window.innerHeight;
+    if (r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw)
+      return false;
+    var w = Math.min(Math.max(r.width, 240), Math.max(240, vw - 24));
+    pop.style.width = w + "px";
+    var st = pop.scrollTop;
+    var maxH = Math.min(vh * 0.55, 440);
+    pop.style.maxHeight = maxH + "px";
+    var popH = Math.min(pop.scrollHeight, maxH);
+    var below = vh - r.bottom - 12, above = r.top - 12;
+    if (below >= Math.min(popH, 220) || below >= above) {
+      pop.classList.remove("up");
+      pop.style.top = (r.bottom + 6) + "px";
+      pop.style.maxHeight = Math.max(120, Math.min(maxH, below)) + "px";
+    } else {
+      pop.classList.add("up");
+      var h = Math.max(120, Math.min(popH, above));
+      pop.style.maxHeight = h + "px";
+      pop.style.top = Math.max(8, r.top - 6 - h) + "px";
+    }
+    pop.style.left =
+      Math.min(Math.max(8, r.left), Math.max(8, vw - w - 8)) + "px";
+    if (pop.scrollTop !== st) pop.scrollTop = st;
+    return true;
+  }
+  function scheduleReposition() {
+    if (!openFor || repositionRaf) return;
+    repositionRaf = requestAnimationFrame(function () {
+      repositionRaf = 0;
+      if (openFor && !positionPop(openFor)) closePop();
+    });
   }
   function closePop(instant) {
     if (!openFor || !pop) return;
@@ -32202,27 +32245,9 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     openFor = entry;
     openedAt = Date.now();
     entry.btn.setAttribute("aria-expanded", "true");
-    var r = entry.btn.getBoundingClientRect();
-    var vw = window.innerWidth, vh = window.innerHeight;
-    var w = Math.min(Math.max(r.width, 240), vw - 24);
-    pop.style.width = w + "px";
     pop.hidden = false;
     pop.classList.remove("closing", "open");
-    var maxH = Math.min(vh * 0.55, 440);
-    pop.style.maxHeight = maxH + "px";
-    var popH = Math.min(pop.scrollHeight, maxH);
-    var below = vh - r.bottom - 12, above = r.top - 12;
-    if (below >= Math.min(popH, 220) || below >= above) {
-      pop.classList.remove("up");
-      pop.style.top = (r.bottom + 6) + "px";
-      pop.style.maxHeight = Math.max(120, Math.min(maxH, below)) + "px";
-    } else {
-      pop.classList.add("up");
-      var h = Math.max(120, Math.min(popH, above));
-      pop.style.maxHeight = h + "px";
-      pop.style.top = Math.max(8, r.top - 6 - h) + "px";
-    }
-    pop.style.left = Math.min(Math.max(8, r.left), Math.max(8, vw - w - 8)) + "px";
+    positionPop(entry);
     var selOpt = pop.querySelector(".csel-opt.sel");
     if (selOpt) {
       pop.scrollTop = Math.max(0, selOpt.offsetTop - pop.clientHeight / 2 + selOpt.offsetHeight / 2);
