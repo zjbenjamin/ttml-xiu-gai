@@ -6691,6 +6691,37 @@
       @media (prefers-reduced-motion:reduce){
         footer .op-chip,footer .footer-notice a{transition:none !important}
       }
+
+      /* ---- 头像菜单浮层 + 左上角 LOGO 常驻（2026-12-19）----
+         旧规则 @media<=560 把 .gh-repo-bar>a:first-of-type 当
+         仓库所有者名隐藏，LOGO 链接成了第一个 a 被一起藏掉；
+         头像菜单旧版入流占位（flex:1 1 100%）一点头像整栏
+         换行、头像掉到第二行。现 LOGO 强制常驻左上角，菜单
+         改绝对定位浮层，打开不撑高、不偏移顶部栏。 */
+      header.top .gh-repo-bar{flex-wrap:nowrap !important;
+        align-items:center !important;justify-content:flex-start}
+      header.top .gh-repo-bar>a.top-brand-link:first-of-type{
+        display:inline-flex !important;align-items:center !important;
+        visibility:visible !important;
+        opacity:1 !important;flex:0 0 auto !important;
+        height:28px !important;margin-right:auto !important;line-height:0}
+      header.top .gh-repo-bar>a.top-brand-link img.brand-logo.top-brand-logo{
+        display:block !important;visibility:visible !important;
+        opacity:1 !important;width:22px !important;height:22px !important;
+        min-width:22px !important;object-fit:contain}
+      header.top .gh-repo-bar .gh-top-login{
+        position:relative !important;flex:0 0 auto !important}
+      header.top .gh-repo-bar:has(.gh-top-menu:not([hidden])){
+        flex-wrap:nowrap !important}
+      header.top .gh-repo-bar:has(.gh-top-menu:not([hidden])) .gh-top-login{
+        flex:0 0 auto !important;display:block !important}
+      header.top .gh-repo-bar .gh-top-menu{
+        position:absolute !important;right:0 !important;
+        top:calc(100% + 8px) !important;left:auto !important;
+        width:min(340px,calc(100vw - 32px)) !important;
+        max-width:calc(100vw - 32px) !important;box-sizing:border-box;
+        z-index:300 !important}
+      header.top .gh-repo-bar .gh-top-menu[hidden]{display:none !important}
     </style>
   </head>
   <body>
