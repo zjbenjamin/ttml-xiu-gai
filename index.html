@@ -5704,7 +5704,7 @@
         background:#fff !important;color:#000 !important}
 
       /* 注音和翻译开关区 */
-      #audioPanel .comp-note,#audioPanel .comp-summary{
+      #audioPanel .comp-note{
         display:flex;gap:9px;align-items:flex-start;margin:0 0 12px;
         padding:12px 14px;border-radius:14px;background:#2c2c2e;
         font-size:12.5px;line-height:1.55;color:rgba(235,235,245,.66)}
@@ -5712,9 +5712,13 @@
         margin-top:1px;border-radius:50%;background:#3a3a3c;color:#fff;
         font-size:11px;font-weight:750;font-style:italic;
         display:inline-flex;align-items:center;justify-content:center}
-      #audioPanel .comp-summary{margin:12px 0 0}
+      /* 导出包含是整句文本，不能 flex：文本节点与 <b> 会被拆成竖列 */
+      #audioPanel .comp-summary{display:block;margin:12px 0 0;
+        padding:12px 14px;border-radius:14px;background:#2c2c2e;
+        font-size:12.5px;line-height:1.6;color:rgba(235,235,245,.66);
+        overflow-wrap:anywhere}
       #audioPanel .comp-summary:empty{display:none}
-      #audioPanel .comp-summary b{color:#fff}
+      #audioPanel .comp-summary b{color:#fff;font-weight:700}
       #audioPanel .compgrid{gap:10px;margin-top:0}
       #audioPanel .comp{padding:16px;border-radius:18px;
         background:#2c2c2e !important;background-image:none !important;
@@ -5751,13 +5755,13 @@
         flex-wrap:wrap;margin-top:12px;min-width:0}
       #audioPanel .comp .comp-desc{font-size:12.5px;line-height:1.5;
         color:rgba(235,235,245,.58);margin-top:0}
-      #audioPanel .comp:not(.primary) .comp-desc{display:block;margin-top:10px}
+      #audioPanel .comp:not(.primary){padding:14px 16px}
+      #audioPanel .comp:not(.primary) .comp-meta{margin-top:10px}
       #audioPanel .comp .comp-cnt{margin-left:auto;flex:none;
         padding:3px 10px;border-radius:999px;background:#3a3a3c;
         color:#fff;font-size:12px;font-weight:650;
         font-variant-numeric:tabular-nums;white-space:nowrap}
-      #audioPanel .comp:not(.primary) .comp-cnt{display:inline-block;align-self:flex-start;
-        margin:10px 0 0}
+      #audioPanel .comp:not(.primary) .comp-cnt{margin:0 0 0 auto}
       #audioPanel .comp .comp-actions{display:block;margin-top:14px}
       #audioPanel .comp-overwrite{width:100%;height:50px;min-height:50px;
         padding:0 18px;border-radius:999px;
@@ -6089,14 +6093,12 @@
                 </span>
               </div>
               <div class="comp" data-comp="ruby">
-                <span class="comp-top"><label class="comp-switch"><input type="checkbox" id="optRuby" /><b>字上拼音</b></label><span class="comp-state">关闭</span></span>
-                <span class="comp-desc">汉字上面的拼音</span>
-                <span class="comp-cnt"><span id="cntRuby">0</span> 处</span>
+                <span class="comp-top"><span class="comp-ic" aria-hidden="true">拼</span><label class="comp-switch"><input type="checkbox" id="optRuby" /><b>字上拼音</b></label><span class="comp-state">关闭</span></span>
+                <span class="comp-meta"><span class="comp-desc">汉字上面的拼音</span><span class="comp-cnt"><span id="cntRuby">0</span> 处</span></span>
               </div>
               <div class="comp" data-comp="bg">
-                <span class="comp-top"><label class="comp-switch"><input type="checkbox" id="optBg" checked /><b>背景人声</b></label><span class="comp-state">启用</span></span>
-                <span class="comp-desc">和声那部分</span>
-                <span class="comp-cnt"><span id="cntBg">0</span> 行</span>
+                <span class="comp-top"><span class="comp-ic" aria-hidden="true">和</span><label class="comp-switch"><input type="checkbox" id="optBg" checked /><b>背景人声</b></label><span class="comp-state">启用</span></span>
+                <span class="comp-meta"><span class="comp-desc">和声那部分</span><span class="comp-cnt"><span id="cntBg">0</span> 行</span></span>
               </div>
             </div>
             <div class="overwrite-gate" id="overwriteGate" hidden>
@@ -18851,7 +18853,7 @@ function renderLines(opts) {
     if (voiceInfo.duet && edVoiceSide) {
       badges += '<span class="badge voice-' + edVoiceSide + '" title="对唱：V1 与合唱靠左、V2 靠右（只是显示，导出不变）">声部 ' +
         esc(voiceInfo.labelOf(line)) + "</span>";
-    } else if (line.agent || line._singerName) {
+    } else if (line.agent || line._singerName || line._bgSingerName) {
       badges += '<span class="badge voice-center" title="声部与歌手（人名导出时写回翻译字段）">声部 ' +
         esc(voiceInfo.labelOf(line) || line.agentName || line._singerName || line.agent) + "</span>";
     }
@@ -18952,9 +18954,8 @@ function renderLines(opts) {
       h += '<div class="trans-row"><label for="singer-' + i + '">歌手</label>' +
            '<input id="singer-' + i + '" data-singer="' + i + '" type="text" autocomplete="off" spellcheck="false" ' +
            'placeholder="（歌手名，导出写回翻译字段）" value="' + esc(line._singerName || "") + '" />' +
-           '<label for="bgsinger-' + i + '">背景歌手</label>' +
            '<input id="bgsinger-' + i + '" data-bgsinger="' + i + '" type="text" autocomplete="off" spellcheck="false" ' +
-           'placeholder="（无）" value="' + esc(line._bgSingerName || "") + '" /></div>';
+           'aria-label="背景歌手" placeholder="背景歌手（无）" value="' + esc(line._bgSingerName || "") + '" /></div>';
     }
     if (line.bg !== null) {
       h += '<div class="trans-row"><label for="bgtr-' + i + '">背景译</label>' +
@@ -19592,7 +19593,10 @@ function renderPreview(opts) {
         (bgEndT !== null ? ' data-bg-e="' + bgEndT.toFixed(3) + '"' : "") +
         '><div class="pv-bg-inner">';
       h += bgParts.romanHTML;
-      h += '<div class="pv-bg"><span class="pv-bg-tag">背景</span>' + bgParts.bgHTML + "</div>";
+      /* 双人唱背景歌词注明人名：标签带背景歌手名，不藏 */
+      h += '<div class="pv-bg"><span class="pv-bg-tag">背景' +
+        (line._bgSingerName ? " " + esc(String(line._bgSingerName).trim()) : "") +
+        "</span>" + bgParts.bgHTML + "</div>";
       /* 背景译文紧贴对应背景歌词下方，不带括号 */
       if (!zhMetaPv && !opts.trans && boardTr.bg) {
         h += '<div class="pv-tr pv-bg-tr">' + esc(boardTr.bg) + "</div>";
@@ -27354,7 +27358,9 @@ function ghRenderPreviewBoard(model, name) {
     if (line.bg !== null && !opts.bg) {
       var bgPartsG = bgBoardParts(line, opts, "ghx");
       h += bgPartsG.romanHTML;
-      h += '<div class="ghx-bg"><span class="ghx-chip">背景</span>' + bgPartsG.bgHTML + "</div>";
+      h += '<div class="ghx-bg"><span class="ghx-chip">背景' +
+        (line._bgSingerName ? " " + esc(String(line._bgSingerName).trim()) : "") +
+        "</span>" + bgPartsG.bgHTML + "</div>";
       if (!zhMetaPv && !opts.trans && boardTr.bg) {
         h += '<div class="ghx-tr ghx-bg-tr">' + esc(boardTr.bg) + "</div>";
       }
