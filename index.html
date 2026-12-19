@@ -6533,6 +6533,40 @@
       @media (max-width:640px){
         .gh-repo-bar .top-brand-logo{width:28px !important;height:28px !important}
         header.top .sub{margin-left:2px !important}}
+
+      /* ---- 顶部栏整体缩小（2026-12-19）----
+         用户反馈顶部栏太大了：胶囊 34px→28px 同高对齐，
+         LOGO/头像/模型图标、字号、徽章、间距同步收一档，
+         内容（具体档位/旗舰版/高低峰期/剩余额度）一项不少。 */
+      header.top{padding-top:8px !important}
+      .gh-repo-bar{gap:4px !important;min-height:28px !important;
+        margin-bottom:10px !important;font-size:11.5px !important}
+      .gh-repo-bar .top-brand-logo{width:24px !important;height:24px !important;
+        border-radius:7px}
+      body .ui-lang-btn,body .llm-top-btn,body .gh-top-btn{
+        height:28px !important;min-height:28px !important;
+        font-size:11px !important}
+      body .ui-lang-btn{padding:0 8px !important}
+      body .llm-top-btn{padding:0 8px 0 5px !important;gap:4px !important}
+      body .llm-top-btn #llmTopIcon{width:16px !important;height:16px !important;
+        min-width:16px !important}
+      body .llm-top-btn #llmTopIcon .llm-brand-ic{width:16px !important;
+        height:16px !important;border-radius:5px}
+      body .llm-top-btn #llmTopIcon svg{width:11px !important;height:11px !important}
+      .llm-tier-badge,.llm-peak-badge{font-size:9px !important;
+        padding:2px 5px !important;gap:3px}
+      .llm-peak-badge::before{width:4px;height:4px}
+      .llm-top-balance{font-size:10px !important}
+      body .gh-top-btn{gap:5px !important;padding:0 8px 0 6px !important;
+        min-width:28px !important}
+      body .gh-top-btn .gh-top-avatar{width:19px !important;height:19px !important}
+      .gh-top-btn svg{width:12px !important;height:12px !important}
+      .gh-top-btn .gh-top-name{font-size:11px !important}
+      @media (max-width:640px){
+        .gh-repo-bar .top-brand-logo{width:22px !important;height:22px !important}
+        body .gh-top-btn{width:28px !important;min-width:28px !important;
+          padding:0 !important;justify-content:center}
+        body .llm-top-btn .llm-top-text{max-width:76px}}
     </style>
   </head>
   <body>
