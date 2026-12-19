@@ -21305,20 +21305,7 @@ function renderPreview(opts) {
     }
   }
   var html = "", prevEnd = 0;
-  /* empty-state shortcut on the lyric board itself: no 注音 /
-     no 翻译 is a starting point, not a dead end — generate new
-     ones right here (same atomic overwrite path as 成分管理） */
-  (function () {
-    var counts = liveCompCounts(model);
-    var rT = romanTargetIndexes(model).length;
-    var tT = transTargetList(model).length;
-    var needRoman = counts.roman === 0 && rT > 0;
-    var needTrans = counts.trans === 0 && tT > 0;
-    if (!needRoman && !needTrans) return;
-    var busy = typeof overwriteJob !== "undefined" && !!overwriteJob;
-    var label = needRoman && needTrans ? "暂无注音和翻译" : needRoman ? "暂无注音" : "还没翻译";
-    html += '<div class="pv-empty"><div>' + label + '，在「1 · 注音和翻译」里生成。</div></div>';
-  })();
+  /* 歌词板内不再提示暂无注音/翻译（用户 2026-12-19 要求去掉） */
   /* duet view: V1 / chorus left, V2 right, unmarked centre;
      注音 / 原文 / 背景 / 翻译 move as one block with the voice */
   var voiceInfo = voiceInfoForModel(model);
