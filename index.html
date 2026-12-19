@@ -6070,9 +6070,12 @@
          相同的下滑淡出关闭动画，衔接不断。 */
       .llm-sheet-handle{
         appearance:none;-webkit-appearance:none;
-        display:block;width:88px;height:22px;
-        margin:-6px auto 1px;padding:0;position:relative;
-        background:transparent;border:0;cursor:pointer;
+        display:block;width:calc(100% + 28px);height:36px;min-height:36px;
+        margin:-10px -14px 0;padding:0;
+        position:sticky;top:-10px;z-index:9;
+        background:linear-gradient(180deg,#232326,#222225);
+        border:0;border-radius:28px 28px 0 0;cursor:pointer;
+        touch-action:none;pointer-events:auto;
         -webkit-tap-highlight-color:transparent}
       .llm-sheet-handle::after{
         content:"";position:absolute;left:50%;top:50%;
@@ -6103,7 +6106,7 @@
           to{transform:translate(-50%,-50%) scale(1);opacity:1}}
       }
       .llm-sheet-head{
-        position:sticky;top:-10px;z-index:5;
+        position:sticky;top:24px;z-index:5;
         display:flex;align-items:center;gap:12px;
         margin:0 -14px;padding:14px 14px 13px;
         background:rgba(30,30,33,.88);
@@ -6198,6 +6201,40 @@
         .llm-box .testrow .llm-status{flex-basis:100%;margin-left:0;
           text-align:left}
       }
+      /* 额度用量区简化（2026-12-19）：只留饼图+图例+四个数，
+         官方口径/明细/说明收进折叠，不再一屏文字。 */
+      .llm-box .llm-usage{padding:14px 14px 12px}
+      .llm-box .llm-usage-head strong{font-size:15px}
+      .llm-box .llm-usage-pie-row{gap:14px;margin-top:12px}
+      .llm-box .llm-pie{width:76px;height:76px}
+      .llm-box .llm-pie::after{inset:10px}
+      .llm-box .llm-pie-center b{font-size:13.5px}
+      .llm-box .llm-pie-legend>div{display:flex;align-items:center;gap:6px;
+        font-size:13px;color:rgba(235,235,245,.72);padding:3px 0}
+      .llm-box .llm-pie-legend b{color:#fff;font-variant-numeric:tabular-nums}
+      .llm-box .llm-pie-legend>div span:last-child{margin-left:auto;
+        color:rgba(235,235,245,.48);font-variant-numeric:tabular-nums}
+      .llm-box .llm-usage-grid{grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:0;margin-top:12px;border-top:1px solid rgba(255,255,255,.07)}
+      .llm-box .llm-usage-stat{background:none;border-radius:0;
+        padding:10px 2px 2px}
+      .llm-box .llm-usage-stat span{font-size:11px}
+      .llm-box .llm-usage-stat b{font-size:15px;margin-top:2px}
+      .llm-box .llm-usage-stat .llm-usage-sub{display:block;font-size:11px;
+        color:rgba(235,235,245,.45);margin-top:2px;white-space:normal}
+      .llm-box .llm-usage-stat .llm-usage-sub span{display:inline}
+      .llm-box #llmBalanceResult{margin-top:10px}
+      .llm-box #llmBalanceResult:empty{display:none}
+      .llm-usage-more{margin-top:8px;border-top:1px solid rgba(255,255,255,.07)}
+      .llm-usage-more>summary{list-style:none;cursor:pointer;
+        padding:10px 2px 4px;font-size:12.5px;font-weight:600;
+        color:rgba(235,235,245,.55);-webkit-tap-highlight-color:transparent}
+      .llm-usage-more>summary::-webkit-details-marker{display:none}
+      .llm-usage-more>summary::after{content:"›";float:right;font-size:15px;
+        line-height:1;color:rgba(235,235,245,.4);
+        transition:transform .2s cubic-bezier(.22,1,.36,1)}
+      .llm-usage-more[open]>summary::after{transform:rotate(90deg)}
+      .llm-usage-more .llm-usage-line{margin-top:8px}
       .llm-advanced{margin-top:18px;border-top:1px solid rgba(255,255,255,.08);
         padding-top:4px}
       .llm-advanced>summary{
@@ -6694,27 +6731,28 @@
                     <button class="btn small" id="llmBalanceBtn" type="button">查余额</button>
                     <button class="btn small ghost" id="llmUsageClearBtn" type="button">清空统计</button>
                   </div>
-                  <div class="llm-usage-line" id="llmQuotaOfficial">官方口径：按服务商的余额 / 套餐窗口 / 用量周期显示；查不到就明说，饼图改显本机用量，不编官方额度。</div>
                   <div class="llm-usage-pie-row">
                     <div class="llm-pie" id="llmUsagePie" role="img" aria-label="额度与用量饼图">
                       <div class="llm-pie-center"><b id="llmUsagePiePct">0%</b><span id="llmUsagePieLabel">输出占比</span></div>
                     </div>
                     <div class="llm-pie-legend">
-                      <div><i class="llm-dot a"></i><span id="llmPieRowALabel">输出</span> <b id="llmPieRowA">0</b> <span id="llmPieRowAPct">0%</span></div>
-                      <div><i class="llm-dot b"></i><span id="llmPieRowBLabel">输入</span> <b id="llmPieRowB">0</b> <span id="llmPieRowBPct">0%</span></div>
-                      <div class="llm-pie-note" id="llmUsagePieNote">还没有本机用量；调用一次后显示输入/输出占比。官方额度查不到时就看本机占比，不空白、不编数。</div>
+                      <div><i class="llm-dot a"></i><span id="llmPieRowALabel">输出</span><b id="llmPieRowA">0</b><span id="llmPieRowAPct">0%</span></div>
+                      <div><i class="llm-dot b"></i><span id="llmPieRowBLabel">输入</span><b id="llmPieRowB">0</b><span id="llmPieRowBPct">0%</span></div>
                     </div>
                   </div>
                   <div class="llm-usage-grid">
-                    <div class="llm-usage-stat"><span>本机成功调用</span><b id="llmUsageCalls">0 次</b></div>
-                    <div class="llm-usage-stat"><span>总 tokens</span><b id="llmUsageTotal">0</b></div>
-                    <div class="llm-usage-stat"><span>输入 tokens</span><b id="llmUsageInput">0</b></div>
-                    <div class="llm-usage-stat"><span>输出 tokens</span><b id="llmUsageOutput">0</b></div>
-                    <div class="llm-usage-stat"><span>预估使用费用</span><b id="llmUsageEstimate">—</b></div>
-                    <div class="llm-usage-stat"><span>平均每次预估</span><b id="llmUsageEstimateAvg">—</b></div>
+                    <div class="llm-usage-stat"><span>本机调用</span><b id="llmUsageCalls">0 次</b></div>
+                    <div class="llm-usage-stat"><span>总 tokens</span><b id="llmUsageTotal">0</b><span class="llm-usage-sub">输入 <span id="llmUsageInput">0</span> · 输出 <span id="llmUsageOutput">0</span></span></div>
+                    <div class="llm-usage-stat"><span>预估费用</span><b id="llmUsageEstimate">—</b></div>
+                    <div class="llm-usage-stat"><span>平均每次</span><b id="llmUsageEstimateAvg">—</b></div>
                   </div>
-                  <div class="llm-usage-line" id="llmUsageDetail">当前服务商与模型在本机的累计；只统计接口返回的 usage。</div>
                   <div class="llm-usage-line" id="llmBalanceResult" role="status"></div>
+                  <details class="llm-usage-more">
+                    <summary>口径与明细</summary>
+                    <div class="llm-usage-line" id="llmQuotaOfficial">官方口径：按服务商的余额 / 套餐窗口 / 用量周期显示；查不到就明说，饼图改显本机用量，不编官方额度。</div>
+                    <div class="llm-usage-line llm-pie-note" id="llmUsagePieNote">还没有本机用量；调用一次后显示输入/输出占比。官方额度查不到时就看本机占比，不空白、不编数。</div>
+                    <div class="llm-usage-line" id="llmUsageDetail">当前服务商与模型在本机的累计；只统计接口返回的 usage。</div>
+                  </details>
                 </div>
                 <details class="llm-advanced">
                   <summary>高级：接口地址与保存配置</summary>
@@ -26896,7 +26934,17 @@ $("llmTopBtn").addEventListener("click", function () {
 });
 $("llmCollapseBtn").addEventListener("click", closeLlmSheetAnimated);
 /* 点顶部小横条关闭：与「完成」/遮罩/Esc 同一条下滑淡出动画 */
+/* 横条在滚动区顶部，安卓点按容易被滚动手势/粘性标题吞掉
+   click：按下即关（pointerdown），click 与委托作兜底，
+   closeLlmSheetAnimated 自带防重复，动画衔接不变。 */
+$("llmSheetHandle").addEventListener("pointerdown", function (e) {
+  e.preventDefault(); closeLlmSheetAnimated();
+});
 $("llmSheetHandle").addEventListener("click", closeLlmSheetAnimated);
+document.addEventListener("click", function (e) {
+  if (e.target && e.target.closest && e.target.closest("#llmSheetHandle"))
+    closeLlmSheetAnimated();
+}, true);
 $("llmSheetBackdrop").addEventListener("click", closeLlmSheetAnimated);
 document.addEventListener("keydown", function (e) {
   if (e.key !== "Escape") return;
