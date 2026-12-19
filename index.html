@@ -6312,6 +6312,21 @@
         .llm-box .llm-usage-stat #llmUsageEstimate,
         .llm-box .llm-usage-stat #llmUsageEstimateAvg{font-size:10.5px}
       }
+      /* 额度数字防溢出（2026-12-19）：MiSans 只有 400/500/600/700
+         四档，720 会落到 Bold 甚至合成加粗、数字更宽；弹窗收窄后
+         按 vw 算字号也对不上卡片宽。改按额度区自身宽度（cqw）缩放
+         + Semibold 600，实在太长在区间号处换行，绝不出框。 */
+      .llm-box .llm-usage-grid{container-type:inline-size}
+      .llm-box .llm-usage-stat{min-width:0;overflow:hidden}
+      .llm-box .llm-usage-stat b{max-width:100%;min-width:0;
+        font-size:clamp(12px,4.8cqw,14.5px);font-weight:600;
+        letter-spacing:-.02em;overflow-wrap:anywhere}
+      .llm-box .llm-usage-stat #llmUsageEstimate,
+      .llm-box .llm-usage-stat #llmUsageEstimateAvg{
+        font-size:clamp(9px,3.55cqw,12px);
+        white-space:normal;line-height:1.35}
+      .llm-box .llm-usage-stat .llm-usage-sub{
+        font-size:clamp(9px,3.2cqw,10px);overflow-wrap:anywhere}
       .llm-advanced{margin-top:18px;border-top:1px solid rgba(255,255,255,.08);
         padding-top:4px}
       .llm-advanced>summary{
@@ -21580,9 +21595,12 @@ function syncLlmUsageUI() {
   $("llmUsageOutput").textContent = fmtLlmCount(st.output);
   var est = estimateLlmCost(c, st);
   var estEl = $("llmUsageEstimate"), avgEl = $("llmUsageEstimateAvg");
-  if (estEl) estEl.textContent = est ? fmtLlmEstimateRange(est) : "暂无价目";
-  if (avgEl) avgEl.textContent = est && st.calls
-    ? fmtLlmEstimateRange(est, st.calls) : "—";
+  /* 区间金额太长时只在区间号后换行，不许撑出卡片（金额串只有
+     货币符号/数字/区间号，无需转义） */
+  if (estEl) estEl.innerHTML = (est ? fmtLlmEstimateRange(est) : "暂无价目")
+    .replace("–", "–<wbr>");
+  if (avgEl) avgEl.innerHTML = (est && st.calls
+    ? fmtLlmEstimateRange(est, st.calls) : "—").replace("–", "–<wbr>");
   var officialEl = $("llmQuotaOfficial");
   if (officialEl) officialEl.textContent = llmQuotaOfficialText(c);
   renderLlmUsagePie(st);
