@@ -5661,6 +5661,13 @@
         background:#fff;color:#000;font-size:13px;font-weight:700;cursor:pointer}
       .gh-status .gh-retry-btn:disabled{opacity:.55;cursor:default}
       .gh-status .gh-retry-link{display:inline-flex;align-items:center;min-height:34px;margin-top:8px}
+      .gh-status .gh-release-progress{margin-top:0}
+      .gh-status .gh-release-progress .prog-head{margin-bottom:7px;font-size:13px}
+      .gh-status .gh-release-progress .prog-label{color:#fff !important;font-weight:650}
+      .gh-status .gh-release-progress .prog-pct{color:#fa2c55 !important}
+      .gh-status .gh-release-progress .bar{height:6px;background:rgba(255,255,255,.14) !important}
+      .gh-status .gh-release-note{margin-top:7px;font-size:12px;line-height:1.45;
+        color:rgba(235,235,245,.60)}
       .gh-files{gap:10px !important;margin-top:12px !important}
       .gh-file{background:#2c2c2e !important;border:1px solid transparent !important;
         border-radius:16px !important;padding:14px !important;box-shadow:none !important}
@@ -29273,11 +29280,64 @@ function fallbackCopy(text) {
    with no token; saving needs a fine-grained PAT with Contents
    read/write on that one repo. The token rides in the same
    device-encrypted auto-memory envelope as the LLM key. */
+var ghReleaseProgressTimer = 0;
+function ghStopReleaseProgress() {
+  if (ghReleaseProgressTimer) {
+    clearInterval(ghReleaseProgressTimer);
+    ghReleaseProgressTimer = 0;
+  }
+}
 function setGhStatus(msg, kind) {
   var el = $("ghStatus");
   if (!el) return;
+  ghStopReleaseProgress();
   el.textContent = msg || "";
   el.className = "gh-status" + (kind ? " " + kind : "");
+}
+/* 发行版自动重试的预估进度条：getState() 每次返回
+   {label, note, pct}，pct 只增不减、封顶 96（成功/失败由
+   调用方换成结果文案，不假装跑满）。DOM 只建一次、原地
+   更新宽度，条的过渡和流光才不会每帧重启动。 */
+function ghShowReleaseRetryProgress(getState) {
+  var el = $("ghStatus");
+  if (!el) return;
+  ghStopReleaseProgress();
+  el.className = "gh-status";
+  el.textContent = "";
+  var box = document.createElement("div");
+  box.className = "trans-progress gh-release-progress show running";
+  var head = document.createElement("div");
+  head.className = "prog-head";
+  var label = document.createElement("span");
+  label.className = "prog-label";
+  var pctEl = document.createElement("span");
+  pctEl.className = "prog-pct";
+  pctEl.setAttribute("aria-hidden", "true");
+  head.appendChild(label);
+  head.appendChild(pctEl);
+  var bar = document.createElement("div");
+  bar.className = "bar";
+  bar.setAttribute("aria-hidden", "true");
+  var fill = document.createElement("i");
+  bar.appendChild(fill);
+  var note = document.createElement("div");
+  note.className = "gh-release-note";
+  box.appendChild(head);
+  box.appendChild(bar);
+  box.appendChild(note);
+  el.appendChild(box);
+  var shownPct = 0;
+  function render() {
+    var st = getState() || {};
+    var pct = Math.max(0, Math.min(96, Math.round(st.pct || 0)));
+    if (pct > shownPct) shownPct = pct;
+    label.textContent = st.label || "";
+    pctEl.textContent = shownPct + "%";
+    fill.style.width = shownPct + "%";
+    note.textContent = st.note || "";
+  }
+  render();
+  ghReleaseProgressTimer = setInterval(render, 150);
 }
 function ghRepoParts(gh) {
   var m = String(gh.repo || "").match(/^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/);
@@ -30025,6 +30085,7 @@ function ghSaveFileName(file) {
 }
 function ghStatusLinks(msg, links) {
   var el = $("ghStatus");
+  ghStopReleaseProgress();
   el.className = "gh-status ok";
   el.textContent = msg;
   (links || []).forEach(function (l) {
@@ -30038,6 +30099,7 @@ function ghStatusLinks(msg, links) {
 }
 function ghStatusLink(msg, url, linkText) {
   var el = $("ghStatus");
+  ghStopReleaseProgress();
   el.className = "gh-status ok";
   el.textContent = msg;
   if (url) {
@@ -30519,21 +30581,61 @@ async function ghPublishReleaseWithRetry(gh, parts, path, text, name, opts) {
   /* 一轮覆盖只记一条覆盖记录：重试共用同一条 stamp，
      不因重试多出几条覆盖时间 */
   var stampLine = opts.stampLine || null;
+  var total = delays.length + 1;
+  var startedAt = Date.now(), attemptMs = [];
+  /* 预估进度：剩余 = 本次等待 + 后续各次等待 + 剩余次数 ×
+     已失败尝试的平均耗时（夹在 4–20 秒，太快/太慢都不准）。
+     每次失败重估一次；跑超预估就不再报秒数，条停在封顶附近。 */
+  var prog = null;
+  function showRetryProgress(nextAttempt, wait) {
+    var avg = attemptMs.length ?
+      attemptMs.reduce(function (a, b) { return a + b; }, 0) / attemptMs.length : 6000;
+    avg = Math.max(4000, Math.min(20000, avg));
+    var remainMs = wait;
+    for (var i = nextAttempt - 1; i < delays.length; i++) remainMs += delays[i];
+    remainMs += (total - nextAttempt + 1) * avg;
+    prog = {
+      next: nextAttempt, phase: "wait",
+      baseAt: Date.now(), baseRemainMs: remainMs
+    };
+    ghShowReleaseRetryProgress(function () {
+      var elapsed = Date.now() - startedAt;
+      var remain = prog.baseRemainMs - (Date.now() - prog.baseAt);
+      var pct = remain > 0 ? (elapsed / (elapsed + remain)) * 100 : 96;
+      return {
+        label: "歌词已在仓库 · " +
+          (prog.phase === "wait" ? "发行版没连稳，自动重试 " : "正在重试发行版 ") +
+          prog.next + "/" + total,
+        note: remain > 600 ?
+          "预估还需约 " + Math.ceil(remain / 1000) + " 秒 · 不会重复贡献" :
+          "比预估久一点，还在重试 · 不会重复贡献",
+        pct: pct
+      };
+    });
+  }
   for (var attempt = 0; attempt <= delays.length; attempt++) {
+    var attemptAt = Date.now();
     try {
-      return await ghPublishRelease(gh, parts, path, text, name, {
+      var rel = await ghPublishRelease(gh, parts, path, text, name, {
         reuseIfAssetMatches: !!opts.reuseIfAssetMatches || attempt > 0,
         stampLine: stampLine
       });
+      ghStopReleaseProgress();
+      return rel;
     } catch (e) {
       lastErr = e;
-      if (attempt >= delays.length || !ghReleaseRetryable(e)) throw e;
+      attemptMs.push(Date.now() - attemptAt);
+      if (attempt >= delays.length || !ghReleaseRetryable(e)) {
+        ghStopReleaseProgress();
+        throw e;
+      }
       var wait = Math.max(delays[attempt], Math.min(15000, e.retryAfterMs || 0));
-      setGhStatus("歌词已在仓库，发行版这步没连稳，正在自动重试（" +
-        (attempt + 2) + "/" + (delays.length + 1) + "）…不会重复贡献。");
+      showRetryProgress(attempt + 2, wait);
       await new Promise(function (r) { setTimeout(r, wait); });
+      if (prog) prog.phase = "run";
     }
   }
+  ghStopReleaseProgress();
   throw lastErr || new Error("发行版发布失败");
 }
 function ghRepoFileUrl(gh, parts, path) {
@@ -30555,6 +30657,7 @@ function ghShowReleasePublished(name, rel, repoUrl, prefix) {
 function ghShowReleaseFailed(gh, parts, path, text, name, repoUrl, err, prefix) {
   var el = $("ghStatus");
   if (!el) return;
+  ghStopReleaseProgress();
   el.className = "gh-status err";
   el.textContent = "";
   var msg = document.createElement("div");
