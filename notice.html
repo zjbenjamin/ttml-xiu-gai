@@ -82,7 +82,13 @@
         .quick span{font-size:12px;padding:5px 11px}
       }
       @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-    </style>
+    
+      /* ttml-beauty-v11: 与工具页同一星云氛围光 */
+      body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+        background:radial-gradient(58% 34% at 12% -6%,rgba(255,77,109,.13),transparent 68%),
+        radial-gradient(52% 32% at 92% -4%,rgba(76,201,240,.11),transparent 68%),#000}
+      ::selection{background:rgba(255,77,109,.42);color:#fff}
+</style>
   </head>
   <body>
     <div class="wrap">
