@@ -2156,6 +2156,7 @@
       #previewPanel.immersive .pv-bg-tag { display: none; }
       /* 贡献预览同享标签显隐偏好 */
       .gh-pv.pv-clean .ghx-status,
+      .gh-pv.pv-clean .ghx-bg-tag,
       .gh-pv.pv-clean .ghx-bg .ghx-chip { display: none; }
       /* 标签显隐只藏标签，译文行永远保留（翻译开关单独控制） */
       #previewPanel.pv-clean .pv-line .pv-tr,
@@ -5861,6 +5862,95 @@
         #audioPanel .tone-row input[type="checkbox"],
         #audioPanel .tone-row input[type="checkbox"]::after{
           transition-duration:.01s}}
+
+      /* ---- 歌词板标签美化（2026-12-19）----
+         状态胶囊收小变淡、不抢歌词：统一雾白小胶囊，声部带一点
+         封面强调色，有/无只差明暗。背景标签不再是胶囊——安静的
+         小字前缀贴在背景歌词前（背景 · 人名），不突兀。 */
+      #previewPanel .pv-status,.gh-pv .ghx-status{gap:5px;margin-bottom:7px}
+      #previewPanel .pv-chip,.gh-pv .ghx-chip{
+        display:inline-flex;align-items:center;
+        font-size:10px;font-weight:600;letter-spacing:.05em;line-height:1.3;
+        padding:2.5px 8px;border-radius:999px;white-space:nowrap;
+        background:rgba(255,255,255,.07);background-image:none;
+        border:1px solid rgba(255,255,255,.09);
+        color:rgba(255,255,255,.58);box-shadow:none;
+        backdrop-filter:none;-webkit-backdrop-filter:none}
+      #previewPanel .pv-chip.agent,.gh-pv .ghx-chip.agent,
+      #previewPanel .pv-line.agent-alt .pv-chip.agent{
+        background:rgba(var(--pv-accent,147,167,216),.16);background-image:none;
+        border-color:rgba(var(--pv-accent,147,167,216),.24);color:#dbe4f5}
+      #previewPanel .pv-chip.ok,.gh-pv .ghx-chip.ok{
+        background:rgba(255,255,255,.10);color:rgba(255,255,255,.78)}
+      #previewPanel .pv-chip.no,.gh-pv .ghx-chip.no{
+        background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.06);
+        color:rgba(255,255,255,.34)}
+      #previewPanel .pv-chip.warn{
+        background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.24);
+        color:rgba(252,211,77,.85)}
+      #previewPanel .pv-bg-tag,.gh-pv .ghx-bg-tag{
+        display:inline;background:none;border:0;border-radius:0;
+        padding:0;margin-right:8px;box-shadow:none;
+        font-size:11px;font-weight:600;letter-spacing:.06em;
+        color:rgba(195,207,233,.52);vertical-align:baseline;
+        white-space:nowrap}
+      #previewPanel .pv-line.active .pv-bg-tag{color:rgba(219,228,245,.70)}
+
+      /* ---- 歌词板顶部元数据框精细化（2026-12-19）----
+         板头（无歌曲）与歌曲信息卡（有歌曲）同一套精细规格：
+         封面小图带细描边、标题/艺人层级分明、徽章与展开钮
+         安静小胶囊、音质 chips 与标签同规格。只动板顶框，
+         不动歌词行与逐字动画；沉浸模式仍透明无框。 */
+      #previewPanel .pv-head{padding:20px 20px 8px;gap:13px;align-items:center}
+      #previewPanel .pv-cover{width:52px;height:52px;border-radius:15px;flex:none;
+        border:1px solid rgba(255,255,255,.14);
+        box-shadow:0 12px 24px -10px rgba(0,0,0,.55) !important}
+      #previewPanel .pv-meta{gap:1px}
+      #previewPanel .pv-meta b{font-size:16.5px;font-weight:700;
+        letter-spacing:-.01em;line-height:1.3}
+      #previewPanel .pv-meta span{font-size:12.5px;font-weight:500;
+        color:rgba(255,255,255,.58);line-height:1.35}
+      #previewPanel:has(> .song-meta:not([hidden])) .pv-head{padding:14px 20px 2px}
+      #previewPanel .song-meta{
+        margin:4px 14px 10px;padding:12px 14px;border-radius:20px;
+        background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.04));
+        border:1px solid rgba(255,255,255,.10);
+        box-shadow:0 16px 32px -20px rgba(0,0,0,.60);
+        backdrop-filter:none;-webkit-backdrop-filter:none}
+      #previewPanel .song-meta.sm-collapsed{padding:10px 12px}
+      #previewPanel .song-meta .sm-head{gap:12px;align-items:center}
+      #previewPanel .song-meta .sm-cover{width:48px;height:48px;border-radius:13px;
+        border:1px solid rgba(255,255,255,.14);
+        box-shadow:0 10px 20px -10px rgba(0,0,0,.55) !important}
+      #previewPanel .song-meta.sm-collapsed .sm-cover{width:40px;height:40px;border-radius:11px}
+      #previewPanel .song-meta .sm-title{font-size:15.5px;font-weight:700;
+        letter-spacing:-.01em;line-height:1.3;color:#fff}
+      #previewPanel .song-meta .sm-sub{font-size:12.5px;font-weight:500;
+        color:rgba(255,255,255,.58);line-height:1.35;margin-top:1px}
+      #previewPanel .song-meta .sm-badge{
+        font-size:10.5px;font-weight:600;letter-spacing:.04em;
+        padding:3px 8px;border-radius:999px;
+        background:rgba(48,209,88,.14);color:#7ee2a0;
+        border:1px solid rgba(48,209,88,.22);box-shadow:none}
+      #previewPanel .song-meta .sm-toggle{
+        font-size:11.5px;font-weight:600;min-height:28px;padding:4px 11px;
+        border-radius:999px;color:rgba(255,255,255,.78);
+        background:rgba(255,255,255,.08);
+        border:1px solid rgba(255,255,255,.10);box-shadow:none}
+      #previewPanel .song-meta .sm-toggle:hover{background:rgba(255,255,255,.13);color:#fff}
+      #previewPanel .song-meta .sm-grid{margin-top:10px;gap:6px}
+      #previewPanel .song-meta .sm-grid .chip{
+        font-size:11px;font-weight:600;letter-spacing:.02em;line-height:1.35;
+        padding:3.5px 9px;border-radius:999px;
+        background:rgba(255,255,255,.07);color:rgba(255,255,255,.82);
+        border:1px solid rgba(255,255,255,.08);box-shadow:none}
+      #previewPanel .song-meta .sm-grid .chip.hot{
+        background:rgba(245,159,0,.14);color:#ffd8a8;
+        border-color:rgba(245,159,0,.20)}
+      #previewPanel .song-meta .sm-lyrics{
+        margin-top:10px;padding-top:9px;
+        border-top:1px solid rgba(255,255,255,.08)}
+      #previewPanel.immersive .song-meta{background:transparent;border:none;box-shadow:none}
     </style>
   </head>
   <body>
@@ -19379,11 +19469,13 @@ function voiceInfoForModel(model) {
     if (idx === 1) return "right";
     return "center";
   }
-  function labelOf(line) {
+  function labelOf(line, mainOnly) {
     var side = sideOf(line);
     var singer = String(line._singerName || line.agentName || "").trim();
     var bgSinger = String(line._bgSingerName || "").trim();
-    var bgPart = (bgSinger && bgSinger !== singer)
+    /* 歌词板主行标签只写主唱：背景歌手名归背景行自己的标签，
+       不再挂在主歌词上方（编辑区不传 mainOnly，仍带背景名） */
+    var bgPart = (!mainOnly && bgSinger && bgSinger !== singer)
       ? "（背景 " + bgSinger + "）" : "";
     if (!side) return (singer || line.agent || "") + bgPart;
     if (voiceIsChorus(line) || (side === "center" && !line.agent)) {
@@ -19540,8 +19632,9 @@ function renderPreview(opts) {
     var hasTr = !zhMetaPv && !!(boardTr.main || boardTr.bg || boardTr.extra.length);
     var hasRom = !opts.roman && !!((line.roman && String(line.roman).trim()) || (line.bgRoman && String(line.bgRoman).trim()) || (line.hasRuby && !opts.ruby));
     var st = '<div class="pv-status">';
-    if ((multiAgent && voiceSide) || line._singerName || line._bgSingerName) {
-      st += '<span class="pv-chip agent">声部 ' + esc(voiceInfo.labelOf(line)) + "</span>";
+    var pvMainLabel = voiceInfo.labelOf(line, true);
+    if (((multiAgent && voiceSide) || line._singerName) && pvMainLabel) {
+      st += '<span class="pv-chip agent">声部 ' + esc(pvMainLabel) + "</span>";
     }
     st += zhMetaPv
       ? '<span class="pv-chip">中文创作者信息 · 不翻译</span>'
@@ -19557,7 +19650,8 @@ function renderPreview(opts) {
                 : (pvDet.lang ? "无" + romanLangName(pvDet.lang) + "注音" : "方言未识别")) + "</span>";
     }
     if (lineRomanNeedsFix(line)) st += '<span class="pv-chip warn">注音待纠正</span>';
-    if (line.bg !== null) st += '<span class="pv-chip bgc">含背景歌词</span>';
+    /* 不再在主歌词上方挂「含背景歌词」：背景行本身就在下方，
+       标签归背景行（背景 · 人名），主行状态行只留主行信息 */
     st += "</div>";
     h += st;
     /* a Japanese line whose romaji is paired word-by-word shows it as
@@ -19595,7 +19689,7 @@ function renderPreview(opts) {
       h += bgParts.romanHTML;
       /* 双人唱背景歌词注明人名：标签带背景歌手名，不藏 */
       h += '<div class="pv-bg"><span class="pv-bg-tag">背景' +
-        (line._bgSingerName ? " " + esc(String(line._bgSingerName).trim()) : "") +
+        (line._bgSingerName ? " · " + esc(String(line._bgSingerName).trim()) : "") +
         "</span>" + bgParts.bgHTML + "</div>";
       /* 背景译文紧贴对应背景歌词下方，不带括号 */
       if (!zhMetaPv && !opts.trans && boardTr.bg) {
@@ -27325,8 +27419,9 @@ function ghRenderPreviewBoard(model, name) {
     var hasTr = !zhMetaPv && !!(boardTr.main || boardTr.bg || boardTr.extra.length);
     var hasRom = !opts.roman && !!((line.roman && String(line.roman).trim()) || (line.bgRoman && String(line.bgRoman).trim()) || (line.hasRuby && !opts.ruby));
     var st = '<div class="ghx-status">';
-    if ((voiceInfo.duet && voiceSide) || line._singerName || line._bgSingerName) {
-      st += '<span class="ghx-chip agent">声部 ' + esc(voiceInfo.labelOf(line)) + "</span>";
+    var ghxMainLabel = voiceInfo.labelOf(line, true);
+    if (((voiceInfo.duet && voiceSide) || line._singerName) && ghxMainLabel) {
+      st += '<span class="ghx-chip agent">声部 ' + esc(ghxMainLabel) + "</span>";
     }
     st += zhMetaPv
       ? '<span class="ghx-chip">中文创作者信息 · 不翻译</span>'
@@ -27340,7 +27435,7 @@ function ghRenderPreviewBoard(model, name) {
         (hasRom ? "有" + (pvDet.lang ? romanLangName(pvDet.lang) : "") + "注音"
                 : (pvDet.lang ? "无" + romanLangName(pvDet.lang) + "注音" : "方言未识别")) + "</span>";
     }
-    if (line.bg !== null) st += '<span class="ghx-chip bgc">含背景歌词</span>';
+    /* 同播放板：背景标签归背景行，不挂主歌词上方 */
     st += "</div>";
     h += st;
     var jaPairsPv = (!opts.roman && line.editedMain === null && line.timedSpans.length && line.timedCover) ? jaRubyGroups(line) : null;
@@ -27358,8 +27453,8 @@ function ghRenderPreviewBoard(model, name) {
     if (line.bg !== null && !opts.bg) {
       var bgPartsG = bgBoardParts(line, opts, "ghx");
       h += bgPartsG.romanHTML;
-      h += '<div class="ghx-bg"><span class="ghx-chip">背景' +
-        (line._bgSingerName ? " " + esc(String(line._bgSingerName).trim()) : "") +
+      h += '<div class="ghx-bg"><span class="ghx-bg-tag">背景' +
+        (line._bgSingerName ? " · " + esc(String(line._bgSingerName).trim()) : "") +
         "</span>" + bgPartsG.bgHTML + "</div>";
       if (!zhMetaPv && !opts.trans && boardTr.bg) {
         h += '<div class="ghx-tr ghx-bg-tr">' + esc(boardTr.bg) + "</div>";
