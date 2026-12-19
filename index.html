@@ -30169,15 +30169,175 @@ function ghOverwriteLogLines(body) {
     return /^[-*]?\s*覆盖更新[:：]/.test(l.trim());
   }).map(function (l) { return l.trim().replace(/^[-*]\s*/, ""); });
 }
+/* ---- 覆盖 diff 摘要：覆盖记录里说明相比上一版改了什么 ----
+   解析新旧 TTML 逐行对比：行数、歌词文字（LCS 对齐，改/增/删）、
+   时间轴、翻译、注音、背景歌词、歌名/歌手元数据、文件大小。
+   摘要单行（覆盖记录靠整行保留/去重，不能带换行），长度封顶。 */
+function ghTtmlDecodeEntities(t) {
+  return String(t || "")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/&#x([0-9a-fA-F]+);/g, function (m, h) {
+      return String.fromCodePoint(parseInt(h, 16)); })
+    .replace(/&#(\d+);/g, function (m, d) {
+      return String.fromCodePoint(parseInt(d, 10)); })
+    .replace(/&amp;/g, "&");
+}
+function ghTtmlStripTags(t) {
+  return ghTtmlDecodeEntities(String(t || "").replace(/<[^>]*>/g, ""))
+    .replace(/\s+/g, " ").trim();
+}
+function ghTtmlRoleText(inner, role) {
+  var out = [], re = new RegExp(
+    "<span\\b[^>]*ttm:role\\s*=\\s*[\"']" + role + "[\"'][^>]*>([\\s\\S]*?)</span>", "g"), m;
+  while ((m = re.exec(inner))) out.push(ghTtmlStripTags(m[1]));
+  return out.join(" ").trim();
+}
+function ghTtmlParseLines(text) {
+  var lines = [], re = /<p\b([^>]*)>([\s\S]*?)<\/p>/g, m;
+  while ((m = re.exec(String(text || "")))) {
+    var attrs = m[1], inner = m[2];
+    var begin = (attrs.match(/\bbegin\s*=\s*["']([^"']*)["']/) || [])[1] || "";
+    var end = (attrs.match(/\bend\s*=\s*["']([^"']*)["']/) || [])[1] || "";
+    var translation = ghTtmlRoleText(inner, "x-translation");
+    var roman = ghTtmlRoleText(inner, "x-roman") ||
+      ghTtmlRoleText(inner, "x-romanization");
+    var bg = ghTtmlRoleText(inner, "x-bg");
+    var main = inner.replace(
+      /<span\b[^>]*ttm:role\s*=\s*["']x-(?:translation|roman|romanization|bg)["'][^>]*>[\s\S]*?<\/span>/g, "");
+    lines.push({
+      text: ghTtmlStripTags(main), begin: begin, end: end,
+      translation: translation, roman: roman, bg: bg,
+      timed: (inner.match(/<span\b[^>]*\bbegin\s*=/g) || []).length
+    });
+  }
+  return lines;
+}
+function ghTtmlMetaField(text, tag) {
+  var m = String(text || "").match(new RegExp(
+    "<ttm:" + tag + "\\b[^>]*>([\\s\\S]*?)</ttm:" + tag + ">"));
+  return m ? ghTtmlStripTags(m[1]) : "";
+}
+function ghDiffTrunc(t, n) {
+  t = String(t || "");
+  return t.length > n ? t.slice(0, n) + "…" : t;
+}
+function ghDiffSummary(oldText, newText) {
+  try {
+    var oldNorm = String(oldText || "").replace(/\r\n/g, "\n");
+    var newNorm = String(newText || "").replace(/\r\n/g, "\n");
+    if (!oldNorm) return "";
+    if (oldNorm === newNorm) return "内容与上一版相同";
+    var a = ghTtmlParseLines(oldNorm), b = ghTtmlParseLines(newNorm);
+    var parts = [];
+    var oldTitle = ghTtmlMetaField(oldNorm, "title"),
+        newTitle = ghTtmlMetaField(newNorm, "title");
+    var oldArtist = ghTtmlMetaField(oldNorm, "artist"),
+        newArtist = ghTtmlMetaField(newNorm, "artist");
+    if (oldTitle !== newTitle && (oldTitle || newTitle))
+      parts.push("歌名「" + ghDiffTrunc(oldTitle || "（无）", 20) + "」→「" +
+        ghDiffTrunc(newTitle || "（无）", 20) + "」");
+    if (oldArtist !== newArtist && (oldArtist || newArtist))
+      parts.push("歌手「" + ghDiffTrunc(oldArtist || "（无）", 20) + "」→「" +
+        ghDiffTrunc(newArtist || "（无）", 20) + "」");
+    if (a.length !== b.length)
+      parts.push("歌词行 " + a.length + "→" + b.length + " 行（" +
+        (b.length > a.length ? "新增 " + (b.length - a.length) :
+          "删除 " + (a.length - b.length)) + " 行）");
+    /* LCS 对齐歌词文字：未匹配段里旧新成对算改行，多出算增/删 */
+    var n = a.length, mm = b.length, dp = [], i, j;
+    for (i = 0; i <= n; i++) { dp.push(new Array(mm + 1).fill(0)); }
+    for (i = n - 1; i >= 0; i--)
+      for (j = mm - 1; j >= 0; j--)
+        dp[i][j] = a[i].text === b[j].text ? dp[i + 1][j + 1] + 1 :
+          Math.max(dp[i + 1][j], dp[i][j + 1]);
+    var changed = [], added = 0, removed = 0, timing = 0,
+        trChanged = 0, romanChanged = 0;
+    i = 0; j = 0;
+    while (i < n || j < mm) {
+      if (i < n && j < mm && a[i].text === b[j].text) {
+        if (a[i].begin !== b[j].begin || a[i].end !== b[j].end) timing++;
+        if (a[i].translation !== b[j].translation) trChanged++;
+        if (a[i].roman !== b[j].roman) romanChanged++;
+        i++; j++;
+      } else {
+        var oldSeg = [], newSeg = [];
+        while (i < n || j < mm) {
+          if (i < n && j < mm && a[i].text === b[j].text) break;
+          if (j < mm && (i >= n || dp[i][j + 1] >= dp[i + 1][j])) {
+            newSeg.push(b[j]); j++;
+          } else if (i < n) { oldSeg.push(a[i]); i++; }
+          else break;
+        }
+        var pair = Math.min(oldSeg.length, newSeg.length);
+        for (var k = 0; k < pair; k++) {
+          changed.push([oldSeg[k].text, newSeg[k].text]);
+          if (oldSeg[k].begin !== newSeg[k].begin ||
+              oldSeg[k].end !== newSeg[k].end) timing++;
+          if (oldSeg[k].translation !== newSeg[k].translation) trChanged++;
+          if (oldSeg[k].roman !== newSeg[k].roman) romanChanged++;
+        }
+        removed += oldSeg.length - pair;
+        added += newSeg.length - pair;
+      }
+    }
+    if (changed.length) {
+      var ex = changed.slice(0, 2).map(function (c) {
+        return "「" + ghDiffTrunc(c[0], 24) + "」→「" + ghDiffTrunc(c[1], 24) + "」";
+      }).join("、");
+      parts.push("修改歌词文字 " + changed.length + " 行（如 " + ex + "）");
+    }
+    if (a.length === b.length && (added || removed))
+      parts.push("增删歌词行 " + (added + removed) + " 行");
+    if (timing) parts.push("调整时间轴 " + timing + " 行");
+    var trA = a.filter(function (l) { return l.translation; }).length,
+        trB = b.filter(function (l) { return l.translation; }).length;
+    if (trA !== trB) parts.push("翻译 " + trA + "→" + trB + " 行");
+    else if (trChanged) parts.push("修改翻译 " + trChanged + " 行");
+    var roA = a.filter(function (l) { return l.roman; }).length,
+        roB = b.filter(function (l) { return l.roman; }).length;
+    if (roA !== roB) parts.push("注音 " + roA + "→" + roB + " 行");
+    else if (romanChanged) parts.push("修改注音 " + romanChanged + " 行");
+    var bgA = a.filter(function (l) { return l.bg; }).length,
+        bgB = b.filter(function (l) { return l.bg; }).length;
+    if (bgA !== bgB) parts.push("背景歌词 " + bgA + "→" + bgB + " 行");
+    var timedA = a.reduce(function (x, l) { return x + l.timed; }, 0),
+        timedB = b.reduce(function (x, l) { return x + l.timed; }, 0);
+    if (!timing && timedA !== timedB)
+      parts.push("逐字时间点 " + timedA + "→" + timedB + " 个");
+    var bytesA = new TextEncoder().encode(oldNorm).length,
+        bytesB = new TextEncoder().encode(newNorm).length;
+    if (!parts.length)
+      parts.push("仅格式/元数据变化（歌词文字与时间轴未变）");
+    parts.push("文件 " + bytesA + "→" + bytesB + " 字节");
+    var summary = parts.join("；");
+    return summary.length > 320 ? summary.slice(0, 317) + "…" : summary;
+  } catch (e) { return ""; }
+}
 function ghExtractSources(body) {
   var urls = [], seen = {};
   String(body || "").replace(/https?:\/\/[^\s)>\]]+/g, function (u) {
-    u = u.replace(/[.,，。]+$/, "");
+    u = u.replace(/[.,，。)）】>]+$/, "");
     if (/github\.com\/|raw\.githubusercontent\.com\/|zjbenjamin\.github\.io\//.test(u)) return u;
     if (!seen[u]) { seen[u] = 1; urls.push(u); }
     return u;
   });
   return urls;
+}
+/* 来源链接不裸露：只显示「来源 N · 域名」，URL 里的空格/括号
+   编码掉防 Markdown 链接被截断后露出裸长链接 */
+function ghMdUrl(u) {
+  return String(u || "").trim().replace(/\s/g, "%20")
+    .replace(/\(/g, "%28").replace(/\)/g, "%29")
+    .replace(/</g, "%3C").replace(/>/g, "%3E");
+}
+function ghSourceLinksMd(sources) {
+  return (sources || []).slice(0, 8).map(function (u, i) {
+    var host = "";
+    try { host = new URL(u).hostname.replace(/^www\./, ""); } catch (e) {}
+    return "[来源 " + (i + 1) + (host ? " · " + host : "") + "](" +
+      ghMdUrl(u) + ")";
+  }).join("　·　");
 }
 function ghReleaseBody(gh, parts, path, name, contributor, overwriteLines, sources) {
   var meta = ghSongMeta(name);
@@ -30205,11 +30365,10 @@ function ghReleaseBody(gh, parts, path, name, contributor, overwriteLines, sourc
     (contributor ? "感谢 @" + contributor + " 的贡献。" : "") +
     "想贡献你的歌词：打开 [TTML 修改](https://zjbenjamin.github.io/ttml-xiu-gai/)，登录 GitHub 后一键贡献即可。" +
     ((sources && sources.length)
-      ? "\n\n歌词来源：" + sources.map(function (u, i) {
-          return "[来源" + (i + 1) + "](" + u + ")"; }).join(" · ")
+      ? "\n\n**🔗 歌词来源**　" + ghSourceLinksMd(sources)
       : "") +
     ((overwriteLines && overwriteLines.length)
-      ? "\n\n---\n\n【覆盖记录】\n" +
+      ? "\n\n---\n\n### 🕘 覆盖记录\n\n" +
         overwriteLines.map(function (l) { return "- " + l; }).join("\n")
       : "");
 }
@@ -30504,9 +30663,27 @@ async function ghPublishRelease(gh, parts, path, text, name, opts) {
        记录一并保留。 */
     try {
       var logLines = ghOverwriteLogLines(existing.body);
+      var diffSummary = opts.diffSummary || "";
+      if (!diffSummary && !opts.stampLine) {
+        /* 只重试发行版/跨会话时仓库文件已是新版，拿旧附件算 diff */
+        try {
+          var oldAsset = (existing.assets || []).filter(function (x) {
+            return x && /\.ttml$/i.test(x.label || x.name || "") &&
+              x.browser_download_url;
+          })[0];
+          if (oldAsset) {
+            var oldRes = await ghFetch(oldAsset.browser_download_url, {}, 15000);
+            if (oldRes && oldRes.ok)
+              diffSummary = ghDiffSummary(await oldRes.text(), text);
+          }
+        } catch (e) { /* 读不到旧附件就不写 diff，不挡覆盖 */ }
+      }
       var stampLine = opts.stampLine || ("覆盖更新：" + ghOverwriteStamp() +
         "（北京时间）" + (contributor ? "，由 @" + contributor : "") +
-        " 覆盖替换歌词文件「" + name + "」");
+        " 覆盖替换歌词文件「" + name + "」" +
+        (diffSummary ? "。相比上一版：" + diffSummary : ""));
+      opts.stampLine = stampLine; /* 重试共用同一条，不重复记 */
+      opts.diffSummary = diffSummary;
       if (logLines.indexOf(stampLine) < 0) logLines.push(stampLine);
       var patchBody = { body: ghReleaseBody(gh, parts, path, name, contributor,
         logLines, ghExtractSources(existing.body)) };
@@ -30613,13 +30790,15 @@ async function ghPublishReleaseWithRetry(gh, parts, path, text, name, opts) {
       };
     });
   }
+  var sharedOpts = { stampLine: stampLine,
+    diffSummary: opts.diffSummary || "" };
   for (var attempt = 0; attempt <= delays.length; attempt++) {
     var attemptAt = Date.now();
     try {
-      var rel = await ghPublishRelease(gh, parts, path, text, name, {
-        reuseIfAssetMatches: !!opts.reuseIfAssetMatches || attempt > 0,
-        stampLine: stampLine
-      });
+      sharedOpts.reuseIfAssetMatches =
+        !!opts.reuseIfAssetMatches || attempt > 0;
+      var rel = await ghPublishRelease(gh, parts, path, text, name, sharedOpts);
+      stampLine = sharedOpts.stampLine;
       ghStopReleaseProgress();
       return rel;
     } catch (e) {
@@ -30654,7 +30833,7 @@ function ghShowReleasePublished(name, rel, repoUrl, prefix) {
       { url: repoUrl, text: "仓库文件" }
     ]);
 }
-function ghShowReleaseFailed(gh, parts, path, text, name, repoUrl, err, prefix) {
+function ghShowReleaseFailed(gh, parts, path, text, name, repoUrl, err, prefix, diffSummary) {
   var el = $("ghStatus");
   if (!el) return;
   ghStopReleaseProgress();
@@ -30676,11 +30855,11 @@ function ghShowReleaseFailed(gh, parts, path, text, name, repoUrl, err, prefix) 
       try {
         setGhStatus("正在只重试发行版发布 …");
         var rel = await ghPublishReleaseWithRetry(gh, parts, path, text, name,
-          { reuseIfAssetMatches: true });
+          { reuseIfAssetMatches: true, diffSummary: diffSummary || "" });
         ghShowReleasePublished(name, rel, repoUrl, "歌词已在仓库，并");
         toast("发行版已发布");
       } catch (e2) {
-        ghShowReleaseFailed(gh, parts, path, text, name, repoUrl, e2, prefix);
+        ghShowReleaseFailed(gh, parts, path, text, name, repoUrl, e2, prefix, diffSummary);
         toast("发行版还是没发布成功");
       } finally { if (saveBtn) saveBtn.disabled = false; }
     }, function () {
@@ -30757,7 +30936,7 @@ async function ghFindOpenPr(gh, parts, login, title, artist) {
   } catch (e) { /* listing is best-effort; PR creation 422 is handled too */ }
   return null;
 }
-function ghPrBody(gh, login, path, name, replaceOlds) {
+function ghPrBody(gh, login, path, name, replaceOlds, diffSummary) {
   var meta = ghSongMeta(name);
   var olds = (replaceOlds || []).filter(function (n) { return n && n !== name; });
   return "## 🎵 " + ghMdEscape(ghReleaseName(name)) + "\n\n> 由 @" + login +
@@ -30767,6 +30946,7 @@ function ghPrBody(gh, login, path, name, replaceOlds) {
     "| 📄 文件 | `" + path.replace(/`/g, "") + "` |\n" +
     "\n\n覆盖更新：" + ghOverwriteStamp() + "（北京时间）由 @" + login +
     " 覆盖替换，保留原文件名「" + name + "」。" +
+    (diffSummary ? "\n\n相比上一版：" + diffSummary + "。" : "") +
     (olds.length ? "\n\n同歌覆盖替换：本 PR 已删除仓库旧文件 " +
       olds.map(function (n) { return "「" + n + "」"; }).join("、") +
       "，只保留「歌名 - 歌手」命名，可自动审核合并。\n" : "") +
@@ -30788,7 +30968,7 @@ async function ghDeleteOldsInBranch(gh, parts, branch, replaceOlds, keepName) {
    contribute/* branch there, and open a PR for the owner to
    review and merge. Reuses an existing fork and an existing open
    PR for the same song instead of duplicating them. */
-async function ghContributeViaPr(gh, parts, path, text, name, directErr, replaceOlds) {
+async function ghContributeViaPr(gh, parts, path, text, name, directErr, replaceOlds, diffSummary) {
   replaceOlds = Array.isArray(replaceOlds) ? replaceOlds
     : (replaceOlds ? [replaceOlds] : []);
   var title = ghSongMeta(name).title;
@@ -30821,7 +31001,7 @@ async function ghContributeViaPr(gh, parts, path, text, name, directErr, replace
       await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) + "/" +
         encodeURIComponent(parts.repo) + "/pulls/" + existingPr.number, {
           method: "PATCH",
-          body: { title: prTitle, body: ghPrBody(gh, login, path, name, replaceOlds) },
+          body: { title: prTitle, body: ghPrBody(gh, login, path, name, replaceOlds, diffSummary) },
           action: "更新 PR 说明"
         });
     } catch (e) { /* body refresh is best-effort */ }
@@ -30925,7 +31105,7 @@ async function ghContributeViaPr(gh, parts, path, text, name, directErr, replace
           title: prTitle,
           head: login + ":" + branch,
           base: gh.branch,
-          body: ghPrBody(gh, login, path, name, replaceOlds)
+          body: ghPrBody(gh, login, path, name, replaceOlds, diffSummary)
         },
         action: "开 PR"
       });
@@ -30996,16 +31176,16 @@ async function ghCheckDuplicate(gh, parts, name, text) {
     return sc;
   }
   hits.sort(function (a, b) { return canonScore(b) - canonScore(a); });
-  var identical = false, canonical = hits[0];
+  var identical = false, canonical = hits[0], dupOldText = "";
   if (canonical) {
     try {
-      var oldText = await ghFetchFileText(gh, parts, canonical.item);
-      identical = String(oldText).replace(/\r\n/g, "\n") ===
+      dupOldText = await ghFetchFileText(gh, parts, canonical.item);
+      identical = String(dupOldText).replace(/\r\n/g, "\n") ===
         String(text).replace(/\r\n/g, "\n");
     } catch (e) { /* unreadable: treat as overwrite */ }
   }
   return { item: hits[0].item, items: hits, reason: hits[0].reason,
-           identical: identical };
+           identical: identical, oldText: dupOldText };
 }
 async function ghDeleteRepoFile(gh, parts, item, branch) {
   branch = branch || gh.branch;
@@ -31060,6 +31240,8 @@ async function ghSaveToRepoInner() {
     })) dup.identical = false;
     var replaceOlds = dup ? dup.items.map(function (h) { return h.item; })
       .filter(function (it) { return it.name !== name; }) : [];
+    var diffSummary = (dup && dup.oldText && !dup.identical) ?
+      ghDiffSummary(dup.oldText, text) : "";
     if (dup && dup.identical) {
       /* 内容相同不等于发行版已发：上一轮可能正卡在发行版这步。
          不再直接返回，顺手确认/补发发行版（附件已在则不删不重传）。 */
@@ -31075,7 +31257,8 @@ async function ghSaveToRepoInner() {
         } catch (delErr) {
           if (delErr && (delErr.status === 403 || delErr.status === 404)) {
             var prRes = await ghContributeViaPr(gh, parts, path, text, name,
-              delErr, replaceOlds.map(function (it) { return it.name; }));
+              delErr, replaceOlds.map(function (it) { return it.name; }),
+              diffSummary);
             ghStatusLink("检查到重复贡献，已替换覆盖：已提交覆盖替换 PR（删除同歌旧文件），等待自动审核合并。",
               prRes.prUrl, "查看 PR");
             toast("已替换覆盖，PR 待合并");
@@ -31129,7 +31312,8 @@ async function ghSaveToRepoInner() {
       var repoUrl = (out.content && out.content.html_url) ||
         ghRepoFileUrl(gh, parts, path);
       try {
-        var rel = await ghPublishReleaseWithRetry(gh, parts, path, text, name);
+        var rel = await ghPublishReleaseWithRetry(gh, parts, path, text, name,
+          { diffSummary: diffSummary });
         ghShowReleasePublished(name, rel, repoUrl,
           dup ? "检查到重复贡献，已替换覆盖，并" : undefined);
         toast(dup ? "已替换覆盖并发布发行版" : "已贡献并发布发行版");
@@ -31139,7 +31323,8 @@ async function ghSaveToRepoInner() {
         toast(dup ? "已替换覆盖，发行版待重试" : "已贡献至仓库，发行版待重试");
       }
     } else {
-      var res = await ghContributeViaPr(gh, parts, path, text, name, directErr, replaceOlds.map(function (it) { return it.name; }));
+      var res = await ghContributeViaPr(gh, parts, path, text, name, directErr,
+        replaceOlds.map(function (it) { return it.name; }), diffSummary);
       ghStatusLink(dup
         ? (res.reused
           ? "检查到重复贡献，已替换覆盖：已更新已有覆盖 PR，等待自动审核合并。"
