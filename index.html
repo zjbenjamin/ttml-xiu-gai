@@ -39,6 +39,60 @@
         setTimeout(loadMiSans, 6000);
       })();
     </script>
+    <script>
+      /* 按钮点不动修复：主脚本在页面最后（单文件 1.8MB），下载/
+         解析完之前按钮已可见但还没绑定，点了像没反应。早期先
+         拦下点击排队并给反馈，主脚本就绪后自动重放；label/a
+         原生行为（选文件/跳转）不拦。选完文件若主脚本还没就绪，
+         change 也先存下，就绪后补处理，不丢文件。 */
+      (function () {
+        window.__ttmlReady = false;
+        window.__ttmlPendingClicks = [];
+        window.__ttmlPendingFiles = [];
+        function tip() {
+          var t = document.getElementById("__ttmlLoadingTip");
+          if (!t) {
+            t = document.createElement("div");
+            t.id = "__ttmlLoadingTip";
+            t.textContent = "正在加载，马上好…";
+            t.setAttribute("style", "position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:999;background:#1c1c1e;color:#fff;font-size:13px;font-weight:600;padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.18);pointer-events:none");
+            (document.body || document.documentElement).appendChild(t);
+          }
+          t.style.display = "block";
+        }
+        document.addEventListener("click", function (e) {
+          if (window.__ttmlReady) return;
+          var el = e.target && e.target.closest &&
+            e.target.closest("button,[role=button],summary,select");
+          if (!el || el.disabled) return;
+          e.preventDefault(); e.stopPropagation();
+          if (el.id && window.__ttmlPendingClicks.indexOf(el.id) < 0)
+            window.__ttmlPendingClicks.push(el.id);
+          el.setAttribute("aria-busy", "true");
+          tip();
+        }, true);
+        document.addEventListener("change", function (e) {
+          if (window.__ttmlReady) return;
+          var el = e.target;
+          if (el && (el.id === "fileInput" || el.id === "audioInput") &&
+              el.files && el.files.length) {
+            window.__ttmlPendingFiles.push(
+              { id: el.id, files: Array.prototype.slice.call(el.files) });
+            tip();
+          }
+        }, true);
+        window.__ttmlMarkReady = function () {
+          window.__ttmlReady = true;
+          var t = document.getElementById("__ttmlLoadingTip");
+          if (t) t.style.display = "none";
+          var clicks = window.__ttmlPendingClicks.splice(0);
+          clicks.forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el) { el.removeAttribute("aria-busy"); el.click(); }
+          });
+        };
+      })();
+    </script>
     <style>
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
       body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
@@ -3722,10 +3776,12 @@
       /* fixed 定位：label 触发时浏览器给 input 焦点，absolute 的
          1px 输入框在文档流位置会把页面滚过去（滚到页脚）；fixed
          元素已在视口内，焦点不再滚动页面。 */
-      #audioInput{position:fixed;top:0;left:0;width:1px;height:1px;
+      #audioInput,#fileInput{position:fixed;top:0;left:0;width:1px;height:1px;
         opacity:0;overflow:hidden;clip:rect(0 0 0 0);
         white-space:nowrap;pointer-events:none}
       label.btn[hidden]{display:none !important}
+      @media (max-width:760px){
+        .btn{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}}
       /* 选完歌曲立刻给反馈：文件名 + 阶段 + 不确定进度条，
          大 FLAC 识别内嵌歌词期间不再像点了没反应。 */
       .audio-load-status{
@@ -5539,7 +5595,7 @@
                  picker. As siblings, no click path can ever reach the
                  dropzone handler from these controls. -->
             <div class="dz-btns">
-              <button class="btn primary" id="pickTtmlBtn" type="button">选择歌词文件</button>
+              <label class="btn primary" id="pickTtmlBtn" for="fileInput">选择歌词文件</label>
               <button class="btn" id="pasteToggle" type="button">粘贴歌词</button>
             </div>
             <div class="pastebox" id="pastebox">
@@ -5611,7 +5667,7 @@
         <div class="alert err" id="errBox" role="alert"></div>
         <div class="alert ok" id="okBox" role="status"></div>
       </section>
-      <input type="file" id="fileInput" accept=".ttml,.xml,.lrc,.qrc,.krc,.yrc,.srt,.ass,.ssa,.vtt,.sbv,.smi,.sami,.sub,.mpl2,.dfxp,.txt,text/xml,application/xml,text/plain" multiple hidden />
+      <input type="file" id="fileInput" accept=".ttml,.xml,.lrc,.qrc,.krc,.yrc,.srt,.ass,.ssa,.vtt,.sbv,.smi,.sami,.sub,.mpl2,.dfxp,.txt,text/xml,application/xml,text/plain" multiple aria-label="选择歌词文件" />
       <input type="file" id="audioInput" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg,.oga,.opus,.aac,.m4b,.webm,.dsf,.dff" aria-label="选择歌曲文件" />
 
       <section class="intro-panel" id="introFeatures" aria-label="功能一览">
@@ -28998,6 +29054,19 @@ function undoLyricsZh() {
     }
   } catch (e) { /* malformed embed payload: ignore */ }
 })();
+/* 早期排队补处理：主脚本就绪前选的文件/点的按钮不丢 */
+try {
+  (window.__ttmlPendingFiles || []).splice(0).forEach(function (item) {
+    if (item.id === "fileInput") readFiles(item.files);
+    else if (item.files[0]) {
+      var seq = beginAudioLoadFeedback(item.files[0]);
+      setTimeout(function () {
+        if (audioLoadFeedback.seq === seq) loadAudioFile(item.files[0]);
+      }, 30);
+    }
+  });
+} catch (e) { /* 补处理失败不挡就绪 */ }
+if (window.__ttmlMarkReady) window.__ttmlMarkReady();
 </script>
 <script>
 /* layout wiring for the import deck: the explicit「选择 TTML 文件」
@@ -29007,7 +29076,7 @@ function undoLyricsZh() {
    or song loaded) it steps aside. */
 (function () {
   var pick = document.getElementById("pickTtmlBtn");
-  if (pick) {
+  if (pick && pick.tagName !== "LABEL") {
     pick.addEventListener("click", function (e) {
       e.stopPropagation();
       document.getElementById("fileInput").click();
