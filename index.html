@@ -6052,17 +6052,16 @@
       body.llm-sheet-open{overflow:hidden}
       .toast{z-index:900}
       .llm-box:not(.collapsed){
-        position:fixed;z-index:850;left:0;right:0;bottom:0;
-        margin:0 auto;width:min(580px,100vw);box-sizing:border-box;
+        position:fixed;z-index:850;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));
+        margin:0 auto;width:min(500px,calc(100vw - 20px));box-sizing:border-box;
         max-height:min(92dvh,820px);overflow-y:auto;
         overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
         scrollbar-width:none;
-        padding:10px 18px calc(20px + env(safe-area-inset-bottom));
-        border-radius:28px 28px 0 0;
+        padding:10px 16px 18px;
+        border-radius:28px;
         background:linear-gradient(180deg,#232326 0,#1c1c1e 120px) !important;
         border:1px solid rgba(255,255,255,.12) !important;
-        border-bottom:0 !important;
-        box-shadow:0 -24px 64px rgba(0,0,0,.62),
+        box-shadow:0 24px 64px rgba(0,0,0,.62),
           inset 0 1px 0 rgba(255,255,255,.08);
         animation:llmSheetUp .38s cubic-bezier(.22,1,.36,1) both}
       .llm-box:not(.collapsed)::-webkit-scrollbar{display:none}
@@ -6076,7 +6075,7 @@
       @media (min-width:641px){
         .llm-box:not(.collapsed){
           left:50%;right:auto;bottom:auto;top:50%;
-          width:min(580px,calc(100vw - 40px));
+          width:min(500px,calc(100vw - 40px));
           padding-top:18px;border-radius:28px;
           border-bottom:1px solid rgba(255,255,255,.12) !important;
           transform:translate(-50%,-50%);
@@ -6089,7 +6088,7 @@
       .llm-sheet-head{
         position:sticky;top:-10px;z-index:5;
         display:flex;align-items:center;gap:12px;
-        margin:0 -18px;padding:14px 18px 13px;
+        margin:0 -16px;padding:14px 16px 13px;
         background:rgba(30,30,33,.88);
         backdrop-filter:blur(14px) saturate(1.2);
         -webkit-backdrop-filter:blur(14px) saturate(1.2);
@@ -6167,7 +6166,7 @@
       .llm-box .llm-pie-center b{font-size:15px}
       .llm-box .llm-pie-legend{flex:1;min-width:0}
       .llm-box .llm-usage-grid{display:grid;
-        grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:14px}
+        grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:14px}
       .llm-box .llm-usage-stat{padding:9px 8px;border-radius:13px;
         background:#323234;min-width:0}
       .llm-box .llm-usage-stat span{font-size:10px;white-space:nowrap;
@@ -6692,6 +6691,8 @@
                     <div class="llm-usage-stat"><span>总 tokens</span><b id="llmUsageTotal">0</b></div>
                     <div class="llm-usage-stat"><span>输入 tokens</span><b id="llmUsageInput">0</b></div>
                     <div class="llm-usage-stat"><span>输出 tokens</span><b id="llmUsageOutput">0</b></div>
+                    <div class="llm-usage-stat"><span>预估使用费用</span><b id="llmUsageEstimate">—</b></div>
+                    <div class="llm-usage-stat"><span>平均每次预估</span><b id="llmUsageEstimateAvg">—</b></div>
                   </div>
                   <div class="llm-usage-line" id="llmUsageDetail">当前服务商与模型在本机的累计；只统计接口返回的 usage。</div>
                   <div class="llm-usage-line" id="llmBalanceResult" role="status"></div>
@@ -20951,11 +20952,13 @@ function resetLlmConn() {
   syncLlmConnState();
 }
 
-/* ---- 额度与用量：优先接口 usage，本地累计，不编费用 ----
+/* ---- 额度与用量：接口 usage 本地累计 + 官方价目预估费用 ----
    统计按服务商+接口+模型分开存本机（不存 Key）；接口没回
-   usage 的调用只计次数并标明。费用只累加接口明确返回的
-   cost（OpenRouter 美元、xAI cost_in_usd_ticks 换算），其余
-   服务商不按价目表估算。余额只查有公开接口的服务商。 */
+   usage 的调用只计次数并标明。接口明确返回的 cost 单独
+   累加（OpenRouter 美元、xAI ticks 换算）；另按下方官方
+   价目表（2026-12 核对，每百万 tokens）用输入/缓存/输出
+   tokens 预估使用费用，查不到价目的模型明说不估算。
+   预估不含免费额度、套餐积分、折扣与税费，以账单为准。 */
 var LLM_USAGE_KEY = "ttml-usage-v1";
 var llmBalanceBusy = false;
 var llmBalanceFor = "";
@@ -21053,6 +21056,96 @@ function fmtLlmMoney(amount, currency) {
   var sym = currency === "CNY" ? "¥" : currency === "USD" ? "$" : (currency ? currency + " " : "");
   var a = Number(amount) || 0;
   return sym + (Math.abs(a) > 0 && Math.abs(a) < 0.01 ? a.toFixed(6) : a.toFixed(2));
+}
+function fmtLlmEstimate(amount, currency) {
+  var sym = currency === "CNY" ? "¥" : currency === "USD" ? "$" : (currency ? currency + " " : "");
+  var a = Math.abs(Number(amount) || 0);
+  var t = a === 0 ? "0" : a >= 1 ? a.toFixed(2)
+    : a >= 0.01 ? a.toFixed(4).replace(/0+$/, "").replace(/\.$/, "")
+    : a.toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
+  return sym + t;
+}
+/* 官方价目（每百万 tokens，2026-12 核对）：in=输入未命中，
+   cache=缓存命中（缺省按输入价），out=输出（含推理）。
+   peak=高峰倍数（DeepSeek 工作日高峰 2 倍，历史调用时段
+   未记录，预估给闲时–高峰区间）。表里没有的模型不估算。 */
+function llmPriceFor(c) {
+  var m = String(c.model || "").toLowerCase(), base = String(c.base || "");
+  var T = {
+    deepseek: { "deepseek-flash": ["CNY", 1, 0.02, 4, 2],
+      "deepseek-v4-pro": ["CNY", 4.5, 0.15, 13.5, 2] },
+    mimo: { "mimo-v2.6-flash": ["CNY", 1, 0.02, 2],
+      "mimo-v2.6-pro": ["CNY", 3, 0.025, 6],
+      "mimo-v2.6-pro-ultraspeed": ["CNY", 30, 0.25, 60] },
+    kimi: { "kimi-k3.1-pro": ["CNY", 13, 1.3, 68],
+      "kimi-k3.1-pro-highspeed": ["CNY", 26, 1.3, 136],
+      "kimi-k3": ["CNY", 20, 2, 100] },
+    glm: { "glm-5.3-flash": ["CNY", 0.8, 0.23, 2.8],
+      "glm-5.3-flashx": ["CNY", 2, 0.57, 7],
+      "glm-5.4": ["CNY", 8, 2, 28] },
+    qwen: { "qwen4-35b-a3b": ["USD", 0.057, 0.003, 0.339],
+      "qwen3.8-flash": ["USD", 0.113, 0.014, 0.382],
+      "qwen3.7-plus": ["USD", 0.276, null, 1.101],
+      "qwen4-max": ["USD", 1.413, null, 4.24] },
+    minimax: { "minimax-m3.1-flash": ["USD", 0.15, 0.015, 0.6],
+      "minimax-m3": ["USD", 0.3, 0.06, 1.2],
+      "minimax-m4": ["USD", 0.8, 0.05, 3.1] },
+    stepfun: { "step-5": ["CNY", 7, 0.7, 20],
+      "step-5-preview": ["CNY", 7, 0.7, 20] },
+    openai: { "gpt-6-luna": ["USD", 0.1, 0.01, 0.5],
+      "gpt-6.1-terra": ["USD", 1, 0.05, 5],
+      "gpt-6.2-sol": ["USD", 2, 0.1, 10],
+      "gpt-6.3-astra": ["USD", 8, 0.4, 40] },
+    anthropic: { "claude-haiku-5-5": ["USD", 0.1, 0.01, 0.5],
+      "claude-sonnet-5-5": ["USD", 2, 0.1, 10],
+      "claude-opus-5-5": ["USD", 4, 0.2, 20],
+      "claude-fable-5-2": ["USD", 8, 0.2, 40] },
+    gemini: { "gemini-3.5-flash-lite": ["USD", 0.3, 0.03, 2.5],
+      "gemini-4-hydrogen": ["USD", 1.5, 0.075, 7.5],
+      "gemini-4-neon": ["USD", 3, 0.15, 15],
+      "gemini-4-carbon": ["USD", 4, 0.2, 20] },
+    xai: { "grok-4.3": ["USD", 1.25, 0.2, 2.5],
+      "grok-4.5": ["USD", 2, 0.3, 6],
+      "grok-4.6": ["USD", 2, 0.5, 6],
+      "grok-4.7": ["USD", 2, 0.5, 6] },
+    openrouter: { "meta/muse-ember-1.1:free": ["USD", 0, 0, 0] }
+  };
+  if (c.provider === "gemini" && m === "gemini-3.8-flash") {
+    /* 2026 年底前优惠价，2027-01-01 起翻倍 */
+    return Date.now() < new Date("2027-01-01T00:00:00+08:00").getTime()
+      ? { cur: "USD", inp: 0.75, cache: 0.075, out: 3.75 }
+      : { cur: "USD", inp: 1.5, cache: 0.15, out: 7.5 };
+  }
+  if (c.provider === "kimi" && /moonshot\.ai/.test(base)) {
+    var ku = { "kimi-k3.1-pro": [2, 0.2, 10],
+      "kimi-k3.1-pro-highspeed": [4, 0.2, 20], "kimi-k3": [3, 0.3, 15] }[m];
+    if (ku) return { cur: "USD", inp: ku[0], cache: ku[1], out: ku[2] };
+  }
+  var row = (T[c.provider] || {})[m];
+  if (!row) return null;
+  return { cur: row[0], inp: row[1], cache: row[2], out: row[3],
+    peak: row[4] || 1 };
+}
+function estimateLlmCost(c, st) {
+  var price = llmPriceFor(c);
+  if (!price) return null;
+  var inp = st.input || 0, out = st.output || 0, cached = st.cached || 0;
+  if (!inp && !out) return { price: price, low: 0, high: 0, empty: true };
+  /* 多数接口 input 含缓存命中；Anthropic input 不含缓存读，
+     单独全额计。缓存价缺失时按输入价（偏高估）。 */
+  var fresh = c.provider === "anthropic" ? inp
+    : Math.max(0, inp - Math.min(cached, inp));
+  var cacheRate = price.cache === null || price.cache === undefined
+    ? price.inp : price.cache;
+  var low = (fresh * price.inp + cached * cacheRate + out * price.out) / 1e6;
+  return { price: price, low: low, high: low * (price.peak || 1) };
+}
+function fmtLlmEstimateRange(est, divisor) {
+  if (!est) return "—";
+  var d = divisor || 1, lo = est.low / d, hi = est.high / d;
+  if (Math.abs(hi - lo) < 1e-12) return fmtLlmEstimate(lo, est.price.cur);
+  return fmtLlmEstimate(lo, est.price.cur) + "–" +
+    fmtLlmEstimate(hi, est.price.cur).replace(/^[¥$]/, "");
 }
 /* 官方口径（按各家官网/官方文档的计费方式，不套统一模板）：
    - 余额型（DeepSeek/Kimi/阶跃）：只有当前余额、没有总额度，
@@ -21351,6 +21444,11 @@ function syncLlmUsageUI() {
   $("llmUsageTotal").textContent = fmtLlmCount(st.total);
   $("llmUsageInput").textContent = fmtLlmCount(st.input);
   $("llmUsageOutput").textContent = fmtLlmCount(st.output);
+  var est = estimateLlmCost(c, st);
+  var estEl = $("llmUsageEstimate"), avgEl = $("llmUsageEstimateAvg");
+  if (estEl) estEl.textContent = est ? fmtLlmEstimateRange(est) : "暂无价目";
+  if (avgEl) avgEl.textContent = est && st.calls
+    ? fmtLlmEstimateRange(est, st.calls) : "—";
   var officialEl = $("llmQuotaOfficial");
   if (officialEl) officialEl.textContent = llmQuotaOfficialText(c);
   renderLlmUsagePie(st);
@@ -21366,10 +21464,24 @@ function syncLlmUsageUI() {
   if (st.reasoning) parts.push("推理 " + fmtLlmCount(st.reasoning));
   var costKeys = Object.keys(st.costs || {});
   if (costKeys.length) {
-    parts.push("接口返回费用 " + costKeys.map(function (cur) {
+    parts.push("接口返回实际费用 " + costKeys.map(function (cur) {
       return fmtLlmMoney(st.costs[cur], cur);
     }).join(" + "));
-  } else parts.push("费用：接口未返回，不估算");
+  }
+  if (est && !est.empty) {
+    var pr = est.price;
+    parts.push("预估使用费用 " + fmtLlmEstimateRange(est) +
+      "（按官方价目每百万 tokens 输入 " + fmtLlmEstimate(pr.inp, pr.cur) +
+      (pr.cache !== null && pr.cache !== undefined
+        ? " / 缓存命中 " + fmtLlmEstimate(pr.cache, pr.cur) : "") +
+      " / 输出 " + fmtLlmEstimate(pr.out, pr.cur) +
+      (pr.peak > 1 ? "，闲时价；高峰为 2 倍，区间为闲时–高峰" : "") +
+      "；不含免费额度、套餐积分、折扣与税费，以官方账单为准）");
+  } else if (est) {
+    parts.push("预估使用费用：还没有用量，调用后按官方价目自动预估");
+  } else if (!costKeys.length) {
+    parts.push("预估使用费用：这个模型暂无内置官方价目，不编价估算");
+  }
   if (st.unknownUsage) parts.push(st.unknownUsage + " 次接口没回 usage，只计次数");
   if (all.calls !== st.calls)
     parts.push("本机全部模型共 " + fmtLlmCount(all.calls) + " 次 · " +
@@ -21379,7 +21491,13 @@ function syncLlmUsageUI() {
     var lastParts = [];
     if (lu.input !== null) lastParts.push("输入 " + fmtLlmCount(lu.input));
     if (lu.output !== null) lastParts.push("输出 " + fmtLlmCount(lu.output));
-    if (lu.cost !== null) lastParts.push(fmtLlmMoney(lu.cost, lu.currency));
+    if (lu.cost !== null) lastParts.push("实际 " + fmtLlmMoney(lu.cost, lu.currency));
+    else if (data.last.provider === c.provider && data.last.model === c.model) {
+      var lastEst = estimateLlmCost(c, { input: lu.input || 0,
+        output: lu.output || 0, cached: lu.cached || 0 });
+      if (lastEst && !lastEst.empty)
+        lastParts.push("预估 " + fmtLlmEstimateRange(lastEst));
+    }
     if (lastParts.length) parts.push("最近一次：" + lastParts.join(" · "));
   }
   $("llmUsageDetail").textContent = parts.join("；") + "。";
