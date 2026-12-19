@@ -7194,6 +7194,88 @@
         .import-deck .gh-repo .gh-search .btn#ghSearchBtn{flex-basis:68px;width:68px}}
       @media (prefers-reduced-motion:reduce){
         .import-deck .dropzone,.import-deck .dz-btns .btn{transition:none !important}}
+
+      /* ---- 大模型选择弹窗图标 + 设置抽屉再美化（2026-12-19）----
+         服务商选项带各家官方品牌图标（复用 LLM_BRAND_ICONS，
+         内嵌 SVG 不外链）；选中项图标左、名称中、勾在右，
+         分组标题带细线；抽屉字段统一圆角与层级。 */
+      .csel-pop.csel-pop-llm{
+        padding:8px;border-radius:22px;
+        background:linear-gradient(180deg,#2a2a2d,#232326);
+        border-color:rgba(255,255,255,.10);
+        box-shadow:0 28px 56px -16px rgba(0,0,0,.72),
+          inset 0 1px 0 rgba(255,255,255,.06)}
+      .csel-pop.csel-pop-llm .csel-group{
+        display:flex;align-items:center;gap:10px;
+        padding:13px 10px 7px;font-size:11px;font-weight:700;
+        letter-spacing:.14em;color:rgba(235,235,245,.42)}
+      .csel-pop.csel-pop-llm .csel-group::after{
+        content:"";flex:1;height:1px;
+        background:rgba(255,255,255,.08)}
+      .csel-pop.csel-pop-llm .csel-group:first-child{padding-top:7px}
+      .csel-pop.csel-pop-llm .csel-opt{
+        min-height:54px;padding:7px 10px;gap:11px;
+        border-radius:15px;font-size:15px;
+        color:rgba(255,255,255,.82);
+        transition:background .16s ease,color .16s ease,
+          box-shadow .16s ease,transform .16s ease}
+      .csel-pop.csel-pop-llm .csel-opt + .csel-opt{margin-top:2px}
+      .csel-pop.csel-pop-llm .csel-opt:hover,
+      .csel-pop.csel-pop-llm .csel-opt:focus-visible{
+        background:rgba(255,255,255,.07);color:#fff}
+      .csel-pop.csel-pop-llm .csel-opt:focus-visible{
+        box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+      .csel-pop.csel-pop-llm .csel-opt:active{
+        background:rgba(255,255,255,.10);transform:scale(.992)}
+      .csel-pop.csel-pop-llm .csel-opt.sel{
+        color:#fff;font-weight:700;
+        background:linear-gradient(90deg,rgba(250,44,85,.20),
+          rgba(250,44,85,.07));
+        box-shadow:inset 0 0 0 1px rgba(250,44,85,.30)}
+      .csel-pop.csel-pop-llm .csel-opt .llm-brand-ic.csel-brand{
+        width:32px;height:32px;border-radius:10px;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.35),
+          inset 0 -1px 0 rgba(0,0,0,.16),
+          0 4px 10px -4px rgba(0,0,0,.55)}
+      .csel-pop.csel-pop-llm .csel-opt .llm-brand-ic.csel-brand svg{
+        width:21px;height:21px}
+      .csel-pop.csel-pop-llm .csel-opt.sel .llm-brand-ic.csel-brand{
+        box-shadow:0 0 0 1.5px rgba(255,255,255,.65),
+          0 4px 10px -4px rgba(0,0,0,.55)}
+      .csel-pop.csel-pop-llm .csel-opt .csel-opt-txt{
+        overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .csel-pop.csel-pop-llm .csel-opt-badge{
+        flex:none;padding:3px 8px;border-radius:999px;
+        font-size:10.5px;font-weight:700;line-height:1.25;
+        color:#ff8fab;background:rgba(250,44,85,.16);
+        box-shadow:inset 0 0 0 1px rgba(250,44,85,.28)}
+      .csel-pop.csel-pop-llm .csel-opt .csel-check{
+        width:20px;height:20px;margin-left:2px}
+      /* 抽屉字段收齐：标签贴齐、输入层降对比、显示钮定宽 */
+      .llm-box .field>label{margin-left:2px}
+      .llm-box input[type="text"],.llm-box input[type="password"],
+      .llm-box select,.llm-box .csel-btn{
+        border-radius:16px;background:#2a2a2d !important;
+        border-color:rgba(255,255,255,.06) !important}
+      .llm-box .csel-btn[aria-expanded="true"]{
+        background:#303033 !important;
+        border-color:rgba(250,44,85,.55) !important}
+      .llm-box .keyrow>.btn{
+        flex:0 0 64px;width:64px !important;padding:0;
+        border-radius:16px;background:#343437}
+      .llm-box #llmTierRow .preset{
+        background:#2a2a2d;border:1px solid rgba(255,255,255,.06)}
+      .llm-box #llmTierRow .preset.on{
+        background:#3d3d40;border-color:rgba(255,255,255,.16);
+        color:#fff}
+      .llm-box .testrow .btn{border-radius:14px}
+      @media (max-width:380px){
+        .csel-pop.csel-pop-llm .csel-opt{min-height:50px;
+          padding:6px 9px;gap:10px;font-size:14.5px}
+        .csel-pop.csel-pop-llm .csel-opt .llm-brand-ic.csel-brand{
+          width:30px;height:30px;border-radius:9px}
+        .csel-pop.csel-pop-llm .csel-opt .llm-brand-ic.csel-brand svg{
+          width:20px;height:20px}}
     </style>
   </head>
   <body>
@@ -31668,6 +31750,8 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
   function build(entry) {
     ensurePop();
     pop.innerHTML = "";
+    /* 大模型服务商弹窗单独一档样式：选项带品牌图标 */
+    pop.classList.toggle("csel-pop-llm", entry.sel.id === "llmProvider");
     if (entry.sel.id === "fileSwitch") pop.setAttribute("data-no-i18n", "");
     else pop.removeAttribute("data-no-i18n");
     var idx = 0;
@@ -31679,11 +31763,25 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
       b.setAttribute("aria-selected", opt.selected ? "true" : "false");
       b.disabled = !!opt.disabled;
       b.style.setProperty("--i", Math.min(idx++, 12));
-      b.innerHTML = '<svg class="csel-check" viewBox="0 0 24 24" fill="none" ' +
+      var checkSvg = '<svg class="csel-check" viewBox="0 0 24 24" fill="none" ' +
         'stroke="currentColor" stroke-width="3" stroke-linecap="round" ' +
-        'stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg>' +
-        '<span class="csel-opt-txt"></span>';
-      b.querySelector(".csel-opt-txt").textContent = opt.textContent.trim();
+        'stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg>';
+      var label = opt.textContent.trim();
+      if (entry.sel.id === "llmProvider" &&
+          typeof llmBrandIconHTML === "function") {
+        /* 服务商：品牌图标左、名称中、勾在右；
+           「（推荐）」拆成小徽章，不挤在名称里 */
+        var badge = "";
+        if (/（推荐）$/.test(label)) {
+          label = label.replace(/（推荐）$/, "");
+          badge = '<span class="csel-opt-badge">推荐</span>';
+        }
+        b.innerHTML = llmBrandIconHTML(opt.value, "csel-brand") +
+          '<span class="csel-opt-txt"></span>' + badge + checkSvg;
+      } else {
+        b.innerHTML = checkSvg + '<span class="csel-opt-txt"></span>';
+      }
+      b.querySelector(".csel-opt-txt").textContent = label;
       b.addEventListener("click", function () {
         if (entry.sel.value !== opt.value) {
           entry.sel.value = opt.value;
