@@ -29303,9 +29303,17 @@ function ghNetworkError(timedOut) {
 async function ghFetch(url, init, timeoutMs) {
   var ctrl = null, timer = null;
   try {
+    init = Object.assign({}, init || {});
+    /* GitHub 接口带 Cache-Control: max-age=60，浏览器会把发行版/
+       目录列表缓存一分钟：刚建好的发行版查不到，查重就失效，
+       重试时又建一个（Believer 四连发的根源之一）。GET 一律
+       不走 HTTP 缓存，永远拿最新列表。 */
+    if (!init.method || String(init.method).toUpperCase() === "GET") {
+      if (!init.cache) init.cache = "no-store";
+    }
     if (typeof AbortController !== "undefined") {
       ctrl = new AbortController();
-      init = Object.assign({}, init || {}, { signal: ctrl.signal });
+      init = Object.assign({}, init, { signal: ctrl.signal });
       timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} },
         timeoutMs || 20000);
     }
@@ -29373,7 +29381,7 @@ async function ghFetchFileText(gh, parts, item) {
     "?ref=" + encodeURIComponent(gh.branch), { action: "读取文件" });
   if (data && data.content) return b64ToUtf8(data.content);
   if (data && data.download_url) {
-    var res = await fetch(data.download_url);
+    var res = await fetch(data.download_url, { cache: "no-store" });
     if (!res.ok) throw ghError(res.status, "下载文件");
     return res.text();
   }
@@ -30131,6 +30139,52 @@ async function ghUploadReleaseAssetVerified(gh, parts, releaseId, name, text) {
   }
   throw lastErr || new Error("发行版附件上传失败");
 }
+async function ghListReleases(gh, parts) {
+  /* 分页拉全（只看前 100 个的话，发行版多了旧的同歌版查不到，
+     又会重复建）。ghApi 的 GET 已 no-store，这里拿到的是最新列表。 */
+  var all = [];
+  for (var page = 1; page <= 5; page++) {
+    var rels = await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) + "/" +
+      encodeURIComponent(parts.repo) + "/releases?per_page=100&page=" + page,
+      { action: "查发行版" });
+    if (!Array.isArray(rels) || !rels.length) break;
+    all = all.concat(rels);
+    if (rels.length < 100) break;
+  }
+  return all;
+}
+function ghFindExistingRelease(rels, name, meta) {
+  /* 同歌已发 -> 复用，绝不重复建。先认附件名/label/说明里的
+     完整文件名，再认发行版标题「歌名 - 歌手」；只认歌名会把
+     同名不同歌手的歌误复用，只在没歌手信息时才退到歌名。 */
+  var safe = ghSafeAssetName(name);
+  var i, rel;
+  for (i = 0; i < rels.length; i++) {
+    rel = rels[i];
+    var hasAsset = (rel.assets || []).some(function (a) {
+      return a && (a.name === name || a.label === name ||
+        /* lyrics.ttml 这类通用安全名谁都可能叫，不能当同歌证据 */
+        (a.name === safe && safe !== "lyrics.ttml"));
+    });
+    if (hasAsset || (rel.body && rel.body.indexOf(name) >= 0)) return rel;
+  }
+  for (i = 0; i < rels.length; i++) {
+    if (rels[i].name === ghReleaseName(name)) return rels[i];
+  }
+  if (!meta.artist) {
+    for (i = 0; i < rels.length; i++) {
+      if (rels[i].name === meta.title) return rels[i];
+    }
+  }
+  return null;
+}
+function ghReleaseLandedAsset(existing, name, text) {
+  var wantSize = new TextEncoder().encode(text).length;
+  return (existing.assets || []).filter(function (a) {
+    return a && (a.label === name || a.name === name ||
+      a.name === ghSafeAssetName(name)) && Number(a.size) === wantSize;
+  })[0] || null;
+}
 async function ghPublishRelease(gh, parts, path, text, name, opts) {
   opts = opts || {};
   var meta = ghSongMeta(name);
@@ -30142,37 +30196,66 @@ async function ghPublishRelease(gh, parts, path, text, name, opts) {
     } catch (e) { /* credit is best-effort */ }
   }
   var body = ghReleaseBody(gh, parts, path, name, contributor);
-  var rels = await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) + "/" +
-    encodeURIComponent(parts.repo) + "/releases?per_page=100", { action: "查发行版" });
-  rels = Array.isArray(rels) ? rels : [];
-  var existing = null;
-  /* Same song already released -> reuse it, never create a duplicate.
-     Prefer an exact asset/label/filename match, then same title. */
-  for (var i = 0; i < rels.length && !existing; i++) {
-    var rel = rels[i];
-    var hasAsset = (rel.assets || []).some(function (a) { return a && (a.name === name || a.label === name || a.name === ghSafeAssetName(name)); });
-    if (hasAsset || (rel.body && rel.body.indexOf(name) >= 0)) existing = rel;
-  }
+  var rels = await ghListReleases(gh, parts);
+  var existing = ghFindExistingRelease(rels, name, meta);
+  var reused = !!existing, recoveredExisting = false;
   if (!existing) {
-    for (var k = 0; k < rels.length; k++) {
-      if (rels[k].name === meta.title || rels[k].name === ghReleaseName(name)) { existing = rels[k]; break; }
+    var baseTag = ghReleaseTagBase(meta.title), tag = baseTag, n = 2;
+    var usedTags = {};
+    rels.forEach(function (r) { if (r && r.tag_name) usedTags[r.tag_name] = true; });
+    while (usedTags[tag]) { tag = baseTag + "-" + n; n++; }
+    for (var attempt = 0; attempt < 5 && !existing; attempt++) {
+      try {
+        existing = await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) + "/" +
+          encodeURIComponent(parts.repo) + "/releases", {
+            method: "POST",
+            body: {
+              tag_name: tag, target_commitish: gh.branch,
+              name: ghReleaseName(name), body: body, draft: false, prerelease: false
+            },
+            action: "创建发行版"
+          });
+      } catch (e) {
+        /* 422 多半是 tag 已被占：可能是并行/上一轮刚把同一首歌
+           建好了，也可能是同名 tag 属于别的歌。先重新拉最新列表
+           复查同歌，查到就复用；查不到、且 tag 确实被别的歌占了，
+           才换后缀。以前不复查直接 -2/-3/-4，是四连发的直接原因。
+           网络错误同理：请求可能已落地只是响应丢了，先复查。 */
+        if (!e || (e.status !== 422 && !e.network)) throw e;
+        var recovered = null, listOk = false;
+        for (var check = 0; check < 3 && !recovered; check++) {
+          if (check) await new Promise(function (r) { setTimeout(r, 900); });
+          try {
+            rels = await ghListReleases(gh, parts); listOk = true;
+            recovered = ghFindExistingRelease(rels, name, meta);
+          } catch (e2) { if (check === 2 && e.network) throw e; }
+        }
+        if (recovered) { existing = recovered; reused = true; recoveredExisting = true; break; }
+        if (e.network || !listOk) throw e;
+        usedTags = {};
+        rels.forEach(function (r) { if (r && r.tag_name) usedTags[r.tag_name] = true; });
+        if (!usedTags[tag]) {
+          /* 列表里既没有同歌、也没有这个 tag：多半是 GitHub 侧
+             还没同步出来，再建只会再撞 422 并误加后缀，抛给
+             外层重试（重试会重新查重）而不是在这里硬建。 */
+          throw e;
+        }
+        while (usedTags[tag]) { tag = baseTag + "-" + n; n++; }
+        if (attempt >= 4) throw e;
+      }
     }
+    if (!existing) throw new Error("创建发行版失败");
   }
-  var reused = !!existing;
-  if (existing && opts.reuseIfAssetMatches) {
+  if (reused && (opts.reuseIfAssetMatches || recoveredExisting)) {
     /* 重试/相同内容确认时，附件已完整落地就不再删了重传：
        上一轮可能只是校验响应丢了，重复删传反而容易把好附件弄没。 */
-    var wantSize = new TextEncoder().encode(text).length;
-    var landed = (existing.assets || []).filter(function (a) {
-      return a && (a.label === name || a.name === name ||
-        a.name === ghSafeAssetName(name)) && Number(a.size) === wantSize;
-    })[0];
+    var landed = ghReleaseLandedAsset(existing, name, text);
     if (landed) return {
       reused: true, already: true, releaseUrl: existing.html_url,
       assetUrl: landed.browser_download_url
     };
   }
-  if (existing) {
+  if (reused) {
     /* Refresh title/notes (source credit) on the reused release. */
     try {
       existing = await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) + "/" +
@@ -30190,27 +30273,6 @@ async function ghPublishRelease(gh, parts, path, text, name, opts) {
         encodeURIComponent(parts.repo) + "/releases/assets/" + oldAssets[j].id,
         { method: "DELETE", action: "删旧发行版附件" });
     }
-  } else {
-    var usedTags = {};
-    rels.forEach(function (r) { if (r && r.tag_name) usedTags[r.tag_name] = true; });
-    var baseTag = ghReleaseTagBase(meta.title), tag = baseTag, n = 2;
-    while (usedTags[tag]) { tag = baseTag + "-" + n; n++; }
-    for (var attempt = 0; attempt < 5 && !existing; attempt++) {
-      try {
-        existing = await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) + "/" +
-          encodeURIComponent(parts.repo) + "/releases", {
-            method: "POST",
-            body: {
-              tag_name: tag, target_commitish: gh.branch,
-              name: ghReleaseName(name), body: body, draft: false, prerelease: false
-            },
-            action: "创建发行版"
-          });
-      } catch (e) {
-        if (e && e.status === 422 && attempt < 4) { tag = baseTag + "-" + n; n++; continue; }
-        throw e;
-      }
-    }
   }
   var asset = await ghUploadReleaseAssetVerified(gh, parts, existing.id, name, text);
   return {
@@ -30218,6 +30280,35 @@ async function ghPublishRelease(gh, parts, path, text, name, opts) {
     releaseUrl: existing.html_url,
     assetUrl: asset && asset.browser_download_url
   };
+}
+/* 一键贡献与「只重试发行版」共用一把锁：以前只有按钮 disabled，
+   刷新页面、多开标签、或重试按钮与一键贡献同时点，都能并行跑
+   两个发布流程（Believer base 与 -2 同一秒建出就是这么来的）。
+   本页标志防同页重入，Web Locks 防同源多标签并行；不支持
+   Web Locks 的浏览器退回本页标志。忙时直接提示，不排队重跑。 */
+var ghContributeBusy = false;
+async function ghWithContributeLock(fn, onBusy) {
+  if (ghContributeBusy) { if (onBusy) onBusy(); return { busy: true }; }
+  ghContributeBusy = true;
+  try {
+    if (typeof navigator !== "undefined" && navigator.locks &&
+        navigator.locks.request) {
+      var ran = false, result;
+      await navigator.locks.request("ttml-gh-contribute",
+        { ifAvailable: true }, async function (lock) {
+          if (!lock) return;
+          ran = true;
+          result = await fn();
+        });
+      if (!ran) { if (onBusy) onBusy(); return { busy: true }; }
+      return result;
+    }
+    return await fn();
+  } finally { ghContributeBusy = false; }
+}
+function ghContributeBusyNotice() {
+  setGhStatus("正在贡献/发布发行版，别重复点，等这轮跑完。", "err");
+  toast("正在贡献中，别重复点");
 }
 function ghReleaseRetryable(e) {
   if (!e) return false;
@@ -30270,20 +30361,27 @@ function ghShowReleaseFailed(gh, parts, path, text, name, repoUrl, err, prefix) 
   var retry = document.createElement("button");
   retry.type = "button"; retry.className = "gh-retry-btn";
   retry.textContent = "只重试发行版";
-  retry.addEventListener("click", async function () {
+  retry.addEventListener("click", function () {
     var saveBtn = $("ghSaveBtn");
     retry.disabled = true; retry.textContent = "重试中…";
     if (saveBtn) saveBtn.disabled = true;
-    try {
-      setGhStatus("正在只重试发行版发布 …");
-      var rel = await ghPublishReleaseWithRetry(gh, parts, path, text, name,
-        { reuseIfAssetMatches: true });
-      ghShowReleasePublished(name, rel, repoUrl, "歌词已在仓库，并");
-      toast("发行版已发布");
-    } catch (e2) {
-      ghShowReleaseFailed(gh, parts, path, text, name, repoUrl, e2, prefix);
-      toast("发行版还是没发布成功");
-    } finally { if (saveBtn) saveBtn.disabled = false; }
+    ghWithContributeLock(async function () {
+      try {
+        setGhStatus("正在只重试发行版发布 …");
+        var rel = await ghPublishReleaseWithRetry(gh, parts, path, text, name,
+          { reuseIfAssetMatches: true });
+        ghShowReleasePublished(name, rel, repoUrl, "歌词已在仓库，并");
+        toast("发行版已发布");
+      } catch (e2) {
+        ghShowReleaseFailed(gh, parts, path, text, name, repoUrl, e2, prefix);
+        toast("发行版还是没发布成功");
+      } finally { if (saveBtn) saveBtn.disabled = false; }
+    }, function () {
+      retry.disabled = false; retry.textContent = "只重试发行版";
+      if (saveBtn) saveBtn.disabled = false;
+      /* 只弹 toast：setGhStatus 会把状态区里的重试按钮一起清掉 */
+      toast("正在贡献中，别重复点");
+    });
   });
   el.appendChild(retry);
   if (repoUrl) {
@@ -30557,7 +30655,10 @@ async function ghDeleteRepoFile(gh, parts, item) {
     action: "删旧命名文件"
   });
 }
-async function ghSaveToRepo() {
+function ghSaveToRepo() {
+  return ghWithContributeLock(ghSaveToRepoInner, ghContributeBusyNotice);
+}
+async function ghSaveToRepoInner() {
   scheduleLineEditRefresh.flush();
   var file = state.files[state.active];
   if (!file) { toast("先载入一份歌词"); return; }
