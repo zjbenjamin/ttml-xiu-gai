@@ -7352,6 +7352,110 @@
           width:30px;height:30px;border-radius:9px}
         .csel-pop.csel-pop-llm .csel-opt .llm-brand-ic.csel-brand svg{
           width:20px;height:20px}}
+
+      /* ---- 标签显隐只藏标签 + 播放操控区重排（2026-12-19）----
+         关标签只藏声部/有无注音等芯片与背景标签，注音、译文、
+         背景注音、背景译文、逐字注音一律保留显示（各自开关单独
+         控制）；播放操控台改块布局，倍速左、回到当前行右与
+         上一行/播放/下一行同行，窄屏不再溢出截断、进度条不被挤。 */
+      #previewPanel.pv-clean .pv-line .pv-roman,
+      #previewPanel.pv-clean .pv-line .pv-bg-roman,
+      #previewPanel.pv-clean .pv-line .pv-tr,
+      #previewPanel.immersive .pv-line .pv-roman,
+      #previewPanel.immersive .pv-line .pv-bg-roman,
+      #previewPanel.immersive .pv-line .pv-tr,
+      .gh-pv.pv-clean .ghx-line .ghx-roman,
+      .gh-pv.pv-clean .ghx-line .ghx-bg-roman,
+      .gh-pv.pv-clean .ghx-line .ghx-tr{
+        display:block !important;visibility:visible !important}
+      #previewPanel.pv-clean .pv-line .rw-rt,
+      #previewPanel.immersive .pv-line .rw-rt,
+      .gh-pv.pv-clean .ghx-line .rw-rt{visibility:visible !important}
+      #previewPanel .pv-deck{
+        display:block;position:relative;
+        padding:8px 18px 12px;
+        background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.24));
+        border-top:1px solid rgba(255,255,255,.09);
+        box-shadow:none;
+        backdrop-filter:blur(12px) saturate(1.3);
+        -webkit-backdrop-filter:blur(12px) saturate(1.3)}
+      #previewPanel .pv-deck .pv-scrub{
+        display:flex;align-items:center;gap:10px;min-height:24px}
+      #previewPanel .pv-deck .pv-scrub #pvSeek{flex:1 1 auto;min-width:0}
+      #previewPanel .pv-deck .pv-t{
+        min-width:32px;font-size:11px;font-weight:500;
+        font-variant-numeric:tabular-nums;
+        color:rgba(255,255,255,.55)}
+      #previewPanel .pv-deck .pv-controls{
+        display:flex;align-items:center;justify-content:center;
+        gap:clamp(14px,5vw,26px);min-height:58px;padding:2px 0 0}
+      #previewPanel .pv-deck .pv-ctl{
+        flex:none;width:44px;height:44px;min-height:44px;
+        border:none;border-radius:50%;background:transparent;
+        color:rgba(255,255,255,.92);opacity:.92}
+      #previewPanel .pv-deck .pv-ctl svg{width:27px;height:27px}
+      #previewPanel .pv-deck .pv-ctl:hover{
+        background:rgba(255,255,255,.09);color:#fff;opacity:1}
+      #previewPanel .pv-deck .pv-ctl:active{
+        background:rgba(255,255,255,.15);transform:scale(.9)}
+      #previewPanel .pv-deck .pv-play{
+        flex:none;width:58px;height:58px;min-height:58px;
+        border-radius:50%;background:#ffffff;color:#111113;
+        border:1px solid #ffffff;
+        box-shadow:0 8px 22px rgba(0,0,0,.34);
+        backdrop-filter:none;-webkit-backdrop-filter:none}
+      #previewPanel .pv-deck .pv-play:hover{background:rgba(255,255,255,.88)}
+      #previewPanel .pv-deck .pv-play:active{transform:scale(.94)}
+      #previewPanel .pv-deck .pv-play svg{width:27px;height:27px}
+      #previewPanel.is-playing .pv-deck .pv-play{
+        background:#ffffff;border-color:#ffffff;color:#111113}
+      #previewPanel .pv-deck .pv-bottomrow{
+        position:absolute;left:18px;right:18px;bottom:12px;
+        height:58px;padding:0;z-index:2;
+        display:flex;align-items:center;justify-content:space-between;
+        pointer-events:none}
+      #previewPanel .pv-deck .pv-bottomrow>*{pointer-events:auto}
+      #previewPanel .pv-deck .pv-rate-btn{
+        min-width:0;min-height:36px;padding:0 12px;gap:4px;
+        border-radius:999px;font-size:12.5px;font-weight:600;
+        font-variant-numeric:tabular-nums;
+        color:rgba(255,255,255,.9);
+        background:rgba(255,255,255,.08);
+        border:1px solid rgba(255,255,255,.13);box-shadow:none}
+      #previewPanel .pv-deck .pv-recenter{
+        position:static;transform:none;flex:none;
+        width:38px;height:38px;min-height:38px;padding:0;
+        display:inline-flex;align-items:center;justify-content:center;gap:6px;
+        border-radius:999px;font-size:12.5px;font-weight:600;
+        color:rgba(255,255,255,.9);
+        background:rgba(255,255,255,.08);
+        border:1px solid rgba(255,255,255,.13);box-shadow:none}
+      #previewPanel .pv-deck .pv-recenter svg{
+        width:18px;height:18px;flex:none;display:block}
+      #previewPanel .pv-deck .pv-recenter .pv-recenter-txt{display:none}
+      #previewPanel .pv-deck .pv-rate-btn:hover,
+      #previewPanel .pv-deck .pv-recenter:hover{
+        background:rgba(255,255,255,.15);color:#fff}
+      #previewPanel .pv-deck .pv-recenter:active{transform:scale(.94)}
+      @media (min-width:560px){
+        #previewPanel .pv-deck .pv-recenter{
+          width:auto;padding:0 14px}
+        #previewPanel .pv-deck .pv-recenter .pv-recenter-txt{display:inline}}
+      @media (max-width:380px){
+        #previewPanel .pv-deck{padding-inline:13px}
+        #previewPanel .pv-deck .pv-bottomrow{left:13px;right:13px}
+        #previewPanel .pv-deck .pv-controls{gap:12px;min-height:54px}
+        #previewPanel .pv-deck .pv-bottomrow{height:54px}
+        #previewPanel .pv-deck .pv-ctl{width:41px;height:41px;min-height:41px}
+        #previewPanel .pv-deck .pv-play{width:54px;height:54px;min-height:54px}
+        #previewPanel .pv-deck .pv-rate-btn{min-height:34px;padding-inline:10px;font-size:12px}
+        #previewPanel .pv-deck .pv-recenter{width:36px;height:36px;min-height:36px}}
+      #previewPanel.immersive .pv-deck{padding-bottom:16px}
+      #previewPanel.immersive .pv-deck .pv-bottomrow{bottom:16px}
+      @media (prefers-reduced-motion:reduce){
+        #previewPanel .pv-deck .pv-ctl,
+        #previewPanel .pv-deck .pv-play,
+        #previewPanel .pv-deck .pv-recenter{transition:none}}
     </style>
   </head>
   <body>
@@ -7920,7 +8024,7 @@
                   </div>
                 </div>
                 <button class="pv-imm" id="pvImmBtn" type="button" aria-label="进入沉浸模式" hidden style="display:none">沉浸</button>
-                <button type="button" class="pv-recenter" id="pvRecenterBtn" hidden>回到当前行</button>
+                <button type="button" class="pv-recenter" id="pvRecenterBtn" hidden aria-label="回到当前行" title="回到当前行"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg><span class="pv-recenter-txt">回到当前行</span></button>
               </div>
             </div>
           </aside>
@@ -28499,10 +28603,28 @@ function pvTagsHidden() {
   try { return localStorage.getItem("ttml-pv-tags") === "hide"; } catch (e) { return false; }
 }
 function applyPvTags(hidden, announce) {
+  /* 关/开标签每行高度都会变：先记下当前行相对歌词板顶的位置，
+     切换后把滚动补回同一位置，当前行连同它的注音/译文不被
+     顶出视野（只藏标签，注音/译文永远保留）。 */
+  var pvBodyEl = announce ? $("pvBody") : null;
+  var anchorEl = null, anchorTop = 0;
+  if (pvBodyEl) {
+    var focusIdx = (typeof pvState !== "undefined" && pvState.lastFocus >= 0)
+      ? pvState.lastFocus : -1;
+    anchorEl = focusIdx >= 0 && typeof pvLineEl === "function"
+      ? pvLineEl(focusIdx)
+      : pvBodyEl.querySelector(".pv-line.active");
+    if (anchorEl) anchorTop = anchorEl.getBoundingClientRect().top;
+    else pvBodyEl = null;
+  }
   var panel = $("previewPanel");
   if (panel) panel.classList.toggle("pv-clean", !!hidden);
   var gh = $("ghPreview");
   if (gh) gh.classList.toggle("pv-clean", !!hidden);
+  if (pvBodyEl && anchorEl) {
+    var delta = anchorEl.getBoundingClientRect().top - anchorTop;
+    if (delta) pvBodyEl.scrollTop += delta;
+  }
   ["pvQChips", "ghQChips"].forEach(function (id) {
     var btn = $(id);
     if (!btn) return;
