@@ -7051,6 +7051,149 @@
         #previewPanel .pv-deck .pv-rate-menu{transition:none !important}
         .llm-box:not(.collapsed).llm-closing,
         .llm-sheet-backdrop.llm-closing{animation:none !important}}
+
+      /* ---- 截图区再美化：载入/一键贡献/能做什么（2026-12-19）----
+         去框中框、降层级对比：外卡 #1a1a1c、内层 #242426、
+         输入 #2e2e30；拖放区改横排紧凑，不再大片空；
+         按钮等宽等高圆角矩形，搜索钮不再挤成圆。 */
+      .import-deck{
+        padding:16px !important;margin:0 0 12px !important;
+        border-radius:22px !important;background:#1a1a1c !important;
+        background-image:none !important;
+        border:1px solid rgba(255,255,255,.06) !important;box-shadow:none !important}
+      .import-deck .import-head{padding:2px 2px 14px !important}
+      .import-deck .import-head h2{font-size:19px !important;font-weight:800;
+        letter-spacing:-.02em;color:#fff;margin:0}
+      .import-deck .import-head p{font-size:12.5px !important;line-height:1.55;
+        color:rgba(235,235,245,.52) !important;margin-top:4px !important}
+      .import-deck .import-grid{gap:10px !important}
+      .import-deck .audio-card{
+        padding:14px !important;border-radius:16px !important;
+        background:#242426 !important;background-image:none !important;
+        border:1px solid transparent !important;box-shadow:none !important}
+      .import-deck .audio-card h3{font-size:14.5px !important;color:#fff}
+      .import-deck .audio-card p{font-size:12.5px !important;
+        color:rgba(235,235,245,.55) !important}
+      /* 拖放区：横排紧凑，图标左、文字右 */
+      .import-deck .dropzone{
+        display:grid !important;grid-template-columns:44px minmax(0,1fr);
+        column-gap:13px;row-gap:2px;align-items:center;
+        padding:16px !important;margin:0 !important;text-align:left !important;
+        border-radius:16px !important;background:#242426 !important;
+        background-image:none !important;
+        border:1px dashed rgba(255,255,255,.18) !important;box-shadow:none !important;
+        transition:background .2s ease,border-color .2s ease,transform .16s ease}
+      .import-deck .dropzone:hover{border-color:rgba(250,44,85,.5) !important;
+        background:#28282a !important;box-shadow:none !important}
+      .import-deck .dropzone.drag{border-color:#fa2c55 !important;
+        background:rgba(250,44,85,.10) !important;transform:scale(1.005)}
+      .import-deck .dropzone:active{transform:scale(.99)}
+      .import-deck .dropzone .dz-icon{
+        grid-row:1/3;width:44px !important;height:44px !important;margin:0 !important;
+        border-radius:13px !important;display:inline-flex !important;
+        align-items:center;justify-content:center;
+        background:rgba(250,44,85,.14) !important;color:#fa2c55 !important;
+        border:none !important;box-shadow:none !important}
+      .import-deck .dropzone .dz-icon svg{width:21px;height:21px}
+      .import-deck .dropzone .dz-title{
+        font-size:15.5px !important;font-weight:750;letter-spacing:-.01em;
+        line-height:1.3;color:#fff;align-self:end}
+      .import-deck .dropzone .dz-sub{
+        display:block !important;font-size:11.5px !important;line-height:1.5;
+        color:rgba(235,235,245,.48) !important;margin:0 !important;
+        max-width:none;align-self:start;overflow-wrap:anywhere}
+      /* 选择/粘贴：两钮等宽等高 */
+      .import-deck .dz-btns{
+        display:grid !important;grid-template-columns:1fr 1fr;gap:8px;
+        margin-top:8px !important}
+      .import-deck .dz-btns .btn{
+        width:100%;height:44px !important;min-height:44px !important;
+        padding:0 12px !important;border-radius:14px !important;
+        font-size:14px !important;font-weight:700;
+        display:inline-flex;align-items:center;justify-content:center;
+        box-shadow:none !important;transition:background .18s ease,transform .16s ease}
+      .import-deck .dz-btns .btn:active{transform:scale(.98)}
+      .import-deck .dz-btns .btn:not(.primary){
+        background:#2c2c2e !important;color:#fff !important;
+        border:1px solid transparent !important}
+      .import-deck .pastebox{margin-top:8px !important}
+      .import-deck .pastebox textarea{
+        border-radius:14px !important;background:#242426 !important;
+        border:1px solid transparent !important;box-shadow:none !important}
+      /* 一键贡献：去掉内层卡框，与载入区同层 */
+      .import-deck .gh-repo{
+        margin-top:18px !important;padding:16px 2px 2px !important;
+        border-radius:0 !important;background:transparent !important;
+        background-image:none !important;
+        border:none !important;border-top:1px solid rgba(255,255,255,.07) !important;
+        box-shadow:none !important}
+      .import-deck .gh-repo-head{gap:11px !important}
+      .import-deck .gh-repo-ic{
+        width:38px !important;height:38px !important;border-radius:11px !important;
+        background:rgba(250,44,85,.14) !important;color:#fa2c55 !important}
+      .import-deck .gh-repo-ic svg{width:20px;height:20px}
+      .import-deck .gh-repo-head .gh-repo-titles b{font-size:16px !important}
+      .import-deck .gh-repo-head .gh-repo-titles .t-hint{
+        font-size:11.5px !important;letter-spacing:-.02em;white-space:nowrap;color:rgba(235,235,245,.5) !important}
+      .import-deck .gh-repo-head #ghToggle{
+        height:32px !important;min-height:32px !important;padding:0 12px !important;
+        background:#2c2c2e !important;border-color:transparent !important;
+        font-size:12.5px !important}
+      .import-deck .gh-repo-body{
+        margin-top:14px !important;padding-top:0 !important;border-top:none !important}
+      .import-deck .gh-login .t-hint{
+        padding:11px 13px !important;border-radius:13px !important;
+        background:#242426 !important;font-size:13px !important;
+        color:rgba(235,235,245,.78) !important}
+      .import-deck .gh-advanced summary{padding:11px 2px 3px !important;
+        font-size:12.5px !important;color:rgba(235,235,245,.52) !important}
+      .import-deck .gh-repo .gh-search{margin-top:10px !important;gap:8px !important;
+        align-items:stretch !important}
+      .import-deck .gh-repo .gh-search input[type="search"]#ghSearchInput{
+        flex:1 1 auto;min-width:0;height:44px !important;min-height:44px !important;
+        padding:0 14px 0 40px !important;border-radius:14px !important;
+        background-color:#242426 !important;border:1px solid transparent !important;
+        font-size:13.5px !important;box-shadow:none !important}
+      .import-deck .gh-repo .gh-search input[type="search"]#ghSearchInput:focus{
+        background-color:#2c2c2e !important;border-color:rgba(250,44,85,.5) !important}
+      .import-deck .gh-repo .gh-search .btn#ghSearchBtn{
+        flex:0 0 76px;width:76px;height:44px !important;min-height:44px !important;
+        padding:0 !important;border-radius:14px !important;
+        font-size:14px !important;font-weight:700;box-shadow:none !important}
+      .import-deck .gh-repo .gh-search .btn#ghSearchClear{
+        height:44px !important;min-height:44px !important;border-radius:14px !important}
+      .import-deck .gh-repo .gh-actions{margin-top:8px !important;gap:8px !important}
+      .import-deck .gh-repo .gh-actions .btn#ghListBtn{
+        height:44px !important;min-height:44px !important;border-radius:14px !important;
+        background:#242426 !important;font-size:13.5px !important;font-weight:650}
+      .import-deck .gh-repo .gh-actions .btn#ghUndoBtn{
+        height:44px !important;min-height:44px !important;border-radius:14px !important}
+      .import-deck .gh-status{border-radius:13px !important;background:#242426 !important}
+      .import-deck .gh-file{background:#242426 !important;border-radius:14px !important}
+      /* 能做什么：与载入区同层同调 */
+      .intro-panel{
+        padding:16px !important;margin:0 0 12px !important;gap:8px !important;
+        border-radius:22px !important;background:#1a1a1c !important;
+        background-image:none !important;
+        border:1px solid rgba(255,255,255,.06) !important;box-shadow:none !important}
+      .intro-panel h2{font-size:16px !important;margin:0 2px 6px !important}
+      .intro-panel h2::before{width:3px;height:16px}
+      .intro-panel .feat{
+        padding:13px 13px 13px 57px !important;border-radius:15px !important;
+        background:#242426 !important}
+      .intro-panel .feat .feat-ic{
+        left:13px;top:13px;width:34px !important;height:34px !important;
+        border-radius:10px !important}
+      .intro-panel .feat b{font-size:14.5px !important}
+      .intro-panel .feat p{font-size:12.5px !important;
+        color:rgba(235,235,245,.55) !important}
+      @media (max-width:380px){
+        .import-deck,.intro-panel{padding:14px !important}
+        .import-deck .gh-repo{padding:14px 0 0 !important}
+        .import-deck .dropzone{padding:14px !important;column-gap:11px}
+        .import-deck .gh-repo .gh-search .btn#ghSearchBtn{flex-basis:68px;width:68px}}
+      @media (prefers-reduced-motion:reduce){
+        .import-deck .dropzone,.import-deck .dz-btns .btn{transition:none !important}}
     </style>
   </head>
   <body>
