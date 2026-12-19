@@ -1587,12 +1587,30 @@
       .gh-top-btn svg { width: 16px; height: 16px; display: block; flex: none; }
       .gh-top-btn .gh-top-avatar { width: 20px; height: 20px; border-radius: 50%; display: block; flex: none; }
       .gh-top-btn .gh-top-name { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .gh-top-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; min-width: 150px; padding: 6px; border-radius: 14px; border: 1px solid var(--glass-rim); background: var(--bg-raise-solid); box-shadow: var(--shadow); }
+      .gh-top-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; min-width: 228px; padding: 6px; border-radius: 14px; border: 1px solid var(--glass-rim); background: var(--bg-raise-solid); box-shadow: var(--shadow); }
       .gh-top-menu[hidden] { display: none; }
       .gh-top-menu .gh-top-who { padding: 6px 10px; font-size: 12px; color: var(--ink-2); overflow-wrap: anywhere; }
-      .gh-top-menu .gh-expiry-text { display: block; padding: 0 10px 6px; font-size: 12px; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-      .gh-expiry-text.gh-expiry-warn { color: #ff9f0a !important; }
-      .gh-login .gh-expiry-text { display: block; margin-top: 2px; font-variant-numeric: tabular-nums; }
+      /* 登录时效倒计时：环形进度 + 大号等宽数字，不再是一段灰字 */
+      .gh-expiry { display: flex; align-items: center; gap: 12px; box-sizing: border-box; padding: 10px 14px 10px 11px; border-radius: 16px; border: 1px solid var(--line); background: var(--bg-sink); }
+      .gh-top-menu .gh-expiry { margin: 2px 2px 6px; padding: 9px 12px 9px 10px; border-radius: 12px; }
+      .gh-top-menu .gh-expiry-time { font-size: 18px; }
+      .gh-expiry-ring { position: relative; flex: none; width: 38px; height: 38px; }
+      .gh-expiry-ring svg { display: block; transform: rotate(-90deg); }
+      .gh-expiry-ring .ring-bg { fill: none; stroke: var(--line); stroke-width: 3.5; }
+      .gh-expiry-ring .ring-fg { fill: none; stroke: #30d158; stroke-width: 3.5; stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke .3s ease; }
+      .gh-expiry-ring .ring-dot { position: absolute; inset: 0; display: grid; place-items: center; color: #30d158; transition: color .3s ease; }
+      .gh-expiry-ring .ring-dot svg { transform: none; }
+      .gh-expiry-main { min-width: 0; }
+      .gh-expiry-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--ink-2); line-height: 1.2; }
+      .gh-expiry-time { font-size: 21px; font-weight: 800; line-height: 1.15; letter-spacing: .01em; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .gh-expiry-sub { font-size: 11.5px; line-height: 1.35; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+      .gh-expiry.gh-expiry-warn .ring-fg { stroke: #ff9f0a; }
+      .gh-expiry.gh-expiry-warn .ring-dot { color: #ff9f0a; }
+      .gh-expiry.gh-expiry-warn .gh-expiry-time { color: #ff9f0a; }
+      .gh-expiry.gh-expiry-danger .ring-fg { stroke: #ff453a; }
+      .gh-expiry.gh-expiry-danger .ring-dot { color: #ff453a; }
+      .gh-expiry.gh-expiry-danger .gh-expiry-time { color: #ff453a; }
+      @media (prefers-reduced-motion: reduce) { .gh-expiry-ring .ring-fg { transition: none; } }
       .gh-top-menu button { display: block; width: 100%; text-align: left; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; color: var(--danger); background: transparent; border: 0; border-radius: 9px; padding: 8px 10px; min-height: 36px; }
       .gh-top-menu button:hover { background: var(--danger-soft); }
       @media (max-width: 560px) {
@@ -21346,14 +21364,72 @@ async function ghRefreshAccessToken() {
   try { return await ghRefreshInFlight; }
   finally { ghRefreshInFlight = null; }
 }
+function ghExpiryView() {
+  if (!ghMemoryToken) return null;
+  if (ghTokenExpiryKind === "none") {
+    return { label: "登录有效", time: "长期有效", sub: "GitHub 未设过期 · 撤销授权或退出后失效", frac: 1, warn: false, danger: false };
+  }
+  if (ghTokenExpiryKind === "at" && ghTokenExpiresAt) {
+    var remain = ghTokenExpiresAt - Date.now();
+    if (remain > 0) {
+      var sec = Math.floor(remain / 1000);
+      var d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600);
+      var m = Math.floor(sec % 3600 / 60), ss = sec % 60;
+      function pad(n) { return (n < 10 ? "0" : "") + n; }
+      var total = ghTokenExpiresAt - (ghLoginAt || (ghTokenExpiresAt - 28800000));
+      return {
+        label: "登录还剩",
+        time: (d > 0 ? d + "天 " : "") + pad(h) + ":" + pad(m) + ":" + pad(ss),
+        sub: "至 " + ghFmtClock(ghTokenExpiresAt) + (ghCanAutoRefresh() ? " · 到期自动续期" : " · 到期需重新登录"),
+        frac: total > 0 ? Math.max(0, Math.min(1, remain / total)) : 1,
+        warn: remain < 3600000, danger: remain < 300000
+      };
+    }
+    return ghCanAutoRefresh()
+      ? { label: "登录时效", time: "续期中…", sub: "正在自动续期，不用重新登录", frac: 0, warn: true, danger: false }
+      : { label: "登录时效", time: "已过期", sub: "请重新登录", frac: 0, warn: false, danger: true };
+  }
+  return { label: "登录时效", time: "未记录", sub: "重新登录一次即可显示倒计时", frac: 1, warn: false, danger: false };
+}
+var GH_EXPIRY_RING_C = 2 * Math.PI * 15.5;
+function ghBuildExpiryEl() {
+  var el = document.createElement("div");
+  el.className = "gh-expiry";
+  el.setAttribute("role", "timer");
+  el.innerHTML =
+    '<span class="gh-expiry-ring" aria-hidden="true">' +
+      '<svg width="38" height="38" viewBox="0 0 38 38">' +
+        '<circle class="ring-bg" cx="19" cy="19" r="15.5"></circle>' +
+        '<circle class="ring-fg" cx="19" cy="19" r="15.5" stroke-dasharray="' + GH_EXPIRY_RING_C + '" stroke-dashoffset="0"></circle>' +
+      '</svg>' +
+      '<span class="ring-dot"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3.5 2"></path></svg></span>' +
+    '</span>' +
+    '<span class="gh-expiry-main">' +
+      '<span class="gh-expiry-label"></span>' +
+      '<span class="gh-expiry-time" style="display:block"></span>' +
+      '<span class="gh-expiry-sub" style="display:block"></span>' +
+    '</span>';
+  ghPaintExpiryEl(el);
+  return el;
+}
+function ghPaintExpiryEl(el) {
+  var v = ghExpiryView();
+  if (!v) { el.style.display = "none"; return; }
+  el.style.display = "";
+  el.classList.toggle("gh-expiry-warn", !!v.warn && !v.danger);
+  el.classList.toggle("gh-expiry-danger", !!v.danger);
+  var label = el.querySelector(".gh-expiry-label");
+  var time = el.querySelector(".gh-expiry-time");
+  var sub = el.querySelector(".gh-expiry-sub");
+  var ring = el.querySelector(".ring-fg");
+  if (label && label.textContent !== v.label) label.textContent = v.label;
+  if (time && time.textContent !== v.time) time.textContent = v.time;
+  if (sub && sub.textContent !== v.sub) sub.textContent = v.sub;
+  if (ring) ring.style.strokeDashoffset = String(GH_EXPIRY_RING_C * (1 - v.frac));
+  el.setAttribute("aria-label", v.label + " " + v.time + "，" + v.sub);
+}
 function ghUpdateExpiryUI() {
-  var text = ghExpiryText();
-  var warn = ghTokenExpiryKind === "at" && ghTokenExpiresAt &&
-    ghTokenExpiresAt - Date.now() < 3600000;
-  document.querySelectorAll(".gh-expiry-text").forEach(function (el) {
-    if (el.textContent !== text) el.textContent = text;
-    el.classList.toggle("gh-expiry-warn", !!warn);
-  });
+  document.querySelectorAll(".gh-expiry").forEach(ghPaintExpiryEl);
   if (!ghMemoryToken || ghTokenExpiryKind !== "at" || !ghTokenExpiresAt) return;
   var remain = ghTokenExpiresAt - Date.now();
   if (remain <= 300000 && ghCanAutoRefresh()) {
@@ -28036,10 +28112,7 @@ function syncGhLoginUI() {
       who.className = "gh-top-who"; who.style.display = "block";
       who.textContent = ghAuthUser ? ("已登录：" + ghAuthUser) : "已登录 GitHub";
       menu.appendChild(who);
-      var expiry = document.createElement("span");
-      expiry.className = "gh-expiry-text";
-      expiry.textContent = ghExpiryText();
-      menu.appendChild(expiry);
+      menu.appendChild(ghBuildExpiryEl()); /* 倒计时只在点头像的菜单里显示 */
       var out = document.createElement("button");
       out.type = "button"; out.textContent = "退出登录";
       out.addEventListener("click", function (e) { e.stopPropagation(); ghLogout(); });
@@ -28098,13 +28171,9 @@ function syncGhLoginUI() {
       ? ("已登录" + (ghAuthUser ? ("：" + ghAuthUser) : "") + "，可一键贡献。")
       : (ghReadPending()
           ? "GitHub 授权等待中：授权成功后会自动回到本页完成登录。"
-          : "未登录：点右上角「GitHub 登录」。登录后这里会显示有效期倒计时。");
+          : "未登录：点右上角「GitHub 登录」。登录后点头像可看有效期倒计时。");
     row.appendChild(hint);
     if (loggedIn) {
-      var expiry2 = document.createElement("span");
-      expiry2.className = "t-hint gh-expiry-text";
-      expiry2.textContent = ghExpiryText();
-      row.appendChild(expiry2);
     }
   }
   ghStartExpiryTicker();
@@ -28544,8 +28613,7 @@ async function ghFinishLogin(accessToken, fromBroadcast, tokenMeta) {
   }
   syncGhLoginUI();
   await saveAutoConfig();
-  setGhStatus((ghAuthUser ? ("已登录 GitHub：" + ghAuthUser + "，可以一键贡献了。") : "已登录 GitHub，可以一键贡献了。") +
-    (ghExpiryText() ? " " + ghExpiryText() : ""), "ok");
+  setGhStatus(ghAuthUser ? ("已登录 GitHub：" + ghAuthUser + "，可以一键贡献了。") : "已登录 GitHub，可以一键贡献了。", "ok");
   toast("GitHub 登录成功");
 }
 
