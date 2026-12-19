@@ -86,7 +86,7 @@
           window.__ttmlReady = true;
           var t = document.getElementById("__ttmlLoadingTip");
           if (t) { t.classList.add("tip-out");
-            setTimeout(function () { t.style.display = "none"; }, 320); }
+            setTimeout(function () { t.style.display = "none"; }, 430); }
           var clicks = window.__ttmlPendingClicks.splice(0);
           clicks.forEach(function (id) {
             var el = document.getElementById(id);
@@ -6922,6 +6922,135 @@
         #__ttmlLoadingTip,.csel-pop,.csel-chev,
         #previewPanel .pv-deck .pv-rate-menu,
         #previewPanel .pv-deck .pv-rate-btn .chev{transition:none !important}}
+
+      /* ---- 播放操控区美化 ----
+         进度、上一行/播放/下一行、倍速收进同一操控台：
+         倍速与回到当前行并入播放行左右两侧，不再单独占
+         一行留大片空白；播放键去紫色光晕与斜向高光，
+         只留均匀细边与实色玻璃，播放中白底黑图标。 */
+      #previewPanel .pv-deck{
+        display:grid;grid-template-rows:auto auto;
+        padding:9px 18px 13px;
+        background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(0,0,0,.22));
+        border-top:1px solid rgba(255,255,255,.09);
+        box-shadow:none;
+        backdrop-filter:blur(10px) saturate(1.25);
+        -webkit-backdrop-filter:blur(10px) saturate(1.25)}
+      #previewPanel .pv-deck .pv-scrub{
+        grid-row:1;gap:12px;min-height:26px}
+      #previewPanel .pv-deck .pv-t{
+        min-width:34px;font-size:11.5px;font-weight:500;
+        letter-spacing:.01em;color:rgba(255,255,255,.58)}
+      #previewPanel .pv-deck .pv-controls{
+        grid-row:2;gap:clamp(18px,6vw,30px);
+        padding:3px 0 1px;min-height:60px}
+      #previewPanel .pv-deck .pv-ctl{
+        width:46px;height:46px;min-height:46px;border-radius:50%;
+        color:rgba(255,255,255,.9);opacity:.9;
+        transition:background .18s ease,color .18s ease,
+          opacity .18s ease,transform .16s ease}
+      #previewPanel .pv-deck .pv-ctl:hover{
+        background:rgba(255,255,255,.09);color:#fff;opacity:1}
+      #previewPanel .pv-deck .pv-ctl:active{
+        background:rgba(255,255,255,.14);transform:scale(.9)}
+      #previewPanel .pv-deck .pv-ctl svg{width:25px;height:25px}
+      #previewPanel .pv-deck .pv-play{
+        width:59px;height:59px;min-height:59px;
+        background:rgba(255,255,255,.13);
+        border:1px solid rgba(255,255,255,.17);
+        box-shadow:0 10px 24px rgba(0,0,0,.28);
+        backdrop-filter:blur(10px) saturate(1.25);
+        -webkit-backdrop-filter:blur(10px) saturate(1.25);
+        transition:background .2s ease,color .2s ease,
+          border-color .2s ease,transform .16s ease}
+      #previewPanel .pv-deck .pv-play:hover{
+        background:rgba(255,255,255,.19)}
+      #previewPanel .pv-deck .pv-play:active{transform:scale(.94)}
+      #previewPanel .pv-deck .pv-play svg{width:28px;height:28px}
+      #previewPanel.is-playing .pv-deck .pv-play{
+        background:#ffffff;border-color:#ffffff;color:#111113}
+      #previewPanel.is-playing .pv-deck .pv-play:hover{
+        background:rgba(255,255,255,.9)}
+      #previewPanel .pv-deck .pv-ctl:focus-visible,
+      #previewPanel .pv-deck .pv-play:focus-visible{
+        outline:2px solid rgba(255,255,255,.6);outline-offset:3px}
+      #previewPanel .pv-deck .pv-bottomrow{
+        grid-row:2;align-self:center;justify-self:stretch;
+        padding:0;pointer-events:none;z-index:2}
+      #previewPanel .pv-deck .pv-bottomrow>*{pointer-events:auto}
+      #previewPanel .pv-deck .pv-rate-btn,
+      #previewPanel .pv-deck .pv-recenter{
+        min-height:34px;padding:0 12px;font-size:12.5px;
+        background:rgba(255,255,255,.07);
+        border:1px solid rgba(255,255,255,.12);
+        backdrop-filter:blur(10px) saturate(1.25);
+        -webkit-backdrop-filter:blur(10px) saturate(1.25)}
+      #previewPanel .pv-deck .pv-rate-btn:hover,
+      #previewPanel .pv-deck .pv-recenter:hover{
+        background:rgba(255,255,255,.13)}
+      #previewPanel.immersive .pv-deck{padding-bottom:16px}
+      #previewPanel.immersive .pv-deck .pv-controls{gap:34px;min-height:68px}
+      #previewPanel.immersive .pv-deck .pv-play{
+        width:67px;height:67px;min-height:67px}
+      #previewPanel.immersive .pv-deck .pv-play svg{width:33px;height:33px}
+      @media (max-width:380px){
+        #previewPanel .pv-deck{padding-inline:13px}
+        #previewPanel .pv-deck .pv-controls{gap:15px}
+        #previewPanel .pv-deck .pv-ctl{width:42px;height:42px;min-height:42px}
+        #previewPanel .pv-deck .pv-play{width:55px;height:55px;min-height:55px}
+        #previewPanel .pv-deck .pv-rate-btn,
+        #previewPanel .pv-deck .pv-recenter{padding-inline:10px;font-size:12px}}
+      @media (prefers-reduced-motion:reduce){
+        #previewPanel .pv-deck .pv-ctl,
+        #previewPanel .pv-deck .pv-play{transition:none}}
+
+      /* ---- 关闭动画柔化（2026-12-19）----
+         生硬根源：头像菜单打开动画 fill:both 把关闭过渡
+         压住（等完直接消失）；抽屉子项关闭时还在淡入；
+         倍速/toast 透明度与位移时长不一致，淡完又硬停；
+         折叠区淡到 .55 后瞬间恢复。现关闭统一 .42-.46s
+         长缓动，透明度与位移同时长，动画完才真正隐藏。 */
+      header.top .gh-repo-bar .gh-top-menu.closing{
+        animation:none !important;opacity:0;
+        transform:translate3d(0,-4px,0) scale(.99);
+        transition:opacity .42s ease,transform .42s var(--pop-ease);
+        pointer-events:none}
+      header.top .gh-repo-bar .gh-top-menu.closing>*{
+        animation:none !important}
+      .csel-pop.closing{opacity:0;
+        transform:translate3d(0,-3px,0) scale(.992);
+        transition:opacity .44s ease,transform .44s var(--pop-ease);
+        pointer-events:none}
+      .csel-pop.up.closing{transform:translate3d(0,3px,0) scale(.992)}
+      #previewPanel .pv-deck .pv-rate-menu{
+        transform:translate3d(0,4px,0) scale(.985);
+        transition:opacity .44s ease,transform .44s var(--pop-ease),
+          visibility 0s linear .44s}
+      .toast{transition:opacity .44s ease,transform .44s var(--pop-ease)}
+      #__ttmlLoadingTip{transition:opacity .42s ease,transform .42s var(--pop-ease)}
+      .llm-box:not(.collapsed).llm-closing{
+        animation:llmSheetDownSoft2 .46s var(--pop-ease) both !important;
+        pointer-events:none}
+      .llm-box:not(.collapsed).llm-closing>*{
+        animation:none !important}
+      @keyframes llmSheetDownSoft2{
+        from{transform:translate3d(0,0,0) scale(1);opacity:1}
+        to{transform:translate3d(0,28px,0) scale(.994);opacity:0}}
+      .llm-sheet-backdrop.llm-closing{
+        animation:llmFadeOut .46s ease both !important;
+        pointer-events:none}
+      @media (min-width:641px){
+        .llm-box:not(.collapsed).llm-closing{
+          animation:llmSheetPopOutSoft2 .44s var(--pop-ease) both !important}
+        @keyframes llmSheetPopOutSoft2{
+          from{transform:translate(-50%,-50%) scale(1);opacity:1}
+          to{transform:translate(-50%,-49%) scale(.994);opacity:0}}}
+      @media (prefers-reduced-motion:reduce){
+        header.top .gh-repo-bar .gh-top-menu.closing,
+        .csel-pop.closing,.toast,#__ttmlLoadingTip,
+        #previewPanel .pv-deck .pv-rate-menu{transition:none !important}
+        .llm-box:not(.collapsed).llm-closing,
+        .llm-sheet-backdrop.llm-closing{animation:none !important}}
     </style>
   </head>
   <body>
@@ -18384,7 +18513,7 @@ function closeLlmSheetAnimated() {
     if (backdrop) backdrop.classList.remove("llm-closing");
     box.classList.add("collapsed");
     syncTransModeUI();
-  }, 390);
+  }, 470);
 }
 /* Presets set the four TEMPORARY switches as a group (enabled =
    true). They never clear data: a component switched off by a
@@ -29992,7 +30121,7 @@ function ghCloseTopMenu(menu, btn) {
     ghMenuCloseTimer = null;
     menu.classList.remove("closing");
     menu.hidden = true;
-  }, 350);
+  }, 430);
 }
 function syncGhLoginUI() {
   var GH_TOP_ICON = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>';
@@ -30119,8 +30248,8 @@ document.addEventListener("click", function (e) {
   det.classList.add("pop-closing");
   var anim = det.animate(
     [{ height: full + "px", opacity: 1 },
-     { height: head + "px", opacity: .55 }],
-    { duration: 340, easing: "cubic-bezier(.32,.72,0,1)" });
+     { height: head + "px", opacity: 1 }],
+    { duration: 420, easing: "cubic-bezier(.32,.72,0,1)" });
   var finished = false;
   var done = function () {
     if (finished) return;
@@ -30130,7 +30259,7 @@ document.addEventListener("click", function (e) {
   };
   anim.onfinish = done;
   anim.oncancel = done;
-  setTimeout(done, 400); /* 动画被暂停时兜底收起，不卡半路 */
+  setTimeout(done, 480); /* 动画被暂停时兜底收起，不卡半路 */
 }, true);
 function ghLogout() {
   ghBroadcastLogin({ type: "logout" });
@@ -31355,7 +31484,7 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     window.addEventListener("scroll", function (e) {
       /* 打开瞬间按钮聚焦/落位引发的滚动不算用户滚动，别误关 */
       if (openFor && Date.now() - openedAt > 400 &&
-          e.target !== pop && !pop.contains(e.target)) closePop(true);
+          e.target !== pop && !pop.contains(e.target)) closePop();
     }, true);
     pop.addEventListener("keydown", function (e) {
       if (e.key !== "ArrowDown" && e.key !== "ArrowUp" &&
@@ -31386,7 +31515,7 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     clearTimeout(closeTimer);
     closeTimer = setTimeout(function () {
       if (!openFor && pop) { pop.hidden = true; pop.classList.remove("closing"); }
-    }, 310);
+    }, 450);
   }
   function sync(entry) {
     var opt = entry.sel.options[entry.sel.selectedIndex];
