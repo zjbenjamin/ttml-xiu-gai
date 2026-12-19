@@ -6235,6 +6235,80 @@
         transition:transform .2s cubic-bezier(.22,1,.36,1)}
       .llm-usage-more[open]>summary::after{transform:rotate(90deg)}
       .llm-usage-more .llm-usage-line{margin-top:8px}
+      /* 额度用量美化（2026-12-19）：细环饼图+内嵌面板+等高小卡，
+         数字等宽对齐，按钮同规格胶囊，不再散排。 */
+      .llm-box .llm-usage{padding:16px;border-radius:22px;background:#232326;
+        border:1px solid rgba(255,255,255,.06)}
+      .llm-box .llm-usage-head{gap:7px}
+      .llm-box .llm-usage-head strong{font-size:15.5px;font-weight:750;
+        letter-spacing:.01em}
+      .llm-box .llm-usage-head .btn{min-height:30px;padding:4px 12px;
+        font-size:12px;font-weight:650;border-radius:999px;
+        background:rgba(255,255,255,.09) !important;color:#fff !important;
+        border:1px solid rgba(255,255,255,.05) !important}
+      .llm-box .llm-usage-head #llmUsageClearBtn{
+        background:rgba(250,44,85,.13) !important;color:#ff6482 !important;
+        border-color:rgba(250,44,85,.16) !important}
+      .llm-box .llm-usage-pie-row{margin-top:14px;padding:14px 16px;
+        border-radius:18px;background:#2a2a2d;gap:18px}
+      .llm-box .llm-pie{width:88px;height:88px}
+      .llm-box .llm-pie::after{inset:8px;background:#2a2a2d}
+      .llm-box .llm-pie-center{gap:1px;padding:0 12px;text-align:center}
+      .llm-box .llm-pie-center b{font-size:19px;font-weight:760;
+        line-height:1.1;font-variant-numeric:tabular-nums}
+      .llm-box .llm-pie-center span{font-size:10px;margin-top:1px;
+        white-space:nowrap;color:rgba(235,235,245,.52)}
+      .llm-box .llm-dot{width:8px;height:8px;margin-right:0;flex:none}
+      .llm-box .llm-dot.a{background:#ff375f}
+      .llm-box .llm-dot.b{background:#7d7aff}
+      .llm-box .llm-pie-legend{display:grid;gap:6px}
+      .llm-box .llm-pie-legend>div{gap:8px;padding:7px 10px;
+        border-radius:12px;background:rgba(255,255,255,.045);font-size:13px}
+      .llm-box .llm-pie-legend>div>span:first-of-type{
+        color:rgba(235,235,245,.62)}
+      .llm-box .llm-pie-legend b{font-size:14.5px;font-weight:720;
+        margin-left:auto}
+      .llm-box .llm-pie-legend>div span:last-child{margin-left:0;
+        min-width:40px;text-align:center;padding:2px 7px;border-radius:999px;
+        background:rgba(255,255,255,.07);font-size:11.5px;font-weight:650;
+        color:rgba(235,235,245,.72)}
+      .llm-box .llm-usage-grid{gap:8px;margin-top:8px;border-top:none;
+        grid-auto-rows:1fr}
+      .llm-box .llm-usage-stat{background:#2a2a2d;border-radius:16px;
+        padding:12px 13px;display:flex;flex-direction:column;justify-content:center}
+      .llm-box .llm-usage-stat>span:first-child{font-size:11px;
+        letter-spacing:.04em;color:rgba(235,235,245,.5)}
+      .llm-box .llm-usage-stat b{font-size:18px;font-weight:740;
+        line-height:1.25;margin-top:3px;letter-spacing:-.01em;
+        font-variant-numeric:tabular-nums}
+      .llm-box .llm-usage-stat #llmUsageEstimate,
+      .llm-box .llm-usage-stat #llmUsageEstimateAvg{
+        font-size:clamp(11.5px,3.4vw,14px);
+        white-space:nowrap;letter-spacing:-.02em}
+      .llm-box .llm-usage-stat .llm-usage-sub{font-size:11px;margin-top:3px;
+        color:rgba(235,235,245,.46);font-variant-numeric:tabular-nums}
+      .llm-box #llmBalanceResult{margin-top:8px;padding:10px 13px;
+        border-radius:14px;background:rgba(48,209,88,.10);
+        color:rgba(235,255,240,.88)}
+      .llm-box #llmBalanceResult.err{background:rgba(255,159,10,.12);
+        color:#ffb340}
+      .llm-box .llm-usage-more{margin-top:8px;border-top:none}
+      .llm-box .llm-usage-more>summary{padding:11px 13px;border-radius:14px;
+        background:#2a2a2d;font-size:12.5px;color:rgba(235,235,245,.68)}
+      .llm-box .llm-usage-more>summary::after{width:20px;height:20px;
+        border-radius:50%;background:rgba(255,255,255,.07);
+        text-align:center;line-height:19px;margin-top:-2px}
+      @media (max-width:360px){
+        .llm-box .llm-usage-pie-row{padding:12px;gap:12px}
+        .llm-box .llm-pie{width:78px;height:78px}
+        .llm-box .llm-pie-legend>div{padding:6px 8px;gap:5px;font-size:12px}
+        .llm-box .llm-pie-legend b{font-size:13px}
+        .llm-box .llm-pie-legend>div span:last-child{min-width:32px;
+          padding:2px 5px;font-size:10.5px}
+        .llm-box .llm-usage-stat{padding:11px}
+        .llm-box .llm-usage-stat #llmUsageEstimate,
+        .llm-box .llm-usage-stat #llmUsageEstimateAvg{font-size:11.5px}
+      }
       .llm-advanced{margin-top:18px;border-top:1px solid rgba(255,255,255,.08);
         padding-top:4px}
       .llm-advanced>summary{
@@ -21324,8 +21398,8 @@ function renderLlmUsagePie(st) {
     }
   }
   var pct = Math.max(0, Math.min(100, Number(spec.pct) || 0));
-  pie.style.background = "conic-gradient(#fa2c55 0deg " + (pct * 3.6) +
-    "deg, #0a84ff " + (pct * 3.6) + "deg 360deg)";
+  pie.style.background = "conic-gradient(#ff375f 0deg " + (pct * 3.6) +
+    "deg, #7d7aff " + (pct * 3.6) + "deg 360deg)";
   if (spec.empty) pie.style.background =
     "conic-gradient(#48484a 0deg 360deg)";
   $("llmUsagePiePct").textContent = spec.center;
