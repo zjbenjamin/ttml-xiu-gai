@@ -6582,6 +6582,115 @@
         margin-right:0;pointer-events:none;
         -webkit-touch-callout:none !important;user-select:none !important;
         -webkit-user-select:none !important;-webkit-user-drag:none}
+
+      /* ---- 页脚能做什么 + 运营者区美化（2026-12-19）----
+         Apple Music 黑灰白+红：实色分组卡、均匀细边框、
+         无边缘高光/无框中框亮边；功能改内嵌小卡，
+         联系方式统一等高网格，使用须知与版权收齐。 */
+      .intro-panel{
+        display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:10px;padding:18px !important;margin:0 0 14px !important;
+        border-radius:20px !important;background:#1c1c1e !important;
+        border:1px solid rgba(255,255,255,.08) !important;box-shadow:none !important}
+      .intro-panel h2{
+        grid-column:1/-1;display:flex;align-items:center;gap:9px;
+        margin:0 2px 4px !important;font-size:17px !important;font-weight:800;
+        line-height:1.25;color:#fff !important;letter-spacing:-.01em}
+      .intro-panel h2::before{content:"";flex:none;width:4px;height:18px;
+        border-radius:999px;background:#fa2c55}
+      .intro-panel .feat{
+        position:relative;display:block !important;min-width:0;
+        padding:14px 14px 14px 62px !important;border:1px solid transparent !important;
+        border-radius:16px;background:#2c2c2e}
+      .intro-panel .feat+.feat{border-top:1px solid transparent !important}
+      .intro-panel .feat b{
+        display:block !important;white-space:normal !important;
+        font-size:15px !important;font-weight:700;line-height:1.35;color:#fff !important}
+      .intro-panel .feat .feat-ic{
+        position:absolute;left:14px;top:14px;width:36px !important;height:36px !important;
+        border-radius:11px !important;display:inline-flex !important;
+        align-items:center;justify-content:center;
+        background:rgba(250,44,85,.14) !important;color:#fa2c55 !important;
+        border:none !important;box-shadow:none !important}
+      .intro-panel .feat .feat-ic svg{width:19px !important;height:19px !important}
+      .intro-panel .feat p{
+        margin:4px 0 0 !important;padding:0 !important;min-width:0;
+        font-size:12.5px !important;line-height:1.55 !important;
+        color:rgba(235,235,245,.60) !important;overflow-wrap:anywhere}
+      @media (max-width:640px){
+        .intro-panel{grid-template-columns:minmax(0,1fr);gap:8px;
+          padding:16px !important;border-radius:20px !important}
+        .intro-panel .feat{padding:13px 13px 13px 60px !important}
+        .intro-panel .feat .feat-ic{left:13px;top:13px}
+      }
+
+      footer{margin-top:14px !important;padding-bottom:6px;text-align:center}
+      footer .operator{
+        max-width:none !important;margin:0 !important;padding:18px !important;
+        border-radius:20px !important;background:#1c1c1e !important;
+        border:1px solid rgba(255,255,255,.08) !important;box-shadow:none !important;
+        text-align:left}
+      footer .operator .op-top{
+        display:flex !important;align-items:center !important;gap:9px !important;
+        flex-wrap:wrap;margin:0 2px 14px !important;text-align:left}
+      footer .operator .op-label{
+        flex:none;padding:4px 9px;border-radius:999px;
+        background:rgba(250,44,85,.14);color:#fa2c55 !important;
+        font-size:11px !important;font-weight:700 !important;letter-spacing:.04em;line-height:1}
+      footer .operator .op-name{
+        font-size:18px !important;font-weight:800;line-height:1.2;color:#fff !important}
+      footer .operator .op-desc{
+        font-size:12.5px !important;line-height:1.45;
+        color:rgba(235,235,245,.60) !important}
+      footer .operator .op-links{
+        display:grid !important;grid-template-columns:repeat(12,1fr);
+        gap:8px !important}
+      footer body .op-chip,footer .op-chip{
+        grid-column:span 3;min-height:42px !important;height:42px !important;
+        padding:0 10px 0 7px !important;border-radius:14px !important;
+        background:#2c2c2e !important;border:1px solid transparent !important;
+        box-shadow:none !important;color:#fff !important;
+        font-size:13px !important;font-weight:650 !important;gap:8px !important;
+        transition:background .18s ease,transform .18s ease}
+      footer .op-chip:nth-child(n+5){grid-column:span 4}
+      footer .op-chip:hover{background:#3a3a3c !important;color:#fff !important}
+      footer .op-chip:active{transform:scale(.97) !important}
+      footer .operator .op-ic{
+        width:26px !important;height:26px !important;border-radius:8px !important;
+        box-shadow:none !important}
+      footer .operator .op-ic svg{width:15px !important;height:15px !important}
+      @media (max-width:640px){
+        footer .operator{padding:16px !important}
+        footer .operator .op-links{grid-template-columns:repeat(6,1fr);gap:8px !important}
+        footer .op-chip,footer .op-chip:nth-child(n+5){grid-column:span 2}
+        footer .op-chip:nth-child(7){grid-column:3 / span 2}
+        footer .op-chip{font-size:12.5px !important;padding:0 6px 0 5px !important;gap:6px !important}
+        footer .operator .op-desc{flex-basis:100%;margin-left:2px !important}
+      }
+      @media (max-width:380px){
+        footer .operator .op-links{grid-template-columns:repeat(4,1fr)}
+        footer .op-chip,footer .op-chip:nth-child(n+5){grid-column:span 2}
+        footer .op-chip:nth-child(7){grid-column:2 / span 2}
+      }
+      footer .footer-notice{margin-top:16px !important}
+      footer .footer-notice a{
+        display:inline-flex !important;align-items:center;justify-content:center;
+        min-height:36px;padding:0 18px !important;border-radius:999px !important;
+        background:#2c2c2e !important;border:1px solid transparent !important;
+        box-shadow:none !important;color:#fa2c55 !important;
+        font-size:13px !important;font-weight:700 !important;text-decoration:none !important;
+        transition:background .18s ease,transform .18s ease}
+      footer .footer-notice a:hover{background:#3a3a3c !important}
+      footer .footer-notice a:active{transform:scale(.97)}
+      footer .footer-version{
+        margin-top:14px !important;font-size:12px;line-height:1.6;
+        color:rgba(235,235,245,.60) !important}
+      footer .footer-copy{
+        max-width:560px;margin:2px auto 0;font-size:11.5px;line-height:1.65;
+        color:rgba(235,235,245,.42) !important;overflow-wrap:anywhere}
+      @media (prefers-reduced-motion:reduce){
+        footer .op-chip,footer .footer-notice a{transition:none !important}
+      }
     </style>
   </head>
   <body>
@@ -7222,9 +7331,9 @@
           </div>
         </div>
         <div id="updateNotice" hidden style="margin-top:12px;"><a id="updateNoticeLink" href="https://zjbenjamin.github.io/ttml-xiu-gai/" style="display:inline-block;padding:6px 14px;border-radius:999px;background:var(--accent);color:var(--accent-ink,#fff);font-weight:700;text-decoration:none;">已有新版 <span id="updateVersion"></span>，点此打开最新版</a></div>
-        <div style="margin-top:14px;"><a href="https://zjbenjamin.github.io/ttml-xiu-gai/notice.html" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:7px 18px;border-radius:999px;border:1px solid var(--glass-rim);background:linear-gradient(155deg,var(--glass-1),var(--glass-2) 60%,rgba(255,255,255,0) 92%),var(--bg-raise);box-shadow:var(--shadow),var(--glass-shadow);color:var(--ink);font-weight:700;font-size:13px;text-decoration:none;">使用须知</a></div>
-        <div style="margin-top:12px;">TTML 修改 <span id="appVersion"></span> · 网页运营者：Rock</div>
-        <div>© 2026 Rock 版权所有 · 歌词及歌曲版权归原权利方所有，本工具仅供个人使用。</div>
+        <div class="footer-notice"><a href="https://zjbenjamin.github.io/ttml-xiu-gai/notice.html" target="_blank" rel="noopener noreferrer">使用须知</a></div>
+        <div class="footer-version">TTML 修改 <span id="appVersion"></span> · 网页运营者：Rock</div>
+        <div class="footer-copy">© 2026 Rock 版权所有 · 歌词及歌曲版权归原权利方所有，本工具仅供个人使用。</div>
       </footer>
     </div>
 
