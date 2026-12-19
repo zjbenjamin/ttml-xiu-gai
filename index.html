@@ -6527,11 +6527,13 @@
       /* ---- 左上角 LOGO（2026-12-19）----
          原左上角 GitHub 图标/仓库名/Public/已发布去掉，
          标题区 LOGO 缩小移到左上角，标题区不再重复。 */
-      .gh-repo-bar .top-brand-logo{flex:none;width:30px !important;height:30px !important;
-        object-fit:contain;border-radius:8px;display:block}
+      header.top .gh-repo-bar img.brand-logo.top-brand-logo{flex:none;
+        width:24px !important;height:24px !important;min-width:24px;
+        object-fit:contain;border-radius:7px;display:block;margin-right:auto}
       header.top .sub{margin-left:2px !important}
       @media (max-width:640px){
-        .gh-repo-bar .top-brand-logo{width:28px !important;height:28px !important}
+        header.top .gh-repo-bar img.brand-logo.top-brand-logo{
+          width:22px !important;height:22px !important;min-width:22px}
         header.top .sub{margin-left:2px !important}}
 
       /* ---- 顶部栏整体缩小（2026-12-19）----
@@ -6541,7 +6543,8 @@
       header.top{padding-top:8px !important}
       .gh-repo-bar{gap:4px !important;min-height:28px !important;
         margin-bottom:10px !important;font-size:11.5px !important}
-      .gh-repo-bar .top-brand-logo{width:24px !important;height:24px !important;
+      header.top .gh-repo-bar img.brand-logo.top-brand-logo{
+        width:24px !important;height:24px !important;min-width:24px;
         border-radius:7px}
       body .ui-lang-btn,body .llm-top-btn,body .gh-top-btn{
         height:28px !important;min-height:28px !important;
@@ -6563,7 +6566,8 @@
       .gh-top-btn svg{width:12px !important;height:12px !important}
       .gh-top-btn .gh-top-name{font-size:11px !important}
       @media (max-width:640px){
-        .gh-repo-bar .top-brand-logo{width:22px !important;height:22px !important}
+        header.top .gh-repo-bar img.brand-logo.top-brand-logo{
+          width:22px !important;height:22px !important;min-width:22px}
         body .gh-top-btn{width:28px !important;min-width:28px !important;
           padding:0 !important;justify-content:center}
         body .llm-top-btn .llm-top-text{max-width:76px}}
