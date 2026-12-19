@@ -30416,9 +30416,10 @@ function ghReleaseBody(gh, parts, path, name, contributor, overwriteLines, sourc
       : "");
 }
 function ghSafeAssetName(name) {
-  /* 旧版附件的 ASCII 安全名，只用于认出存量附件（查重/落地校验），
-     不再作为新上传的附件名：新附件直接用原「歌名 - 歌手.ttml」
-     上传（见 ghUploadReleaseAsset），label 同为原文件名。 */
+  /* 附件实际名的 ASCII 安全名（查重/落地校验/上传/改名同一口径）。
+     实测 GitHub 上传与 PATCH 都会净化实际名：空格变点、非 ASCII
+     剥掉，原「歌名 - 歌手.ttml」写进去变「-.Vaundy.ttml」乱名且
+     改不回去；完整原名只放 label，实际名用可读 slug+哈希。 */
   var safe = String(name || "").replace(/[^A-Za-z0-9._-]+/g, "-")
     .replace(/-+/g, "-").replace(/^[-.]+/, "");
   safe = safe.replace(/-+(\.ttml)$/i, "$1");
@@ -30436,26 +30437,25 @@ function ghSafeAssetName(name) {
   return safe;
 }
 async function ghRestoreAssetName(gh, parts, asset, name) {
-  /* GitHub 上传时会净化附件实际名（空格/括号/非 ASCII 被改），
-     手机 App 资产列表只显示实际名、不显示 label，看起来就不是
-     上传的「歌名 - 歌手.ttml」。上传后用 PATCH 把实际名改回
-     原文件名（label 同步）；改不回也不挡发布，label 仍是原名，
-     网页端与下载按钮显示的都是完整原文件名。 */
-  if (!asset || !asset.id || asset.name === name) return asset;
+  /* 实际名改成安全名、label 改成原「歌名 - 歌手.ttml」。
+     绝不 PATCH 原名：GitHub 会净化成「-.Vaundy.ttml」乱名。
+     已是安全名+原 label 不动；改名失败也不挡发布。 */
+  var desired = ghSafeAssetName(name);
+  if (!asset || !asset.id ||
+      (asset.name === desired && asset.label === name)) return asset;
   try {
     return await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) +
       "/" + encodeURIComponent(parts.repo) + "/releases/assets/" + asset.id,
-      { method: "PATCH", body: { name: name, label: name },
-        action: "附件名改回原文件名" });
+      { method: "PATCH", body: { name: desired, label: name },
+        action: "附件名规范化" });
   } catch (e) { return asset; }
 }
 async function ghUploadReleaseAsset(gh, parts, releaseId, name, text) {
-  /* 附件名保持上传样式：直接用原「歌名 - 歌手.ttml」作 name，
-     不再预先转成 ASCII slug+哈希；label 同为原文件名。 */
+  /* 实际名用安全名（原名会被 GitHub 净化成乱名），label 原文件名。 */
   var res = await ghFetch("https://uploads.github.com/repos/" +
       encodeURIComponent(parts.owner) + "/" + encodeURIComponent(parts.repo) +
       "/releases/" + releaseId + "/assets?name=" +
-      encodeURIComponent(name) +
+      encodeURIComponent(ghSafeAssetName(name)) +
       "&label=" + encodeURIComponent(name), {
         method: "POST",
         headers: {
@@ -30732,7 +30732,7 @@ async function ghPublishRelease(gh, parts, path, text, name, opts) {
        上一轮可能只是校验响应丢了，重复删传反而容易把好附件弄没。 */
     var landed = await ghReleaseLandedAsset(existing, name, text);
     if (landed) {
-      /* 内容已落地不重传，但存量附件的 slug+哈希名顺手改回原名 */
+      /* 内容已落地不重传，但存量附件乱名顺手规范化（安全名+原 label） */
       landed = await ghRestoreAssetName(gh, parts, landed, name) || landed;
       return {
       reused: isOverwrite, already: true, releaseUrl: existing.html_url,
