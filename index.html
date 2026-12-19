@@ -30029,14 +30029,24 @@ function ghSongMeta(name) {
   } catch (e) {}
   return { title: title, artist: artist };
 }
-function ghReleaseTagBase(title) {
+function ghHashKey(str) {
+  /* FNV-1a：同一首歌永远同一个短哈希，做幂等键用（发行版 tag、
+     PR 分支名）。重试/多设备/隔天再贡献都落到同一个 tag/分支，
+     不再靠日期+后缀区分——日期 tag 每次重试都可能新建一个。 */
+  var h = 0x811c9dc5, t = String(str || "");
+  for (var i = 0; i < t.length; i++) {
+    h ^= t.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return ("0000000" + h.toString(16)).slice(-8);
+}
+function ghSongKey(title, artist) {
+  return ghNormKey(title) + "|" + ghNormKey(artist);
+}
+function ghReleaseTagBase(title, artist) {
   var slug = String(title || "").replace(/[^\p{L}\p{N}._-]+/gu, "-")
     .replace(/^-+|-+$/g, "") || "lyrics";
-  var d = new Date();
-  var stamp = d.getFullYear() +
-    String(d.getMonth() + 1).padStart(2, "0") +
-    String(d.getDate()).padStart(2, "0");
-  return slug + "-" + stamp;
+  return slug + "-" + ghHashKey(ghSongKey(title, artist));
 }
 function ghMdEscape(s) {
   return String(s || "").replace(/([\\`*_\[\]<>|])/g, "\\$1");
@@ -30153,30 +30163,65 @@ async function ghListReleases(gh, parts) {
   }
   return all;
 }
-function ghFindExistingRelease(rels, name, meta) {
-  /* 同歌已发 -> 复用，绝不重复建。先认附件名/label/说明里的
-     完整文件名，再认发行版标题「歌名 - 歌手」；只认歌名会把
-     同名不同歌手的歌误复用，只在没歌手信息时才退到歌名。 */
-  var safe = ghSafeAssetName(name);
-  var i, rel;
-  for (i = 0; i < rels.length; i++) {
-    rel = rels[i];
-    var hasAsset = (rel.assets || []).some(function (a) {
-      return a && (a.name === name || a.label === name ||
-        /* lyrics.ttml 这类通用安全名谁都可能叫，不能当同歌证据 */
+function ghArtistSimilar(a, b) {
+  a = ghNormKey(a); b = ghNormKey(b);
+  if (!a || !b) return true; /* 一边缺歌手不算不同 */
+  if (a === b || a.indexOf(b) >= 0 || b.indexOf(a) >= 0) return true;
+  return typeof ghDice === "function" && ghDice(a, b) >= 0.8;
+}
+function ghTitleSimilar(a, b) {
+  a = ghNormKey(a); b = ghNormKey(b);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  if (typeof ghDice === "function" && ghDice(a, b) >= 0.92) return true;
+  return a.length >= 5 && b.length >= 5 &&
+    typeof ghEditDistance === "function" && ghEditDistance(a, b) <= 1;
+}
+/* 同歌判定（文件/发行版/PR 共用）：同文件名、歌名+歌手归一化相同
+   （简繁/假名/声调/标点全折叠）、歌名相同且歌手相同或缺失或相近、
+   歌名疑似（近似拼写）且歌手对得上、歌手-歌名倒序。歌名相同但
+   歌手明确不同不算同歌，避免误删同名不同歌手的歌。 */
+function ghSameSong(curTitle, curArtist, otherName) {
+  var p = ghParseSongName(otherName);
+  var ct = ghNormKey(curTitle), ca = ghNormKey(curArtist);
+  var ot = ghNormKey(p.title), oa = ghNormKey(p.artist);
+  if (!ct || !ot) return "";
+  if (ct === ot && ca && oa && ca === oa) return "同歌名+歌手";
+  if (ct === ot && ghArtistSimilar(curArtist, p.artist)) {
+    return ca && oa ? "同歌名+歌手相近" : "同歌名（缺歌手）";
+  }
+  if (ca && oa && ct === oa && ca === ot) return "歌手-歌名倒序";
+  if (ghTitleSimilar(curTitle, p.title) && ghArtistSimilar(curArtist, p.artist) &&
+      (ca || oa)) return "疑似同名";
+  return "";
+}
+function ghFindExistingReleases(rels, name, meta) {
+  /* 全部同歌发行版（严格档）：附件名/label 归一化相同、说明含
+     完整文件名、标题同歌。通用安全名 lyrics.ttml 不算证据。 */
+  var safe = ghSafeAssetName(name), out = [];
+  (rels || []).forEach(function (rel) {
+    if (!rel) return;
+    var hit = (rel.assets || []).some(function (a) {
+      return a && (ghNormKey(a.name) === ghNormKey(name) ||
+        ghNormKey(a.label) === ghNormKey(name) ||
         (a.name === safe && safe !== "lyrics.ttml"));
-    });
-    if (hasAsset || (rel.body && rel.body.indexOf(name) >= 0)) return rel;
-  }
-  for (i = 0; i < rels.length; i++) {
-    if (rels[i].name === ghReleaseName(name)) return rels[i];
-  }
-  if (!meta.artist) {
-    for (i = 0; i < rels.length; i++) {
-      if (rels[i].name === meta.title) return rels[i];
-    }
-  }
-  return null;
+    }) || (rel.body && rel.body.indexOf(name) >= 0) ||
+      !!ghSameSong(meta.title, meta.artist, rel.name || "");
+    if (hit) out.push(rel);
+  });
+  return out;
+}
+function ghFindExistingRelease(rels, name, meta) {
+  var all = ghFindExistingReleases(rels, name, meta);
+  /* 列表新→旧，复用最早那个做正版，其余重复版在发布时清掉 */
+  return all.length ? all[all.length - 1] : null;
+}
+async function ghReleaseByTag(gh, parts, tag) {
+  try {
+    return await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) + "/" +
+      encodeURIComponent(parts.repo) + "/releases/tags/" +
+      encodeURIComponent(tag), { action: "按 tag 查发行版" });
+  } catch (e) { if (e && e.status === 404) return null; throw e; }
 }
 function ghReleaseLandedAsset(existing, name, text) {
   var wantSize = new TextEncoder().encode(text).length;
@@ -30199,11 +30244,30 @@ async function ghPublishRelease(gh, parts, path, text, name, opts) {
   var rels = await ghListReleases(gh, parts);
   var existing = ghFindExistingRelease(rels, name, meta);
   var reused = !!existing, recoveredExisting = false;
+  /* 同歌重复发行版（旧版页面/缓存期建出来的）顺手清掉，只留最早
+     的正版。只删严格同歌命中的；删失败不挡本次发布。 */
+  var dupRels = ghFindExistingReleases(rels, name, meta)
+    .filter(function (r) { return !existing || r.id !== existing.id; });
+  for (var di = 0; di < dupRels.length; di++) {
+    try {
+      await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) + "/" +
+        encodeURIComponent(parts.repo) + "/releases/" + dupRels[di].id,
+        { method: "DELETE", action: "删重复发行版" });
+    } catch (e) { /* 清理失败下次贡献再清 */ }
+  }
   if (!existing) {
-    var baseTag = ghReleaseTagBase(meta.title), tag = baseTag, n = 2;
+    var baseTag = ghReleaseTagBase(meta.title, meta.artist), tag = baseTag, n = 2;
+    /* 确定性 tag 先按 tag 直查：列表可能还没同步出来，tag 查到
+       同歌就复用，绝不因为列表旧了就再建一个。 */
+    var byTag = null;
+    try { byTag = await ghReleaseByTag(gh, parts, tag); } catch (e) {}
+    if (byTag && ghSameSong(meta.title, meta.artist, byTag.name || "")) {
+      existing = byTag; reused = true; recoveredExisting = true;
+    }
     var usedTags = {};
     rels.forEach(function (r) { if (r && r.tag_name) usedTags[r.tag_name] = true; });
-    while (usedTags[tag]) { tag = baseTag + "-" + n; n++; }
+    if (byTag && !existing) usedTags[tag] = true;
+    while (!existing && usedTags[tag]) { tag = baseTag + "-" + n; n++; }
     for (var attempt = 0; attempt < 5 && !existing; attempt++) {
       try {
         existing = await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) + "/" +
@@ -30226,6 +30290,10 @@ async function ghPublishRelease(gh, parts, path, text, name, opts) {
         for (var check = 0; check < 3 && !recovered; check++) {
           if (check) await new Promise(function (r) { setTimeout(r, 900); });
           try {
+            var bt = await ghReleaseByTag(gh, parts, tag);
+            if (bt && ghSameSong(meta.title, meta.artist, bt.name || "")) {
+              recovered = bt; listOk = true; break;
+            }
             rels = await ghListReleases(gh, parts); listOk = true;
             recovered = ghFindExistingRelease(rels, name, meta);
           } catch (e2) { if (check === 2 && e.network) throw e; }
@@ -30399,6 +30467,17 @@ async function ghPutFile(gh, parts, path, text, branch, name) {
       var cur = await ghApi(gh, ghContentsPath(parts, path) +
         "?ref=" + encodeURIComponent(branch), { action: "查已有文件" });
       if (cur && cur.sha) sha = cur.sha;
+      if (cur && sha) {
+        /* 内容完全相同就不重复提交：重复 commit 会触发工作流、
+           甚至再建发行版，是重复贡献的一条来源。 */
+        try {
+          var oldText = await ghFetchFileText(gh, parts, cur);
+          if (String(oldText).replace(/\r\n/g, "\n") ===
+              String(text).replace(/\r\n/g, "\n")) {
+            return { content: { html_url: cur.html_url }, unchanged: true };
+          }
+        } catch (e) { /* 读不到就照常覆盖写 */ }
+      }
     } catch (e) { if (!e || e.status !== 404) throw e; }
     var body = {
       message: (sha ? "更新歌词 " : "添加歌词 ") + name,
@@ -30419,7 +30498,7 @@ function ghStepError(step, e, hint) {
   err.status = e && e.status;
   return err;
 }
-async function ghFindOpenPr(gh, parts, login, title) {
+async function ghFindOpenPr(gh, parts, login, title, artist) {
   try {
     var prs = await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) + "/" +
       encodeURIComponent(parts.repo) + "/pulls?state=open&per_page=100",
@@ -30428,18 +30507,49 @@ async function ghFindOpenPr(gh, parts, login, title) {
     for (var i = 0; i < prs.length; i++) {
       var pr = prs[i];
       var headLogin = pr && pr.head && pr.head.user && pr.head.user.login;
-      if (pr && pr.title === title &&
-          String(headLogin || "").toLowerCase() === login.toLowerCase()) return pr;
+      if (!pr || String(headLogin || "").toLowerCase() !== login.toLowerCase()) continue;
+      if (pr.title === title) return pr;
+      /* 疑似同名 PR 也复用更新，不再开第二个：标题形如
+         「贡献歌词：歌名」或「歌名 - 歌手」，剥前缀后同歌判定 */
+      var t = String(pr.title || "").replace(/^贡献歌词[:：]\s*/, "");
+      if (ghSameSong(title, artist || "", t) ||
+          ghNormKey(t) === ghNormKey(title)) return pr;
     }
   } catch (e) { /* listing is best-effort; PR creation 422 is handled too */ }
   return null;
+}
+function ghPrBody(gh, login, path, name, replaceOlds) {
+  var meta = ghSongMeta(name);
+  var olds = (replaceOlds || []).filter(function (n) { return n && n !== name; });
+  return "## 🎵 " + ghMdEscape(ghReleaseName(name)) + "\n\n> 由 @" + login +
+    " 通过 TTML 修改一键贡献\n\n| 项目 | 内容 |\n| --- | --- |\n| 🎤 歌名 | " +
+    ghMdEscape(meta.title) + " |\n" +
+    (meta.artist ? "| 🌟 歌手 | " + ghMdEscape(meta.artist) + " |\n" : "") +
+    "| 📄 文件 | `" + path.replace(/`/g, "") + "` |\n" +
+    (olds.length ? "\n\n同歌覆盖替换：本 PR 已删除仓库旧文件 " +
+      olds.map(function (n) { return "「" + n + "」"; }).join("、") +
+      "，只保留「歌名 - 歌手」命名，可自动审核合并。\n" : "") +
+    "\n来源：贡献者 @" + login + "。合并后将自动发布发行版" +
+    "（仓库已配自动发布），发行版附件即本歌词文件，并注明来源。";
+}
+async function ghDeleteOldsInBranch(gh, parts, branch, replaceOlds, keepName) {
+  var olds = (replaceOlds || []).filter(function (n) { return n && n !== keepName; });
+  for (var i = 0; i < olds.length; i++) {
+    var dir = gh.dir ? gh.dir + "/" : "";
+    try {
+      await ghDeleteRepoFile(gh, parts,
+        { name: olds[i], path: dir + olds[i] }, branch);
+    } catch (e) { /* 旧文件已不在分支上就跳过 */ }
+  }
 }
 /* Contributor flow for people without write access to the target
    repo: fork it into their own account, commit the lyrics on a
    contribute/* branch there, and open a PR for the owner to
    review and merge. Reuses an existing fork and an existing open
    PR for the same song instead of duplicating them. */
-async function ghContributeViaPr(gh, parts, path, text, name, directErr, replaceOldName) {
+async function ghContributeViaPr(gh, parts, path, text, name, directErr, replaceOlds) {
+  replaceOlds = Array.isArray(replaceOlds) ? replaceOlds
+    : (replaceOlds ? [replaceOlds] : []);
   var title = ghSongMeta(name).title;
   var prTitle = "贡献歌词：" + title;
   setGhStatus("这个令牌没有目标仓库的写权限，改为 fork 后提 PR …");
@@ -30450,7 +30560,7 @@ async function ghContributeViaPr(gh, parts, path, text, name, directErr, replace
   if (!login) throw new Error("查不到令牌对应的 GitHub 账号，换一个令牌再试。");
   if (login.toLowerCase() === parts.owner.toLowerCase()) throw directErr;
 
-  var existingPr = await ghFindOpenPr(gh, parts, login, prTitle);
+  var existingPr = await ghFindOpenPr(gh, parts, login, title, ghSongMeta(name).artist);
   if (existingPr && existingPr.head && existingPr.head.repo &&
       existingPr.head.repo.full_name && existingPr.head.ref) {
     var ep = existingPr.head.repo.full_name.split("/");
@@ -30458,21 +30568,19 @@ async function ghContributeViaPr(gh, parts, path, text, name, directErr, replace
     try {
       await ghPutFile(gh, { owner: ep[0], repo: ep[1] }, path, text,
         existingPr.head.ref, name);
+      /* 同歌旧文件在同一个 PR 里删掉，合并即覆盖替换完成，
+         不再留「合并后请手动删旧文件」给审核人 */
+      await ghDeleteOldsInBranch(gh, { owner: ep[0], repo: ep[1] },
+        existingPr.head.ref, replaceOlds, name);
     } catch (e) {
       throw ghStepError("更新已有 PR 的歌词文件", e,
         "令牌要选自己的 fork 并给 Contents 读写。");
     }
     try {
-      var meta0 = ghSongMeta(name);
       await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) + "/" +
         encodeURIComponent(parts.repo) + "/pulls/" + existingPr.number, {
           method: "PATCH",
-          body: { body: "## 🎵 " + ghMdEscape(ghReleaseName(name)) + "\n\n> 由 @" + login + " 通过 TTML 修改一键贡献\n\n| 项目 | 内容 |\n| --- | --- |\n| 🎤 歌名 | " + ghMdEscape(meta0.title) + " |\n" +
-            (meta0.artist ? "| 🌟 歌手 | " + ghMdEscape(meta0.artist) + " |\n" : "") + "| 📄 文件 | `" + path.replace(/`/g, "") + "` |\n" +
-            (replaceOldName ? "\n\n仓库旧文件「" + replaceOldName + "」与本文件同歌，合并后请删除旧文件，保留「歌名 - 歌手」命名。" : "") +
-            (replaceOldName ? "\n\n仓库旧文件「" + replaceOldName + "」与本文件同歌，合并后请删除旧文件，保留「歌名 - 歌手」命名。" : "") +
-            "\n\n来源：贡献者 @" + login + "。合并后将自动发布发行版" +
-            "（仓库已配自动发布），发行版附件即本歌词文件，并注明来源。" },
+          body: { title: prTitle, body: ghPrBody(gh, login, path, name, replaceOlds) },
           action: "更新 PR 说明"
         });
     } catch (e) { /* body refresh is best-effort */ }
@@ -30524,8 +30632,10 @@ async function ghContributeViaPr(gh, parts, path, text, name, directErr, replace
   }
 
   var slug = title.replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^-+|-+$/g, "") || "lyrics";
-  var stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14);
-  var branch = "contribute/" + slug + "-" + stamp;
+  /* 分支名确定性：同一首歌永远同一个分支，重复贡献复用同一
+     分支/PR，不再每次带时间戳开新分支新 PR */
+  var branch = "contribute/" + slug + "-" +
+    ghHashKey(ghSongKey(title, ghSongMeta(name).artist));
   setGhStatus("正在 fork 里建分支 " + branch + " …");
   var baseSha = null;
   try {
@@ -30558,6 +30668,7 @@ async function ghContributeViaPr(gh, parts, path, text, name, directErr, replace
   setGhStatus("正在把歌词提交到 fork 分支 …");
   try {
     await ghPutFile(gh, forkParts, path, text, branch, name);
+    await ghDeleteOldsInBranch(gh, forkParts, branch, replaceOlds, name);
   } catch (e) {
     throw ghStepError("提交歌词到 fork", e,
       "令牌要选自己的 fork 并给 Contents 读写；只选了单个仓库的，fork 后重建令牌把 fork 选上。");
@@ -30573,17 +30684,14 @@ async function ghContributeViaPr(gh, parts, path, text, name, directErr, replace
           title: prTitle,
           head: login + ":" + branch,
           base: gh.branch,
-          body: "## 🎵 " + ghMdEscape(ghReleaseName(name)) + "\n\n> 由 @" + login + " 通过 TTML 修改一键贡献\n\n| 项目 | 内容 |\n| --- | --- |\n| 🎤 歌名 | " + ghMdEscape(title) + " |\n" +
-            (artist ? "| 🌟 歌手 | " + ghMdEscape(artist) + " |\n" : "") + "| 📄 文件 | `" + path.replace(/`/g, "") + "` |\n" +
-            "\n\n来源：贡献者 @" + login + "。合并后将自动发布发行版" +
-            "（仓库已配自动发布），发行版附件即本歌词文件，并注明来源。"
+          body: ghPrBody(gh, login, path, name, replaceOlds)
         },
         action: "开 PR"
       });
     return { prUrl: pr && pr.html_url, reused: false };
   } catch (e) {
     if (e && e.status === 422) {
-      var again = await ghFindOpenPr(gh, parts, login, prTitle);
+      var again = await ghFindOpenPr(gh, parts, login, title, ghSongMeta(name).artist);
       if (again) return { prUrl: again.html_url, reused: true };
     }
     throw ghStepError("开 PR", e,
@@ -30595,8 +30703,12 @@ async function ghContributeViaPr(gh, parts, path, text, name, directErr, replace
    the repo's existing .ttml files: same filename, or same
    title+artist after normalizing away spaces/punctuation/case,
    counts as a duplicate. Identical content needs no re-contribute;
-   otherwise the user chooses overwrite-update or cancel. */
+   Same-name and suspected same-song files are auto-overwritten
+   (canonical name kept, old files deleted), no confirm dialog. */
 function ghNormKey(s) {
+  /* 与搜索同一套折叠：全半角/大小写/简繁/假名/拉丁声调/标点全抹平，
+     「米津玄师」与「米津玄師」归一成同一个键，查重不再漏简繁。 */
+  if (typeof ghSearchNormalize === "function") return ghSearchNormalize(s);
   return String(s || "").normalize("NFKC").toLowerCase()
     .replace(/[\s\p{P}\p{S}]+/gu, "");
 }
@@ -30620,39 +30732,46 @@ async function ghCheckDuplicate(gh, parts, name, text) {
     return it && it.type === "file" && /\.ttml$/i.test(it.name || "");
   });
   var cur = ghCurrentSongMeta(name);
-  var curTitle = ghNormKey(cur.title), curArtist = ghNormKey(cur.artist);
-  var dup = null, reason = "";
-  for (var i = 0; i < items.length; i++) {
-    var it = items[i];
-    if (it.name === name || ghNormKey(it.name) === ghNormKey(name)) {
-      dup = it; reason = "同文件名"; break;
-    }
-    var p = ghParseSongName(it.name);
-    if (curTitle && curArtist && ghNormKey(p.title) === curTitle &&
-        ghNormKey(p.artist) === curArtist) {
-      dup = it; reason = "同歌名+歌手"; break;
-    }
-    if (curTitle && curArtist && ghNormKey(p.title) === curTitle && !ghNormKey(p.artist)) {
-      dup = it; reason = "同歌名（旧文件名缺歌手）"; break;
-    }
+  var hits = [];
+  items.forEach(function (it) {
+    var reason = "";
+    if (it.name === name) reason = "同文件名";
+    else if (ghNormKey(it.name) === ghNormKey(name)) reason = "同文件名（归一化）";
+    else reason = ghSameSong(cur.title, cur.artist, it.name);
+    if (reason) hits.push({ item: it, reason: reason });
+  });
+  if (!hits.length) return null;
+  /* 正版优先：同文件名排最前，其余疑似同名旧文件一并覆盖清理，
+     不再只处理第一个、留着其他重复文件下次再撞。 */
+  hits.sort(function (a, b) {
+    return (b.item.name === name) - (a.item.name === name);
+  });
+  var identical = false, canonical = hits.filter(function (h) {
+    return h.item.name === name;
+  })[0];
+  if (canonical) {
+    try {
+      var oldText = await ghFetchFileText(gh, parts, canonical.item);
+      identical = String(oldText).replace(/\r\n/g, "\n") ===
+        String(text).replace(/\r\n/g, "\n");
+    } catch (e) { /* unreadable: treat as overwrite */ }
   }
-  if (!dup) return null;
-  var identical = false;
-  try {
-    var oldText = await ghFetchFileText(gh, parts, dup);
-    identical = String(oldText).replace(/\r\n/g, "\n") ===
-      String(text).replace(/\r\n/g, "\n");
-  } catch (e) { /* unreadable existing file: still warn as duplicate */ }
-  return { item: dup, reason: reason, identical: identical };
+  return { item: hits[0].item, items: hits, reason: hits[0].reason,
+           identical: identical };
 }
-async function ghDeleteRepoFile(gh, parts, item) {
-  var cur = await ghApi(gh, ghContentsPath(parts, item.path) +
-    "?ref=" + encodeURIComponent(gh.branch), { action: "查旧文件" });
+async function ghDeleteRepoFile(gh, parts, item, branch) {
+  branch = branch || gh.branch;
+  var cur;
+  try {
+    cur = await ghApi(gh, ghContentsPath(parts, item.path) +
+      "?ref=" + encodeURIComponent(branch), { action: "查旧文件" });
+  } catch (e) { if (e && e.status === 404) return; throw e; }
   if (!cur || !cur.sha) return;
   await ghApi(gh, ghContentsPath(parts, item.path), {
     method: "DELETE",
-    body: { message: "删除旧命名歌词 " + item.name, sha: cur.sha, branch: gh.branch },
-    action: "删旧命名文件"
+    body: { message: "覆盖替换：删除同歌旧文件 " + item.name,
+            sha: cur.sha, branch: branch },
+    action: "删同歌旧文件"
   });
 }
 function ghSaveToRepo() {
@@ -30675,11 +30794,32 @@ async function ghSaveToRepoInner() {
     var text = buildExport(file, options()).text;
     setGhStatus("正在查仓库里有没有同一首歌 …");
     var dup = await ghCheckDuplicate(gh, parts, name, text);
-    var replaceOld = null;
+    var replaceOlds = dup ? dup.items.map(function (h) { return h.item; })
+      .filter(function (it) { return it.name !== name; }) : [];
     if (dup && dup.identical && dup.item.name === name) {
       /* 内容相同不等于发行版已发：上一轮可能正卡在发行版这步。
          不再直接返回，顺手确认/补发发行版（附件已在则不删不重传）。 */
       var sameRepoUrl = ghRepoFileUrl(gh, parts, path);
+      if (replaceOlds.length) {
+        /* 正版内容已相同，但还有疑似同名旧文件：自动清掉，
+           清不掉（无写权限）就走 PR 在 PR 里删 */
+        try {
+          for (var oi = 0; oi < replaceOlds.length; oi++) {
+            await ghDeleteRepoFile(gh, parts, replaceOlds[oi]);
+          }
+          replaceOlds = [];
+        } catch (delErr) {
+          if (delErr && (delErr.status === 403 || delErr.status === 404)) {
+            var prRes = await ghContributeViaPr(gh, parts, path, text, name,
+              delErr, replaceOlds.map(function (it) { return it.name; }));
+            ghStatusLink("已提交覆盖替换 PR（删除同歌旧文件），等待自动审核合并。",
+              prRes.prUrl, "查看 PR");
+            toast("已提交覆盖替换 PR");
+            return;
+          }
+          throw delErr;
+        }
+      }
       setGhStatus("仓库里已有完全相同的内容，正在确认发行版 …");
       try {
         var sameRel = await ghPublishReleaseWithRetry(gh, parts, path, text, name,
@@ -30702,18 +30842,10 @@ async function ghSaveToRepoInner() {
       return;
     }
     if (dup) {
-      var renameNote = dup.item.name !== name
-        ? "\n\n将改用「歌名 - 歌手」命名：「" + name + "」，旧文件随后删除。"
-        : "";
-      var overwrite = window.confirm(
-        "仓库里已有这首歌（" + dup.reason + "）：\n「" + dup.item.name + "」" + renameNote + "\n\n" +
-        "点「确定」覆盖更新，点「取消」放弃本次贡献。");
-      if (!overwrite) {
-        setGhStatus("已取消贡献，仓库里的「" + dup.item.name + "」保持不变。");
-        return;
-      }
-      if (dup.item.name !== name) replaceOld = dup.item;
-      setGhStatus("正在覆盖更新 " + path + " …");
+      /* 同文件名/疑似同名一律自动覆盖替换，不再弹窗问：
+         新文件写正版命名，旧文件随后删除，只留一份。 */
+      setGhStatus("仓库里已有这首歌（" + dup.reason + "）：「" +
+        dup.item.name + "」，自动覆盖替换为「" + name + "」 …");
     }
     var out = null, directErr = null;
     try {
@@ -30723,9 +30855,9 @@ async function ghSaveToRepoInner() {
       else throw e;
     }
     if (out) {
-      if (replaceOld) {
-        try { await ghDeleteRepoFile(gh, parts, replaceOld); }
-        catch (e) { /* new canonical file is in; old cleanup is best-effort */ }
+      for (var di2 = 0; di2 < replaceOlds.length; di2++) {
+        try { await ghDeleteRepoFile(gh, parts, replaceOlds[di2]); }
+        catch (e) { /* 正版已写入；旧文件清理失败下次贡献再清 */ }
       }
       setGhStatus("已贡献至仓库，正在发布发行版 …");
       var repoUrl = (out.content && out.content.html_url) ||
@@ -30739,10 +30871,10 @@ async function ghSaveToRepoInner() {
         toast("已贡献至仓库，发行版待重试");
       }
     } else {
-      var res = await ghContributeViaPr(gh, parts, path, text, name, directErr, replaceOld && replaceOld.name);
+      var res = await ghContributeViaPr(gh, parts, path, text, name, directErr, replaceOlds.map(function (it) { return it.name; }));
       ghStatusLink(res.reused
-        ? "已更新已有 PR，等待仓库主审核合并。"
-        : "已提交贡献 PR，等待仓库主审核合并。", res.prUrl, "查看 PR");
+        ? "已更新已有 PR，等待自动审核合并。"
+        : "已提交贡献 PR，等待自动审核合并。", res.prUrl, "查看 PR");
       toast("已提交贡献 PR");
     }
   } catch (err) {
