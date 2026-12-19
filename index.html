@@ -5951,6 +5951,98 @@
         margin-top:10px;padding-top:9px;
         border-top:1px solid rgba(255,255,255,.08)}
       #previewPanel.immersive .song-meta{background:transparent;border:none;box-shadow:none}
+
+      /* ---- 元数据框展开/收起过渡（2026-12-19）----
+         高度、内边距、封面尺寸与详情淡入淡出由 JS 用 WAAPI
+         同步驱动（applySongMetaCollapsed），展开和隐藏都流畅；
+         这里只补按钮自身的颜色过渡。 */
+      #previewPanel .song-meta .sm-toggle{
+        transition:background .18s ease,color .18s ease,transform .12s ease}
+      @media (prefers-reduced-motion: reduce){
+        #previewPanel .song-meta .sm-toggle{transition:none}
+      }
+
+      /* ---- 全站自制下拉（2026-12-19）----
+         原生 select 只做数据源藏起来，按钮+弹窗自制：
+         Apple Music 深灰卡、红强调、选中打勾、分组标题；
+         打开/关闭/选项入场都有流畅过渡，不用系统弹窗。 */
+      select.csel-native{position:absolute !important;width:1px !important;
+        height:1px !important;min-height:0 !important;opacity:0 !important;
+        pointer-events:none !important}
+      .csel-btn{appearance:none;-webkit-appearance:none;width:100%;
+        height:40px;min-height:40px;padding:0 12px;box-sizing:border-box;
+        display:flex;align-items:center;gap:8px;text-align:left;
+        font:inherit;font-size:14px;color:#fff;cursor:pointer;
+        background:#3a3a3c;border:1px solid transparent;border-radius:12px;
+        -webkit-tap-highlight-color:transparent;
+        transition:background .18s ease,border-color .18s ease,transform .12s ease}
+      .csel-btn:hover{background:#444446}
+      .csel-btn:active{transform:scale(.99)}
+      .csel-btn[aria-expanded="true"]{background:#444446;
+        border-color:rgba(250,44,85,.55)}
+      .csel-btn:focus-visible{outline:2px solid rgba(250,44,85,.65);
+        outline-offset:2px}
+      .csel-btn[hidden]{display:none !important}
+      .csel-btn .csel-label{flex:1;min-width:0;overflow:hidden;
+        text-overflow:ellipsis;white-space:nowrap}
+      .csel-chev{flex:none;width:16px;height:16px;
+        color:rgba(235,235,245,.60);
+        transition:transform .24s cubic-bezier(.22,1,.36,1)}
+      .csel-btn[aria-expanded="true"] .csel-chev{transform:rotate(180deg)}
+      .filebar .csel-btn{width:auto;max-width:min(52vw,340px);height:36px;
+        min-height:36px;padding:0 11px 0 14px;border-radius:999px;
+        font-size:13.5px;font-weight:600;
+        background:rgba(255,255,255,.08);
+        border-color:rgba(255,255,255,.10)}
+      .filebar .csel-btn:hover{background:rgba(255,255,255,.13)}
+      .filebar.mini .csel-btn{display:none !important}
+      .llm-icon-wrap .csel-btn{flex:1;min-width:0;padding-left:42px}
+      #audioPanel .csel-btn[data-for="romanLangMode"]{height:54px;
+        min-height:54px;padding:0 16px;border-radius:14px;
+        font-size:16px;font-weight:650}
+      .csel-pop{position:fixed;z-index:999;padding:6px;box-sizing:border-box;
+        overflow-y:auto;overscroll-behavior:contain;
+        background:#232326;border:1px solid rgba(255,255,255,.12);
+        border-radius:16px;box-shadow:0 24px 48px -12px rgba(0,0,0,.65);
+        opacity:0;transform:translateY(-6px) scale(.98);
+        transform-origin:top center;pointer-events:none;
+        transition:opacity .20s ease,
+          transform .24s cubic-bezier(.22,1,.36,1)}
+      .csel-pop.up{transform:translateY(6px) scale(.98);
+        transform-origin:bottom center}
+      .csel-pop.open{opacity:1;transform:none;pointer-events:auto}
+      .csel-pop.closing{opacity:0;transform:translateY(-4px) scale(.99);
+        transition-duration:.16s}
+      .csel-pop.up.closing{transform:translateY(4px) scale(.99)}
+      .csel-pop[hidden]{display:none !important}
+      .csel-group{padding:10px 12px 4px;font-size:11px;font-weight:700;
+        letter-spacing:.06em;color:rgba(235,235,245,.45)}
+      .csel-opt{display:flex;align-items:center;gap:8px;width:100%;
+        min-height:42px;padding:9px 12px;box-sizing:border-box;
+        border:0;border-radius:10px;background:transparent;text-align:left;
+        font:inherit;font-size:14.5px;color:rgba(255,255,255,.88);
+        cursor:pointer;-webkit-tap-highlight-color:transparent;
+        transition:background .15s ease,color .15s ease}
+      .csel-opt:hover,.csel-opt:focus-visible{
+        background:rgba(255,255,255,.08);color:#fff;outline:none}
+      .csel-opt:active{background:rgba(255,255,255,.12)}
+      .csel-opt.sel{color:#fff;font-weight:650;
+        background:rgba(250,44,85,.12)}
+      .csel-opt .csel-check{flex:none;width:18px;height:18px;color:#fa2c55;
+        opacity:0;transform:scale(.6);
+        transition:opacity .18s ease,transform .18s cubic-bezier(.22,1,.36,1)}
+      .csel-opt.sel .csel-check{opacity:1;transform:none}
+      .csel-opt .csel-opt-txt{flex:1;min-width:0;overflow-wrap:anywhere}
+      .csel-pop.open .csel-opt{
+        animation:cselIn .28s cubic-bezier(.22,1,.36,1) both;
+        animation-delay:calc(var(--i,0) * 18ms)}
+      @keyframes cselIn{from{opacity:0;transform:translateY(5px)}
+        to{opacity:1;transform:none}}
+      @media (prefers-reduced-motion: reduce){
+        .csel-btn,.csel-chev,.csel-pop,.csel-opt,.csel-opt .csel-check{
+          transition:none}
+        .csel-pop.open .csel-opt{animation:none}
+      }
     </style>
   </head>
   <body>
@@ -22461,6 +22553,31 @@ function ensureTranslationsKept() {
 /* Single-line 覆盖新翻译: generate + validate first, only then
    swap this line's translation (snapshot kept for 撤销覆盖）.
    Failure leaves the old translation untouched. */
+/* 单行生成成功后重渲染整表会把被点的按钮从 DOM 摘掉，
+   安卓浏览器焦点丢失+滚动锚定会把页面甩到页脚。
+   重渲染前后锚住这一行在视口里的位置，下一帧再校正一次。 */
+function renderAllKeepLineScroll(idx) {
+  var sel = '#lineList .line[data-i="' + idx + '"]';
+  var el = document.querySelector(sel);
+  var y = window.scrollY || 0;
+  var top = el ? el.getBoundingClientRect().top : null;
+  if (document.activeElement && document.activeElement.blur &&
+      $("lineList") && $("lineList").contains(document.activeElement)) {
+    document.activeElement.blur();
+  }
+  renderAll();
+  function correct() {
+    var el2 = document.querySelector(sel);
+    if (el2 && top !== null) {
+      var dy = el2.getBoundingClientRect().top - top;
+      if (Math.abs(dy) > 1) window.scrollTo(0, (window.scrollY || 0) + dy);
+    } else if (Math.abs((window.scrollY || 0) - y) > 1) {
+      window.scrollTo(0, y);
+    }
+  }
+  correct();
+  if (window.requestAnimationFrame) requestAnimationFrame(correct);
+}
 async function translateLineAt(idx, btn) {
   var file = state.files[state.active];
   if (!file || !file.model) return;
@@ -22507,7 +22624,7 @@ async function translateLineAt(idx, btn) {
     line.translation = zh;
     line.transLang = "zh-Hans";
     recountModel(file);
-    renderAll();
+    renderAllKeepLineScroll(idx);
     setTransStatus("第 " + (idx + 1) + " 行已覆盖新翻译：" + zh + "，可撤销覆盖。", "ok");
     setOverwriteStatus("第 " + (idx + 1) + " 行已覆盖新翻译，可撤销覆盖。", "ok");
     syncLinkedProgress({
@@ -22569,7 +22686,7 @@ async function translateBgAt(idx, btn) {
     line.bgTranslation = zh;
     line.bgTransLang = "zh-Hans";
     recountModel(file);
-    renderAll();
+    renderAllKeepLineScroll(idx);
     setTransStatus("第 " + (idx + 1) + " 行背景已覆盖新翻译：" + zh + "，可撤销覆盖。", "ok");
     setOverwriteStatus("第 " + (idx + 1) + " 行背景已覆盖新翻译，可撤销覆盖。", "ok");
     toast("背景行已覆盖新翻译");
@@ -25688,7 +25805,7 @@ async function romanizeLineAt(idx, btn, part) {
       line.headRomanAlt = null;
     }
     recountModel(file);
-    renderAll();
+    renderAllKeepLineScroll(idx);
     setRomanStatus("第 " + (idx + 1) + " 行已覆盖新" + romanLangName(gen.lang) + (isBgPart ? "背景注音：" + line.bgRoman : "注音：" + line.roman) + "，可撤销覆盖。", "ok");
     setOverwriteStatus("第 " + (idx + 1) + " 行已覆盖新注音，可撤销覆盖。", "ok");
     syncLinkedProgress({
@@ -25767,6 +25884,20 @@ function loadTextInto(name, text, silent) {
   var toneEl0 = $("optJyutTone");
   if (toneEl0) toneEl0.checked = false;
   autoRepairRomanAlignmentSilent(model);
+  /* 同内容去重：同一份歌词换个名字再载入（如歌曲内嵌一份、
+     外部文件又载一份）不重复建条目，切到已有那份并保留编辑。
+     天河落人间、情蛊这类不同歌曲内容不同，会各保留一份供切换。 */
+  for (var di = 0; di < state.files.length; di++) {
+    if (state.files[di].text === text) {
+      state.active = di;
+      $("workspace").hidden = false;
+      $("actionbar").hidden = false;
+      if (!silent) showOk("「" + name + "」与已载入的「" + state.files[di].name + "」内容相同，已切换到那一份，未重复载入。");
+      renderAll();
+      revealPreviewPanel();
+      return true;
+    }
+  }
   var existing = -1, i;
   for (i = 0; i < state.files.length; i++) if (state.files[i].name === name) existing = i;
   var entry = { name: name, text: text, baseDoc: parsed.doc, baseDocText: text, _byteLen: byteLen(text), model: model, replaceBackup: null, _baseCounts: liveCompCounts(model), _baseContent: modelContentSnapshot(model), _reloadBackup: null };
@@ -26729,6 +26860,36 @@ function songMetaCollapsed() {
 }
 function applySongMetaCollapsed(collapsed, announce) {
   var box = $("songMeta");
+  /* 展开/收起都走流畅过渡：先量当前高度/内边距/封面尺寸，
+     切类后再量目标值，用 WAAPI 同步动画高度+内边距+封面，
+     详情区（音质 chips/内嵌歌词/徽章）淡入或淡出。
+     收起时详情先保留显示淡出、框高同步收缩，动画完才真正隐藏，
+     不再瞬间消失。初始应用（announce=false）、沉浸模式、
+     减少动态效果时直接切换不动画。 */
+  var panel = $("previewPanel");
+  var animate = !!announce && box && !box.hidden && box.getClientRects().length &&
+    !(panel && panel.classList.contains("immersive")) &&
+    !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) &&
+    typeof box.animate === "function";
+  var startH = 0, startPad = null, startCover = null, detailEls = [];
+  if (animate) {
+    startH = box.getBoundingClientRect().height;
+    var cs0 = window.getComputedStyle(box);
+    startPad = [cs0.paddingTop, cs0.paddingRight, cs0.paddingBottom, cs0.paddingLeft];
+    var cover0 = $("smCover");
+    if (cover0) {
+      var cr0 = cover0.getBoundingClientRect();
+      startCover = [cr0.width, cr0.height];
+    }
+    detailEls = [$("smGrid"), $("smLyrics"), $("smBadge")].filter(function (el) {
+      return el && !el.hidden;
+    });
+    /* 快速连点：取消上一段动画，从当前实际高度接着过渡 */
+    if (box._smAnim) box._smAnim.forEach(function (a) { try { a.cancel(); } catch (e) {} });
+    box._smAnim = null;
+    box.style.overflow = "";
+    detailEls.forEach(function (el) { el.style.removeProperty("display"); });
+  }
   if (box) box.classList.toggle("sm-collapsed", !!collapsed);
   var btn = $("smToggleMeta");
   if (btn) {
@@ -26742,6 +26903,66 @@ function applySongMetaCollapsed(collapsed, announce) {
     cover.setAttribute("aria-expanded", collapsed ? "false" : "true");
     cover.setAttribute("aria-label", collapsed ? "展开歌曲详情" : "收起歌曲详情");
     cover.title = collapsed ? "点封面展开详情" : "点封面收起详情";
+  }
+  if (animate) {
+    var endH = box.getBoundingClientRect().height;
+    if (Math.abs(endH - startH) > 1) {
+      var cs1 = window.getComputedStyle(box);
+      var endPad = [cs1.paddingTop, cs1.paddingRight, cs1.paddingBottom, cs1.paddingLeft];
+      var ease = "cubic-bezier(.22,1,.36,1)";
+      var anims = [];
+      box.style.overflow = "hidden";
+      var boxAnim = box.animate([
+        { height: startH + "px", paddingTop: startPad[0], paddingRight: startPad[1],
+          paddingBottom: startPad[2], paddingLeft: startPad[3] },
+        { height: endH + "px", paddingTop: endPad[0], paddingRight: endPad[1],
+          paddingBottom: endPad[2], paddingLeft: endPad[3] }
+      ], { duration: 380, easing: ease });
+      anims.push(boxAnim);
+      if (cover && startCover) {
+        var cr1 = cover.getBoundingClientRect();
+        if (Math.abs(cr1.width - startCover[0]) > 1 || Math.abs(cr1.height - startCover[1]) > 1) {
+          anims.push(cover.animate([
+            { width: startCover[0] + "px", height: startCover[1] + "px" },
+            { width: cr1.width + "px", height: cr1.height + "px" }
+          ], { duration: 380, easing: ease }));
+        }
+      }
+      detailEls.forEach(function (el) {
+        if (collapsed) {
+          /* 收起：详情保留显示淡出上移，框高收缩时裁剪溢出，
+             动画结束清掉内联 display，回到 sm-collapsed 的隐藏 */
+          /* sm-collapsed 用 display:none !important 藏详情，
+             内联也要带 !important 才能保留淡出 */
+          el.style.setProperty("display", el.id === "smGrid" ? "flex"
+            : el.id === "smBadge" ? "inline-block" : "block", "important");
+          anims.push(el.animate([
+            { opacity: 1, transform: "translateY(0)" },
+            { opacity: 0, transform: "translateY(-6px)" }
+          ], { duration: 220, easing: "ease-out", fill: "forwards" }));
+        } else {
+          anims.push(el.animate([
+            { opacity: 0, transform: "translateY(8px)" },
+            { opacity: 1, transform: "translateY(0)" }
+          ], { duration: 340, delay: 70, easing: ease, fill: "backwards" }));
+        }
+      });
+      box._smAnim = anims;
+      var cleanup = function () {
+        if (box._smAnim !== anims) return; /* 已被下一次切换接管 */
+        box._smAnim = null;
+        box.style.overflow = "";
+        detailEls.forEach(function (el) { el.style.removeProperty("display"); });
+      };
+      boxAnim.onfinish = cleanup;
+      boxAnim.oncancel = cleanup;
+      /* 兜底：动画被后台暂停等异常时也强制收尾，不卡在半高 */
+      setTimeout(function () {
+        if (box._smAnim !== anims) return;
+        anims.forEach(function (a) { try { a.cancel(); } catch (e) {} });
+        cleanup();
+      }, 650);
+    }
   }
   try { localStorage.setItem("ttml-song-meta", collapsed ? "collapse" : "expand"); } catch (e) {}
   if (announce) toast(collapsed ? "歌曲详情已收起" : "歌曲详情已展开");
@@ -29785,6 +30006,222 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     }
     sync();
   }
+})();
+</script>
+<script>
+/* 全站自制下拉：原生 select 只做数据源（现有代码读 .value、
+   听 change 不变），按钮与弹窗自制精美版，打开/关闭/选项
+   入场都有流畅过渡。歌词文件、翻译方式、服务商、语言/方言
+   四处统一；动态选项（文件列表）和程序改值都会同步按钮文字。 */
+(function () {
+  var pop = null, openFor = null, closeTimer = 0, openedAt = 0;
+  function reduced() {
+    return !!(window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+  function ensurePop() {
+    if (pop) return pop;
+    pop = document.createElement("div");
+    pop.className = "csel-pop";
+    pop.hidden = true;
+    pop.setAttribute("role", "listbox");
+    document.body.appendChild(pop);
+    document.addEventListener("pointerdown", function (e) {
+      if (openFor && !pop.contains(e.target) && !openFor.btn.contains(e.target)) closePop();
+    }, true);
+    document.addEventListener("keydown", function (e) {
+      if (!openFor) return;
+      if (e.key === "Escape") { var b = openFor.btn; closePop(); b.focus(); }
+      else if (e.key === "Tab") closePop(true);
+    });
+    window.addEventListener("resize", function () { closePop(true); });
+    window.addEventListener("scroll", function (e) {
+      /* 打开瞬间按钮聚焦/落位引发的滚动不算用户滚动，别误关 */
+      if (openFor && Date.now() - openedAt > 400 &&
+          e.target !== pop && !pop.contains(e.target)) closePop(true);
+    }, true);
+    pop.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp" &&
+          e.key !== "Home" && e.key !== "End") return;
+      e.preventDefault();
+      var opts = Array.prototype.slice.call(pop.querySelectorAll(".csel-opt:not([disabled])"));
+      if (!opts.length) return;
+      var cur = opts.indexOf(document.activeElement);
+      var next = e.key === "Home" ? 0
+        : e.key === "End" ? opts.length - 1
+        : cur < 0 ? 0
+        : Math.min(opts.length - 1, Math.max(0, cur + (e.key === "ArrowDown" ? 1 : -1)));
+      opts[next].focus();
+    });
+    return pop;
+  }
+  function closePop(instant) {
+    if (!openFor || !pop) return;
+    openFor.btn.setAttribute("aria-expanded", "false");
+    openFor = null;
+    if (instant || reduced()) {
+      pop.hidden = true;
+      pop.classList.remove("open", "closing");
+      return;
+    }
+    pop.classList.remove("open");
+    pop.classList.add("closing");
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(function () {
+      if (!openFor && pop) { pop.hidden = true; pop.classList.remove("closing"); }
+    }, 170);
+  }
+  function sync(entry) {
+    var opt = entry.sel.options[entry.sel.selectedIndex];
+    entry.label.textContent = opt ? opt.textContent.trim() : "";
+    entry.btn.hidden = !!entry.sel.hidden;
+  }
+  function build(entry) {
+    ensurePop();
+    pop.innerHTML = "";
+    if (entry.sel.id === "fileSwitch") pop.setAttribute("data-no-i18n", "");
+    else pop.removeAttribute("data-no-i18n");
+    var idx = 0;
+    function addOpt(opt) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "csel-opt" + (opt.selected ? " sel" : "");
+      b.setAttribute("role", "option");
+      b.setAttribute("aria-selected", opt.selected ? "true" : "false");
+      b.disabled = !!opt.disabled;
+      b.style.setProperty("--i", Math.min(idx++, 12));
+      b.innerHTML = '<svg class="csel-check" viewBox="0 0 24 24" fill="none" ' +
+        'stroke="currentColor" stroke-width="3" stroke-linecap="round" ' +
+        'stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg>' +
+        '<span class="csel-opt-txt"></span>';
+      b.querySelector(".csel-opt-txt").textContent = opt.textContent.trim();
+      b.addEventListener("click", function () {
+        if (entry.sel.value !== opt.value) {
+          entry.sel.value = opt.value;
+          entry.sel.dispatchEvent(new Event("input", { bubbles: true }));
+          entry.sel.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        sync(entry);
+        closePop();
+        try { entry.btn.focus({ preventScroll: true }); } catch (e) { entry.btn.focus(); }
+      });
+      pop.appendChild(b);
+    }
+    Array.prototype.forEach.call(entry.sel.children, function (node) {
+      if (node.tagName === "OPTGROUP") {
+        var g = document.createElement("div");
+        g.className = "csel-group";
+        g.textContent = node.label || "";
+        pop.appendChild(g);
+        Array.prototype.forEach.call(node.children, function (opt) {
+          if (opt.tagName === "OPTION") addOpt(opt);
+        });
+      } else if (node.tagName === "OPTION") addOpt(node);
+    });
+  }
+  function openPop(entry) {
+    ensurePop();
+    clearTimeout(closeTimer);
+    if (openFor && openFor !== entry) closePop(true);
+    build(entry);
+    openFor = entry;
+    openedAt = Date.now();
+    entry.btn.setAttribute("aria-expanded", "true");
+    var r = entry.btn.getBoundingClientRect();
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var w = Math.min(Math.max(r.width, 240), vw - 24);
+    pop.style.width = w + "px";
+    pop.hidden = false;
+    pop.classList.remove("closing", "open");
+    var maxH = Math.min(vh * 0.55, 440);
+    pop.style.maxHeight = maxH + "px";
+    var popH = Math.min(pop.scrollHeight, maxH);
+    var below = vh - r.bottom - 12, above = r.top - 12;
+    if (below >= Math.min(popH, 220) || below >= above) {
+      pop.classList.remove("up");
+      pop.style.top = (r.bottom + 6) + "px";
+      pop.style.maxHeight = Math.max(120, Math.min(maxH, below)) + "px";
+    } else {
+      pop.classList.add("up");
+      var h = Math.max(120, Math.min(popH, above));
+      pop.style.maxHeight = h + "px";
+      pop.style.top = Math.max(8, r.top - 6 - h) + "px";
+    }
+    pop.style.left = Math.min(Math.max(8, r.left), Math.max(8, vw - w - 8)) + "px";
+    var selOpt = pop.querySelector(".csel-opt.sel");
+    if (selOpt) {
+      pop.scrollTop = Math.max(0, selOpt.offsetTop - pop.clientHeight / 2 + selOpt.offsetHeight / 2);
+    } else pop.scrollTop = 0;
+    /* 下一帧再加 open，入场过渡才播得出来 */
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        if (openFor === entry) pop.classList.add("open");
+      });
+    });
+    setTimeout(function () {
+      if (openFor === entry) pop.classList.add("open");
+    }, 60);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("select"), function (sel) {
+    if (sel.dataset.csel) return;
+    sel.dataset.csel = "1";
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "csel-btn";
+    btn.dataset.for = sel.id || "";
+    if (sel.id === "fileSwitch") btn.setAttribute("data-no-i18n", "");
+    btn.setAttribute("aria-haspopup", "listbox");
+    btn.setAttribute("aria-expanded", "false");
+    if (sel.getAttribute("aria-label")) btn.setAttribute("aria-label", sel.getAttribute("aria-label"));
+    btn.innerHTML = '<span class="csel-label"></span>' +
+      '<svg class="csel-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="m6 9 6 6 6-6"/></svg>';
+    sel.parentNode.insertBefore(btn, sel.nextSibling);
+    sel.classList.add("csel-native");
+    sel.setAttribute("aria-hidden", "true");
+    sel.tabIndex = -1;
+    var entry = { sel: sel, btn: btn, label: btn.querySelector(".csel-label") };
+    btn.addEventListener("click", function () {
+      if (openFor === entry) closePop(); else openPop(entry);
+    });
+    btn.addEventListener("keydown", function (e) {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      e.preventDefault();
+      if (openFor !== entry) openPop(entry);
+      var opts = pop.querySelectorAll(".csel-opt:not([disabled])");
+      var target = pop.querySelector(".csel-opt.sel") || opts[0];
+      if (target) target.focus();
+    });
+    sel.addEventListener("change", function () { sync(entry); });
+    if (window.MutationObserver) {
+      new MutationObserver(function () {
+        sync(entry);
+        if (openFor === entry) build(entry);
+      }).observe(sel, { childList: true, subtree: true, characterData: true,
+        attributes: true, attributeFilter: ["hidden"] });
+    }
+    /* 程序改 .value（恢复配置等）不触发 change，拦截 setter 同步按钮 */
+    try {
+      var desc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(sel), "value");
+      if (desc && desc.get && desc.set) {
+        Object.defineProperty(sel, "value", {
+          configurable: true, enumerable: true,
+          get: function () { return desc.get.call(sel); },
+          set: function (v) { desc.set.call(sel, v); sync(entry); }
+        });
+      }
+    } catch (e) { /* 拦截失败也不影响下拉本身 */ }
+    if (sel.id) {
+      var lab = document.querySelector('label[for="' + sel.id + '"]');
+      if (lab) lab.addEventListener("click", function (e) {
+        e.preventDefault();
+        try { btn.focus({ preventScroll: true }); } catch (err) { btn.focus(); }
+        if (openFor !== entry) openPop(entry);
+      });
+    }
+    sync(entry);
+  });
 })();
 </script>
 <script>
