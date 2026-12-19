@@ -6065,10 +6065,27 @@
           inset 0 1px 0 rgba(255,255,255,.08);
         animation:llmSheetUp .38s cubic-bezier(.22,1,.36,1) both}
       .llm-box:not(.collapsed)::-webkit-scrollbar{display:none}
-      .llm-box:not(.collapsed)::before{
-        content:"";display:block;width:38px;height:5px;
-        margin:0 auto 12px;border-radius:999px;
-        background:rgba(255,255,255,.28)}
+      /* 小横条是真按钮：视觉仍是 38px 横条，点击区放大到
+         88×22 好点中；按下时横条变亮微沉，松开走与「完成」
+         相同的下滑淡出关闭动画，衔接不断。 */
+      .llm-sheet-handle{
+        appearance:none;-webkit-appearance:none;
+        display:block;width:88px;height:22px;
+        margin:-6px auto 1px;padding:0;position:relative;
+        background:transparent;border:0;cursor:pointer;
+        -webkit-tap-highlight-color:transparent}
+      .llm-sheet-handle::after{
+        content:"";position:absolute;left:50%;top:50%;
+        width:38px;height:5px;border-radius:999px;
+        background:rgba(255,255,255,.28);
+        transform:translate(-50%,-50%);
+        transition:background .16s ease,transform .16s ease,width .16s ease}
+      .llm-sheet-handle:active::after{
+        width:46px;background:rgba(255,255,255,.55);
+        transform:translate(-50%,-38%)}
+      .llm-sheet-handle:focus-visible{
+        outline:2px solid rgba(250,44,85,.75);outline-offset:2px;
+        border-radius:999px}
       @keyframes llmSheetUp{
         from{transform:translateY(56px);opacity:.35}
         to{transform:none;opacity:1}}
@@ -6080,7 +6097,7 @@
           border-bottom:1px solid rgba(255,255,255,.12) !important;
           transform:translate(-50%,-50%);
           animation:llmSheetPop .30s cubic-bezier(.22,1,.36,1) both}
-        .llm-box:not(.collapsed)::before{display:none}
+        .llm-sheet-handle{display:none}
         @keyframes llmSheetPop{
           from{transform:translate(-50%,-46.5%) scale(.985);opacity:.35}
           to{transform:translate(-50%,-50%) scale(1);opacity:1}}
@@ -6195,7 +6212,7 @@
       .llm-box .vault-row .btn{width:auto !important;min-height:38px;
         padding:7px 16px;border-radius:999px}
       /* 弹窗过渡：内容错落淡入，关闭时抽屉下滑+遮罩淡出 */
-      .llm-box:not(.collapsed)>*:not(.llm-sheet-head){
+      .llm-box:not(.collapsed)>*:not(.llm-sheet-head):not(.llm-sheet-handle){
         animation:llmSheetItem .36s cubic-bezier(.22,1,.36,1) both}
       .llm-box:not(.collapsed)>*:nth-child(3){animation-delay:.03s}
       .llm-box:not(.collapsed)>*:nth-child(4){animation-delay:.06s}
@@ -6224,7 +6241,8 @@
       }
       @media (prefers-reduced-motion: reduce){
         .llm-sheet-backdrop,.llm-box:not(.collapsed),.llm-box:not(.collapsed)>*{animation:none}
-        .llm-box input,.llm-box select,.llm-advanced>summary::after{
+        .llm-box input,.llm-box select,.llm-advanced>summary::after,
+        .llm-sheet-handle::after{
           transition:none}
       }
 
@@ -6607,6 +6625,7 @@
               </label>
               <div class="llm-sheet-backdrop" id="llmSheetBackdrop" hidden></div>
               <div class="llm-box collapsed" id="llmBox" role="dialog" aria-modal="true" aria-label="大模型设置">
+                <button class="llm-sheet-handle" id="llmSheetHandle" type="button" aria-label="关闭大模型设置" title="关闭"></button>
                 <div class="llm-sheet-head">
                   <strong>大模型设置</strong>
                   <span class="llm-sheet-sub">填好自动加密保存在本机</span>
@@ -26876,6 +26895,8 @@ $("llmTopBtn").addEventListener("click", function () {
   syncTransModeUI();
 });
 $("llmCollapseBtn").addEventListener("click", closeLlmSheetAnimated);
+/* 点顶部小横条关闭：与「完成」/遮罩/Esc 同一条下滑淡出动画 */
+$("llmSheetHandle").addEventListener("click", closeLlmSheetAnimated);
 $("llmSheetBackdrop").addEventListener("click", closeLlmSheetAnimated);
 document.addEventListener("keydown", function (e) {
   if (e.key !== "Escape") return;
