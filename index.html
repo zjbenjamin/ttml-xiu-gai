@@ -6310,6 +6310,20 @@
           transition:none}
         .csel-pop.open .csel-opt{animation:none}
       }
+
+      /* ---- 隐藏侧边滚动条（2026-12-19）----
+         页面与所有边框/弹窗/下拉只隐藏滚动条外观，
+         overflow 与触摸、滚轮、键盘滚动行为全部保留。 */
+      html,body,*{
+        scrollbar-width:none !important;
+        -ms-overflow-style:none !important}
+      html::-webkit-scrollbar,body::-webkit-scrollbar,
+      *::-webkit-scrollbar{
+        width:0 !important;height:0 !important;
+        display:none !important}
+      *::-webkit-scrollbar-thumb,*::-webkit-scrollbar-track,
+      *::-webkit-scrollbar-corner{
+        background:transparent !important;border:0 !important}
     </style>
   </head>
   <body>
