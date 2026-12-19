@@ -6188,6 +6188,36 @@
         #previewPanel .song-meta .sm-toggle{transition:none}
       }
 
+      /* ---- 元数据长歌名防竖排（2026-12-19）----
+         展开时「已识别」徽章与收起按钮若与封面、文字同排，
+         长歌名/专辑会被挤成一列。给文字区保底宽度，空间不够
+         时徽章和按钮整组换到下一行并与文字左对齐；收起态
+         仍保持封面、歌名、展开按钮同排。歌名完整显示不截断。 */
+      #previewPanel .song-meta .sm-head{align-items:flex-start}
+      #previewPanel .song-meta .sm-cover{flex:none}
+      #previewPanel .song-meta .sm-main{
+        flex:1 1 240px;min-width:min(240px,calc(100% - 70px))}
+      #previewPanel .song-meta.sm-collapsed .sm-main{
+        flex:1 1 0;min-width:0}
+      #previewPanel .song-meta .sm-title,
+      #previewPanel .song-meta .sm-sub{
+        overflow-wrap:break-word;word-break:normal;hyphens:none}
+      #previewPanel .song-meta .sm-badge{margin-left:auto}
+      @media (max-width:560px){
+        #previewPanel .song-meta:not(.sm-collapsed) .sm-main{
+          flex-basis:calc(100% - 64px);min-width:0}
+        #previewPanel .song-meta:not(.sm-collapsed) .sm-badge,
+        #previewPanel .song-meta:not(.sm-collapsed) .sm-toggle{order:3}
+        #previewPanel .song-meta:not(.sm-collapsed) .sm-badge{
+          margin-left:64px}
+      }
+      @media (max-width:380px){
+        #previewPanel .song-meta:not(.sm-collapsed) .sm-main{
+          flex-basis:calc(100% - 59px)}
+        #previewPanel .song-meta:not(.sm-collapsed) .sm-badge{
+          margin-left:59px}
+      }
+
       /* ---- 歌词板标签按钮重做（2026-12-19）----
          去掉黄色 emoji，改细线 SVG 标签图标 + 状态圆点：
          安静雾白小胶囊与歌词板标签同规格，开启时带封面
