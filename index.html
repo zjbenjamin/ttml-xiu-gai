@@ -30055,7 +30055,21 @@ function ghReleaseName(name) {
   var meta = ghSongMeta(name);
   return meta.artist ? meta.title + " - " + meta.artist : meta.title;
 }
-function ghReleaseBody(gh, parts, path, name, contributor) {
+function ghOverwriteStamp() {
+  /* 北京时间覆盖时间，写进发行说明留档 */
+  try {
+    return new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai",
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit",
+      hour12: false }).format(new Date()).replace(/\//g, "-");
+  } catch (e) { return new Date().toISOString().slice(0, 19).replace("T", " "); }
+}
+function ghOverwriteLogLines(body) {
+  return String(body || "").split(/\r?\n/).filter(function (l) {
+    return /^[-*]?\s*覆盖更新[:：]/.test(l.trim());
+  }).map(function (l) { return l.trim().replace(/^[-*]\s*/, ""); });
+}
+function ghReleaseBody(gh, parts, path, name, contributor, overwriteLines) {
   var meta = ghSongMeta(name);
   var full = ghReleaseName(name);
   var fileUrl = "https://github.com/" + parts.owner + "/" + parts.repo +
@@ -30079,7 +30093,11 @@ function ghReleaseBody(gh, parts, path, name, contributor) {
     "---\n\n" +
     "附件即歌词文件，下载后导入支持 TTML 的播放器（如光锥音乐）即可使用。" +
     (contributor ? "感谢 @" + contributor + " 的贡献。" : "") +
-    "想贡献你的歌词：打开 [TTML 修改](https://zjbenjamin.github.io/ttml-xiu-gai/)，登录 GitHub 后一键贡献即可。";
+    "想贡献你的歌词：打开 [TTML 修改](https://zjbenjamin.github.io/ttml-xiu-gai/)，登录 GitHub 后一键贡献即可。" +
+    ((overwriteLines && overwriteLines.length)
+      ? "\n\n---\n\n【覆盖记录】\n" +
+        overwriteLines.map(function (l) { return "- " + l; }).join("\n")
+      : "");
 }
 function ghSafeAssetName(name) {
   /* GitHub sanitizes non-ASCII asset names (情蛊… -> -.TTML.ttml),
@@ -30090,6 +30108,10 @@ function ghSafeAssetName(name) {
   safe = safe.replace(/-+(\.ttml)$/i, "$1");
   if (!/\.ttml$/i.test(safe)) safe = (safe || "lyrics") + ".ttml";
   if (/^(ttml)?\.ttml$/i.test(safe)) safe = "lyrics.ttml";
+  /* 原文件名全是非 ASCII 时安全名可能只剩尾随数字（如「… 2」-> 2.ttml），
+     这种名字看不出是哪首歌，改用带哈希的 lyrics 名；label 仍是原文件名。 */
+  if (!/[A-Za-z]/.test(safe.replace(/\.ttml$/i, "")))
+    safe = "lyrics-" + ghHashKey(name) + ".ttml";
   return safe;
 }
 async function ghUploadReleaseAsset(gh, parts, releaseId, name, text) {
@@ -30240,7 +30262,6 @@ async function ghPublishRelease(gh, parts, path, text, name, opts) {
       contributor = (me && me.login) || "";
     } catch (e) { /* credit is best-effort */ }
   }
-  var body = ghReleaseBody(gh, parts, path, name, contributor);
   var rels = await ghListReleases(gh, parts);
   var existing = ghFindExistingRelease(rels, name, meta);
   var reused = !!existing, recoveredExisting = false;
@@ -30275,7 +30296,9 @@ async function ghPublishRelease(gh, parts, path, text, name, opts) {
             method: "POST",
             body: {
               tag_name: tag, target_commitish: gh.branch,
-              name: ghReleaseName(name), body: body, draft: false, prerelease: false
+              name: ghReleaseName(name),
+              body: ghReleaseBody(gh, parts, path, name, contributor),
+              draft: false, prerelease: false
             },
             action: "创建发行版"
           });
@@ -30324,12 +30347,18 @@ async function ghPublishRelease(gh, parts, path, text, name, opts) {
     };
   }
   if (reused) {
-    /* Refresh title/notes (source credit) on the reused release. */
+    /* 覆盖已有发行版：标题保持原来的不改（不加尾随序号、不按新
+       命名重算），说明刷新并自动注明本次覆盖日期时间，历次覆盖
+       记录一并保留。 */
     try {
+      var logLines = ghOverwriteLogLines(existing.body);
+      var stampLine = "覆盖更新：" + ghOverwriteStamp() + "（北京时间）" +
+        (contributor ? "，由 @" + contributor : "") + " 覆盖替换歌词文件「" + name + "」";
+      if (logLines.indexOf(stampLine) < 0) logLines.push(stampLine);
       existing = await ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) + "/" +
         encodeURIComponent(parts.repo) + "/releases/" + existing.id, {
           method: "PATCH",
-          body: { name: ghReleaseName(name), body: body },
+          body: { body: ghReleaseBody(gh, parts, path, name, contributor, logLines) },
           action: "更新发行版"
         }) || existing;
     } catch (e) { /* keep the existing release as-is */ }
@@ -30526,6 +30555,8 @@ function ghPrBody(gh, login, path, name, replaceOlds) {
     ghMdEscape(meta.title) + " |\n" +
     (meta.artist ? "| 🌟 歌手 | " + ghMdEscape(meta.artist) + " |\n" : "") +
     "| 📄 文件 | `" + path.replace(/`/g, "") + "` |\n" +
+    "\n\n覆盖更新：" + ghOverwriteStamp() + "（北京时间）由 @" + login +
+    " 覆盖替换，保留原文件名「" + name + "」。" +
     (olds.length ? "\n\n同歌覆盖替换：本 PR 已删除仓库旧文件 " +
       olds.map(function (n) { return "「" + n + "」"; }).join("、") +
       "，只保留「歌名 - 歌手」命名，可自动审核合并。\n" : "") +
@@ -30748,7 +30779,7 @@ async function ghCheckDuplicate(gh, parts, name, text) {
   });
   var identical = false, canonical = hits.filter(function (h) {
     return h.item.name === name;
-  })[0];
+  })[0] || hits[0];
   if (canonical) {
     try {
       var oldText = await ghFetchFileText(gh, parts, canonical.item);
@@ -30794,9 +30825,16 @@ async function ghSaveToRepoInner() {
     var text = buildExport(file, options()).text;
     setGhStatus("正在查仓库里有没有同一首歌 …");
     var dup = await ghCheckDuplicate(gh, parts, name, text);
+    if (dup && dup.item && dup.item.name && dup.item.name !== name) {
+      /* 覆盖保留原有歌名/歌手文件名：沿用仓库里原文件的文件名
+         写入，不按本次载入名重命名（避免多出尾随序号之类），
+         其余疑似同名旧文件才清理。 */
+      name = dup.item.name;
+      path = (gh.dir ? gh.dir + "/" : "") + name;
+    }
     var replaceOlds = dup ? dup.items.map(function (h) { return h.item; })
       .filter(function (it) { return it.name !== name; }) : [];
-    if (dup && dup.identical && dup.item.name === name) {
+    if (dup && dup.identical) {
       /* 内容相同不等于发行版已发：上一轮可能正卡在发行版这步。
          不再直接返回，顺手确认/补发发行版（附件已在则不删不重传）。 */
       var sameRepoUrl = ghRepoFileUrl(gh, parts, path);
@@ -30845,7 +30883,7 @@ async function ghSaveToRepoInner() {
       /* 同文件名/疑似同名一律自动覆盖替换，不再弹窗问：
          新文件写正版命名，旧文件随后删除，只留一份。 */
       setGhStatus("仓库里已有这首歌（" + dup.reason + "）：「" +
-        dup.item.name + "」，自动覆盖替换为「" + name + "」 …");
+        dup.item.name + "」，保留原文件名自动覆盖 …");
     }
     var out = null, directErr = null;
     try {
