@@ -6070,6 +6070,114 @@
         border-top:1px solid rgba(255,255,255,.08)}
       #previewPanel.immersive .song-meta{background:transparent;border:none;box-shadow:none}
 
+      /* ---- 元数据框再精细化：去框中框（2026-12-19）----
+         截图里歌词板外框内又套一层玻璃卡、双边框贴得很近，
+         封面又比三行文字矮一截，显得不精细。现去掉内层卡的
+         底色/边框/阴影/毛玻璃，元数据直接坐在板头上，只在
+         下方留一条发丝分隔线；封面放大到与文字块等高，标题
+         与艺人/专辑层级拉开，左右边距与快捷条、操控台对齐。
+         只动板顶元数据区，不动歌词行与逐字动画。 */
+      #previewPanel:has(> .song-meta:not([hidden])) .pv-head{padding:18px 20px 0}
+      #previewPanel .song-meta{
+        margin:6px 20px 8px;padding:8px 0 12px;border-radius:0;
+        background:transparent !important;background-image:none !important;
+        border:0 !important;border-bottom:1px solid rgba(255,255,255,.07) !important;
+        box-shadow:none !important;
+        backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+      #previewPanel .song-meta.sm-collapsed{padding:6px 0 10px}
+      #previewPanel .song-meta .sm-head{gap:14px;row-gap:10px;align-items:center}
+      #previewPanel .song-meta .sm-main{flex:1 1 0;min-width:0}
+      #previewPanel .song-meta .sm-cover{
+        width:56px;height:56px;border-radius:15px;border:0;
+        box-shadow:0 10px 24px -10px rgba(0,0,0,.65),
+          inset 0 0 0 1px rgba(255,255,255,.08) !important}
+      #previewPanel .song-meta.sm-collapsed .sm-cover{
+        width:52px;height:52px;border-radius:14px}
+      #previewPanel .song-meta .sm-title{
+        display:block;font-size:16px;font-weight:600;
+        letter-spacing:-.01em;line-height:1.32}
+      #previewPanel .song-meta .sm-sub{
+        display:block;margin-top:3px;font-size:12.5px;font-weight:500;
+        letter-spacing:.01em;line-height:1.5;color:rgba(255,255,255,.54)}
+      #previewPanel .song-meta .sm-grid{margin-top:12px}
+      #previewPanel .song-meta .sm-grid .chip{
+        padding:4px 9px;background:rgba(255,255,255,.055);
+        border-color:rgba(255,255,255,.06);color:rgba(255,255,255,.78)}
+      #previewPanel .song-meta .sm-lyrics{
+        margin-top:12px;padding-top:10px;
+        border-top:1px solid rgba(255,255,255,.07)}
+      /* 元数据框颜色统一：只用白/灰单色系。原先已识别徽章绿、
+         Hi-Res 橙、主按钮蓝灰、普通 chip 灰，展开后一排杂色；
+         现徽章/展开钮/chip 同底同边同字色，重点档位只靠底色
+         深一档区分，不再用色相；主操作白底黑字，其余灰底白字。
+         封面图本身与全景声黑白标志不动。 */
+      #previewPanel .song-meta{
+        --sm-ink:#fff;--sm-ink-2:rgba(255,255,255,.54);
+        --sm-fill:rgba(255,255,255,.07);
+        --sm-fill-strong:rgba(255,255,255,.13);
+        --sm-line:rgba(255,255,255,.08);color:var(--sm-ink)}
+      #previewPanel .song-meta .sm-title{color:var(--sm-ink)}
+      #previewPanel .song-meta .sm-sub{color:var(--sm-ink-2)}
+      #previewPanel .song-meta .sm-badge,
+      #previewPanel .song-meta .sm-toggle,
+      #previewPanel .song-meta .sm-grid .chip{
+        background:var(--sm-fill) !important;background-image:none !important;
+        border:1px solid var(--sm-line) !important;
+        color:rgba(255,255,255,.78) !important;box-shadow:none !important}
+      #previewPanel .song-meta .sm-toggle:hover{
+        background:var(--sm-fill-strong) !important;color:#fff !important}
+      #previewPanel .song-meta .sm-grid .chip.hot{
+        background:var(--sm-fill-strong) !important;
+        border-color:var(--sm-line) !important;color:#fff !important}
+      #previewPanel .song-meta .sm-grid .atmos-layout{color:var(--sm-ink-2)}
+      #previewPanel .song-meta .sm-lkind{color:var(--sm-ink)}
+      #previewPanel .song-meta .sm-lnote{color:var(--sm-ink-2)}
+      #previewPanel .song-meta .btn{
+        background:var(--sm-fill) !important;background-image:none !important;
+        border:1px solid var(--sm-line) !important;
+        color:rgba(255,255,255,.85) !important;box-shadow:none !important}
+      #previewPanel .song-meta .btn:hover{
+        background:var(--sm-fill-strong) !important;color:#fff !important}
+      #previewPanel .song-meta .btn.primary{
+        background:#fff !important;background-image:none !important;
+        border-color:transparent !important;color:#111 !important}
+      #previewPanel .song-meta .btn.primary:hover{background:#e9e9ec !important}
+      #previewPanel .song-meta .btn.ghost{background:transparent !important}
+      #previewPanel .song-meta pre{
+        background:rgba(0,0,0,.28);border:1px solid var(--sm-line);
+        color:rgba(255,255,255,.82)}
+      #previewPanel .song-meta .sm-cover,
+      #previewPanel .pv-cover{
+        background:#232429 !important;background-image:none !important;
+        color:rgba(255,255,255,.55)}
+      #previewPanel .pv-meta b{color:#fff}
+      #previewPanel .pv-meta span{color:rgba(255,255,255,.54)}
+      #previewPanel .song-meta .sm-cover:focus-visible,
+      #previewPanel .song-meta .sm-toggle:focus-visible,
+      #previewPanel .song-meta .btn:focus-visible{
+        outline:2px solid rgba(255,255,255,.7);outline-offset:2px}
+      #previewPanel .pv-cover{
+        border:0;border-radius:15px;
+        box-shadow:0 10px 24px -10px rgba(0,0,0,.65),
+          inset 0 0 0 1px rgba(255,255,255,.08) !important}
+      #previewPanel.immersive .song-meta{
+        margin:0 auto;padding:0 20px 2px;border-bottom:0 !important}
+      @media (max-width:560px){
+        #previewPanel:has(> .song-meta:not([hidden])) .pv-head{padding:16px 18px 0}
+        #previewPanel .song-meta{margin:4px 18px 6px}
+        #previewPanel .song-meta .sm-head{gap:12px;row-gap:9px}
+        #previewPanel .song-meta .sm-cover{width:52px;height:52px;border-radius:14px}
+        #previewPanel .song-meta.sm-collapsed .sm-cover{width:48px;height:48px;border-radius:13px}
+        #previewPanel .song-meta .sm-badge{margin-left:64px}
+      }
+      @media (max-width:380px){
+        #previewPanel .song-meta .sm-head{gap:11px}
+        #previewPanel .song-meta .sm-cover{width:48px;height:48px;border-radius:13px}
+        #previewPanel .song-meta.sm-collapsed .sm-cover{width:44px;height:44px;border-radius:12px}
+        #previewPanel .song-meta .sm-title{font-size:15.5px}
+        #previewPanel .song-meta .sm-badge{margin-left:59px}
+      }
+
       /* ---- 元数据框展开/收起过渡（2026-12-19）----
          高度、内边距、封面尺寸与详情淡入淡出由 JS 用 WAAPI
          同步驱动（applySongMetaCollapsed），展开和隐藏都流畅；
