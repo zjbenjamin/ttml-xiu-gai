@@ -5623,6 +5623,240 @@
         .gh-repo-ic{width:38px;height:38px;border-radius:12px}
         .gh-repo-head .gh-repo-titles b{font-size:16px}
       }
+
+      /* ---- 三板块美化：对轴 / 注音翻译开关 / 注音语言 ----
+         与一键贡献同调：深灰分组卡、红图标块、白主按钮、
+         状态圆点条；边框四边均匀、无边缘高光、无渐变色块。 */
+      #audioPanel .ctrl-sec{font-size:15px;font-weight:750;color:#fff;
+        letter-spacing:-.01em;margin:24px 0 12px;gap:10px}
+      #audioPanel .ctrl-sec::before{content:"";flex:none;width:3px;height:16px;
+        border-radius:999px;background:#fa2c55}
+      #audioPanel .ctrl-sec::after{background:rgba(255,255,255,.08) !important}
+      #audioPanel .ctrl-sec.merged-sec{margin-top:22px}
+
+      /* 歌曲文件辅助对时间轴 */
+      #audioPanel .audio-head{display:grid !important;
+        grid-template-columns:42px minmax(0,1fr) auto;
+        column-gap:12px;row-gap:2px;align-items:center}
+      #audioPanel .audio-ic{grid-row:1;align-self:start;width:42px;height:42px;
+        border-radius:13px;display:inline-flex;align-items:center;
+        justify-content:center;background:#fa2c55;color:#fff}
+      #audioPanel .audio-ic svg{width:22px;height:22px;display:block}
+      #audioPanel .audio-head h2{grid-column:2;font-size:16px;white-space:nowrap;font-weight:750;
+        line-height:1.25;color:#fff;letter-spacing:-.01em;margin:0}
+      #audioPanel .audio-head .a-name{grid-column:2/-1;font-size:14px;font-weight:650;
+        line-height:1.4;color:#fff;overflow-wrap:anywhere;margin-top:3px}
+      #audioPanel .audio-head .a-meta{grid-column:2;font-size:11.5px;white-space:nowrap;line-height:1.5;
+        color:rgba(235,235,245,.52);overflow-wrap:anywhere}
+      #audioPanel .audio-head .spacer{display:none}
+      #audioPanel #audioPick2{grid-column:3;grid-row:1;align-self:center;
+        height:38px;min-height:38px;padding:0 13px;border-radius:999px;
+        background:#fff !important;color:#000 !important;
+        border:1px solid transparent !important;box-shadow:none !important;
+        font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}
+      #audioPanel #audioRemove{grid-column:3;grid-row:3;align-self:center;
+        justify-self:end;min-height:30px;padding:0 8px;font-size:13px;
+        font-weight:650;color:#fa2c55 !important;background:transparent !important;
+        border:1px solid transparent !important;box-shadow:none !important}
+      #audioPanel .audio-empty{margin-top:14px;padding:12px 14px;border-radius:14px;
+        background:#2c2c2e;font-size:13px;color:rgba(235,235,245,.62)}
+      #audioPanel .audio-controls.audio-tools{display:grid !important;
+        grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;
+        margin-top:14px;padding:12px;border-radius:16px;
+        background:#2c2c2e !important;border:1px solid transparent !important;
+        box-shadow:none !important}
+      #audioPanel #audioJumpLine{height:46px;min-height:46px;padding:0 18px;
+        border-radius:999px;background:#fff !important;color:#000 !important;
+        border:1px solid transparent !important;box-shadow:none !important;
+        font-size:14px;font-weight:700;white-space:nowrap}
+      #audioPanel #audioJumpLine .jump-hint{color:#fa2c55;font-weight:800}
+      #audioPanel .audio-tools .tcode{grid-column:2;grid-row:1;margin:0;padding:9px 13px;border-radius:999px;
+        background:#1c1c1e;color:rgba(235,235,245,.58);font-size:12px;
+        font-variant-numeric:tabular-nums;white-space:nowrap}
+      #audioPanel .audio-tools .tcode b{color:#fff;font-weight:650}
+      #audioPanel .audio-sync{grid-column:1/-1;grid-row:2;display:flex;align-items:center;
+        gap:12px;margin:0;padding:11px 13px;border-radius:12px;
+        background:#1c1c1e;font-size:13.5px;font-weight:600;
+        color:rgba(235,235,245,.86);cursor:pointer}
+      #audioPanel .audio-sync span{order:1;flex:1;min-width:0}
+      #audioPanel .audio-sync input{order:2}
+      #audioPanel .audio-err{margin-top:10px;padding:11px 14px;border-radius:14px;
+        background:rgba(250,44,85,.14);color:#ffb3c2;font-size:13px;line-height:1.55}
+      #audioPanel #audioReselect{margin-top:10px !important;height:42px;
+        min-height:42px;padding:0 18px;border-radius:999px;
+        background:#2c2c2e !important;color:#fff !important;
+        border:1px solid transparent !important;font-weight:650;cursor:pointer}
+
+      /* 快捷开关：两列等宽，不再大小不一 */
+      #audioPanel .presetrow:not(#llmTierRow){display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+      #audioPanel .presetrow:not(#llmTierRow) .plabel{grid-column:1/-1;
+        width:auto;font-size:12.5px;font-weight:650;
+        color:rgba(235,235,245,.52);margin:0 0 2px}
+      #audioPanel .presetrow:not(#llmTierRow) .preset{height:44px;min-height:44px;
+        padding:0 10px;border-radius:14px;background:#2c2c2e !important;
+        color:rgba(235,235,245,.86) !important;
+        border:1px solid transparent !important;box-shadow:none !important;
+        font-size:13.5px;font-weight:650;white-space:nowrap}
+      #audioPanel .presetrow:not(#llmTierRow) .preset:hover{
+        background:#3a3a3c !important;transform:none}
+      #audioPanel .presetrow:not(#llmTierRow) .preset.on{
+        background:#fff !important;color:#000 !important}
+
+      /* 注音和翻译开关区 */
+      #audioPanel .comp-note,#audioPanel .comp-summary{
+        display:flex;gap:9px;align-items:flex-start;margin:0 0 12px;
+        padding:12px 14px;border-radius:14px;background:#2c2c2e;
+        font-size:12.5px;line-height:1.55;color:rgba(235,235,245,.66)}
+      #audioPanel .comp-note::before{content:"i";flex:none;width:17px;height:17px;
+        margin-top:1px;border-radius:50%;background:#3a3a3c;color:#fff;
+        font-size:11px;font-weight:750;font-style:italic;
+        display:inline-flex;align-items:center;justify-content:center}
+      #audioPanel .comp-summary{margin:12px 0 0}
+      #audioPanel .comp-summary:empty{display:none}
+      #audioPanel .comp-summary b{color:#fff}
+      #audioPanel .compgrid{gap:10px;margin-top:0}
+      #audioPanel .comp{padding:16px;border-radius:18px;
+        background:#2c2c2e !important;background-image:none !important;
+        border:1px solid transparent !important;box-shadow:none !important}
+      #audioPanel .comp.off,#audioPanel .comp.removing{
+        background:#1c1c1e !important;
+        border:1px dashed rgba(255,255,255,.16) !important}
+      #audioPanel .comp .comp-top{display:flex;align-items:center;gap:10px;
+        flex-wrap:nowrap;min-width:0}
+      #audioPanel .comp-ic{flex:none;width:36px;height:36px;border-radius:11px;
+        display:inline-flex;align-items:center;justify-content:center;
+        background:#fa2c55;color:#fff;font-size:15px;font-weight:750}
+      #audioPanel .comp.off .comp-ic{background:#3a3a3c;
+        color:rgba(235,235,245,.55)}
+      #audioPanel .comp .comp-switch{display:flex;align-items:center;gap:10px;
+        cursor:pointer;min-width:0}
+      #audioPanel .comp .comp-top b{font-size:16px;font-weight:750;color:#fff;
+        white-space:nowrap}
+      #audioPanel .comp .comp-state{margin-left:auto;flex:none;
+        display:inline-flex;align-items:center;gap:6px;
+        padding:4px 10px;border-radius:999px;
+        background:rgba(48,209,88,.15) !important;
+        color:#30d158 !important;border:1px solid transparent !important;
+        box-shadow:none !important;font-size:11.5px;font-weight:700;white-space:nowrap}
+      #audioPanel .comp .comp-state::before{content:"";width:6px;height:6px;
+        border-radius:50%;background:currentColor}
+      #audioPanel .comp.off .comp-state,#audioPanel .comp.removing .comp-state{
+        background:rgba(255,159,10,.15) !important;color:#ff9f0a !important}
+      #audioPanel .comp.empty .comp-state{
+        background:#3a3a3c !important;color:rgba(235,235,245,.58) !important}
+      #audioPanel .comp:has(.comp-switch input:not(:checked)) .comp-state{
+        background:rgba(255,159,10,.15) !important;color:#ff9f0a !important}
+      #audioPanel .comp .comp-meta{display:flex;align-items:center;gap:10px;
+        flex-wrap:wrap;margin-top:12px;min-width:0}
+      #audioPanel .comp .comp-desc{font-size:12.5px;line-height:1.5;
+        color:rgba(235,235,245,.58);margin-top:0}
+      #audioPanel .comp:not(.primary) .comp-desc{display:block;margin-top:10px}
+      #audioPanel .comp .comp-cnt{margin-left:auto;flex:none;
+        padding:3px 10px;border-radius:999px;background:#3a3a3c;
+        color:#fff;font-size:12px;font-weight:650;
+        font-variant-numeric:tabular-nums;white-space:nowrap}
+      #audioPanel .comp:not(.primary) .comp-cnt{display:inline-block;align-self:flex-start;
+        margin:10px 0 0}
+      #audioPanel .comp .comp-actions{display:block;margin-top:14px}
+      #audioPanel .comp-overwrite{width:100%;height:50px;min-height:50px;
+        padding:0 18px;border-radius:999px;
+        background:#fff !important;color:#000 !important;
+        border:1px solid transparent !important;box-shadow:none !important;
+        font-size:15px;font-weight:750}
+      #audioPanel .comp-overwrite:hover:not(:disabled){
+        background:#f2f2f7 !important;filter:none}
+      #audioPanel .comp-overwrite:disabled{background:#3a3a3c !important;
+        color:rgba(235,235,245,.42) !important;opacity:1;filter:none;
+        cursor:not-allowed}
+      #audioPanel .comp .trans-progress{margin-top:12px}
+      #audioPanel .comp .trans-progress .bar{height:5px;border-radius:999px;
+        background:#3a3a3c;overflow:hidden}
+      #audioPanel .comp .trans-progress .bar i{background:#fa2c55}
+
+      /* 开关统一：红开灰关、无光晕（成分/自动高亮/声调） */
+      #audioPanel .comp input[type="checkbox"],
+      #audioPanel .audio-sync input[type="checkbox"],
+      #audioPanel .tone-row input[type="checkbox"]{
+        appearance:none;-webkit-appearance:none;flex:none;
+        width:46px;height:28px;min-height:0;margin:0;padding:0;
+        border-radius:999px;background:#48484a !important;
+        border:1px solid transparent !important;box-shadow:none !important;
+        position:relative;cursor:pointer;accent-color:auto;
+        transition:background .2s ease}
+      #audioPanel .comp input[type="checkbox"]::after,
+      #audioPanel .audio-sync input[type="checkbox"]::after,
+      #audioPanel .tone-row input[type="checkbox"]::after{
+        content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;
+        border-radius:50%;background:#fff;
+        box-shadow:0 1px 3px rgba(0,0,0,.35);
+        transition:transform .22s ease}
+      #audioPanel .comp input[type="checkbox"]:checked,
+      #audioPanel .audio-sync input[type="checkbox"]:checked,
+      #audioPanel .tone-row input[type="checkbox"]:checked{
+        background:#fa2c55 !important;border-color:transparent !important;
+        box-shadow:none !important}
+      #audioPanel .comp input[type="checkbox"]:checked::after,
+      #audioPanel .audio-sync input[type="checkbox"]:checked::after,
+      #audioPanel .tone-row input[type="checkbox"]:checked::after{
+        transform:translateX(18px)}
+      #audioPanel .comp input[type="checkbox"]:focus-visible,
+      #audioPanel .audio-sync input[type="checkbox"]:focus-visible,
+      #audioPanel .tone-row input[type="checkbox"]:focus-visible{
+        outline:2px solid rgba(255,255,255,.55);outline-offset:2px}
+
+      /* 注音语言区 */
+      #audioPanel .roman-lang-box{padding:16px;border-radius:18px;margin-top:0;
+        background:#2c2c2e !important;background-image:none !important;
+        border:1px solid transparent !important;box-shadow:none !important}
+      #audioPanel .roman-lang-box>.t-hint{margin:0 0 14px;font-size:12.5px;
+        line-height:1.55;color:rgba(235,235,245,.58)}
+      #audioPanel .roman-lang-box .field{margin-top:0}
+      #audioPanel .roman-lang-box .field label{font-size:13px;font-weight:650;
+        color:rgba(235,235,245,.86);margin-bottom:8px}
+      #audioPanel #romanLangMode{width:100%;box-sizing:border-box;
+        height:54px;min-height:54px;padding:0 46px 0 16px;
+        border-radius:14px;background-color:#3a3a3c !important;
+        border:1px solid transparent !important;box-shadow:none !important;
+        color:#fff !important;font-size:16px;font-weight:650;cursor:pointer;
+        appearance:none;-webkit-appearance:none;
+        background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ebebf5' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+        background-repeat:no-repeat !important;
+        background-position:right 16px center !important;
+        background-size:16px !important}
+      #audioPanel #romanLangMode:focus{
+        border-color:rgba(250,44,85,.55) !important;outline:none}
+      #audioPanel #romanLangDetected{display:flex;align-items:flex-start;gap:9px;
+        margin-top:10px;padding:12px 14px;border-radius:12px;
+        background:#1c1c1e;font-size:13px;line-height:1.55;
+        color:rgba(235,235,245,.82)}
+      #audioPanel #romanLangDetected::before{content:"";flex:none;width:8px;
+        height:8px;margin-top:6px;border-radius:50%;background:#30d158;
+        box-shadow:0 0 0 4px rgba(48,209,88,.16)}
+      #audioPanel .tone-row{display:flex;align-items:center;gap:12px;
+        margin:10px 0 0;padding:13px 14px;border-radius:12px;
+        background:#1c1c1e;cursor:pointer}
+      #audioPanel .tone-txt{flex:1;min-width:0;font-size:14px;font-weight:650;
+        color:#fff;line-height:1.35}
+      #audioPanel .tone-txt small{display:block;margin-top:2px;
+        font-size:12px;font-weight:500;color:rgba(235,235,245,.52)}
+      @media (max-width:380px){
+        #audioPanel .audio-ic{width:38px;height:38px;border-radius:12px}
+        #audioPanel .audio-head{grid-template-columns:38px minmax(0,1fr) auto;
+          column-gap:10px}
+        #audioPanel .audio-head h2{font-size:16px}
+        #audioPanel #audioPick2{padding:0 13px;font-size:13px}
+        #audioPanel .comp{padding:14px}
+        #audioPanel .roman-lang-box{padding:14px}
+      }
+      @media (prefers-reduced-motion:reduce){
+        #audioPanel .comp input[type="checkbox"],
+        #audioPanel .comp input[type="checkbox"]::after,
+        #audioPanel .audio-sync input[type="checkbox"],
+        #audioPanel .audio-sync input[type="checkbox"]::after,
+        #audioPanel .tone-row input[type="checkbox"],
+        #audioPanel .tone-row input[type="checkbox"]::after{
+          transition-duration:.01s}}
     </style>
   </head>
   <body>
@@ -5798,6 +6032,7 @@
         <div class="grid">
           <aside class="panel audio-panel merged-panel" id="audioPanel">
           <div class="audio-head">
+            <span class="audio-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg></span>
             <h2>歌曲文件辅助对时间轴</h2>
             <span class="a-name" id="audioName" hidden></span>
             <span class="a-meta" id="audioMeta" hidden></span>
@@ -5832,7 +6067,7 @@
             <p class="comp-note">开关只管显示和导出，关了数据也在。新的生成成功才盖掉旧的，盖错能撤销。</p>
             <div class="compgrid" role="group" aria-label="歌词成分管理">
               <div class="comp primary" data-comp="roman">
-                <span class="comp-top"><label class="comp-switch"><input type="checkbox" id="optRoman" checked /><b>注音</b></label><span class="comp-state">启用</span></span>
+                <span class="comp-top"><span class="comp-ic" aria-hidden="true">注</span><label class="comp-switch"><input type="checkbox" id="optRoman" checked /><b>注音</b></label><span class="comp-state">启用</span></span>
                 <span class="comp-meta"><span class="comp-desc">罗马音，逐词对齐</span><span class="comp-cnt"><span id="cntRoman">0</span> 行</span></span>
                 <span class="comp-actions">
                   <button type="button" class="comp-overwrite" id="overwriteRomanBtn" data-overwrite="roman">生成注音</button>
@@ -5843,7 +6078,7 @@
                 </span>
               </div>
               <div class="comp primary" data-comp="trans">
-                <span class="comp-top"><label class="comp-switch"><input type="checkbox" id="optTrans" checked /><b>翻译</b></label><span class="comp-state">启用</span></span>
+                <span class="comp-top"><span class="comp-ic" aria-hidden="true">译</span><label class="comp-switch"><input type="checkbox" id="optTrans" checked /><b>翻译</b></label><span class="comp-state">启用</span></span>
                 <span class="comp-meta"><span class="comp-desc">外文译中文；中文署名不翻译</span><span class="comp-cnt"><span id="cntTrans">0</span> 处</span></span>
                 <span class="comp-actions">
                   <button type="button" class="comp-overwrite" id="overwriteTransBtn" data-overwrite="trans">生成翻译</button>
@@ -6029,7 +6264,7 @@
             </div>
 
             <div class="ctrl-sec">3 · 注音</div>
-            <div class="translate-box">
+            <div class="translate-box roman-lang-box">
               <p class="t-hint">语言和方言自动认，逐词对齐。歌名、署名不注音。方言单字读音来自汉字音典（MCPDict）。</p>
               <div class="field" style="margin-top:0;">
                 <label for="romanLangMode">语言 / 方言</label>
@@ -6090,9 +6325,9 @@
                     <option value="hu">匈牙利语（拼读注音）</option>
                   </optgroup>
                 </select>
-                <div class="t-hint" id="romanLangDetected" role="status" style="margin-top:6px;">载入后这里显示认出的语言，认错了手动改。</div>
+                <div class="t-hint" id="romanLangDetected" role="status">载入后这里显示认出的语言，认错了手动改。</div>
               </div>
-              <label class="overwrite" style="margin:8px 0 10px;"><input type="checkbox" id="optJyutTone" /> 带声调数字（默认不带）</label>
+              <label class="overwrite tone-row"><span class="tone-txt">带声调数字<small>默认不带，粤拼等需要时再开</small></span><input type="checkbox" id="optJyutTone" /></label>
             </div>
 
             <div class="ctrl-sec">4 · 英文分音节</div>
