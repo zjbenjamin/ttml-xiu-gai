@@ -30850,31 +30850,32 @@ async function ghSaveToRepoInner() {
           if (delErr && (delErr.status === 403 || delErr.status === 404)) {
             var prRes = await ghContributeViaPr(gh, parts, path, text, name,
               delErr, replaceOlds.map(function (it) { return it.name; }));
-            ghStatusLink("已提交覆盖替换 PR（删除同歌旧文件），等待自动审核合并。",
+            ghStatusLink("检查到重复贡献，已替换覆盖：已提交覆盖替换 PR（删除同歌旧文件），等待自动审核合并。",
               prRes.prUrl, "查看 PR");
-            toast("已提交覆盖替换 PR");
+            toast("已替换覆盖，PR 待合并");
             return;
           }
           throw delErr;
         }
       }
-      setGhStatus("仓库里已有完全相同的内容，正在确认发行版 …");
+      setGhStatus("检查到重复贡献（" + dup.reason + "）：「" + dup.item.name +
+        "」内容相同，已替换覆盖确认，正在确认发行版 …");
       try {
         var sameRel = await ghPublishReleaseWithRetry(gh, parts, path, text, name,
           { reuseIfAssetMatches: true });
         ghShowReleasePublished(name, sameRel, sameRepoUrl,
-          "仓库里已有完全相同的内容，并");
-        toast("内容相同，发行版已确认");
+          "检查到重复贡献，已替换覆盖（内容与仓库相同），并");
+        toast("已替换覆盖，发行版已确认");
       } catch (sameErr) {
         if (sameErr && (sameErr.status === 403 || sameErr.status === 404)) {
-          ghStatusLink("仓库里已有完全相同的内容：「" + dup.item.name +
-            "」，无需重复贡献。发行版发布需要仓库写权限，将由仓库主或自动流程处理。",
+          ghStatusLink("检查到重复贡献，已替换覆盖确认：「" + dup.item.name +
+            "」内容相同，无需重复写入。发行版发布需要仓库写权限，将由仓库主或自动流程处理。",
             sameRepoUrl, "在 GitHub 打开");
-          toast("内容相同，无需重复贡献");
+          toast("已替换覆盖确认，内容相同");
         } else {
           ghShowReleaseFailed(gh, parts, path, text, name, sameRepoUrl,
-            sameErr, "仓库里已有完全相同的内容");
-          toast("内容相同，发行版待补发");
+            sameErr, "检查到重复贡献，已替换覆盖（内容相同）");
+          toast("已替换覆盖，发行版待补发");
         }
       }
       return;
@@ -30882,8 +30883,8 @@ async function ghSaveToRepoInner() {
     if (dup) {
       /* 同文件名/疑似同名一律自动覆盖替换，不再弹窗问：
          新文件写正版命名，旧文件随后删除，只留一份。 */
-      setGhStatus("仓库里已有这首歌（" + dup.reason + "）：「" +
-        dup.item.name + "」，保留原文件名自动覆盖 …");
+      setGhStatus("检查到重复贡献（" + dup.reason + "）：「" +
+        dup.item.name + "」，正在保留原文件名替换覆盖 …");
     }
     var out = null, directErr = null;
     try {
@@ -30897,26 +30898,37 @@ async function ghSaveToRepoInner() {
         try { await ghDeleteRepoFile(gh, parts, replaceOlds[di2]); }
         catch (e) { /* 正版已写入；旧文件清理失败下次贡献再清 */ }
       }
-      setGhStatus("已贡献至仓库，正在发布发行版 …");
+      setGhStatus(dup ? "已替换覆盖至仓库，正在发布发行版 …"
+        : "已贡献至仓库，正在发布发行版 …");
       var repoUrl = (out.content && out.content.html_url) ||
         ghRepoFileUrl(gh, parts, path);
       try {
         var rel = await ghPublishReleaseWithRetry(gh, parts, path, text, name);
-        ghShowReleasePublished(name, rel, repoUrl);
-        toast("已贡献并发布发行版");
+        ghShowReleasePublished(name, rel, repoUrl,
+          dup ? "检查到重复贡献，已替换覆盖，并" : undefined);
+        toast(dup ? "已替换覆盖并发布发行版" : "已贡献并发布发行版");
       } catch (relErr) {
-        ghShowReleaseFailed(gh, parts, path, text, name, repoUrl, relErr);
-        toast("已贡献至仓库，发行版待重试");
+        ghShowReleaseFailed(gh, parts, path, text, name, repoUrl, relErr,
+          dup ? "检查到重复贡献，已替换覆盖" : undefined);
+        toast(dup ? "已替换覆盖，发行版待重试" : "已贡献至仓库，发行版待重试");
       }
     } else {
       var res = await ghContributeViaPr(gh, parts, path, text, name, directErr, replaceOlds.map(function (it) { return it.name; }));
-      ghStatusLink(res.reused
-        ? "已更新已有 PR，等待自动审核合并。"
-        : "已提交贡献 PR，等待自动审核合并。", res.prUrl, "查看 PR");
-      toast("已提交贡献 PR");
+      ghStatusLink(dup
+        ? (res.reused
+          ? "检查到重复贡献，已替换覆盖：已更新已有覆盖 PR，等待自动审核合并。"
+          : "检查到重复贡献，已替换覆盖：已提交覆盖替换 PR，等待自动审核合并。")
+        : (res.reused
+          ? "已更新已有 PR，等待自动审核合并。"
+          : "已提交贡献 PR，等待自动审核合并。"), res.prUrl, "查看 PR");
+      toast(dup ? "已替换覆盖，PR 待合并" : "已提交贡献 PR");
     }
   } catch (err) {
-    setGhStatus(err.message || "存文件失败。", "err");
+    /* 重复已检出但覆盖没跑完：失败提示也保留重复信息，
+       不让用户误以为没查到重复、又重复点一遍。 */
+    setGhStatus((dup ? "检查到重复贡献，替换覆盖失败：" : "") +
+      (err.message || "存文件失败。"), "err");
+    if (dup) toast("检查到重复贡献，替换覆盖失败");
   } finally { btn.disabled = false; btn.textContent = "一键贡献"; }
 }
 /* ---- GitHub Device Flow login ----
