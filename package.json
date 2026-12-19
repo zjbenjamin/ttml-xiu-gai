@@ -1,0 +1,19 @@
+{
+  "name": "@zjbenjamin/ttml-xiu-gai",
+  "version": "3.0.5",
+  "description": "在浏览器里为同步歌词加注音、翻译与简繁互转，导出 TTML 或嵌回歌曲",
+  "homepage": "https://zjbenjamin.github.io/ttml-xiu-gai/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zjbenjamin/ttml-xiu-gai.git"
+  },
+  "files": [
+    "index.html",
+    "notice.html",
+    "assets",
+    "lyrics"
+  ],
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  }
+}
