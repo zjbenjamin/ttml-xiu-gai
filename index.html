@@ -8205,13 +8205,19 @@ body::before{display:block !important;content:"" !important;position:fixed !impo
   inset:-48px !important;z-index:0 !important;pointer-events:none !important;
   background-image:var(--cover-url) !important;background-size:cover !important;
   background-position:center !important;background-repeat:no-repeat !important;
-  filter:blur(72px) saturate(1.25) brightness(.62) !important;
+  filter:blur(90px) saturate(1.35) brightness(.72) !important;
   opacity:0 !important;animation:none !important;
   transition:opacity var(--dur-slow) var(--ease-out) !important}
-html.ttml-has-cover body::before{opacity:.62 !important}
+html.ttml-has-cover body::before{opacity:.72 !important;
+  animation:ttmlCoverDrift 26s ease-in-out infinite alternate !important}
+@keyframes ttmlCoverDrift{
+  from{transform:scale(1.08) translate(-1.5%,-1%)}
+  to{transform:scale(1.16) translate(1.5%,1.5%)}}
+@media (prefers-reduced-motion:reduce){
+  html.ttml-has-cover body::before{animation:none !important}}
 body::after{display:block !important;content:"" !important;position:fixed !important;
   inset:0 !important;z-index:0 !important;pointer-events:none !important;
-  background:linear-gradient(180deg,rgba(0,0,0,.58),rgba(0,0,0,.8) 46%,rgba(0,0,0,.94) 82%) !important}
+  background:linear-gradient(180deg,rgba(0,0,0,.42),rgba(0,0,0,.68) 46%,rgba(0,0,0,.9) 84%) !important}
 html.ttml-perf-lite body::before{display:none !important}
 .wrap{position:relative;z-index:1}
 /* 查 bug 修复：底部悬浮层不遮内容、书架卡宽、顶栏不压工具栏 */
