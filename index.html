@@ -8170,6 +8170,31 @@ html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
   #previewPanel .pv-deck .pv-bottomrow{left:12px;right:12px}
 }
 </style>
+<style id="ttml-batch4-css">
+/* ===== 补齐：骨架屏 / morph / 真封面 / 二维码 ===== */
+.ttml-skeleton{padding:14px 4px}
+.ttml-skeleton .sk-row{display:flex;gap:11px;align-items:center;padding:11px 2px;
+  border-bottom:1px solid var(--line)}
+.ttml-skeleton .sk-tile{flex:none;width:42px;height:42px;border-radius:11px}
+.ttml-skeleton .sk-lines{flex:1}
+.ttml-skeleton .sk-bar{height:13px;border-radius:6px;margin-bottom:8px}
+.ttml-skeleton .sk-bar.short{width:46%;height:11px;margin-bottom:0}
+.ttml-skeleton .sk-tile,.ttml-skeleton .sk-bar{
+  background:linear-gradient(100deg,rgba(255,255,255,.06) 40%,rgba(255,255,255,.14) 50%,rgba(255,255,255,.06) 60%);
+  background-size:220% 100%;animation:ttmlSkShimmer 1.3s ease-in-out infinite}
+@keyframes ttmlSkShimmer{from{background-position:180% 0}to{background-position:-60% 0}}
+@media (prefers-reduced-motion:reduce){.ttml-skeleton .sk-tile,.ttml-skeleton .sk-bar{animation:none}}
+/* 载入弹窗 morph：从按钮位置长大 */
+.ttml-load-pop{transform:translateY(14px) scale(.94,.55) !important;
+  transform-origin:50% 100% !important;border-radius:26px !important}
+.ttml-load-pop.open{transform:none !important;border-radius:18px !important}
+#ttmlLoadMain{transition:border-radius var(--dur-med) var(--ease-out),transform var(--dur-fast) var(--ease-pop) !important}
+.ttml-shelf-card .tile img{width:100%;height:100%;object-fit:cover;border-radius:11px;display:block}
+.ttml-shelf-card .tile.has-cover{background:none;padding:0;overflow:hidden}
+.ttml-qr-box{text-align:center;padding:8px 0 2px}
+.ttml-qr-box svg,.ttml-qr-box img{width:220px;height:220px;background:#fff;border-radius:14px;padding:10px}
+</style>
+
 
 
 </head>
@@ -34415,6 +34440,7 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     var generating = !!info && info.pct < 100;
     if (generating && !wasGenerating) genStart = Date.now();
     if (!generating && wasGenerating && genStart) {
+      try { if (navigator.vibrate) navigator.vibrate([10, 30, 10]); } catch (e) {}
       var f = activeFile();
       if (f && f.model && f.model.lines.length) {
         var per = (Date.now() - genStart) / 1000 / f.model.lines.length;
@@ -34433,8 +34459,12 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     var f2 = activeFile();
     var curLine = "";
     if (f2 && f2.model && f2.model.lines.length) {
-      var idx = Math.min(f2.model.lines.length - 1,
-        Math.floor(info.pct / 100 * f2.model.lines.length));
+      var realM = info.text.match(/(\d+)\s*\/\s*(\d+)/) ||
+        info.text.match(/第\s*(\d+)\s*行/);
+      var idx = realM
+        ? Math.min(f2.model.lines.length - 1, Math.max(0, parseInt(realM[1], 10) - 1))
+        : Math.min(f2.model.lines.length - 1,
+            Math.floor(info.pct / 100 * f2.model.lines.length));
       var ln = f2.model.lines[idx];
       curLine = "第 " + (idx + 1) + "/" + f2.model.lines.length + " 行：" +
         (ln.mainText || "").slice(0, 42);
@@ -34471,15 +34501,18 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     var transLines = lines.filter(function (l) {
       return l.translation || l.trans || (l.extraTrans && l.extraTrans.length);
     }).length;
-    var timingBad = 0, empty = 0;
-    lines.forEach(function (l) {
-      if (!(l.mainText || "").trim()) empty++;
+    var timingBad = 0, empty = 0, firstTimingBad = -1, firstEmpty = -1;
+    lines.forEach(function (l, li) {
+      if (!(l.mainText || "").trim()) { empty++; if (firstEmpty < 0) firstEmpty = li; }
       var b = typeof parseTime === "function" ? parseTime(l.begin) : null;
       var e = typeof parseTime === "function" ? parseTime(l.end) : null;
-      if (b !== null && e !== null && e <= b) timingBad++;
+      if (b !== null && e !== null && e <= b) {
+        timingBad++; if (firstTimingBad < 0) firstTimingBad = li;
+      }
     });
-    function row(label, val, level, sec) {
-      return '<button type="button" class="hrow" data-sec="' + sec + '">' +
+    function row(label, val, level, sec, lineIdx) {
+      return '<button type="button" class="hrow" data-sec="' + sec +
+        '" data-line="' + (lineIdx === undefined ? -1 : lineIdx) + '">' +
         '<span class="hdot ' + level + '"></span><span>' + label + "</span><span>" +
         val + "</span></button>";
     }
@@ -34490,11 +34523,25 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
       row("翻译覆盖", transLines + "/" + total + " 行",
           transLines >= total * 0.8 ? "" : "warn", "process") +
       row("时间轴异常", timingBad ? timingBad + " 行结束不晚于开始" : "无",
-          timingBad ? "bad" : "", "preview") +
-      row("空行", empty ? empty + " 行" : "无", empty ? "warn" : "", "process") +
+          timingBad ? "bad" : "", "process", firstTimingBad) +
+      row("空行", empty ? empty + " 行" : "无", empty ? "warn" : "", "process", firstEmpty) +
       row("背景歌词", (c.bg || 0) + " 处", "", "preview");
     healthEl.querySelectorAll(".hrow").forEach(function (r) {
-      r.addEventListener("click", function () { goDock(r.dataset.sec); });
+      r.addEventListener("click", function () {
+        var li = parseInt(r.dataset.line || "-1", 10);
+        if (li >= 0) {
+          var lineEls = document.querySelectorAll("#editorPanel .line");
+          var target = lineEls[li];
+          if (target) {
+            target.scrollIntoView({ behavior: "smooth", block: "center" });
+            target.style.outline = "2px solid var(--cover-accent)";
+            target.style.outlineOffset = "2px";
+            setTimeout(function () { target.style.outline = ""; }, 2200);
+            return;
+          }
+        }
+        goDock(r.dataset.sec);
+      });
     });
   }
   setInterval(renderHealth, 2000);
@@ -34900,6 +34947,264 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
   /* ---------- PWA：装主屏幕、离线可用 ---------- */
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+})();
+</script>
+
+<script id="ttml-batch4-js">
+(function () {
+  "use strict";
+  function $(id) { return document.getElementById(id); }
+  function escHtml(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  /* ---------- 骨架屏：搜索列表加载时 ---------- */
+  function skeletonHTML(rows) {
+    var h = '<div class="ttml-skeleton" aria-hidden="true">';
+    for (var i = 0; i < rows; i++) {
+      h += '<div class="sk-row"><span class="sk-tile"></span>' +
+        '<span class="sk-lines"><span class="sk-bar" style="display:block;width:' +
+        (58 + (i * 13) % 34) + '%"></span><span class="sk-bar short" style="display:block"></span></span></div>';
+    }
+    return h + "</div>";
+  }
+  if (typeof ghListFiles === "function") {
+    var origList4 = ghListFiles;
+    ghListFiles = function () {
+      var list = $("ghFileList");
+      if (list && !list.querySelector(".gh-file")) list.innerHTML = skeletonHTML(5);
+      return Promise.resolve(origList4()).catch(function (e) {
+        if (list) list.innerHTML = "";
+        throw e;
+      });
+    };
+  }
+
+  /* ---------- 按钮动态文案 ---------- */
+  function setBtnText(btn, txt) {
+    if (btn && btn.textContent !== txt) btn.textContent = txt;
+  }
+  setInterval(function () {
+    var loaded = typeof state !== "undefined" && state.files && state.files.length;
+    var main = $("ttmlLoadMain");
+    if (main) setBtnText(main, loaded
+      ? "已载入 " + state.files.length + " 首 · 继续载入…"
+      : "载入歌词 / 歌曲…");
+    var dl = $("downloadBtn");
+    if (dl && loaded && state.exportCache) {
+      var kb = Math.max(1, Math.round(new Blob([state.exportCache]).size / 1024));
+      setBtnText(dl, "下载 TTML · " + kb + " KB");
+    } else if (dl) setBtnText(dl, "下载 TTML");
+    [["overwriteRomanBtn", "romanProgress", "注音"],
+     ["overwriteTransBtn", "transProgress", "翻译"]].forEach(function (cfg) {
+      var btn = $(cfg[0]), prog = $(cfg[1]);
+      if (!btn) return;
+      var running = prog && prog.classList.contains("show") &&
+        !prog.classList.contains("done");
+      if (running) {
+        var m = prog.textContent.match(/(\d{1,3})\s*%/);
+        setBtnText(btn, "生成" + cfg[2] + "中…" + (m ? " " + m[1] + "%" : ""));
+        return;
+      }
+      var f = loaded ? state.files[state.active] : null;
+      var c = f && f.model ? f.model.counts : null;
+      var has = c && (cfg[2] === "注音" ? (c.roman + c.ruby) > 0 : c.trans > 0);
+      setBtnText(btn, has ? "重新生成" + cfg[2] : "生成" + cfg[2]);
+    });
+  }, 900);
+
+  /* ---------- 书架真封面 ---------- */
+  var coverSavedFor = "";
+  setInterval(function () {
+    try {
+      var img = $("pvCoverImg");
+      if (!img || img.hidden || !img.src) return;
+      if (typeof state === "undefined" || !state.files.length) return;
+      var name = state.files[state.active].name;
+      if (coverSavedFor === name + "|" + img.src) return;
+      var canvas = document.createElement("canvas");
+      canvas.width = 96; canvas.height = 96;
+      var ctx = canvas.getContext("2d");
+      var probe = new Image();
+      probe.onload = function () {
+        try {
+          var side = Math.min(probe.naturalWidth, probe.naturalHeight);
+          ctx.drawImage(probe, (probe.naturalWidth - side) / 2,
+            (probe.naturalHeight - side) / 2, side, side, 0, 0, 96, 96);
+          var dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+          var shelf = JSON.parse(localStorage.getItem("ttml-recent-shelf-v1") || "[]");
+          var changed = false;
+          shelf.forEach(function (item) {
+            if (item.name === name && item.cover !== dataUrl) {
+              item.cover = dataUrl; changed = true;
+            }
+          });
+          if (changed) {
+            localStorage.setItem("ttml-recent-shelf-v1", JSON.stringify(shelf));
+          }
+          coverSavedFor = name + "|" + img.src;
+          paintShelfCovers();
+        } catch (e) {}
+      };
+      probe.src = img.src;
+    } catch (e) {}
+  }, 2000);
+  function paintShelfCovers() {
+    try {
+      var shelf = JSON.parse(localStorage.getItem("ttml-recent-shelf-v1") || "[]");
+      var byTitle = {};
+      shelf.forEach(function (item) {
+        if (item.cover) byTitle[String(item.name).replace(/\.ttml$/i, "")] = item.cover;
+      });
+      document.querySelectorAll(".ttml-shelf-card").forEach(function (card) {
+        var titleEl = card.querySelector("b");
+        var tile = card.querySelector(".tile");
+        if (!titleEl || !tile || tile.querySelector("img")) return;
+        var cover = byTitle[titleEl.textContent.trim()];
+        if (cover) {
+          tile.classList.add("has-cover");
+          tile.innerHTML = '<img alt="" src="' + cover + '">';
+        }
+      });
+    } catch (e) {}
+  }
+  setInterval(paintShelfCovers, 2000);
+  paintShelfCovers();
+
+  /* ---------- 多版本：贡献者 + 上传时间 ---------- */
+  var releaseMeta = null;
+  function loadReleaseMeta() {
+    if (releaseMeta || typeof ghApi !== "function" ||
+        typeof currentGithubConfig !== "function" ||
+        typeof ghRepoParts !== "function") return;
+    var gh = currentGithubConfig(), parts = ghRepoParts(gh);
+    if (!parts) return;
+    ghApi(gh, "/repos/" + encodeURIComponent(parts.owner) + "/" +
+      encodeURIComponent(parts.repo) + "/releases?per_page=100",
+      { action: "查版本信息" }).then(function (rels) {
+      releaseMeta = {};
+      (Array.isArray(rels) ? rels : []).forEach(function (rel) {
+        var name = String(rel.name || "").trim();
+        if (!name) return;
+        var parsed = typeof ghParseSongName === "function"
+          ? ghParseSongName(name + ".ttml") : { title: name };
+        var key = typeof ghSearchNormalize === "function"
+          ? ghSearchNormalize(parsed.title || name) : name;
+        var body = String(rel.body || "");
+        var who = (body.match(/首次发布歌词\s*@([\w-]+)/) ||
+                   body.match(/贡献者\s*@([\w-]+)/) || [])[1] || "";
+        var when = rel.published_at ? new Date(rel.published_at) : null;
+        var whenTxt = when ? (when.getMonth() + 1) + "月" + when.getDate() + "日" : "";
+        if (!releaseMeta[key]) {
+          releaseMeta[key] = { who: who, when: whenTxt };
+        }
+      });
+      paintVersionMeta();
+    }).catch(function () { releaseMeta = {}; });
+  }
+  function paintVersionMeta() {
+    if (!releaseMeta) return;
+    document.querySelectorAll("#ghFileList .gh-file").forEach(function (row) {
+      var badges = row.querySelector(".ttml-row-badges");
+      if (!badges || badges.querySelector(".ttml-ver-meta")) return;
+      var meta = releaseMeta[row.dataset.ttmlTitleKey || ""];
+      if (!meta || (!meta.who && !meta.when)) return;
+      var span = document.createElement("span");
+      span.className = "bdg ttml-ver-meta";
+      span.textContent = (meta.who ? "@" + meta.who : "") +
+        (meta.who && meta.when ? " · " : "") + (meta.when ? meta.when + "上传" : "");
+      badges.appendChild(span);
+    });
+  }
+  setInterval(function () {
+    if (document.querySelector("#ghFileList .gh-file")) {
+      loadReleaseMeta();
+      paintVersionMeta();
+    }
+  }, 2000);
+
+  /* ---------- 偏好二维码 ---------- */
+  function prefsPayload() {
+    var out = { app: "ttml-xiu-gai", version: 1, prefs: {} };
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (!k) continue;
+      if (/token|key|secret|password|credential|llm|gh-|github/i.test(k)) continue;
+      if (k === "ttml-recent-shelf-v1" || k === "ttml-history-v1" ||
+          k === "ttml-gh-meta-v1") continue;
+      out.prefs[k] = localStorage.getItem(k);
+    }
+    return out;
+  }
+  function b64urlEncode(str) {
+    return btoa(unescape(encodeURIComponent(str)))
+      .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function b64urlDecode(str) {
+    str = str.replace(/-/g, "+").replace(/_/g, "/");
+    while (str.length % 4) str += "=";
+    return decodeURIComponent(escape(atob(str)));
+  }
+  /* 扫码打开：#prefs= 导入 */
+  try {
+    var hashM = location.hash.match(/prefs=([A-Za-z0-9\-_]+)/);
+    if (hashM) {
+      var data = JSON.parse(b64urlDecode(hashM[1]));
+      if (data && data.app === "ttml-xiu-gai" && data.prefs) {
+        Object.keys(data.prefs).forEach(function (k) {
+          if (/token|key|secret|password|credential/i.test(k)) return;
+          localStorage.setItem(k, data.prefs[k]);
+        });
+        history.replaceState(null, "", location.pathname + location.search);
+        setTimeout(function () {
+          if (typeof toast === "function") toast("偏好已从二维码导入");
+        }, 900);
+      }
+    }
+  } catch (e) {}
+  var footerTools = document.querySelector(".ttml-tools-row");
+  if (footerTools) {
+    var qrBtn = document.createElement("button");
+    qrBtn.type = "button";
+    qrBtn.className = "btn small";
+    qrBtn.textContent = "偏好二维码";
+    footerTools.appendChild(qrBtn);
+    qrBtn.addEventListener("click", function () {
+      var url = location.origin + location.pathname + "#prefs=" +
+        b64urlEncode(JSON.stringify(prefsPayload()));
+      var sheet = document.querySelector(".ttml-sheet");
+      var card = sheet && sheet.querySelector(".ttml-sheet-card");
+      if (!sheet || !card) { window.prompt("复制偏好链接", url); return; }
+      card.innerHTML = "<h3>偏好二维码</h3>" +
+        '<div class="sub">另一台设备扫码打开即导入偏好（不含 API Key 和令牌）。</div>' +
+        '<div class="ttml-qr-box" id="ttmlQrBox">生成中…</div>' +
+        '<div class="sub" style="word-break:break-all">' + escHtml(url.slice(0, 90)) + "…</div>";
+      sheet.classList.add("open");
+      function drawQr() {
+        try {
+          var qr = qrcode(0, "M");
+          qr.addData(url);
+          qr.make();
+          $("ttmlQrBox").innerHTML = qr.createSvgTag({ cellSize: 5, margin: 8, scalable: true });
+        } catch (e) {
+          $("ttmlQrBox").textContent = "二维码生成失败，用导出偏好文件吧";
+        }
+      }
+      if (typeof qrcode === "function") drawQr();
+      else {
+        var script = document.createElement("script");
+        script.src = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js";
+        script.onload = drawQr;
+        script.onerror = function () {
+          var box = $("ttmlQrBox");
+          if (box) box.textContent = "二维码库加载失败（可能没网），用导出偏好文件吧";
+        };
+        document.head.appendChild(script);
+      }
+    });
   }
 })();
 </script>
