@@ -35010,6 +35010,20 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
 
   /* 刷新不自动恢复：想继续编辑点最近编辑卡片 */
 
+  /* 功能优化：搜索 Esc 清除、/ 聚焦搜索、书架键盘可达 */
+  document.addEventListener("keydown", function (e) {
+    var si = document.getElementById("ghSearchInput");
+    if (!si) return;
+    if (e.key === "Escape" && document.activeElement === si && si.value) {
+      si.value = "";
+      si.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
+      e.preventDefault();
+      si.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(function () { si.focus(); }, 350);
+    }
+  });
   /* ---------- 偏好导出/导入 + 诊断 + 快捷键入口 ---------- */
   function collectPrefs() {
     var out = { app: "ttml-xiu-gai", version: 1, prefs: {} };
