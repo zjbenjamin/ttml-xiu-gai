@@ -8191,6 +8191,10 @@ body .ui-lang-btn,body .gh-top-btn{background:rgba(44,44,46,.55) !important;
 html.ttml-scrolled header.top{border-radius:24px !important;
   margin-top:10px !important;width:min(1360px,calc(100% - 24px)) !important}
 header.top{border-radius:0 !important}
+/* 清理乱七八糟黑块：区块透明，只留卡片毛玻璃 */
+section,.import-deck,.grid,.wrap,main{background:transparent !important;
+  box-shadow:none !important;border:none !important}
+.panel,.line,.comp,.ttml-shelf-card{border-radius:18px !important}
 .ttml-shelf-clear:active{color:var(--cover-accent)}
 #ttmlCloseCurrent[hidden]{display:none !important}
 .ttml-shelf-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
