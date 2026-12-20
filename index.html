@@ -23587,8 +23587,8 @@ function renderLlmUsagePie(st) {
     }
   }
   var pct = Math.max(0, Math.min(100, Number(spec.pct) || 0));
-  pie.style.background = "conic-gradient(#ff375f 0deg " + (pct * 3.6) +
-    "deg, #7d7aff " + (pct * 3.6) + "deg 360deg)";
+  pie.style.setProperty("background","conic-gradient(#ff375f 0deg " + (pct * 3.6) +
+    "deg, #7d7aff " + (pct * 3.6) + "deg 360deg)","important");
   if (spec.empty) pie.style.background =
     "conic-gradient(#48484a 0deg 360deg)";
   $("llmUsagePiePct").textContent = spec.center;
