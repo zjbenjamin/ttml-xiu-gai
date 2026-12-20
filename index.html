@@ -29301,7 +29301,7 @@ function pvStepLine(dir) {
   pvState.manualFocusFresh = true;
   applyPvTime(b, false, true, true);
   scrollPreviewToLine(pvLineEl(target), true, true);
-  if (!pvState.demoPlaying) { pvState.demoPlaying = true; setPvIcon(true); pvStartLoop(); }
+  /* 暂停时跳行保持暂停，不自动开播 */
 }
 $("pvPlayBtn").addEventListener("click", function () { pvTogglePlay(); });
 $("pvPrevBtn").addEventListener("click", function () { pvStepLine(-1); });
