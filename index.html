@@ -8269,6 +8269,11 @@ body::before{display:block !important;content:"" !important;position:fixed;inset
 .audio-card,.translate-box,.llm-box,.overwrite-gate,.line,.gh-file,.comp,.stat,.alert,.song-meta:not(#previewPanel .song-meta){background:rgba(44,44,46,.48) !important;background-image:none !important;border:1px solid rgba(255,255,255,.08) !important;backdrop-filter:blur(18px) saturate(1.4) !important;-webkit-backdrop-filter:blur(18px) saturate(1.4) !important}
 #audioPanel .comp-note,#audioPanel .comp-summary,#audioPanel .engine-badge{background:transparent !important;border:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
 @media (max-width:760px){.panel:not(#previewPanel),.steps,.import-deck,.intro-panel,.filebar,.operator,.gh-repo,.actionbar,.ed-toolbar,.audio-card,.comp,.line{backdrop-filter:blur(22px) saturate(1.5) !important;-webkit-backdrop-filter:blur(22px) saturate(1.5) !important}}
+.panel:not(#previewPanel),.steps,.import-deck,.intro-panel,.filebar,.operator,.gh-repo,.toast,.gh-top-menu,.actionbar,.ed-toolbar{background:rgba(28,28,30,.56) !important;backdrop-filter:blur(22px) saturate(1.5) !important;-webkit-backdrop-filter:blur(22px) saturate(1.5) !important}
+.audio-card,.translate-box,.llm-box,.overwrite-gate,.line,.gh-file,.comp,.stat,.alert,.song-meta:not(#previewPanel .song-meta){background:rgba(44,44,46,.46) !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+#audioPanel .comp-note,#audioPanel .comp-summary{color:rgba(235,235,245,.56) !important}
+.line{content-visibility:auto;contain-intrinsic-size:auto 210px}
+@media (max-width:760px){.panel:not(#previewPanel),.steps,.import-deck,.intro-panel,.filebar,.operator,.gh-repo,.actionbar,.ed-toolbar{backdrop-filter:blur(18px) saturate(1.4) !important;-webkit-backdrop-filter:blur(18px) saturate(1.4) !important}}
 .ttml-shelf-clear:active{color:var(--cover-accent)}
 #ttmlCloseCurrent[hidden]{display:none !important}
 .ttml-shelf-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
@@ -8595,8 +8600,8 @@ section.panel,.import-deck,#editorPanel{scroll-margin-top:78px}
         <div class="alert err" id="errBox" role="alert"></div>
         <div class="alert ok" id="okBox" role="status"></div>
       </section>
-      <input type="file" id="fileInput" accept=".ttml,.xml,.lrc,.qrc,.krc,.yrc,.srt,.ass,.ssa,.vtt,.sbv,.smi,.sami,.sub,.mpl2,.dfxp,.txt,text/xml,application/xml,text/plain" multiple aria-label="选择歌词文件" />
-      <input type="file" id="audioInput" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg,.oga,.opus,.aac,.m4b,.webm,.dsf,.dff" aria-label="选择歌曲文件" />
+      <input type="file" id="fileInput" tabindex="-1" accept=".ttml,.xml,.lrc,.qrc,.krc,.yrc,.srt,.ass,.ssa,.vtt,.sbv,.smi,.sami,.sub,.mpl2,.dfxp,.txt,text/xml,application/xml,text/plain" multiple aria-label="选择歌词文件" />
+      <input type="file" id="audioInput" tabindex="-1" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg,.oga,.opus,.aac,.m4b,.webm,.dsf,.dff" aria-label="选择歌曲文件" />
 
       <section class="intro-panel" id="introFeatures" aria-label="功能一览">
         <h2>能做什么</h2>
