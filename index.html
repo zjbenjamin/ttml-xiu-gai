@@ -8207,6 +8207,12 @@ body::after{display:block !important;content:"" !important;position:fixed !impor
   inset:0 !important;z-index:-1 !important;pointer-events:none !important;
   background:linear-gradient(180deg,rgba(0,0,0,.58),rgba(0,0,0,.8) 46%,rgba(0,0,0,.94) 82%) !important}
 html.ttml-perf-lite body::before{display:none !important}
+/* 查 bug 修复：底部悬浮层不遮内容、书架卡宽、顶栏不压工具栏 */
+body{padding-bottom:196px !important}
+section.panel,.import-deck,#editorPanel{scroll-margin-top:78px}
+.ttml-shelf-card{width:186px !important}
+.ttml-shelf-card b{word-break:keep-all;overflow-wrap:anywhere}
+.ttml-hist-btn{scroll-margin-top:78px}
 .ttml-qr-box svg,.ttml-qr-box img{width:220px;height:220px;background:#fff;border-radius:14px;padding:10px}
 </style>
 
@@ -29252,7 +29258,7 @@ $("pvBody").addEventListener("click", function (e) {
   pvState.demoT = b;
   applyPvTime(b, false, true, true);
   scrollPreviewToLine(el, true, true);
-  if (!pvState.demoPlaying) { pvState.demoPlaying = true; setPvIcon(true); pvStartLoop(); }
+  /* 暂停时跳行保持暂停，不自动开播 */
 });
 
 /* ---- preview transport wiring ---- */
@@ -29279,7 +29285,13 @@ function pvStepLine(dir) {
   if (b === null) return;
   pvUserScrollUntil = 0;
   pvState.instantScroll = true;
-  if (pvUseAudio() || pvHasAudioSource()) { pvState.instantScroll = true; seekAudioTo(b, true, true); setActiveLine(target, true, true); return; }
+  if (pvUseAudio() || pvHasAudioSource()) {
+    pvState.instantScroll = true;
+    var _a = audioEl();
+    seekAudioTo(b, !!(_a && !_a.paused), true);
+    setActiveLine(target, true, true);
+    return;
+  }
   pvState.demoT = b;
   pvState.manualFocus = target;
   pvState.manualFocusFresh = true;
@@ -35198,6 +35210,11 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
       }
     }
   } catch (e) {}
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    var sheet = document.querySelector(".ttml-sheet.open");
+    if (sheet) sheet.classList.remove("open");
+  });
   var footerTools = document.querySelector(".ttml-tools-row");
   if (footerTools) {
     var qrBtn = document.createElement("button");
