@@ -8193,6 +8193,7 @@ html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
 .ttml-shelf-card .tile.has-cover{background:none;padding:0;overflow:hidden}
 .ttml-qr-box{text-align:center;padding:8px 0 2px}
 #ghSearchBtn:hover,#ghSearchBtn:active{background:var(--cover-accent) !important;color:var(--cover-accent-ink) !important}
+.actionbar .btn{min-width:0;padding-left:8px;padding-right:8px;white-space:nowrap;font-size:14.5px}
 .ttml-qr-box svg,.ttml-qr-box img{width:220px;height:220px;background:#fff;border-radius:14px;padding:10px}
 </style>
 
@@ -35002,7 +35003,7 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     var dl = $("downloadBtn");
     if (dl && loaded && state.exportCache) {
       var kb = Math.max(1, Math.round(new Blob([state.exportCache]).size / 1024));
-      setBtnText(dl, "下载 TTML · " + kb + " KB");
+      setBtnText(dl, "下载 · " + kb + " KB");
     } else if (dl) setBtnText(dl, "下载 TTML");
     [["overwriteRomanBtn", "romanProgress", "注音"],
      ["overwriteTransBtn", "transProgress", "翻译"]].forEach(function (cfg) {
