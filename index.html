@@ -34013,6 +34013,7 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     row.className = "ttml-load-row";
     row.innerHTML =
       '<button type="button" class="btn primary ttml-load-main" id="ttmlLoadMain" aria-haspopup="true" aria-expanded="false">载入歌词 / 歌曲…</button>' +
+      '<button type="button" class="btn" id="ttmlCloseCurrent">关闭当前</button>' +
       '<div class="ttml-load-pop" id="ttmlLoadPop" role="menu">' +
       '<label class="opt" for="fileInput" role="menuitem">' + ICONS.load +
         '<span><b>歌词文件</b><span>TTML / LRC / QRC 等，可多选</span></span></label>' +
@@ -34045,6 +34046,14 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     });
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") setPop(false);
+    });
+    $("ttmlCloseCurrent").addEventListener("click", function () {
+      if (!window.confirm("关闭当前歌？最近编辑和恢复现场会一起清掉。")) return;
+      try {
+        localStorage.removeItem("ttml-recent-shelf-v1");
+        localStorage.removeItem("ttml-history-v1");
+      } catch (e) {}
+      location.reload();
     });
     $("ttmlPasteOpt").addEventListener("click", function () {
       var t = $("pasteToggle");
@@ -35084,25 +35093,7 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     };
   }
 
-  /* 关闭当前歌：清现场并刷新，不再自动恢复 */
-  var loadRow = document.querySelector(".ttml-load-row");
-  var closeCurrentBtn = null;
-  if (loadRow) {
-    closeCurrentBtn = document.createElement("button");
-    closeCurrentBtn.type = "button";
-    closeCurrentBtn.className = "btn";
-    closeCurrentBtn.textContent = "关闭当前";
-    closeCurrentBtn.hidden = true;
-    loadRow.appendChild(closeCurrentBtn);
-    closeCurrentBtn.addEventListener("click", function () {
-      if (!window.confirm("关闭当前歌？最近编辑和恢复现场会一起清掉。")) return;
-      try {
-        localStorage.removeItem("ttml-recent-shelf-v1");
-        localStorage.removeItem("ttml-history-v1");
-      } catch (e) {}
-      location.reload();
-    });
-  }
+  var closeCurrentBtn = $("ttmlCloseCurrent");
 
   /* ---------- 按钮动态文案 ---------- */
   function setBtnText(btn, txt) {
