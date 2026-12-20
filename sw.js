@@ -1,5 +1,5 @@
 /* TTML 修改离线缓存：页面网络优先（保证新版），离线回落缓存 */
-var CACHE = "ttml-xiu-gai-v1";
+var CACHE = "ttml-xiu-gai-v2";
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
     return c.addAll(["./", "./index.html", "./notice.html", "./manifest.webmanifest", "./assets/icon-512.png"]);
@@ -15,7 +15,7 @@ self.addEventListener("fetch", function (e) {
   if (e.request.method !== "GET") return;
   var url = new URL(e.request.url);
   if (url.origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(function (res) {
+  e.respondWith(fetch(e.request, { cache: "no-store" }).then(function (res) {
     var copy = res.clone();
     caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
     return res;
