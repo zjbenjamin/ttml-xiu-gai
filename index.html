@@ -8202,7 +8202,7 @@ html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
 .actionbar .btn{min-width:0;padding-left:8px;padding-right:8px;white-space:nowrap;font-size:14.5px}
 /* 封面背景：压过旧样式的 !important，整页封面模糊填充 */
 body::before{display:block !important;content:"" !important;position:fixed !important;
-  inset:-48px !important;z-index:-2 !important;pointer-events:none !important;
+  inset:-48px !important;z-index:0 !important;pointer-events:none !important;
   background-image:var(--cover-url) !important;background-size:cover !important;
   background-position:center !important;background-repeat:no-repeat !important;
   filter:blur(72px) saturate(1.25) brightness(.62) !important;
@@ -8210,9 +8210,10 @@ body::before{display:block !important;content:"" !important;position:fixed !impo
   transition:opacity var(--dur-slow) var(--ease-out) !important}
 html.ttml-has-cover body::before{opacity:.62 !important}
 body::after{display:block !important;content:"" !important;position:fixed !important;
-  inset:0 !important;z-index:-1 !important;pointer-events:none !important;
+  inset:0 !important;z-index:0 !important;pointer-events:none !important;
   background:linear-gradient(180deg,rgba(0,0,0,.58),rgba(0,0,0,.8) 46%,rgba(0,0,0,.94) 82%) !important}
 html.ttml-perf-lite body::before{display:none !important}
+.wrap{position:relative;z-index:1}
 /* 查 bug 修复：底部悬浮层不遮内容、书架卡宽、顶栏不压工具栏 */
 body{padding-bottom:196px !important}
 section.panel,.import-deck,#editorPanel{scroll-margin-top:78px}
