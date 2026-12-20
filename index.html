@@ -35014,7 +35014,15 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
 
   /* ---------- PWA：装主屏幕、离线可用 ---------- */
   if ("serviceWorker" in navigator && location.protocol === "https:") {
-    navigator.serviceWorker.register("sw.js").catch(function () {});
+    navigator.serviceWorker.register("sw.js").then(function (reg) {
+      reg.update().catch(function () {});
+    }).catch(function () {});
+    var swReloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (swReloaded) return;
+      swReloaded = true;
+      location.reload();
+    });
   }
 })();
 </script>
