@@ -34125,16 +34125,24 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     try { return JSON.parse(localStorage.getItem(SUPPRESS_KEY) || "{}"); }
     catch (e) { return {}; }
   }
+  function shelfSuppressNorm(name) {
+    return String(name || "")
+      .replace(/\.(ttml|mp3|flac|m4a|wav|ogg)$/i, "")
+      .replace(/[（(]内嵌\s*TTML[）)]/gi, "")
+      .replace(/\s+/g, "")
+      .toLowerCase();
+  }
   function shelfSuppressAdd(name) {
     if (!name) return;
     var map = shelfSuppressLoad();
-    map[name] = Date.now();
+    map[shelfSuppressNorm(name)] = Date.now();
     try { localStorage.setItem(SUPPRESS_KEY, JSON.stringify(map)); } catch (e) {}
   }
   function shelfSuppressClear(name) {
     var map = shelfSuppressLoad();
-    if (map[name]) {
-      delete map[name];
+    var key = shelfSuppressNorm(name);
+    if (map[key]) {
+      delete map[key];
       try { localStorage.setItem(SUPPRESS_KEY, JSON.stringify(map)); } catch (e) {}
     }
   }
@@ -34208,7 +34216,9 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
       var hash = file.name + "|" + state.exportCache.length + "|" +
         state.exportCache.slice(0, 200);
       if (hash === lastShelfHash) return;
-      if (shelfSuppressLoad()[file.name]) { lastShelfHash = hash; return; }
+      if (shelfSuppressLoad()[shelfSuppressNorm(file.name)]) {
+        lastShelfHash = hash; return;
+      }
       lastShelfHash = hash;
       var counts = file.model && file.model.counts ? file.model.counts : {};
       var step = (counts.roman || counts.ruby) && counts.trans ? "注音翻译已生成"
@@ -35040,8 +35050,12 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     loadTextInto = function (name, text) {
       try {
         var map = JSON.parse(localStorage.getItem("ttml-shelf-suppress-v1") || "{}");
-        if (map[name]) {
-          delete map[name];
+        var key = String(name || "")
+          .replace(/\.(ttml|mp3|flac|m4a|wav|ogg)$/i, "")
+          .replace(/[（(]内嵌\s*TTML[）)]/gi, "")
+          .replace(/\s+/g, "").toLowerCase();
+        if (map[key]) {
+          delete map[key];
           localStorage.setItem("ttml-shelf-suppress-v1", JSON.stringify(map));
         }
       } catch (e) {}
