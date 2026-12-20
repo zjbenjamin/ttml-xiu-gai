@@ -7907,25 +7907,26 @@ html.ttml-perf-lite .comp-progress .bar i{animation:none}
 .seg button{transition:background-color var(--dur-fast) ease,color var(--dur-fast) ease !important}
 .seg button.on{background:#ffffff !important;color:#111113 !important}
 
-/* 顶栏随滚动收缩：sticky 平面深色，滚动后只留仓库行+小标题，
-   副题与流程条收起；菜单不裁切 */
-header.top{position:sticky;top:0;z-index:60;
-  background:#000000;border-bottom:1px solid transparent;
-  margin-inline:-20px;padding-inline:22px !important;
-  transition:padding var(--dur-med) var(--ease-out),border-color var(--dur-med) ease}
+/* 顶栏滚动收缩（实机重叠闪烁修复）：不用 sticky 高度动画
+   （高度变化与滚动锚定互打会闪、内容透叠）。改为滚动后
+   顶栏变 fixed 细栏覆盖顶部，原位置留等高占位，页面高度
+   不变、内容不跳；细栏实色黑底，无过渡动画。 */
+header.top{position:relative;z-index:60;background:#000000;
+  border-bottom:1px solid transparent;
+  margin-inline:-20px;padding-inline:22px !important}
 @media (max-width:760px){header.top{margin-inline:-16px;padding-inline:18px !important}}
-html.ttml-scrolled header.top{border-bottom-color:var(--line);padding-top:8px !important;padding-bottom:8px !important}
-header.top .brand-logo,header.top h1,header.top .sub,header.top .steps{
-  transition:opacity var(--dur-med) var(--ease-out),transform var(--dur-med) var(--ease-out)}
+.ttml-top-spacer{height:0}
+html.ttml-scrolled header.top{
+  position:fixed;top:0;left:50%;transform:translateX(-50%);
+  width:min(1360px,100%);z-index:80;
+  border-bottom:1px solid var(--line);
+  padding-top:8px !important;padding-bottom:8px !important;
+  margin-inline:0}
 html.ttml-scrolled header.top .brand-logo{width:30px !important;height:30px !important}
 html.ttml-scrolled header.top h1{font-size:19px !important}
-header.top h1 .thin,header.top .sub,header.top .steps{
-  max-height:140px;overflow:hidden;
-  transition:max-height var(--dur-med) var(--ease-out),opacity var(--dur-med) var(--ease-out),margin var(--dur-med) var(--ease-out)}
 html.ttml-scrolled header.top h1 .thin,
 html.ttml-scrolled header.top .sub,
-html.ttml-scrolled header.top .steps{
-  max-height:0 !important;opacity:0;margin-top:0 !important;margin-bottom:0 !important;pointer-events:none}
+html.ttml-scrolled header.top .steps{display:none !important}
 html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
 
 /* 播放操控台扁平化：去毛玻璃圆钮/光晕/阴影。
@@ -7966,7 +7967,7 @@ html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
   #audioPanel{position:static !important}
 }
 @media (prefers-reduced-motion:reduce){
-  body::before,.btn,header.top,header.top .brand-logo,header.top h1,
+  body::before,.btn,
   #previewPanel .pv-deck .pv-play,#previewPanel .pv-deck .pv-ctl{transition:none !important}
   .trans-progress .bar i,.comp-progress .bar i{animation:none !important}
   .btn:active,#previewPanel .pv-deck .pv-play:active{transform:none}}
@@ -33576,15 +33577,26 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
   <script id="ttml-batch1-js">
 (function () {
   var root = document.documentElement;
-  /* 顶栏收缩：滞回避免临界抖动 */
+  /* 顶栏收缩：fixed 细栏 + 等高占位，页面高度不变不闪；
+     滞回避免临界抖动 */
+  var header = document.querySelector("header.top");
+  var spacer = document.createElement("div");
+  spacer.className = "ttml-top-spacer";
+  spacer.setAttribute("aria-hidden", "true");
+  if (header && header.parentNode) header.parentNode.insertBefore(spacer, header);
   var ticking = false;
   function onScroll() {
     if (ticking) return; ticking = true;
     requestAnimationFrame(function () {
       ticking = false;
       var y = window.scrollY || 0;
-      if (y > 96) root.classList.add("ttml-scrolled");
-      else if (y < 32) root.classList.remove("ttml-scrolled");
+      if (y > 96 && !root.classList.contains("ttml-scrolled")) {
+        if (header) spacer.style.height = header.offsetHeight + "px";
+        root.classList.add("ttml-scrolled");
+      } else if (y < 32 && root.classList.contains("ttml-scrolled")) {
+        root.classList.remove("ttml-scrolled");
+        spacer.style.height = "0px";
+      }
     });
   }
   window.addEventListener("scroll", onScroll, { passive: true });
