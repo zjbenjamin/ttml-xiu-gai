@@ -8119,6 +8119,23 @@ html.ttml-perf-lite .panel,html.ttml-perf-lite .line{
 .ed-toolbar .seg{flex:none !important}
 .ed-toolbar .btn.small{flex:none !important;border-radius:999px !important;min-height:40px !important}
 .filterrow{padding-inline:12px !important}
+/* 所有黑块统一高斯模糊 */
+.panel,.line,.ed-toolbar,.actionbar,.ttml-dock,.filebar,.gh-repo-bar,
+.import-deck,.audio-panel,.comp,.presetrow,.search,.seg,.fchip,
+.ttml-load-pop,.llm-box,.gh-top-menu,.ttml-confirm-card,.ttml-sheet-card,
+.ttml-shelf-card,.ttml-estimate,.ttml-genviz,.ttml-history,.ttml-keys,
+.toast,.pv-controls,.audio-controls,.ctrl-sec,.comp-note,.comp-summary{
+  background:rgba(28,28,30,.58) !important;
+  backdrop-filter:blur(16px) saturate(1.45) !important;
+  -webkit-backdrop-filter:blur(16px) saturate(1.45) !important}
+header.top,html.ttml-scrolled header.top{
+  background:rgba(10,10,12,.32) !important;
+  backdrop-filter:blur(16px) saturate(1.45) !important;
+  -webkit-backdrop-filter:blur(16px) saturate(1.45) !important}
+html.ttml-perf-lite .panel,html.ttml-perf-lite .line,
+html.ttml-perf-lite .ed-toolbar,html.ttml-perf-lite .actionbar{
+  backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  background:#1c1c1e !important}
 .ttml-shelf-clear:active{color:var(--cover-accent)}
 #ttmlCloseCurrent[hidden]{display:none !important}
 .ttml-shelf-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
