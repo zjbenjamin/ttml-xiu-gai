@@ -7883,6 +7883,25 @@ footer a{color:#171512!important}
   outline:2px solid #c73e2e!important;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.btn{transition:none}}
 </style>
+<style id="song-meta-expand-fix">
+/* 元数据展开不顶歌词板 (2026-12-20 实机视频)：展开详情多出约
+   230px 时歌词区高度不变，整板被顶到底部操作栏下、当前行被
+   遮住。修法只动元数据框与歌词区容器高度，不碰歌词行/动画/
+   滚动逻辑：详情封顶内部滚动，歌词区同步让出高度，整板总高
+   基本不变；让高过渡与元数据展开动画同为 380ms 同曲线。 */
+#previewPanel:not(.immersive) .song-meta:not(.sm-collapsed){
+  max-height:min(46dvh,380px);overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent}
+#previewPanel:not(.immersive) .pv-body{
+  transition:height .38s cubic-bezier(.22,1,.36,1)}
+#previewPanel:not(.immersive):has(> .song-meta:not([hidden]):not(.sm-collapsed)) .pv-body{
+  height:clamp(250px,calc(min(64dvh,640px) - 200px),460px)}
+@media (max-width:760px){
+  #previewPanel:not(.immersive):has(> .song-meta:not([hidden]):not(.sm-collapsed)) .pv-body{
+    height:clamp(240px,calc(64dvh - 200px),460px)}}
+@media (prefers-reduced-motion:reduce){
+  #previewPanel:not(.immersive) .pv-body{transition:none}}
+</style>
 </head>
   <body>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><filter id="liquidRefract" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.017" numOctaves="2" seed="7" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="48" xChannelSelector="R" yChannelSelector="G" /></filter><filter id="glassBend" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.008 0.014" numOctaves="2" seed="11" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G" /></filter></defs></svg>
