@@ -8031,6 +8031,10 @@ html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
 /* 最近编辑书架 */
 .ttml-shelf{margin-top:18px}
 .ttml-shelf h3{font-size:13px;font-weight:700;color:var(--ink-2);margin:0 0 10px;letter-spacing:.02em}
+.ttml-shelf-head{display:flex;align-items:center;justify-content:space-between}
+.ttml-shelf-clear{border:none;background:none;color:var(--ink-2);font:inherit;font-size:12.5px;
+  padding:4px 2px 10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ttml-shelf-clear:active{color:var(--cover-accent)}
 .ttml-shelf-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
 .ttml-shelf-row::-webkit-scrollbar{display:none}
 .ttml-shelf-card{position:relative;flex:none;width:132px;padding:12px;border-radius:16px;
@@ -34117,7 +34121,15 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
   var shelfEl = document.createElement("div");
   shelfEl.className = "ttml-shelf";
   shelfEl.hidden = true;
-  shelfEl.innerHTML = '<h3>最近编辑</h3><div class="ttml-shelf-row"></div>';
+  shelfEl.innerHTML = '<div class="ttml-shelf-head"><h3>最近编辑</h3>' +
+    '<button type="button" class="ttml-shelf-clear">全部清除</button></div>' +
+    '<div class="ttml-shelf-row"></div>';
+  shelfEl.querySelector(".ttml-shelf-clear").addEventListener("click", function () {
+    if (!window.confirm("清除全部最近编辑？当前载入的歌不受影响。")) return;
+    shelfSave([]);
+    shelfRender();
+    if (typeof toast === "function") toast("最近编辑已全部清除");
+  });
   var importGrid = document.querySelector(".import-grid");
   if (importGrid && importGrid.parentNode) {
     importGrid.parentNode.insertBefore(shelfEl, importGrid.nextSibling);
