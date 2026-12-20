@@ -8035,6 +8035,7 @@ html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
 .ttml-shelf-clear{border:none;background:none;color:var(--ink-2);font:inherit;font-size:12.5px;
   padding:4px 2px 10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ttml-shelf-clear:active{color:var(--cover-accent)}
+#ttmlCloseCurrent[hidden]{display:none !important}
 .ttml-shelf-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
 .ttml-shelf-row::-webkit-scrollbar{display:none}
 .ttml-shelf-card{position:relative;flex:none;width:132px;padding:12px;border-radius:16px;
@@ -34108,6 +34109,10 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     try { return JSON.parse(localStorage.getItem(SHELF_KEY) || "[]"); } catch (e) { return []; }
   }
   function shelfSave(list) {
+    if (!list.length) {
+      try { localStorage.removeItem(SHELF_KEY); } catch (e) {}
+      return;
+    }
     var trimmed = list.slice(0, 8);
     while (trimmed.length) {
       try { localStorage.setItem(SHELF_KEY, JSON.stringify(trimmed)); return; }
