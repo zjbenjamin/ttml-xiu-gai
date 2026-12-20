@@ -24740,10 +24740,39 @@ function applyGithubConfig(gh) {
     else setTimeout(runTokenCheck, 3000);
   }
 }
+function ttmlAnimateToggle(el, open) {
+  if (!el) return;
+  el.style.overflow = "hidden";
+  if (open) {
+    el.hidden = false;
+    var h = el.scrollHeight;
+    el.style.height = "0px"; el.style.opacity = "0"; el.style.transform = "translateY(10px)";
+    el.style.transition = "height .32s cubic-bezier(.2,.9,.25,1),opacity .26s ease,transform .32s cubic-bezier(.2,.9,.25,1)";
+    requestAnimationFrame(function () {
+      el.style.height = h + "px"; el.style.opacity = "1"; el.style.transform = "none";
+    });
+    setTimeout(function () {
+      el.style.height = ""; el.style.overflow = ""; el.style.transition = "";
+      el.style.opacity = ""; el.style.transform = "";
+    }, 360);
+  } else {
+    var h2 = el.scrollHeight;
+    el.style.height = h2 + "px"; el.style.opacity = "1"; el.style.transform = "none";
+    el.style.transition = "height .3s cubic-bezier(.2,.9,.25,1),opacity .24s ease,transform .3s cubic-bezier(.2,.9,.25,1)";
+    requestAnimationFrame(function () {
+      el.style.height = "0px"; el.style.opacity = "0"; el.style.transform = "translateY(10px)";
+    });
+    setTimeout(function () {
+      el.hidden = true;
+      el.style.height = ""; el.style.overflow = ""; el.style.transition = "";
+      el.style.opacity = ""; el.style.transform = "";
+    }, 340);
+  }
+}
 function setGhPanelOpen(open) {
   var body = $("ghRepoBody"), tog = $("ghToggle");
   if (!body || !tog) return;
-  body.hidden = !open;
+  ttmlAnimateToggle(body, open);
   tog.textContent = open ? "收起" : "展开";
   tog.setAttribute("aria-expanded", open ? "true" : "false");
 }
@@ -32886,10 +32915,23 @@ async function ghFinishLogin(accessToken, fromBroadcast, tokenMeta) {
   });
   var listBtn = $("ghListBtn");
   if (listBtn) listBtn.addEventListener("click", function () {
+    var list = $("ghFileList");
+    var shown = list && !list.hidden && list.querySelector(".gh-file");
+    if (shown && listBtn.dataset.open === "1") {
+      listBtn.dataset.open = "0";
+      listBtn.lastChild.textContent = "查看全部歌词";
+      ttmlAnimateToggle(list, false);
+      return;
+    }
+    listBtn.dataset.open = "1";
+    listBtn.lastChild.textContent = "收起全部歌词";
+    if (list) list.hidden = false;
     var si = $("ghSearchInput");
     if (si) si.value = "";
     ghApplySearchFilter("");
-    ghListFiles();
+    ghListFiles().then(function () {
+      if (list && listBtn.dataset.open === "1") ttmlAnimateToggle(list, true);
+    });
   });
   var searchBtn = $("ghSearchBtn");
   if (searchBtn) searchBtn.addEventListener("click", ghSearchFiles);
