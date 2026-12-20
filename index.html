@@ -35333,46 +35333,6 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
       location.reload();
     });
   }
-  if (footerTools) {
-    var qrBtn = document.createElement("button");
-    qrBtn.type = "button";
-    qrBtn.className = "btn small";
-    qrBtn.textContent = "偏好二维码";
-    footerTools.appendChild(qrBtn);
-    qrBtn.addEventListener("click", function () {
-      var url = location.origin + location.pathname + "#prefs=" +
-        b64urlEncode(JSON.stringify(prefsPayload()));
-      var sheet = document.querySelector(".ttml-sheet");
-      var card = sheet && sheet.querySelector(".ttml-sheet-card");
-      if (!sheet || !card) { window.prompt("复制偏好链接", url); return; }
-      card.innerHTML = "<h3>偏好二维码</h3>" +
-        '<div class="sub">另一台设备扫码打开即导入偏好（不含 API Key 和令牌）。</div>' +
-        '<div class="ttml-qr-box" id="ttmlQrBox">生成中…</div>' +
-        '<div class="sub" style="word-break:break-all">' + escHtml(url.slice(0, 90)) + "…</div>";
-      sheet.classList.add("open");
-      function drawQr() {
-        try {
-          var qr = qrcode(0, "M");
-          qr.addData(url);
-          qr.make();
-          $("ttmlQrBox").innerHTML = qr.createSvgTag({ cellSize: 5, margin: 8, scalable: true });
-        } catch (e) {
-          $("ttmlQrBox").textContent = "二维码生成失败，用导出偏好文件吧";
-        }
-      }
-      if (typeof qrcode === "function") drawQr();
-      else {
-        var script = document.createElement("script");
-        script.src = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js";
-        script.onload = drawQr;
-        script.onerror = function () {
-          var box = $("ttmlQrBox");
-          if (box) box.textContent = "二维码库加载失败（可能没网），用导出偏好文件吧";
-        };
-        document.head.appendChild(script);
-      }
-    });
-  }
 })();
 </script>
 </body>
