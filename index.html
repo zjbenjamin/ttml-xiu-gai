@@ -8515,6 +8515,30 @@ section.panel,.import-deck,#editorPanel{scroll-margin-top:78px}
 
 
 
+<style id="ttml-clean-override">
+html body::before{display:block !important;content:"" !important;position:fixed !important;inset:0 !important;z-index:-1 !important;pointer-events:none !important;animation:none !important;background:radial-gradient(50% 34% at 14% 8%,rgba(250,44,85,.13),transparent 70%),radial-gradient(46% 32% at 88% 16%,rgba(147,167,216,.14),transparent 70%),radial-gradient(48% 36% at 72% 92%,rgba(110,100,220,.10),transparent 72%),linear-gradient(175deg,#121216,#09090b 55%,#050507) !important}
+html body .panel:not(#previewPanel),html body .import-deck,html body .intro-panel,html body .filebar,html body footer .operator,html body .actionbar,html body .ed-toolbar,html body .gh-top-menu,html body .toast{background:rgba(26,26,30,.58) !important;border:1px solid rgba(255,255,255,.07) !important;box-shadow:none !important;backdrop-filter:blur(22px) saturate(1.45) !important;-webkit-backdrop-filter:blur(22px) saturate(1.45) !important}
+html body .panel h2::before,html body .intro-panel h2::before,html body #audioPanel .ctrl-sec::before{display:none !important;content:none !important}
+html body header.top .steps{background:transparent !important;border:none !important;box-shadow:none !important;padding:4px 2px !important;backdrop-filter:none !important}
+html body header.top .steps .step .n{background:rgba(255,255,255,.12) !important;color:rgba(255,255,255,.88) !important;border:none !important;width:20px !important;height:20px !important;font-size:11px !important}
+html body .import-deck .audio-card{background:transparent !important;border:none !important;border-top:1px solid rgba(255,255,255,.07) !important;border-radius:0 !important;box-shadow:none !important;padding:14px 2px 6px !important;backdrop-filter:none !important}
+html body .import-deck .audio-card .fmtrow{display:flex !important;flex-wrap:wrap !important;gap:0 !important}
+html body .import-deck .audio-card .fmtrow .chip{background:transparent !important;border:none !important;padding:0 !important;margin:0 !important;font-size:11.5px !important;color:rgba(235,235,245,.50) !important}
+html body .import-deck .audio-card .fmtrow .chip::after{content:none !important}
+html body .import-deck .audio-card .fmtrow .chip+.chip::before{content:"·";margin:0 7px;color:rgba(235,235,245,.28)}
+html body .import-deck .dropzone{display:grid !important;grid-template-columns:30px minmax(0,1fr) !important;column-gap:10px !important;background:transparent !important;border:none !important;border-top:1px solid rgba(255,255,255,.07) !important;padding:15px 2px 6px !important}
+html body .import-deck .dropzone .dz-icon{grid-column:1 !important;grid-row:1/3 !important;width:28px !important;height:28px !important;background:transparent !important;border:none !important;color:rgba(255,255,255,.72) !important}
+html body .import-deck .dropzone .dz-title{grid-column:2 !important;display:block !important;color:#fff !important}
+html body .import-deck .dropzone .dz-sub{grid-column:2 !important;display:block !important;color:rgba(235,235,245,.48) !important}
+html body .import-deck .gh-repo{background:transparent !important;border:none !important;border-top:1px solid rgba(255,255,255,.07) !important}
+html body .intro-panel .feat{position:relative !important;display:block !important;background:transparent !important;border:none !important;border-top:1px solid rgba(255,255,255,.07) !important;padding:13px 2px 13px 34px !important}
+html body .intro-panel .feat:first-of-type{border-top:none !important}
+html body .intro-panel .feat .feat-ic{position:absolute !important;left:2px !important;top:14px !important;width:22px !important;height:22px !important;background:transparent !important;border:none !important;color:rgba(255,255,255,.68) !important}
+html body .intro-panel .feat p{margin:3px 0 0 !important;padding:0 !important;color:rgba(235,235,245,.52) !important}
+html body #audioPanel .comp,html body #audioPanel .translate-box,html body .overwrite-gate,html body #lineList .line,html body .gh-file,html body .stat{background:rgba(255,255,255,.045) !important;border:none !important;backdrop-filter:none !important}
+html body #audioPanel .presetrow:not(#llmTierRow) .preset.on{background:#fff !important;color:#000 !important}
+@media (max-width:760px){html body .panel:not(#previewPanel),html body .import-deck,html body .intro-panel,html body .filebar,html body footer .operator,html body .actionbar,html body .ed-toolbar{backdrop-filter:blur(18px) saturate(1.4) !important;-webkit-backdrop-filter:blur(18px) saturate(1.4) !important}}
+</style>
 </head>
   <body>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><filter id="liquidRefract" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.017" numOctaves="2" seed="7" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="48" xChannelSelector="R" yChannelSelector="G" /></filter><filter id="glassBend" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.008 0.014" numOctaves="2" seed="11" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G" /></filter></defs></svg>
