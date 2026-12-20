@@ -35229,6 +35229,21 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
   });
   var footerTools = document.querySelector(".ttml-tools-row");
   if (footerTools) {
+    var clearSceneBtn = document.createElement("button");
+    clearSceneBtn.type = "button";
+    clearSceneBtn.className = "btn small";
+    clearSceneBtn.textContent = "清除现场";
+    footerTools.appendChild(clearSceneBtn);
+    clearSceneBtn.addEventListener("click", function () {
+      if (!window.confirm("清除当前现场和最近编辑？刷新后不再恢复，当前载入的歌也会关掉。")) return;
+      try {
+        localStorage.removeItem("ttml-recent-shelf-v1");
+        localStorage.removeItem("ttml-history-v1");
+      } catch (e) {}
+      location.reload();
+    });
+  }
+  if (footerTools) {
     var qrBtn = document.createElement("button");
     qrBtn.type = "button";
     qrBtn.className = "btn small";
