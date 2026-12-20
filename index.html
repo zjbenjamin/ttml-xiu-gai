@@ -7777,6 +7777,8 @@
   #previewPanel:not(.immersive) .pv-body{transition:none}}
 </style>
 
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a0a0c">
 <style id="ttml-batch1-visual">
 /* ===== 第一批视觉地基（2026-12-20，用户逐条采纳后落地）=====
    只改板外 UI 与播放操控台外壳；歌词行/注音/翻译/滚动动画
@@ -8087,6 +8089,73 @@ html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
 .ttml-dock.dock-hidden{transform:translate(-50%,160%);opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.ttml-dock{transition:none}}
 </style>
+<style id="ttml-batch3-css">
+/* ===== 第三批：生成与流程（板外 UI，歌词板不动） ===== */
+.ttml-estimate{margin:12px 0 2px;padding:11px 13px;border-radius:14px;
+  background:#161618;border:1px solid var(--line);font-size:12.5px;color:var(--ink-2);
+  line-height:1.65;font-variant-numeric:tabular-nums}
+.ttml-estimate b{color:var(--ink)}
+.ttml-genviz{position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(var(--dock-h) + var(--actionbar-h,0px) + 42px);z-index:85;
+  width:min(460px,calc(100vw - 28px));padding:14px 16px;border-radius:18px;
+  background:#1c1c1e;border:1px solid var(--line);color:var(--ink);
+  opacity:0;pointer-events:none;transition:opacity var(--dur-med) ease,transform var(--dur-med) var(--ease-out)}
+.ttml-genviz.show{opacity:1;pointer-events:auto}
+.ttml-genviz .gv-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.ttml-genviz .gv-title{font-size:14px;font-weight:700}
+.ttml-genviz .gv-pct{font-size:20px;font-weight:700;color:var(--cover-accent);font-variant-numeric:tabular-nums}
+.ttml-genviz .gv-bar{height:6px;border-radius:999px;background:rgba(255,255,255,.1);margin:10px 0;overflow:hidden}
+.ttml-genviz .gv-bar i{display:block;height:100%;width:0%;border-radius:999px;
+  background:var(--cover-accent);transition:width .3s ease;
+  animation:ttmlProgressBreathe 1.6s ease-in-out infinite}
+.ttml-genviz .gv-line{font-size:13px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttml-genviz .gv-meta{font-size:11.5px;color:var(--ink-3);margin-top:5px;font-variant-numeric:tabular-nums}
+.ttml-health{margin-top:12px;padding:12px 13px;border-radius:14px;background:#161618;border:1px solid var(--line)}
+.ttml-health h4{margin:0 0 8px;font-size:12.5px;color:var(--ink-2)}
+.ttml-health .hrow{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;
+  padding:6px 8px;border:none;border-radius:10px;background:transparent;color:var(--ink);
+  font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.ttml-health .hrow:active{background:rgba(255,255,255,.06)}
+.ttml-health .hdot{flex:none;width:8px;height:8px;border-radius:50%;background:#30d158}
+.ttml-health .hdot.warn{background:#ffd60a}
+.ttml-health .hdot.bad{background:#ff6961}
+.ttml-health .hrow span:last-child{margin-left:auto;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.ttml-sheet{position:fixed;inset:0;z-index:110;display:none;align-items:flex-end;justify-content:center;
+  background:rgba(0,0,0,.55)}
+.ttml-sheet.open{display:flex}
+.ttml-sheet-card{width:min(560px,100%);max-height:82dvh;overflow-y:auto;
+  background:#1c1c1e;border:1px solid var(--line);border-bottom:none;
+  border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));
+  color:var(--ink);animation:ttmlSheetUp var(--dur-med) var(--ease-out)}
+@keyframes ttmlSheetUp{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.ttml-sheet-card{animation:none}}
+.ttml-sheet-card h3{margin:0 0 4px;font-size:16px}
+.ttml-sheet-card .sub{font-size:12.5px;color:var(--ink-2);margin-bottom:12px;line-height:1.6}
+.ttml-hist-row{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;
+  padding:9px 10px;border:none;border-bottom:1px solid var(--line);background:transparent;
+  color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.ttml-hist-row b{display:block;font-size:13.5px}
+.ttml-hist-row span{display:block;font-size:11.5px;color:var(--ink-2);margin-top:2px;font-variant-numeric:tabular-nums}
+.ttml-hist-row .go{margin-left:auto;color:var(--cover-accent);font-size:12.5px;font-weight:700;flex:none}
+.ttml-diff-row{padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;font-size:13px;line-height:1.6}
+.ttml-diff-row .old{color:var(--ink-3);text-decoration:line-through}
+.ttml-diff-row .new{color:var(--ink)}
+.ttml-diff-row button{margin-top:7px}
+.ttml-queue{margin-top:12px;padding:12px 13px;border-radius:14px;background:#161618;border:1px solid var(--line)}
+.ttml-queue h4{margin:0 0 6px;font-size:12.5px;color:var(--ink-2)}
+.ttml-queue .qrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.ttml-tools-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.ttml-celebrate{position:fixed;inset:0;z-index:115;pointer-events:none;overflow:hidden;display:none}
+.ttml-celebrate.show{display:block}
+.ttml-celebrate i{position:absolute;top:-12px;width:8px;height:13px;border-radius:2px;
+  animation:ttmlConfetti 2.6s ease-in forwards}
+@keyframes ttmlConfetti{to{transform:translateY(105dvh) rotate(680deg);opacity:.15}}
+@media (prefers-reduced-motion:reduce){.ttml-celebrate{display:none !important}}
+.ttml-celebrate .msg{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);
+  background:#1c1c1e;border:1px solid var(--line);color:#fff;border-radius:18px;
+  padding:16px 22px;font-size:16px;font-weight:700;text-align:center}
+</style>
+
 
 </head>
   <body>
@@ -34247,6 +34316,577 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
       })).then(nextBatch);
     }
     nextBatch();
+  }
+})();
+</script>
+
+<script id="ttml-batch3-js">
+(function () {
+  "use strict";
+  function $(id) { return document.getElementById(id); }
+  function escHtml(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  var errors = [];
+  window.addEventListener("error", function (e) {
+    errors.push(String(e.message || "error").slice(0, 200));
+    if (errors.length > 8) errors.shift();
+  });
+  function activeFile() {
+    return (typeof state !== "undefined" && state.files) ? state.files[state.active] : null;
+  }
+  function counts() {
+    var f = activeFile();
+    return f && f.model ? f.model.counts : null;
+  }
+
+  /* ---------- 生成前预估 ---------- */
+  var estimateEl = document.createElement("div");
+  estimateEl.className = "ttml-estimate";
+  estimateEl.hidden = true;
+  var audioPanel = $("audioPanel");
+  if (audioPanel) audioPanel.insertBefore(estimateEl, audioPanel.firstChild);
+  function renderEstimate() {
+    var f = activeFile(), c = counts();
+    if (!f || !c) { estimateEl.hidden = true; return; }
+    var lines = f.model.lines.length;
+    var model = ($("llmTopText") && $("llmTopText").textContent.trim()) || "当前模型";
+    var balance = $("llmTopBalance");
+    var balTxt = balance && !balance.hidden && balance.textContent.trim()
+      ? " · 额度 " + balance.textContent.trim() : "";
+    var perLine = 1.6;
+    try {
+      var hist = JSON.parse(localStorage.getItem("ttml-gen-speed") || "null");
+      if (hist && hist.perLine > 0.2 && hist.perLine < 20) perLine = hist.perLine;
+    } catch (e) {}
+    var estSec = Math.max(3, Math.round(lines * perLine));
+    estimateEl.hidden = false;
+    estimateEl.innerHTML = "生成前预估：<b>" + lines + " 行</b> · 模型 <b>" +
+      escHtml(model) + "</b>" + escHtml(balTxt) +
+      " · 预计约 <b>" + estSec + " 秒</b>（按上次速度估，实际看服务商）";
+  }
+  setInterval(renderEstimate, 1500);
+  renderEstimate();
+
+  /* ---------- 生成过程可视化 ---------- */
+  var genviz = document.createElement("div");
+  genviz.className = "ttml-genviz";
+  genviz.innerHTML = '<div class="gv-head"><span class="gv-title">生成中</span>' +
+    '<span class="gv-pct">0%</span></div><div class="gv-bar"><i></i></div>' +
+    '<div class="gv-line"></div><div class="gv-meta"></div>';
+  document.body.appendChild(genviz);
+  var genStart = 0, wasGenerating = false;
+  function progressInfo() {
+    var best = null;
+    ["romanProgress", "transProgress"].forEach(function (id) {
+      var el = $(id);
+      if (!el || !el.classList.contains("show")) return;
+      var txt = el.textContent.replace(/\s+/g, " ").trim();
+      var m = txt.match(/(\d{1,3})\s*%/);
+      var pct = m ? Math.min(100, parseInt(m[1], 10)) : null;
+      if (pct === null) {
+        var bar = el.querySelector(".bar i");
+        if (bar && bar.style.width) pct = parseFloat(bar.style.width) || 0;
+      }
+      best = { kind: id === "romanProgress" ? "生成注音" : "生成翻译",
+               pct: pct || 0, text: txt };
+    });
+    return best;
+  }
+  setInterval(function () {
+    var info = progressInfo();
+    var generating = !!info && info.pct < 100;
+    if (generating && !wasGenerating) genStart = Date.now();
+    if (!generating && wasGenerating && genStart) {
+      var f = activeFile();
+      if (f && f.model && f.model.lines.length) {
+        var per = (Date.now() - genStart) / 1000 / f.model.lines.length;
+        if (per > 0.2 && per < 20) {
+          try { localStorage.setItem("ttml-gen-speed", JSON.stringify({ perLine: per })); } catch (e) {}
+        }
+      }
+      genStart = 0;
+    }
+    wasGenerating = generating;
+    if (!info) { genviz.classList.remove("show"); return; }
+    genviz.classList.add("show");
+    genviz.querySelector(".gv-title").textContent = info.kind + (info.pct >= 100 ? "完成" : "中");
+    genviz.querySelector(".gv-pct").textContent = Math.round(info.pct) + "%";
+    genviz.querySelector(".gv-bar i").style.width = info.pct + "%";
+    var f2 = activeFile();
+    var curLine = "";
+    if (f2 && f2.model && f2.model.lines.length) {
+      var idx = Math.min(f2.model.lines.length - 1,
+        Math.floor(info.pct / 100 * f2.model.lines.length));
+      var ln = f2.model.lines[idx];
+      curLine = "第 " + (idx + 1) + "/" + f2.model.lines.length + " 行：" +
+        (ln.mainText || "").slice(0, 42);
+    }
+    genviz.querySelector(".gv-line").textContent = curLine || info.text.slice(0, 60);
+    var elapsed = genStart ? Math.round((Date.now() - genStart) / 1000) : 0;
+    var remain = info.pct > 3 && elapsed
+      ? Math.max(0, Math.round(elapsed / info.pct * (100 - info.pct))) : null;
+    genviz.querySelector(".gv-meta").textContent =
+      "已用 " + elapsed + " 秒" + (remain !== null ? " · 预计还剩约 " + remain + " 秒" : "");
+    if (info.pct >= 100) {
+      setTimeout(function () { genviz.classList.remove("show"); }, 1600);
+    }
+  }, 600);
+
+  /* ---------- 导出前体检（不拦人，点项定位） ---------- */
+  var healthEl = document.createElement("div");
+  healthEl.className = "ttml-health";
+  healthEl.hidden = true;
+  var statgrid = document.querySelector(".statgrid");
+  if (statgrid && statgrid.parentNode) {
+    statgrid.parentNode.insertBefore(healthEl, statgrid.nextSibling);
+  }
+  function goDock(key) {
+    var b = document.querySelector('.ttml-dock button[data-sec="' + key + '"]');
+    if (b) b.click();
+  }
+  function renderHealth() {
+    var f = activeFile(), c = counts();
+    if (!f || !c) { healthEl.hidden = true; return; }
+    var lines = f.model.lines;
+    var total = lines.length;
+    var romanLines = lines.filter(function (l) { return l.roman || l.hasRuby; }).length;
+    var transLines = lines.filter(function (l) {
+      return l.trans || (l.translations && l.translations.length);
+    }).length;
+    var timingBad = 0, empty = 0;
+    lines.forEach(function (l) {
+      if (!(l.mainText || "").trim()) empty++;
+      var b = typeof parseTime === "function" ? parseTime(l.begin) : null;
+      var e = typeof parseTime === "function" ? parseTime(l.end) : null;
+      if (b !== null && e !== null && e <= b) timingBad++;
+    });
+    function row(label, val, level, sec) {
+      return '<button type="button" class="hrow" data-sec="' + sec + '">' +
+        '<span class="hdot ' + level + '"></span><span>' + label + "</span><span>" +
+        val + "</span></button>";
+    }
+    healthEl.hidden = false;
+    healthEl.innerHTML = "<h4>导出前体检（只提醒，不拦导出）</h4>" +
+      row("注音覆盖", romanLines + "/" + total + " 行",
+          romanLines >= total * 0.8 ? "" : "warn", "process") +
+      row("翻译覆盖", transLines + "/" + total + " 行",
+          transLines >= total * 0.8 ? "" : "warn", "process") +
+      row("时间轴异常", timingBad ? timingBad + " 行结束不晚于开始" : "无",
+          timingBad ? "bad" : "", "preview") +
+      row("空行", empty ? empty + " 行" : "无", empty ? "warn" : "", "process") +
+      row("背景歌词", (c.bg || 0) + " 处", "", "preview");
+    healthEl.querySelectorAll(".hrow").forEach(function (r) {
+      r.addEventListener("click", function () { goDock(r.dataset.sec); });
+    });
+  }
+  setInterval(renderHealth, 2000);
+  renderHealth();
+
+  /* ---------- 历史快照 + 差异逐行回退 ---------- */
+  var HIST_KEY = "ttml-history-v1";
+  function histLoad() {
+    try { return JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); } catch (e) { return []; }
+  }
+  function histSave(list) {
+    var trimmed = list.slice(0, 16);
+    while (trimmed.length) {
+      try { localStorage.setItem(HIST_KEY, JSON.stringify(trimmed)); return; }
+      catch (e) { trimmed.pop(); }
+    }
+  }
+  var lastHistHash = "";
+  setInterval(function () {
+    try {
+      var f = activeFile();
+      if (!f || typeof state === "undefined" || !state.exportCache) return;
+      var hash = f.name + "|" + state.exportCache.length + "|" + state.exportCache.slice(0, 160);
+      if (hash === lastHistHash) return;
+      lastHistHash = hash;
+      var list = histLoad();
+      if (list.length && list[0].name === f.name && list[0].text === state.exportCache) return;
+      list.unshift({ name: f.name, text: state.exportCache, ts: Date.now() });
+      histSave(list);
+    } catch (e) {}
+  }, 3000);
+  function lineTexts(ttml) {
+    try {
+      var doc = new DOMParser().parseFromString(ttml, "text/xml");
+      return Array.prototype.slice.call(doc.getElementsByTagName("p")).map(function (p) {
+        return (p.textContent || "").replace(/\s+/g, " ").trim();
+      });
+    } catch (e) { return []; }
+  }
+  function revertLine(oldText, lineIdx) {
+    var f = activeFile();
+    if (!f || typeof state === "undefined" || !state.exportCache) return;
+    try {
+      var curDoc = new DOMParser().parseFromString(state.exportCache, "text/xml");
+      var oldDoc = new DOMParser().parseFromString(oldText, "text/xml");
+      var curPs = curDoc.getElementsByTagName("p");
+      var oldPs = oldDoc.getElementsByTagName("p");
+      if (!curPs[lineIdx] || !oldPs[lineIdx]) return;
+      curPs[lineIdx].innerHTML = oldPs[lineIdx].innerHTML;
+      var out = new XMLSerializer().serializeToString(curDoc);
+      if (typeof loadTextInto === "function") {
+        loadTextInto(f.name, out);
+        if (typeof toast === "function") toast("已把第 " + (lineIdx + 1) + " 行退回上一版");
+      }
+    } catch (e) {
+      if (typeof toast === "function") toast("这一行退回失败，整份恢复试试");
+    }
+  }
+  var sheet = document.createElement("div");
+  sheet.className = "ttml-sheet";
+  sheet.innerHTML = '<div class="ttml-sheet-card"></div>';
+  document.body.appendChild(sheet);
+  sheet.addEventListener("click", function (e) {
+    if (e.target === sheet) sheet.classList.remove("open");
+  });
+  function openSheet(html) {
+    sheet.querySelector(".ttml-sheet-card").innerHTML = html;
+    sheet.classList.add("open");
+  }
+  function openHistory() {
+    var list = histLoad();
+    var html = "<h3>历史版本</h3><div class=\"sub\">每次内容变化自动存一份在本机，点任意一份跳回那个状态（当前版也会留在历史里）。</div>";
+    if (!list.length) html += '<div class="sub">还没有历史，载入一首歌后自动开始记录。</div>';
+    list.forEach(function (item, idx) {
+      var when = new Date(item.ts);
+      var whenTxt = (when.getMonth() + 1) + "月" + when.getDate() + "日 " +
+        String(when.getHours()).padStart(2, "0") + ":" +
+        String(when.getMinutes()).padStart(2, "0") + ":" +
+        String(when.getSeconds()).padStart(2, "0");
+      html += '<button type="button" class="ttml-hist-row" data-idx="' + idx + '"><span><b>' +
+        escHtml(String(item.name).replace(/\.ttml$/i, "")) + "</b><span>" + whenTxt +
+        " · " + Math.round(item.text.length / 1024) + ' KB</span></span><span class="go">跳回</span></button>';
+    });
+    /* 最新两次差异逐行对照 */
+    if (list.length >= 2 && list[0].name === list[1].name) {
+      var cur = lineTexts(list[0].text), old = lineTexts(list[1].text);
+      var diffs = [];
+      for (var i = 0; i < Math.max(cur.length, old.length); i++) {
+        if (cur[i] !== old[i]) diffs.push(i);
+      }
+      if (diffs.length) {
+        html += '<h3 style="margin-top:18px">最近一次改动（' + diffs.length + ' 行）</h3>' +
+          '<div class="sub">逐行对照，单行也能单独退回。</div>';
+        diffs.slice(0, 30).forEach(function (i) {
+          html += '<div class="ttml-diff-row"><div>第 ' + (i + 1) + ' 行</div>' +
+            '<div class="old">' + escHtml((old[i] || "（无）").slice(0, 90)) + "</div>" +
+            '<div class="new">' + escHtml((cur[i] || "（无）").slice(0, 90)) + "</div>" +
+            '<button type="button" class="btn small ttml-revert-line" data-line="' + i +
+            '">只退回这一行</button></div>';
+        });
+      }
+    }
+    openSheet(html);
+    sheet.querySelectorAll(".ttml-hist-row").forEach(function (r) {
+      r.addEventListener("click", function () {
+        var item = histLoad()[parseInt(r.dataset.idx, 10)];
+        sheet.classList.remove("open");
+        if (item && typeof loadTextInto === "function") loadTextInto(item.name, item.text);
+      });
+    });
+    sheet.querySelectorAll(".ttml-revert-line").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var list2 = histLoad();
+        if (list2.length >= 2) revertLine(list2[1].text, parseInt(b.dataset.line, 10));
+        sheet.classList.remove("open");
+      });
+    });
+  }
+
+  /* ---------- 多首歌排队处理 ---------- */
+  var queueEl = document.createElement("div");
+  queueEl.className = "ttml-queue";
+  queueEl.hidden = true;
+  if (statgrid && statgrid.parentNode) {
+    statgrid.parentNode.insertBefore(queueEl, healthEl.nextSibling);
+  }
+  var queueRunning = false;
+  function waitIdle(timeoutMs) {
+    return new Promise(function (resolve) {
+      var start = Date.now();
+      (function check() {
+        var info = progressInfo();
+        if (!info || info.pct >= 100 || Date.now() - start > timeoutMs) resolve();
+        else setTimeout(check, 800);
+      })();
+    });
+  }
+  async function runQueue(kind) {
+    if (queueRunning || typeof state === "undefined" || !state.files.length) return;
+    queueRunning = true;
+    var btnId = kind === "roman" ? "overwriteRomanBtn" : "overwriteTransBtn";
+    var total = state.files.length;
+    for (var i = 0; i < total; i++) {
+      state.active = i;
+      if (typeof renderAll === "function") renderAll();
+      if (typeof toast === "function") {
+        toast("排队处理第 " + (i + 1) + "/" + total + " 首：" + state.files[i].name);
+      }
+      await new Promise(function (r) { setTimeout(r, 500); });
+      var btn = $(btnId);
+      if (btn) btn.click();
+      await new Promise(function (r) { setTimeout(r, 1200); });
+      await waitIdle(10 * 60 * 1000);
+    }
+    queueRunning = false;
+    if (typeof toast === "function") toast("排队处理完成，共 " + total + " 首");
+    renderQueue();
+  }
+  function renderQueue() {
+    var n = (typeof state !== "undefined" && state.files) ? state.files.length : 0;
+    queueEl.hidden = n < 2;
+    if (n < 2) return;
+    queueEl.innerHTML = "<h4>多首排队处理（已载入 " + n + " 首）</h4>" +
+      '<div style="font-size:12.5px;color:var(--ink-2)">逐首自动生成，不用一首首切。生成中途的确认弹窗需要你点一下。</div>' +
+      '<div class="qrow"><button type="button" class="btn small primary" id="ttmlQueueRoman">排队生成注音</button>' +
+      '<button type="button" class="btn small primary" id="ttmlQueueTrans">排队生成翻译</button></div>';
+    $("ttmlQueueRoman").addEventListener("click", function () { runQueue("roman"); });
+    $("ttmlQueueTrans").addEventListener("click", function () { runQueue("trans"); });
+  }
+  setInterval(renderQueue, 2500);
+  renderQueue();
+
+  /* ---------- 贡献成功页内庆祝（不跳转） ---------- */
+  var celebrate = document.createElement("div");
+  celebrate.className = "ttml-celebrate";
+  celebrate.innerHTML = '<div class="msg">贡献成功，谢谢你</div>';
+  document.body.appendChild(celebrate);
+  var lastCelebrated = "";
+  setInterval(function () {
+    var st = $("ghStatus");
+    if (!st) return;
+    var txt = st.textContent || "";
+    if (/贡献成功|已发布.*发行版|发行版.*已发布|覆盖贡献成功/.test(txt) &&
+        txt !== lastCelebrated) {
+      lastCelebrated = txt;
+      var colors = ["#fa2c55", "#ffd60a", "#30d158", "#64d2ff", "#bf5af2", "#ffffff"];
+      for (var i = 0; i < 70; i++) {
+        var piece = document.createElement("i");
+        piece.style.left = Math.random() * 100 + "vw";
+        piece.style.background = colors[i % colors.length];
+        piece.style.animationDelay = (Math.random() * 0.7) + "s";
+        piece.style.transform = "rotate(" + Math.random() * 360 + "deg)";
+        celebrate.appendChild(piece);
+      }
+      celebrate.classList.add("show");
+      try { if (navigator.vibrate) navigator.vibrate([12, 40, 12]); } catch (e) {}
+      setTimeout(function () {
+        celebrate.classList.remove("show");
+        celebrate.querySelectorAll("i").forEach(function (p) { p.remove(); });
+      }, 3400);
+    }
+  }, 1200);
+
+  /* ---------- 分享定位当前行（仓库歌） ---------- */
+  var pvControls = document.querySelector(".pv-controls");
+  if (pvControls) {
+    var shareBtn = document.createElement("button");
+    shareBtn.type = "button";
+    shareBtn.className = "pv-ctl";
+    shareBtn.setAttribute("aria-label", "分享当前行定位链接");
+    shareBtn.title = "分享当前行（仓库里的歌）";
+    shareBtn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="m8.2 10.8 7-4M8.2 13.2l7 4"/></svg>';
+    pvControls.appendChild(shareBtn);
+    shareBtn.addEventListener("click", function () {
+      var f = activeFile();
+      if (!f) { if (typeof toast === "function") toast("先载入一首歌"); return; }
+      if (/示例歌|粘贴/.test(f.name)) {
+        if (typeof toast === "function") toast("分享定位只对仓库里已有的歌，本地歌不上传");
+        return;
+      }
+      var seek = $("pvSeek");
+      var t = seek ? Math.round(parseFloat(seek.value || "0")) : 0;
+      var url = location.origin + location.pathname +
+        "?preview=" + encodeURIComponent(f.name) + "&t=" + t;
+      function done() { if (typeof toast === "function") toast("已复制定位链接，打开直达这一行附近"); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(done).catch(function () {
+          window.prompt("复制这个链接", url);
+        });
+      } else window.prompt("复制这个链接", url);
+    });
+  }
+  /* 打开分享链接：t 参数定位播放进度 */
+  try {
+    var tParam = parseFloat(new URLSearchParams(location.search).get("t") || "");
+    if (tParam > 0) {
+      var tries = 0;
+      var seekTimer = setInterval(function () {
+        tries++;
+        var seek = $("pvSeek");
+        if (seek && parseFloat(seek.max || "0") > 0) {
+          seek.value = Math.min(tParam, parseFloat(seek.max));
+          seek.dispatchEvent(new Event("input", { bubbles: true }));
+          seek.dispatchEvent(new Event("change", { bubbles: true }));
+          clearInterval(seekTimer);
+        } else if (tries > 40) clearInterval(seekTimer);
+      }, 500);
+    }
+  } catch (e) {}
+
+  /* ---------- 刷新不丢现场 ---------- */
+  try {
+    var restored = sessionStorage.getItem("ttml-restored");
+    if (!restored) {
+      sessionStorage.setItem("ttml-restored", "1");
+      var shelf = JSON.parse(localStorage.getItem("ttml-recent-shelf-v1") || "[]");
+      var hasFiles = typeof state !== "undefined" && state.files && state.files.length;
+      var hasPreviewParam = /[?&]preview=/.test(location.search);
+      if (!hasFiles && !hasPreviewParam && shelf.length &&
+          Date.now() - (shelf[0].ts || 0) < 24 * 3600 * 1000 &&
+          typeof loadTextInto === "function") {
+        setTimeout(function () {
+          if (typeof state !== "undefined" && state.files && state.files.length) return;
+          if (loadTextInto(shelf[0].name, shelf[0].text, true)) {
+            if (typeof toast === "function") toast("已恢复上次编辑现场");
+          }
+        }, 700);
+      }
+    }
+  } catch (e) {}
+
+  /* ---------- 偏好导出/导入 + 诊断 + 快捷键入口 ---------- */
+  var SAFE_KEYS = ["ttml-recent-search-v1"];
+  function collectPrefs() {
+    var out = { app: "ttml-xiu-gai", version: 1, prefs: {} };
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (!k) continue;
+      if (/token|key|secret|password|credential|llm|gh-|github/i.test(k)) continue;
+      if (k === "ttml-recent-shelf-v1" || k === "ttml-history-v1" ||
+          k === "ttml-gh-meta-v1") continue;
+      out.prefs[k] = localStorage.getItem(k);
+    }
+    return out;
+  }
+  function exportPrefs() {
+    var blob = new Blob([JSON.stringify(collectPrefs(), null, 2)],
+      { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "ttml-偏好.json";
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 600);
+    if (typeof toast === "function") toast("偏好已导出（不含 API Key 和令牌）");
+  }
+  function importPrefs(file) {
+    file.text().then(function (txt) {
+      var data = JSON.parse(txt);
+      if (!data || data.app !== "ttml-xiu-gai" || !data.prefs) throw new Error("bad");
+      Object.keys(data.prefs).forEach(function (k) {
+        if (/token|key|secret|password|credential/i.test(k)) return;
+        localStorage.setItem(k, data.prefs[k]);
+      });
+      if (typeof toast === "function") toast("偏好已导入，刷新后生效");
+    }).catch(function () {
+      if (typeof toast === "function") toast("这个偏好文件认不出来");
+    });
+  }
+  function copyDiagnostics() {
+    var f = activeFile(), c = counts();
+    var lines = [
+      "TTML 修改诊断信息",
+      "版本：" + (typeof APP_VERSION !== "undefined" ? APP_VERSION : "未知"),
+      "时间：" + new Date().toLocaleString(),
+      "浏览器：" + navigator.userAgent,
+      "视口：" + window.innerWidth + "x" + window.innerHeight,
+      "当前文件：" + (f ? f.name : "未载入"),
+      "歌词行数：" + (f && f.model ? f.model.lines.length : 0),
+      "注音/翻译/背景：" + (c ? (c.roman + c.ruby) + "/" + c.trans + "/" + c.bg : "-"),
+      "模型：" + (($("llmTopText") || {}).textContent || "未知"),
+      "贡献状态：" + (($("ghStatus") || {}).textContent || "").slice(0, 120),
+      "最近报错：" + (errors.length ? errors.join(" | ") : "无")
+    ];
+    var txt = lines.join("\n");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () {
+        if (typeof toast === "function") toast("诊断信息已复制（不含歌词和 Key）");
+      });
+    } else window.prompt("复制诊断信息", txt);
+  }
+  function openShortcuts() {
+    openSheet("<h3>电脑键盘流</h3><div class=\"sub\">" +
+      "1 / 2 / 3 / 4 跳载入·处理·预览·导出<br>" +
+      "空格 播放 / 暂停<br>" +
+      "Ctrl+O 打开载入弹窗<br>" +
+      "Ctrl+S 下载 TTML<br>" +
+      "Ctrl+Shift+H 历史版本<br>" +
+      "? 打开这张表</div>");
+  }
+  var footer = document.querySelector("footer");
+  if (footer) {
+    var tools = document.createElement("div");
+    tools.className = "ttml-tools-row";
+    tools.innerHTML =
+      '<button type="button" class="btn small" id="ttmlHistBtn">历史版本</button>' +
+      '<button type="button" class="btn small" id="ttmlExportPrefs">导出偏好</button>' +
+      '<label class="btn small" for="ttmlImportPrefsFile">导入偏好</label>' +
+      '<input type="file" id="ttmlImportPrefsFile" accept=".json,application/json" hidden>' +
+      '<button type="button" class="btn small" id="ttmlDiagBtn">复制诊断信息</button>' +
+      '<button type="button" class="btn small" id="ttmlKeysBtn">键盘快捷键</button>';
+    footer.appendChild(tools);
+    $("ttmlHistBtn").addEventListener("click", openHistory);
+    $("ttmlExportPrefs").addEventListener("click", exportPrefs);
+    $("ttmlImportPrefsFile").addEventListener("change", function (e) {
+      if (e.target.files && e.target.files[0]) importPrefs(e.target.files[0]);
+      e.target.value = "";
+    });
+    $("ttmlDiagBtn").addEventListener("click", copyDiagnostics);
+    $("ttmlKeysBtn").addEventListener("click", openShortcuts);
+  }
+  /* 编辑区工具栏也放历史入口 */
+  var edToolbar = document.querySelector(".ed-toolbar");
+  if (edToolbar) {
+    var histBtn = document.createElement("button");
+    histBtn.type = "button";
+    histBtn.className = "btn small";
+    histBtn.textContent = "历史";
+    histBtn.addEventListener("click", openHistory);
+    edToolbar.appendChild(histBtn);
+  }
+
+  /* ---------- 键盘流 ---------- */
+  document.addEventListener("keydown", function (e) {
+    var t = e.target, tag = (t && t.tagName) || "";
+    var typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" ||
+      (t && t.isContentEditable);
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "o") {
+      e.preventDefault();
+      var main = $("ttmlLoadMain");
+      if (main) { goDock("load"); setTimeout(function () { main.click(); }, 350); }
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      var dl = $("downloadBtn");
+      if (dl && !$("actionbar").hidden) dl.click();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "h") {
+      e.preventDefault(); openHistory(); return;
+    }
+    if (typing) return;
+    if (e.key === "?") { openShortcuts(); return; }
+    var secs = ["load", "process", "preview", "export"];
+    if (["1", "2", "3", "4"].indexOf(e.key) >= 0) {
+      goDock(secs[parseInt(e.key, 10) - 1]);
+      return;
+    }
+    if (e.key === " " && tag !== "BUTTON") {
+      var play = document.querySelector("#previewPanel .pv-play");
+      if (play && activeFile()) { e.preventDefault(); play.click(); }
+    }
+  });
+
+  /* ---------- PWA：装主屏幕、离线可用 ---------- */
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
   }
 })();
 </script>
