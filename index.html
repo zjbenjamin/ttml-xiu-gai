@@ -34118,6 +34118,24 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
       catch (e) { trimmed.pop(); }
     }
   }
+  var SUPPRESS_KEY = "ttml-shelf-suppress-v1";
+  function shelfSuppressLoad() {
+    try { return JSON.parse(localStorage.getItem(SUPPRESS_KEY) || "{}"); }
+    catch (e) { return {}; }
+  }
+  function shelfSuppressAdd(name) {
+    if (!name) return;
+    var map = shelfSuppressLoad();
+    map[name] = Date.now();
+    try { localStorage.setItem(SUPPRESS_KEY, JSON.stringify(map)); } catch (e) {}
+  }
+  function shelfSuppressClear(name) {
+    var map = shelfSuppressLoad();
+    if (map[name]) {
+      delete map[name];
+      try { localStorage.setItem(SUPPRESS_KEY, JSON.stringify(map)); } catch (e) {}
+    }
+  }
   var shelfEl = document.createElement("div");
   shelfEl.className = "ttml-shelf";
   shelfEl.hidden = true;
@@ -34126,6 +34144,10 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     '<div class="ttml-shelf-row"></div>';
   shelfEl.querySelector(".ttml-shelf-clear").addEventListener("click", function () {
     if (!window.confirm("清除全部最近编辑？当前载入的歌不受影响。")) return;
+    shelfLoad().forEach(function (i) { shelfSuppressAdd(i.name); });
+    if (typeof state !== "undefined" && state.files && state.files.length) {
+      shelfSuppressAdd(state.files[state.active].name);
+    }
     shelfSave([]);
     shelfRender();
     if (typeof toast === "function") toast("最近编辑已全部清除");
@@ -34153,9 +34175,11 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
       card.addEventListener("click", function (e) {
         if (e.target.classList.contains("ttml-shelf-del")) {
           e.stopPropagation();
+          shelfSuppressAdd(item.name);
           var l = shelfLoad(); l.splice(idx, 1); shelfSave(l); shelfRender();
           return;
         }
+        shelfSuppressClear(item.name);
         if (typeof loadTextInto === "function") loadTextInto(item.name, item.text);
       });
       rowEl.appendChild(card);
@@ -34171,6 +34195,7 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
       var hash = file.name + "|" + state.exportCache.length + "|" +
         state.exportCache.slice(0, 200);
       if (hash === lastShelfHash) return;
+      if (shelfSuppressLoad()[file.name]) { lastShelfHash = hash; return; }
       lastShelfHash = hash;
       var counts = file.model && file.model.counts ? file.model.counts : {};
       var step = (counts.roman || counts.ruby) && counts.trans ? "注音翻译已生成"
