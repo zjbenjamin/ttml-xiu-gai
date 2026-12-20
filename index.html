@@ -34872,24 +34872,7 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     }
   } catch (e) {}
 
-  /* ---------- 刷新不丢现场 ---------- */
-  try {
-    {
-      var shelf = JSON.parse(localStorage.getItem("ttml-recent-shelf-v1") || "[]");
-      var hasFiles = typeof state !== "undefined" && state.files && state.files.length;
-      var hasPreviewParam = /[?&]preview=/.test(location.search);
-      if (!hasFiles && !hasPreviewParam && shelf.length &&
-          Date.now() - (shelf[0].ts || 0) < 24 * 3600 * 1000 &&
-          typeof loadTextInto === "function") {
-        setTimeout(function () {
-          if (typeof state !== "undefined" && state.files && state.files.length) return;
-          if (loadTextInto(shelf[0].name, shelf[0].text, true)) {
-            /* 静默恢复，不再每次刷新弹提示 */
-          }
-        }, 700);
-      }
-    }
-  } catch (e) {}
+  /* 刷新不自动恢复：想继续编辑点最近编辑卡片 */
 
   /* ---------- 偏好导出/导入 + 诊断 + 快捷键入口 ---------- */
   function collectPrefs() {
