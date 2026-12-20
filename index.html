@@ -33997,7 +33997,6 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     row.className = "ttml-load-row";
     row.innerHTML =
       '<button type="button" class="btn primary ttml-load-main" id="ttmlLoadMain" aria-haspopup="true" aria-expanded="false">载入歌词 / 歌曲…</button>' +
-      '<button type="button" class="btn" id="ttmlDemoBtn">试示例歌</button>' +
       '<div class="ttml-load-pop" id="ttmlLoadPop" role="menu">' +
       '<label class="opt" for="fileInput" role="menuitem">' + ICONS.load +
         '<span><b>歌词文件</b><span>TTML / LRC / QRC 等，可多选</span></span></label>' +
@@ -34034,9 +34033,6 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     $("ttmlPasteOpt").addEventListener("click", function () {
       var t = $("pasteToggle");
       if (t) t.click();
-    });
-    $("ttmlDemoBtn").addEventListener("click", function () {
-      if (typeof loadTextInto === "function") loadTextInto("示例歌 - TTML 修改.ttml", DEMO_TTML);
     });
   }
 
