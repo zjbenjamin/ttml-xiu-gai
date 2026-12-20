@@ -7989,7 +7989,9 @@ html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
 .ttml-dock{position:fixed;left:50%;transform:translateX(-50%);
   bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   z-index:70;display:flex;gap:2px;padding:6px;border-radius:999px;
-  background:#161618;border:1px solid var(--line);
+  background:rgba(24,24,27,.66);border:1px solid rgba(255,255,255,.14);
+  backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);
+  box-shadow:0 12px 32px rgba(0,0,0,.42);
   touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .ttml-dock.above-action{bottom:calc(var(--actionbar-h,76px) + 20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 .ttml-dock button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;
