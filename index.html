@@ -33902,6 +33902,9 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     var pickAudio = $("pickAudioBtn");
     if (pickAudio) pickAudio.style.display = "none";
     var pop = $("ttmlLoadPop"), mainBtn = $("ttmlLoadMain");
+    /* 内联 !important 压住所有 .btn:hover 旧规则，悬停不白字 */
+    mainBtn.style.setProperty("background", "#ffffff", "important");
+    mainBtn.style.setProperty("color", "#111113", "important");
     function setPop(open) {
       pop.classList.toggle("open", open);
       mainBtn.setAttribute("aria-expanded", open ? "true" : "false");
