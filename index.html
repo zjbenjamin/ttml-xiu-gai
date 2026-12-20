@@ -8069,6 +8069,17 @@ html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
   display:none;align-items:center;justify-content:center;pointer-events:none;
   color:#fff;font-size:19px;font-weight:700;text-align:center;padding:24px}
 .ttml-drop-overlay.show{display:flex}
+
+/* 第二批复核修复 */
+.import-main .dz-btns{display:none !important}
+#pickAudioBtn{display:none !important}
+#ttmlLoadMain{background:#ffffff !important;color:#111113 !important;border-color:#ffffff !important}
+#ttmlLoadMain:focus,#ttmlLoadMain:active{color:#111113 !important}
+.ttml-dock.above-action button{min-width:56px;min-height:42px;padding:4px 8px;font-size:10px}
+.ttml-dock.above-action button svg{width:18px;height:18px}
+#previewPanel{scroll-margin-bottom:calc(var(--dock-h) + var(--actionbar-h,0px) + 48px) !important;
+  margin-bottom:calc(var(--dock-h) + 28px)}
+.import-deck,.panel{scroll-margin-bottom:calc(var(--dock-h) + var(--actionbar-h,0px) + 40px)}
 </style>
 
 </head>
@@ -33742,7 +33753,7 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     { key: "load", label: "载入", icon: ICONS.load, sel: ".import-deck" },
     { key: "process", label: "处理", icon: ICONS.process, sel: "#audioPanel" },
     { key: "preview", label: "预览", icon: ICONS.preview, sel: "#previewPanel" },
-    { key: "export", label: "导出", icon: ICONS.export, sel: "#editorPanel" }
+    { key: "export", label: "导出", icon: ICONS.export, sel: ".statgrid" }
   ];
   var dock = document.createElement("nav");
   dock.className = "ttml-dock";
@@ -33875,6 +33886,9 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     var dzBtns = importMain.querySelector(".dz-btns");
     if (dzBtns && dzBtns.nextSibling) importMain.insertBefore(row, dzBtns.nextSibling);
     else importMain.appendChild(row);
+    if (dzBtns) dzBtns.style.display = "none";
+    var pickAudio = $("pickAudioBtn");
+    if (pickAudio) pickAudio.style.display = "none";
     var pop = $("ttmlLoadPop"), mainBtn = $("ttmlLoadMain");
     function setPop(open) {
       pop.classList.toggle("open", open);
