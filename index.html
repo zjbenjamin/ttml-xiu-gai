@@ -94,7 +94,7 @@
             t = document.createElement("div");
             t.id = "__ttmlLoadingTip";
             t.textContent = "正在加载，马上好…";
-            t.setAttribute("style", "position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:999;background:#1c1c1e;color:#fff;font-size:13px;font-weight:600;padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.18);pointer-events:none");
+            t.setAttribute("style", "position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:999;background:transparent;color:#fff;font-size:13px;font-weight:600;padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.18);pointer-events:none");
             (document.body || document.documentElement).appendChild(t);
           }
           t.classList.remove("tip-out");
@@ -3496,13 +3496,13 @@
       /* 分组卡：#1c1c1e；卡内层：#2c2c2e；四边同一细边 */
       .panel:not(#previewPanel),.steps,.import-deck,.intro-panel,.filebar,
       .operator,.toast,.gh-top-menu,.actionbar,.ed-toolbar{
-        background:#1c1c1e !important;background-image:none !important;
+        background:transparent !important;background-image:none !important;
         border:1px solid rgba(255,255,255,.08) !important;
         border-radius:16px;box-shadow:none !important;color:#ffffff}
       .audio-card,.translate-box,.llm-box,.overwrite-gate,.line,.gh-file,
       .comp,.gh-repo,.stat,.alert,
       .song-meta:not(#previewPanel .song-meta){
-        background:#2c2c2e !important;background-image:none !important;
+        background:transparent !important;background-image:none !important;
         border:1px solid rgba(255,255,255,.08) !important;
         border-radius:12px;box-shadow:none !important;color:#ffffff}
       .line:hover,.gh-file:hover{border-color:rgba(255,255,255,.16) !important;
@@ -3545,7 +3545,7 @@
       .ctrl-sec::after{background:rgba(255,255,255,.08) !important}
       .step b{color:#ffffff !important}
       .step .n,.dz-icon,.feat-ic{
-        background:#2c2c2e !important;background-image:none !important;
+        background:transparent !important;background-image:none !important;
         border:1px solid rgba(255,255,255,.08) !important;
         box-shadow:none !important;color:#fa2c55 !important}
       body a:not(#previewPanel a):not(.gh-pv a){color:#fa2c55}
@@ -3556,7 +3556,7 @@
       body .chip:not(#previewPanel .chip):not(.gh-pv .chip),
       body .preset,body .fchip,body .filebar-toggle,body .ui-lang-btn,
       body .gh-top-btn,body .op-chip{
-        background:#2c2c2e !important;background-image:none !important;
+        background:transparent !important;background-image:none !important;
         border:1px solid transparent !important;box-shadow:none !important;
         color:#ffffff !important}
       body .btn:not(#previewPanel .btn):not(.gh-pv .btn):hover,
@@ -3584,12 +3584,12 @@
       .comp .comp-state,.comp.empty .comp-state,
       .comp.off .comp-state,.comp.removing .comp-state,
       .line-head .idx,.trans-row label{
-        background:#2c2c2e !important;background-image:none !important;
+        background:transparent !important;background-image:none !important;
         border:1px solid transparent !important;
         color:rgba(235,235,245,.60) !important;box-shadow:none !important}
       .chip.hot,.chip.good,.badge.py,.badge.tr,.badge.bg,
       .badge.voice-left,.badge.voice-right,.badge.voice-center{
-        background:#2c2c2e !important;
+        background:transparent !important;
         color:rgba(235,235,245,.60) !important}
       .engine-badge{color:#fa2c55 !important}
       .audio-controls .playbtn{background:#ffffff !important;color:#000000 !important;
@@ -3623,13 +3623,13 @@
       .gh-search input[type="search"]::placeholder,
       .trans-row input::placeholder{
         color:rgba(235,235,245,.30) !important;opacity:1}
-      select option{background:#1c1c1e;color:#ffffff}
+      select option{background:transparent;color:#ffffff}
       .dropzone{border:1px dashed rgba(255,255,255,.24) !important;
         border-radius:16px}
       .dropzone:hover,.dropzone.drag,.audio-panel.drag{
         border-color:#fa2c55 !important;background-color:#2c2c2e !important;
         box-shadow:none !important}
-      .seg{background:#2c2c2e !important}
+      .seg{background:transparent !important}
       .seg button{background:transparent !important;
         color:rgba(235,235,245,.60) !important}
       .seg button.on{background:#636366 !important;color:#ffffff !important;
@@ -3651,13 +3651,13 @@
       .line-main mark{background:rgba(250,44,85,.32) !important;
         color:#ffffff !important}
       .song-meta:not(#previewPanel .song-meta) .sm-cover{
-        background:#1c1c1e !important;background-image:none !important;
+        background:transparent !important;background-image:none !important;
         color:rgba(235,235,245,.60) !important;box-shadow:none !important}
       .song-meta:not(#previewPanel .song-meta) .sm-title{
         color:#ffffff !important}
 
       /* 状态只分灰与红：成功不再绿、提醒不再黄 */
-      .alert.ok{background:#2c2c2e !important;color:#ffffff !important;
+      .alert.ok{background:transparent !important;color:#ffffff !important;
         border:1px solid rgba(255,255,255,.08) !important}
       .alert.err,.overwrite-gate,.roman-align-warn,.overwrite-partial{
         color:#ffffff !important}
@@ -3669,7 +3669,7 @@
       .gh-status.ok,.llm-status.ok,.llm-vault .vault-msg.ok,
       .overwrite-status.ok,.trans-status.ok,.trans-progress.done .prog-pct{
         color:rgba(235,235,245,.60) !important}
-      .trans-progress .bar{background:#2c2c2e !important}
+      .trans-progress .bar{background:transparent !important}
       .trans-progress .bar i{background:#fa2c55 !important}
       .trans-progress .prog-head,.trans-progress .prog-pct{
         color:rgba(235,235,245,.60) !important}
@@ -3688,7 +3688,7 @@
       body .actionbar .btn,body .preset,body .fchip,
       body .filebar-toggle,body .ui-lang-btn,body .gh-top-btn,
       body .op-chip,body .chip:not(#previewPanel .chip):not(.gh-pv .chip){
-        background:#2c2c2e !important;background-image:none !important;
+        background:transparent !important;background-image:none !important;
         border:1px solid transparent !important;box-shadow:none !important;
         color:#ffffff !important;border-radius:999px}
       body .btn.primary:not(#previewPanel .btn):not(.gh-pv .btn),
@@ -3703,7 +3703,7 @@
       body .btn:not(#previewPanel .btn):not(.gh-pv .btn):hover,
       body .actionbar .btn:hover,body .preset:hover,body .fchip:hover,
       body .op-chip:hover{
-        background:#3a3a3c !important;border-color:transparent !important;
+        background:transparent !important;border-color:transparent !important;
         color:#ffffff !important;transform:none;filter:none}
       body .btn.ghost:not(#previewPanel .btn):not(.gh-pv .btn),
       body .gh-search .btn.ghost{
@@ -3809,14 +3809,14 @@
         border-color:transparent !important;box-shadow:none !important;
         color:rgba(235,235,245,.60) !important;outline:none !important}
       .gh-search .btn.ghost#ghSearchClear:hover{
-        background:#3a3a3c !important;color:#ffffff !important}
+        background:transparent !important;color:#ffffff !important}
 
       /* ---- 歌曲文件区 Apple Music 化 ----
          卡片与按钮/格式标签曾同为 #2c2c2e，控件隐形只剩
          文字飘着。卡片降一档 #1c1c1e，按钮白胶囊黑字，
          格式标签浅一档灰小胶囊，间距收紧左对齐。 */
       .import-deck .audio-card{
-        background:#1c1c1e !important;background-image:none !important;
+        background:transparent !important;background-image:none !important;
         border:1px solid rgba(255,255,255,.08) !important;
         border-radius:16px;box-shadow:none !important;
         padding:16px;gap:10px;align-items:flex-start}
@@ -3824,7 +3824,7 @@
         font-size:15px;font-weight:700;color:#ffffff !important;
         display:flex;align-items:center;gap:8px;margin:0}
       .import-deck .audio-card h3 .opt-tag{
-        background:#2c2c2e !important;background-image:none !important;
+        background:transparent !important;background-image:none !important;
         border:none !important;color:rgba(235,235,245,.60) !important;
         font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px}
       .import-deck .audio-card p{
@@ -3854,7 +3854,7 @@
          大 FLAC 识别内嵌歌词期间不再像点了没反应。 */
       .audio-load-status{
         width:100%;box-sizing:border-box;margin-top:2px;padding:10px 12px;
-        background:#2c2c2e;border:1px solid rgba(255,255,255,.08);
+        background:transparent;border:1px solid rgba(255,255,255,.08);
         border-radius:12px;color:#ffffff}
       .audio-load-status[hidden]{display:none !important}
       .audio-load-head{display:flex;align-items:center;gap:8px;min-width:0}
@@ -3890,7 +3890,7 @@
       .import-deck .audio-card .fmtrow{
         display:flex;gap:6px;flex-wrap:wrap;margin:0}
       .import-deck .audio-card .fmtrow .chip{
-        background:#2c2c2e !important;background-image:none !important;
+        background:transparent !important;background-image:none !important;
         border:none !important;box-shadow:none !important;
         color:rgba(235,235,245,.60) !important;
         font-size:11px;font-weight:600;letter-spacing:.02em;
@@ -3933,13 +3933,13 @@
         flex:none;width:auto;height:36px;min-height:36px;
         padding:0 16px;border-radius:999px;box-sizing:border-box;
         display:inline-flex;align-items:center;justify-content:center;
-        background:#2c2c2e !important;background-image:none !important;
+        background:transparent !important;background-image:none !important;
         border:1px solid rgba(255,255,255,.08) !important;
         box-shadow:none !important;color:#ffffff !important;
         font-size:13.5px;font-weight:600;line-height:1}
       .gh-repo .gh-actions .btn#ghListBtn:hover,
       .gh-repo .gh-actions .btn#ghUndoBtn:hover{
-        background:#3a3a3c !important}
+        background:transparent !important}
     
       /* ---- 各功能区/操作区统一美化（歌词板不动） ----
          Apple Music 分组列表风：黑底、#1c1c1e 分组卡、
@@ -3986,7 +3986,7 @@
       .gh-login,.gh-device,.gh-keyrow{font-size:13.5px;line-height:1.55;
         color:rgba(235,235,245,.60)}
       .gh-device-code{font-family:var(--mono);font-size:22px;font-weight:700;
-        letter-spacing:.14em;color:#ffffff;background:#2c2c2e;
+        letter-spacing:.14em;color:#ffffff;background:transparent;
         border-radius:12px;padding:12px;text-align:center;margin:10px 0}
       .gh-status{font-size:13px;line-height:1.55;margin-top:10px;
         color:rgba(235,235,245,.60)}
@@ -4021,7 +4021,7 @@
       .audio-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
       .audio-head .a-meta{font-size:12.5px}
       .audio-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
-        margin-top:14px;padding:12px 14px;background:#2c2c2e;
+        margin-top:14px;padding:12px 14px;background:transparent;
         border-radius:14px}
       .audio-controls .playbtn{flex:none;width:48px;height:48px;
         border-radius:50%;font-size:18px;display:inline-flex;
@@ -4060,7 +4060,7 @@
       .comp .comp-cnt{font-size:12px}
       .comp .comp-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
       .comp-note,.comp-summary{font-size:12.5px;line-height:1.55;margin-top:10px}
-      .comp.off,.comp.removing{background:#1c1c1e !important;
+      .comp.off,.comp.removing{background:transparent !important;
         border:1px dashed rgba(255,255,255,.16) !important}
       .trans-progress{margin-top:12px}
       .trans-progress .prog-head{display:flex;justify-content:space-between;
@@ -4069,7 +4069,7 @@
       .trans-progress .bar i{display:block;height:100%;border-radius:999px}
       .overwrite-gate,.overwrite-partial,.roman-align-warn{padding:14px;
         border-radius:14px;margin-top:12px;font-size:13.5px;line-height:1.6;
-        background:#2c2c2e !important;
+        background:transparent !important;
         border:1px solid rgba(255,255,255,.08) !important}
       .gate-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
       .overwrite-status,.trans-status{font-size:13px;line-height:1.55;
@@ -4094,16 +4094,16 @@
       .llm-toggle-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
         font-size:13.5px;font-weight:600}
       .llm-box{margin-top:12px;padding:14px;border-radius:12px;
-        background:#1c1c1e !important;
+        background:transparent !important;
         border:1px solid rgba(255,255,255,.08) !important}
       .llm-icon-wrap{display:inline-flex;align-items:center;gap:8px}
       .llm-status{font-size:12.5px;line-height:1.55;margin-top:10px}
-      .llm-usage{margin-top:12px;padding:12px;border-radius:12px;background:#2c2c2e}
+      .llm-usage{margin-top:12px;padding:12px;border-radius:12px;background:transparent}
       .llm-usage-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
       .llm-usage-head strong{font-size:13.5px;margin-right:auto}
       .llm-usage-head .btn{width:auto}
       .llm-usage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
-      .llm-usage-stat{padding:9px 10px;border-radius:10px;background:#3a3a3c;min-width:0}
+      .llm-usage-stat{padding:9px 10px;border-radius:10px;background:transparent;min-width:0}
       .llm-usage-stat span{display:block;font-size:11.5px;color:#aeaeb2}
       .llm-usage-stat b{display:block;font-size:15px;margin-top:2px;overflow-wrap:anywhere}
       .llm-usage-line{font-size:12.5px;line-height:1.6;color:#d1d1d6;margin-top:9px;overflow-wrap:anywhere}
@@ -4111,7 +4111,7 @@
       .llm-usage-pie-row{display:flex;gap:14px;align-items:center;margin-top:12px}
       .llm-pie{position:relative;width:104px;height:104px;flex:none;border-radius:50%;
         background:conic-gradient(#48484a 0deg,#48484a 360deg)}
-      .llm-pie::after{content:"";position:absolute;inset:14px;border-radius:50%;background:#2c2c2e}
+      .llm-pie::after{content:"";position:absolute;inset:14px;border-radius:50%;background:transparent}
       .llm-pie-center{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;
         align-items:center;justify-content:center;text-align:center;padding:0 12px}
       .llm-pie-center b{font-size:16px;line-height:1.15;overflow-wrap:anywhere}
@@ -4122,13 +4122,13 @@
       .llm-dot.a{background:#fa2c55}.llm-dot.b{background:#0a84ff}
       .llm-pie-note{font-size:11.5px;line-height:1.5;color:#aeaeb2}
       .llm-mini-quota{display:inline-flex;align-items:center;gap:8px;margin-left:auto;
-        padding:5px 12px 5px 6px;border-radius:999px;background:#2c2c2e;
+        padding:5px 12px 5px 6px;border-radius:999px;background:transparent;
         border:1px solid rgba(255,255,255,.08);color:#fff;cursor:pointer;
         font:inherit;text-align:left;min-height:46px}
       .llm-mini-quota[hidden]{display:none}
       .llm-mini-pie{position:relative;width:36px;height:36px;flex:none;border-radius:50%;
         background:conic-gradient(#48484a 0deg,#48484a 360deg)}
-      .llm-mini-pie::after{content:"";position:absolute;inset:8px;border-radius:50%;background:#2c2c2e}
+      .llm-mini-pie::after{content:"";position:absolute;inset:8px;border-radius:50%;background:transparent}
       .llm-mini-quota-text{display:flex;flex-direction:column;line-height:1.15;min-width:0}
       .llm-mini-quota-text b{font-size:13.5px;white-space:nowrap}
       .llm-mini-quota-text span{font-size:10.5px;color:#aeaeb2;white-space:nowrap}
@@ -4164,7 +4164,7 @@
         overflow-wrap:anywhere}
       .stat .v.stat-change{font-size:13.5px;line-height:1.5;font-weight:600}
       .embed-note{font-size:12.5px;line-height:1.6;margin-top:12px;
-        padding:12px 14px;background:#2c2c2e;border-radius:12px}
+        padding:12px 14px;background:transparent;border-radius:12px}
 
       /* 逐行编辑区 */
       .ed-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;
@@ -4233,7 +4233,7 @@
       .gh-top-menu button{width:100%;text-align:left;padding:10px 12px;
         border-radius:10px;font-size:13.5px;background:transparent;
         border:none;cursor:pointer}
-      .gh-top-menu button:hover{background:#2c2c2e}
+      .gh-top-menu button:hover{background:transparent}
       @media (max-width:640px){
         header.top h1{font-size:24px}
         .step span{display:none}
@@ -4427,7 +4427,7 @@
          卡片降一档，输入框/按钮/徽章升一档，不再同色融在一起；
          标签固定宽左对齐，输入框占满中间，重注音/重译小胶囊靠右。 */
       #lineList .line{
-        background:#1c1c1e !important;padding:14px 14px 12px;
+        background:transparent !important;padding:14px 14px 12px;
         border-radius:14px;margin-bottom:10px}
       #lineList .line-head{gap:6px;margin-bottom:10px}
       /* 本行注音常驻行头右侧：一眼能点，不再挤音译输入框；
@@ -4435,15 +4435,15 @@
       #lineList .line-head .line-roman-btn{
         margin-left:auto;flex:none;min-height:34px;padding:0 12px;
         font-size:12.5px;font-weight:600;white-space:nowrap;
-        background:#3a3a3c !important;color:#ffffff !important;
+        background:transparent !important;color:#ffffff !important;
         border:1px solid transparent !important;border-radius:999px}
       #lineList .line-head .line-roman-btn:disabled{opacity:.45}
       #lineList .line-head .idx{
-        background:#2c2c2e !important;color:#ffffff !important;
+        background:transparent !important;color:#ffffff !important;
         font-size:11px;padding:3px 8px}
       #lineList .line-head .time{font-size:11.5px;
         color:rgba(235,235,245,.45) !important}
-      #lineList .badge{background:#2c2c2e !important;
+      #lineList .badge{background:transparent !important;
         color:rgba(235,235,245,.60) !important;
         font-size:10.5px;font-weight:600;padding:3px 8px}
       #lineList .line-main{
@@ -4484,7 +4484,7 @@
       #lineList .trans-row .btn.small{
         flex:none;min-height:34px;padding:0 12px;
         font-size:12.5px;font-weight:600;white-space:nowrap;
-        background:#3a3a3c !important;color:#ffffff !important;
+        background:transparent !important;color:#ffffff !important;
         border:1px solid transparent !important;border-radius:999px}
       #lineList .line details{margin-top:10px;
         border-top:1px solid rgba(255,255,255,.07);padding-top:2px}
@@ -4534,12 +4534,12 @@
       body .actionbar #copyBtn{
         background:rgba(255,255,255,.08) !important;color:#ffffff !important}
       body .actionbar #ghSaveBtn{
-        background:#2c2c2e !important;color:#ffffff !important}
+        background:transparent !important;color:#ffffff !important}
       body .actionbar #downloadBtn{
         background:#ffffff !important;color:#000000 !important;font-weight:700}
       body .actionbar #copyBtn:hover{
         background:rgba(255,255,255,.14) !important}
-      body .actionbar #ghSaveBtn:hover{background:#3a3a3c !important}
+      body .actionbar #ghSaveBtn:hover{background:transparent !important}
       body .actionbar #downloadBtn:hover{background:#e8e8ed !important}
       body .actionbar .btn:active{transform:scale(.98)}
       body .actionbar .btn:disabled{opacity:.45}
@@ -4900,12 +4900,12 @@
       .gh-repo-bar .gh-slash{flex:none;color:rgba(235,235,245,.38) !important}
       .gh-repo-bar .gh-vis{flex:none;font-size:10.5px;font-weight:650;line-height:1;
         padding:4px 7px;border-radius:999px;color:rgba(235,235,245,.60) !important;
-        background:#1c1c1e !important;border:1px solid rgba(255,255,255,.08) !important}
+        background:transparent !important;border:1px solid rgba(255,255,255,.08) !important}
       .gh-repo-bar .gh-live{flex:none;font-size:11.5px;white-space:nowrap}
       .gh-repo-bar .gh-live i{width:6px !important;height:6px !important;box-shadow:none !important}
       body .ui-lang-btn,body .gh-top-btn{flex:none;min-height:30px !important;height:30px;
         padding:0 11px !important;font-size:12px !important;font-weight:650 !important;
-        line-height:1;border-radius:999px !important;background:#2c2c2e !important;
+        line-height:1;border-radius:999px !important;background:transparent !important;
         border:1px solid transparent !important;color:#fff !important;box-shadow:none !important}
       body .ui-lang-btn{margin-left:auto !important}
       body .gh-top-btn{gap:6px !important;padding:0 11px 0 8px !important;min-width:42px;min-height:40px !important;height:40px !important}
@@ -4927,7 +4927,7 @@
       footer{margin-top:20px !important;text-align:center}
       .operator{display:block !important;max-width:640px;margin:0 auto !important;
         padding:16px !important;border-radius:18px !important;text-align:left;
-        background:#1c1c1e !important;border:1px solid rgba(255,255,255,.08) !important;
+        background:transparent !important;border:1px solid rgba(255,255,255,.08) !important;
         box-shadow:none !important}
       .operator .op-top{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;
         justify-content:flex-start;text-align:left;margin:0 2px 12px}
@@ -4941,11 +4941,11 @@
         gap:8px !important;justify-content:stretch}
       body .op-chip{grid-column:span 3;display:inline-flex !important;align-items:center;justify-content:center;
         gap:6px !important;min-height:34px !important;height:34px;padding:0 8px 0 5px !important;
-        border-radius:999px !important;background:#2c2c2e !important;
+        border-radius:999px !important;background:transparent !important;
         border:1px solid transparent !important;box-shadow:none !important;
         color:#fff !important;font-size:12.5px !important;font-weight:650 !important;
         line-height:1;white-space:nowrap;text-decoration:none !important}
-      body .op-chip:hover{background:#3a3a3c !important;color:#fff !important;transform:none !important}
+      body .op-chip:hover{background:transparent !important;color:#fff !important;transform:none !important}
       body .op-chip:active{transform:scale(.97) !important}
       .operator .op-ic{width:22px !important;height:22px !important;border-radius:7px !important;
         flex:none;box-shadow:none !important}
@@ -5602,7 +5602,7 @@
 
       /* ---- 一键贡献板块美化：图标标题 + 状态条 + 搜索/列表层级 ---- */
       .gh-repo{padding:18px 16px 16px !important;border-radius:20px !important;
-        background:#1c1c1e !important;border:1px solid rgba(255,255,255,.08) !important;
+        background:transparent !important;border:1px solid rgba(255,255,255,.08) !important;
         box-shadow:none !important}
       .gh-repo-head{display:flex !important;align-items:center;gap:12px;flex-wrap:nowrap}
       .gh-repo-ic{flex:none;width:42px;height:42px;border-radius:13px;
@@ -5615,7 +5615,7 @@
       .gh-repo-head .gh-repo-titles .t-hint{display:block;margin-top:2px;
         font-size:12.5px;line-height:1.45;color:rgba(235,235,245,.58)}
       .gh-repo-head #ghToggle{flex:none;height:34px;min-height:34px;padding:0 13px;
-        border-radius:999px;background:#2c2c2e !important;color:#fff !important;
+        border-radius:999px;background:transparent !important;color:#fff !important;
         border:1px solid rgba(255,255,255,.08) !important;box-shadow:none !important;
         font-size:13px;font-weight:650;display:inline-flex;align-items:center;gap:5px}
       .gh-repo-head #ghToggle::after{content:"";width:7px;height:7px;flex:none;
@@ -5627,7 +5627,7 @@
         border-top:1px solid rgba(255,255,255,.08) !important}
       .gh-login{display:block}
       .gh-login .t-hint{display:flex;align-items:center;gap:9px;
-        padding:12px 14px;border-radius:14px;background:#2c2c2e;
+        padding:12px 14px;border-radius:14px;background:transparent;
         font-size:13.5px;line-height:1.5;color:rgba(235,235,245,.82)}
       .gh-login .t-hint::before{content:"";flex:none;width:9px;height:9px;
         border-radius:50%;background:#8e8e93}
@@ -5652,14 +5652,14 @@
         background:#fff !important;color:#000 !important;border-color:transparent !important}
       .gh-repo .gh-actions{margin-top:10px;gap:8px;flex-wrap:nowrap}
       .gh-repo .gh-actions .btn#ghListBtn{flex:1;height:46px;min-height:46px;
-        background:#2c2c2e !important;border-color:transparent !important;
+        background:transparent !important;border-color:transparent !important;
         font-size:14px;font-weight:700;gap:8px}
       .gh-repo .gh-actions .btn#ghListBtn svg{width:18px;height:18px;flex:none;
         color:#fa2c55}
       .gh-repo .gh-actions .btn#ghUndoBtn{height:46px;min-height:46px}
       .gh-status:empty{display:none}
       .gh-status{margin-top:12px;padding:11px 14px;border-radius:14px;
-        background:#2c2c2e;font-size:13px;line-height:1.55}
+        background:transparent;font-size:13px;line-height:1.55}
       .gh-status .gh-retry-btn{display:inline-flex;align-items:center;min-height:34px;
         margin:8px 8px 0 0;padding:0 14px;border-radius:999px;border:1px solid transparent;
         background:#fff;color:#000;font-size:13px;font-weight:700;cursor:pointer}
@@ -5673,7 +5673,7 @@
       .gh-status .gh-release-note{margin-top:7px;font-size:12px;line-height:1.45;
         color:rgba(235,235,245,.60)}
       .gh-files{gap:10px !important;margin-top:12px !important}
-      .gh-file{background:#2c2c2e !important;border:1px solid transparent !important;
+      .gh-file{background:transparent !important;border:1px solid transparent !important;
         border-radius:16px !important;padding:14px !important;box-shadow:none !important}
       .gh-file .gh-ftitle{font-size:15px;color:#fff}
       .gh-file .gh-fartist{color:rgba(235,235,245,.58)}
@@ -5718,11 +5718,11 @@
         font-weight:650;color:#fa2c55 !important;background:transparent !important;
         border:1px solid transparent !important;box-shadow:none !important}
       #audioPanel .audio-empty{margin-top:14px;padding:12px 14px;border-radius:14px;
-        background:#2c2c2e;font-size:13px;color:rgba(235,235,245,.62)}
+        background:transparent;font-size:13px;color:rgba(235,235,245,.62)}
       #audioPanel .audio-controls.audio-tools{display:grid !important;
         grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;
         margin-top:14px;padding:12px;border-radius:16px;
-        background:#2c2c2e !important;border:1px solid transparent !important;
+        background:transparent !important;border:1px solid transparent !important;
         box-shadow:none !important}
       #audioPanel #audioJumpLine{height:46px;min-height:46px;padding:0 18px;
         border-radius:999px;background:#fff !important;color:#000 !important;
@@ -5730,12 +5730,12 @@
         font-size:14px;font-weight:700;white-space:nowrap}
       #audioPanel #audioJumpLine .jump-hint{color:#fa2c55;font-weight:800}
       #audioPanel .audio-tools .tcode{grid-column:2;grid-row:1;margin:0;padding:9px 13px;border-radius:999px;
-        background:#1c1c1e;color:rgba(235,235,245,.58);font-size:12px;
+        background:transparent;color:rgba(235,235,245,.58);font-size:12px;
         font-variant-numeric:tabular-nums;white-space:nowrap}
       #audioPanel .audio-tools .tcode b{color:#fff;font-weight:650}
       #audioPanel .audio-sync{grid-column:1/-1;grid-row:2;display:flex;align-items:center;
         gap:12px;margin:0;padding:11px 13px;border-radius:12px;
-        background:#1c1c1e;font-size:13.5px;font-weight:600;
+        background:transparent;font-size:13.5px;font-weight:600;
         color:rgba(235,235,245,.86);cursor:pointer}
       #audioPanel .audio-sync span{order:1;flex:1;min-width:0}
       #audioPanel .audio-sync input{order:2}
@@ -5743,7 +5743,7 @@
         background:rgba(250,44,85,.14);color:#ffb3c2;font-size:13px;line-height:1.55}
       #audioPanel #audioReselect{margin-top:10px !important;height:42px;
         min-height:42px;padding:0 18px;border-radius:999px;
-        background:#2c2c2e !important;color:#fff !important;
+        background:transparent !important;color:#fff !important;
         border:1px solid transparent !important;font-weight:650;cursor:pointer}
 
       /* 快捷开关：两列等宽，不再大小不一 */
@@ -5753,44 +5753,44 @@
         width:auto;font-size:12.5px;font-weight:650;
         color:rgba(235,235,245,.52);margin:0 0 2px}
       #audioPanel .presetrow:not(#llmTierRow) .preset{height:44px;min-height:44px;
-        padding:0 10px;border-radius:14px;background:#2c2c2e !important;
+        padding:0 10px;border-radius:14px;background:transparent !important;
         color:rgba(235,235,245,.86) !important;
         border:1px solid transparent !important;box-shadow:none !important;
         font-size:13.5px;font-weight:650;white-space:nowrap}
       #audioPanel .presetrow:not(#llmTierRow) .preset:hover{
-        background:#3a3a3c !important;transform:none}
+        background:transparent !important;transform:none}
       #audioPanel .presetrow:not(#llmTierRow) .preset.on{
         background:#fff !important;color:#000 !important}
 
       /* 注音和翻译开关区 */
       #audioPanel .comp-note{
         display:flex;gap:9px;align-items:flex-start;margin:0 0 12px;
-        padding:12px 14px;border-radius:14px;background:#2c2c2e;
+        padding:12px 14px;border-radius:14px;background:transparent;
         font-size:12.5px;line-height:1.55;color:rgba(235,235,245,.66)}
       #audioPanel .comp-note::before{content:"i";flex:none;width:17px;height:17px;
-        margin-top:1px;border-radius:50%;background:#3a3a3c;color:#fff;
+        margin-top:1px;border-radius:50%;background:transparent;color:#fff;
         font-size:11px;font-weight:750;font-style:italic;
         display:inline-flex;align-items:center;justify-content:center}
       /* 导出包含是整句文本，不能 flex：文本节点与 <b> 会被拆成竖列 */
       #audioPanel .comp-summary{display:block;margin:12px 0 0;
-        padding:12px 14px;border-radius:14px;background:#2c2c2e;
+        padding:12px 14px;border-radius:14px;background:transparent;
         font-size:12.5px;line-height:1.6;color:rgba(235,235,245,.66);
         overflow-wrap:anywhere}
       #audioPanel .comp-summary:empty{display:none}
       #audioPanel .comp-summary b{color:#fff;font-weight:700}
       #audioPanel .compgrid{gap:10px;margin-top:0}
       #audioPanel .comp{padding:16px;border-radius:18px;
-        background:#2c2c2e !important;background-image:none !important;
+        background:transparent !important;background-image:none !important;
         border:1px solid transparent !important;box-shadow:none !important}
       #audioPanel .comp.off,#audioPanel .comp.removing{
-        background:#1c1c1e !important;
+        background:transparent !important;
         border:1px dashed rgba(255,255,255,.16) !important}
       #audioPanel .comp .comp-top{display:flex;align-items:center;gap:10px;
         flex-wrap:nowrap;min-width:0}
       #audioPanel .comp-ic{flex:none;width:36px;height:36px;border-radius:11px;
         display:inline-flex;align-items:center;justify-content:center;
         background:#fa2c55;color:#fff;font-size:15px;font-weight:750}
-      #audioPanel .comp.off .comp-ic{background:#3a3a3c;
+      #audioPanel .comp.off .comp-ic{background:transparent;
         color:rgba(235,235,245,.55)}
       #audioPanel .comp .comp-switch{display:flex;align-items:center;gap:10px;
         cursor:pointer;min-width:0}
@@ -5807,7 +5807,7 @@
       #audioPanel .comp.off .comp-state,#audioPanel .comp.removing .comp-state{
         background:rgba(255,159,10,.15) !important;color:#ff9f0a !important}
       #audioPanel .comp.empty .comp-state{
-        background:#3a3a3c !important;color:rgba(235,235,245,.58) !important}
+        background:transparent !important;color:rgba(235,235,245,.58) !important}
       #audioPanel .comp:has(.comp-switch input:not(:checked)) .comp-state{
         background:rgba(255,159,10,.15) !important;color:#ff9f0a !important}
       #audioPanel .comp .comp-meta{display:flex;align-items:center;gap:10px;
@@ -5817,7 +5817,7 @@
       #audioPanel .comp:not(.primary){padding:14px 16px}
       #audioPanel .comp:not(.primary) .comp-meta{margin-top:10px}
       #audioPanel .comp .comp-cnt{margin-left:auto;flex:none;
-        padding:3px 10px;border-radius:999px;background:#3a3a3c;
+        padding:3px 10px;border-radius:999px;background:transparent;
         color:#fff;font-size:12px;font-weight:650;
         font-variant-numeric:tabular-nums;white-space:nowrap}
       #audioPanel .comp:not(.primary) .comp-cnt{margin:0 0 0 auto}
@@ -5829,12 +5829,12 @@
         font-size:15px;font-weight:750}
       #audioPanel .comp-overwrite:hover:not(:disabled){
         background:#f2f2f7 !important;filter:none}
-      #audioPanel .comp-overwrite:disabled{background:#3a3a3c !important;
+      #audioPanel .comp-overwrite:disabled{background:transparent !important;
         color:rgba(235,235,245,.42) !important;opacity:1;filter:none;
         cursor:not-allowed}
       #audioPanel .comp .trans-progress{margin-top:12px}
       #audioPanel .comp .trans-progress .bar{height:5px;border-radius:999px;
-        background:#3a3a3c;overflow:hidden}
+        background:transparent;overflow:hidden}
       #audioPanel .comp .trans-progress .bar i{background:#fa2c55}
 
       /* 开关统一：红开灰关、无光晕（成分/自动高亮/声调） */
@@ -5873,7 +5873,7 @@
          图标改淡红小块（不再与红开关双抢眼），状态只留圆点+小字，
          计数去胶囊，生成按钮收成 44px 圆角矩形，关闭态去虚线框。 */
       #audioPanel .presetrow:not(#llmTierRow) .preset{height:40px;min-height:40px;
-        border-radius:12px;background:#242426 !important;
+        border-radius:12px;background:transparent !important;
         border:1px solid rgba(255,255,255,.06) !important;
         font-size:13px;font-weight:600}
       #audioPanel .presetrow:not(#llmTierRow) .preset.on{
@@ -5884,7 +5884,7 @@
         background:rgba(250,44,85,.16);color:#ff6482;font-size:10px}
       #audioPanel .compgrid{gap:8px}
       #audioPanel .comp{padding:14px;border-radius:16px;
-        background:#242426 !important;
+        background:transparent !important;
         border:1px solid rgba(255,255,255,.06) !important;
         transition:background .25s ease,border-color .25s ease}
       #audioPanel .comp.off,#audioPanel .comp.removing{
@@ -5946,7 +5946,7 @@
 
       /* 注音语言区 */
       #audioPanel .roman-lang-box{padding:16px;border-radius:18px;margin-top:0;
-        background:#2c2c2e !important;background-image:none !important;
+        background:transparent !important;background-image:none !important;
         border:1px solid transparent !important;box-shadow:none !important}
       #audioPanel .roman-lang-box>.t-hint{margin:0 0 14px;font-size:12.5px;
         line-height:1.55;color:rgba(235,235,245,.58)}
@@ -5967,14 +5967,14 @@
         border-color:rgba(250,44,85,.55) !important;outline:none}
       #audioPanel #romanLangDetected{display:flex;align-items:flex-start;gap:9px;
         margin-top:10px;padding:12px 14px;border-radius:12px;
-        background:#1c1c1e;font-size:13px;line-height:1.55;
+        background:transparent;font-size:13px;line-height:1.55;
         color:rgba(235,235,245,.82)}
       #audioPanel #romanLangDetected::before{content:"";flex:none;width:8px;
         height:8px;margin-top:6px;border-radius:50%;background:#30d158;
         box-shadow:0 0 0 4px rgba(48,209,88,.16)}
       #audioPanel .tone-row{display:flex;align-items:center;gap:12px;
         margin:10px 0 0;padding:13px 14px;border-radius:12px;
-        background:#1c1c1e;cursor:pointer}
+        background:transparent;cursor:pointer}
       #audioPanel .tone-txt{flex:1;min-width:0;font-size:14px;font-weight:650;
         color:#fff;line-height:1.35}
       #audioPanel .tone-txt small{display:block;margin-top:2px;
@@ -6284,11 +6284,11 @@
         flex:0 0 auto !important;white-space:nowrap;
         min-height:30px;height:30px;padding:0 11px 0 8px;
         font:inherit;font-size:12px;font-weight:650;line-height:1;
-        color:#fff;background:#2c2c2e;border:1px solid transparent;
+        color:#fff;background:transparent;border:1px solid transparent;
         border-radius:999px;cursor:pointer;box-shadow:none;
         -webkit-tap-highlight-color:transparent;
         transition:background .18s ease,transform .12s ease}
-      body .llm-top-btn:hover{background:#3a3a3c}
+      body .llm-top-btn:hover{background:transparent}
       body .llm-top-btn:active{transform:scale(.95)}
       body .llm-top-btn #llmTopIcon{display:inline-flex;flex:none;
         align-items:center;justify-content:center;
@@ -6463,7 +6463,7 @@
       .llm-box select,.llm-box .csel-btn{
         height:50px;min-height:50px;box-sizing:border-box;
         padding:0 14px;border-radius:15px;font-size:15px;
-        background:#2c2c2e !important;color:#fff;
+        background:transparent !important;color:#fff;
         border:1px solid rgba(255,255,255,.07) !important;
         transition:border-color .18s ease,background .18s ease}
       .llm-box .llm-icon-wrap input,
@@ -6763,7 +6763,7 @@
         height:40px;min-height:40px;padding:0 12px;box-sizing:border-box;
         display:flex;align-items:center;gap:8px;text-align:left;
         font:inherit;font-size:14px;color:#fff;cursor:pointer;
-        background:#3a3a3c;border:1px solid transparent;border-radius:12px;
+        background:transparent;border:1px solid transparent;border-radius:12px;
         -webkit-tap-highlight-color:transparent;
         transition:background .18s ease,border-color .18s ease,transform .12s ease}
       .csel-btn:hover{background:#444446}
@@ -6914,7 +6914,7 @@
       .intro-panel{
         display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr));
         gap:10px;padding:18px !important;margin:0 0 14px !important;
-        border-radius:20px !important;background:#1c1c1e !important;
+        border-radius:20px !important;background:transparent !important;
         border:1px solid rgba(255,255,255,.08) !important;box-shadow:none !important}
       .intro-panel h2{
         grid-column:1/-1;display:flex;align-items:center;gap:9px;
@@ -6925,7 +6925,7 @@
       .intro-panel .feat{
         position:relative;display:block !important;min-width:0;
         padding:14px 14px 14px 62px !important;border:1px solid transparent !important;
-        border-radius:16px;background:#2c2c2e}
+        border-radius:16px;background:transparent}
       .intro-panel .feat+.feat{border-top:1px solid transparent !important}
       .intro-panel .feat b{
         display:block !important;white-space:normal !important;
@@ -6951,7 +6951,7 @@
       footer{margin-top:14px !important;padding-bottom:6px;text-align:center}
       footer .operator{
         max-width:none !important;margin:0 !important;padding:18px !important;
-        border-radius:20px !important;background:#1c1c1e !important;
+        border-radius:20px !important;background:transparent !important;
         border:1px solid rgba(255,255,255,.08) !important;box-shadow:none !important;
         text-align:left}
       footer .operator .op-top{
@@ -6972,12 +6972,12 @@
       footer body .op-chip,footer .op-chip{
         grid-column:span 3;min-height:42px !important;height:42px !important;
         padding:0 10px 0 7px !important;border-radius:14px !important;
-        background:#2c2c2e !important;border:1px solid transparent !important;
+        background:transparent !important;border:1px solid transparent !important;
         box-shadow:none !important;color:#fff !important;
         font-size:13px !important;font-weight:650 !important;gap:8px !important;
         transition:background .18s ease,transform .18s ease}
       footer .op-chip:nth-child(n+5){grid-column:span 4}
-      footer .op-chip:hover{background:#3a3a3c !important;color:#fff !important}
+      footer .op-chip:hover{background:transparent !important;color:#fff !important}
       footer .op-chip:active{transform:scale(.97) !important}
       footer .operator .op-ic{
         width:26px !important;height:26px !important;border-radius:8px !important;
@@ -7000,11 +7000,11 @@
       footer .footer-notice a{
         display:inline-flex !important;align-items:center;justify-content:center;
         min-height:36px;padding:0 18px !important;border-radius:999px !important;
-        background:#2c2c2e !important;border:1px solid transparent !important;
+        background:transparent !important;border:1px solid transparent !important;
         box-shadow:none !important;color:#fa2c55 !important;
         font-size:13px !important;font-weight:700 !important;text-decoration:none !important;
         transition:background .18s ease,transform .18s ease}
-      footer .footer-notice a:hover{background:#3a3a3c !important}
+      footer .footer-notice a:hover{background:transparent !important}
       footer .footer-notice a:active{transform:scale(.97)}
       footer .footer-version{
         margin-top:14px !important;font-size:12px;line-height:1.6;
@@ -7391,7 +7391,7 @@
       .import-deck .import-grid{gap:10px !important}
       .import-deck .audio-card{
         padding:14px !important;border-radius:16px !important;
-        background:#242426 !important;background-image:none !important;
+        background:transparent !important;background-image:none !important;
         border:1px solid transparent !important;box-shadow:none !important}
       .import-deck .audio-card h3{font-size:14.5px !important;color:#fff}
       .import-deck .audio-card p{font-size:12.5px !important;
@@ -7401,7 +7401,7 @@
         display:grid !important;grid-template-columns:44px minmax(0,1fr);
         column-gap:13px;row-gap:2px;align-items:center;
         padding:16px !important;margin:0 !important;text-align:left !important;
-        border-radius:16px !important;background:#242426 !important;
+        border-radius:16px !important;background:transparent !important;
         background-image:none !important;
         border:1px dashed rgba(255,255,255,.18) !important;box-shadow:none !important;
         transition:background .2s ease,border-color .2s ease,transform .16s ease}
@@ -7436,11 +7436,11 @@
         box-shadow:none !important;transition:background .18s ease,transform .16s ease}
       .import-deck .dz-btns .btn:active{transform:scale(.98)}
       .import-deck .dz-btns .btn:not(.primary){
-        background:#2c2c2e !important;color:#fff !important;
+        background:transparent !important;color:#fff !important;
         border:1px solid transparent !important}
       .import-deck .pastebox{margin-top:8px !important}
       .import-deck .pastebox textarea{
-        border-radius:14px !important;background:#242426 !important;
+        border-radius:14px !important;background:transparent !important;
         border:1px solid transparent !important;box-shadow:none !important}
       /* 一键贡献：去掉内层卡框，与载入区同层 */
       .import-deck .gh-repo{
@@ -7459,13 +7459,13 @@
         font-size:11.5px !important;letter-spacing:-.02em;white-space:nowrap;color:rgba(235,235,245,.5) !important}
       .import-deck .gh-repo-head #ghToggle{
         height:32px !important;min-height:32px !important;padding:0 12px !important;
-        background:#2c2c2e !important;border-color:transparent !important;
+        background:transparent !important;border-color:transparent !important;
         font-size:12.5px !important}
       .import-deck .gh-repo-body{
         margin-top:14px !important;padding-top:0 !important;border-top:none !important}
       .import-deck .gh-login .t-hint{
         padding:11px 13px !important;border-radius:13px !important;
-        background:#242426 !important;font-size:13px !important;
+        background:transparent !important;font-size:13px !important;
         color:rgba(235,235,245,.78) !important}
       .import-deck .gh-advanced summary{padding:11px 2px 3px !important;
         font-size:12.5px !important;color:rgba(235,235,245,.52) !important}
@@ -7487,11 +7487,11 @@
       .import-deck .gh-repo .gh-actions{margin-top:8px !important;gap:8px !important}
       .import-deck .gh-repo .gh-actions .btn#ghListBtn{
         height:44px !important;min-height:44px !important;border-radius:14px !important;
-        background:#242426 !important;font-size:13.5px !important;font-weight:650}
+        background:transparent !important;font-size:13.5px !important;font-weight:650}
       .import-deck .gh-repo .gh-actions .btn#ghUndoBtn{
         height:44px !important;min-height:44px !important;border-radius:14px !important}
-      .import-deck .gh-status{border-radius:13px !important;background:#242426 !important}
-      .import-deck .gh-file{background:#242426 !important;border-radius:14px !important}
+      .import-deck .gh-status{border-radius:13px !important;background:transparent !important}
+      .import-deck .gh-file{background:transparent !important;border-radius:14px !important}
       /* 能做什么：与载入区同层同调 */
       .intro-panel{
         padding:16px !important;margin:0 0 12px !important;gap:8px !important;
@@ -7502,7 +7502,7 @@
       .intro-panel h2::before{width:3px;height:16px}
       .intro-panel .feat{
         padding:13px 13px 13px 57px !important;border-radius:15px !important;
-        background:#242426 !important}
+        background:transparent !important}
       .intro-panel .feat .feat-ic{
         left:13px;top:13px;width:34px !important;height:34px !important;
         border-radius:10px !important}
@@ -7842,7 +7842,7 @@ footer{margin-top:var(--space-section) !important}
 .steps{background:transparent !important;border:none !important;box-shadow:none !important;padding-inline:2px !important}
 .steps .step .n{background:var(--cover-accent) !important;color:var(--cover-accent-ink) !important;border-color:transparent !important}
 .audio-card,.translate-box,.llm-box,.comp,.stat,.gh-repo{
-  background:#161618 !important;background-image:none !important;
+  background:transparent !important;background-image:none !important;
   border:1px solid var(--line) !important;border-radius:14px !important;box-shadow:none !important}
 .line,.gh-file{
   background:transparent !important;background-image:none !important;
@@ -7854,8 +7854,8 @@ footer{margin-top:var(--space-section) !important}
 .dropzone{background:#101012 !important;background-image:none !important;
   border:1px dashed rgba(255,255,255,.22) !important;box-shadow:none !important}
 .dropzone.drag{border-color:var(--cover-accent) !important;background:rgba(var(--cover-accent-rgb),.08) !important}
-.filebar{background:#161618 !important;border:1px solid var(--line) !important;box-shadow:none !important}
-.song-meta:not(#previewPanel .song-meta){background:#161618 !important;border:1px solid var(--line) !important;box-shadow:none !important}
+.filebar{background:transparent !important;border:1px solid var(--line) !important;box-shadow:none !important}
+.song-meta:not(#previewPanel .song-meta){background:transparent !important;border:1px solid var(--line) !important;box-shadow:none !important}
 
 /* 按钮/芯片扁平实色，单 accent，无渐变无光晕 */
 .btn{box-shadow:none !important;background-image:none !important;
@@ -7898,7 +7898,7 @@ html.ttml-perf-lite .trans-progress .bar i,
 html.ttml-perf-lite .comp-progress .bar i{animation:none}
 
 /* 提示小胶囊：Dock 上方（现底部操作栏上方），状态小圆点 */
-.toast{border-radius:999px !important;background:#1c1c1e !important;
+.toast{border-radius:999px !important;background:transparent !important;
   border:1px solid rgba(255,255,255,.14) !important;box-shadow:none !important;
   color:#fff !important;font-variant-numeric:tabular-nums}
 .toast::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;
@@ -7906,7 +7906,7 @@ html.ttml-perf-lite .comp-progress .bar i{animation:none}
 .toast.err::before,.toast.error::before{background:#ff6961}
 
 /* 分段控件扁平化（已有 .seg） */
-.seg{background:#161618 !important;border:1px solid var(--line) !important;box-shadow:none !important}
+.seg{background:transparent !important;border:1px solid var(--line) !important;box-shadow:none !important}
 .seg button{transition:background-color var(--dur-fast) ease,color var(--dur-fast) ease !important}
 .seg button.on{background:#ffffff !important;color:#111113 !important}
 
@@ -7979,7 +7979,7 @@ html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
 /* ===== 第二批：载入与导航（板外 UI，歌词板不动） ===== */
 :root{--dock-h:64px}
 /* 底部操作栏扁平实色，与 Dock 同层语言 */
-.actionbar{background:#161618 !important;background-image:none !important;
+.actionbar{background:transparent !important;background-image:none !important;
   border:1px solid var(--line) !important;box-shadow:none !important;
   backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
   animation:none !important}
@@ -8016,7 +8016,7 @@ html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
 .ttml-load-row{position:relative;display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .ttml-load-main{flex:1;min-height:48px;font-size:15px !important}
 .ttml-load-pop{position:absolute;left:0;right:0;bottom:calc(100% + 10px);z-index:65;
-  background:#1c1c1e;border:1px solid var(--line);border-radius:18px;padding:8px;
+  background:transparent;border:1px solid var(--line);border-radius:18px;padding:8px;
   opacity:0;transform:translateY(8px) scale(.98);transform-origin:50% 100%;
   pointer-events:none;
   transition:opacity var(--dur-med) var(--ease-out),transform var(--dur-med) var(--ease-pop)}
@@ -8039,7 +8039,7 @@ html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
   background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .24s ease}
 .ttml-confirm.open{opacity:1;pointer-events:auto}
 .ttml-confirm-card{width:min(480px,calc(100vw - 24px));margin:0 12px calc(14px + env(safe-area-inset-bottom));
-  background:#1c1c1e;border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:20px;
+  background:transparent;border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:20px;
   transform:translateY(18px);transition:transform .28s cubic-bezier(.2,.9,.25,1)}
 .ttml-confirm.open .ttml-confirm-card{transform:none}
 .ttml-confirm-card h3{margin:0 0 8px;font-size:18px;color:#f5f5f7}
@@ -8051,7 +8051,7 @@ html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
 .ttml-confirm-actions button:active{transform:scale(.97)}
 /* 所有弹窗统一载入弹窗样式 */
 .llm-box,.gh-top-menu,.ttml-confirm-card,.ttml-sheet-card,.ttml-celebrate .msg{
-  background:#1c1c1e !important;border:1px solid var(--line) !important;
+  background:transparent !important;border:1px solid var(--line) !important;
   border-radius:18px !important;box-shadow:0 18px 48px rgba(0,0,0,.5) !important;
   backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
 .ttml-sheet{align-items:center !important;padding:16px !important}
@@ -8060,7 +8060,7 @@ html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
 @media (prefers-reduced-motion:reduce){.ttml-sheet-card{animation:none !important}}
 /* 操作按钮优化：快捷开关分段控件 */
 #audioPanel .presetrow:not(#llmTierRow){
-  background:#1c1c1e !important;border:1px solid var(--line) !important;
+  background:transparent !important;border:1px solid var(--line) !important;
   border-radius:18px !important;padding:14px !important;gap:6px !important}
 #audioPanel .presetrow:not(#llmTierRow) .preset{
   height:46px !important;min-height:46px !important;border-radius:12px !important;
@@ -8093,7 +8093,7 @@ body::before{transition:opacity .6s var(--ease-out2) !important}
 .ttml-estimate{display:flex;flex-wrap:wrap;gap:6px;align-items:center;
   background:transparent !important;border:none !important;padding:0 0 12px !important}
 .est-chip{display:inline-flex;align-items:center;gap:4px;min-height:30px;
-  padding:5px 12px;border-radius:999px;background:#2c2c2e;
+  padding:5px 12px;border-radius:999px;background:transparent;
   color:rgba(235,235,245,.72);font-size:12.5px;font-variant-numeric:tabular-nums}
 .est-chip b{color:#fff}
 header.top{background:transparent !important}
@@ -8110,7 +8110,7 @@ html.ttml-scrolled header.top{background:rgba(10,10,12,.38) !important;
   border:1px solid rgba(255,255,255,.10) !important}
 html.ttml-perf-lite .panel,html.ttml-perf-lite .line{
   backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
-  background:#1c1c1e !important}
+  background:transparent !important}
 .ed-toolbar{background:rgba(28,28,30,.55) !important;
   backdrop-filter:blur(16px) saturate(1.4) !important;
   -webkit-backdrop-filter:blur(16px) saturate(1.4) !important;
@@ -8136,7 +8136,7 @@ header.top,html.ttml-scrolled header.top{
 html.ttml-perf-lite .panel,html.ttml-perf-lite .line,
 html.ttml-perf-lite .ed-toolbar,html.ttml-perf-lite .actionbar{
   backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
-  background:#1c1c1e !important}
+  background:transparent !important}
 .ttml-dock,.actionbar{background:rgba(28,28,30,.42) !important;
   backdrop-filter:blur(22px) saturate(1.6) !important;
   -webkit-backdrop-filter:blur(22px) saturate(1.6) !important;
@@ -8228,16 +8228,16 @@ html.ttml-scrolled header.top h1{display:none !important}
 .llm-box:not(.collapsed){animation-duration:.42s !important}
 .llm-sheet-backdrop{background:rgba(0,0,0,.18) !important;
   backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
-.gh-top-menu{background:#1c1c1e !important;
+.gh-top-menu{background:transparent !important;
   backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
   border:1px solid rgba(255,255,255,.12) !important;border-radius:18px !important;
   padding:16px !important;box-shadow:0 24px 60px rgba(0,0,0,.6) !important}
-.llm-box,.llm-box .llm-box{background:#1c1c1e !important;filter:none !important}
-.llm-box input,.llm-box select,#llmTierRow{background:#2c2c2e !important}
-.llm-sheet-head{background:#1c1c1e !important}
+.llm-box,.llm-box .llm-box{background:transparent !important;filter:none !important}
+.llm-box input,.llm-box select,#llmTierRow{background:transparent !important}
+.llm-sheet-head{background:transparent !important}
 .llm-box:not(.collapsed){z-index:900 !important;pointer-events:auto !important}
 .llm-usage{background:transparent !important;border:none !important;padding:6px 0 !important}
-.llm-usage-stat{background:#2c2c2e !important;border-radius:14px !important}
+.llm-usage-stat{background:transparent !important;border-radius:14px !important}
 #llmTierRow{background:transparent !important;border:none !important;padding:0 !important}
 .panel,.line,.comp-card,.ed-toolbar,.gh-repo,.import-card{background:rgba(30,30,34,.42) !important;backdrop-filter:blur(22px) saturate(1.5) !important;-webkit-backdrop-filter:blur(22px) saturate(1.5) !important}
 .stat,.health,[class*="-card"],.overview,.check-list,.seg,.presetrow,.field{background:rgba(30,30,34,.42) !important;backdrop-filter:blur(22px) saturate(1.5) !important;-webkit-backdrop-filter:blur(22px) saturate(1.5) !important}
@@ -8325,7 +8325,7 @@ html body .steps .step .n{background:rgba(255,255,255,.14) !important}
 .ttml-shelf-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
 .ttml-shelf-row::-webkit-scrollbar{display:none}
 .ttml-shelf-card{position:relative;flex:none;width:132px;padding:12px;border-radius:16px;
-  background:#161618;border:1px solid var(--line);color:var(--ink);font:inherit;text-align:left;
+  background:transparent;border:1px solid var(--line);color:var(--ink);font:inherit;text-align:left;
   cursor:pointer;-webkit-tap-highlight-color:transparent;
   transition:border-color var(--dur-fast) ease,transform var(--dur-fast) var(--ease-pop)}
 .ttml-shelf-card:active{transform:scale(.97)}
@@ -8343,7 +8343,7 @@ html body .steps .step .n{background:rgba(255,255,255,.14) !important}
   color:var(--ink-2);font-size:15px;line-height:1;cursor:pointer}
 
 /* 搜索空状态面板 */
-.ttml-search-empty{margin-top:10px;padding:12px;border-radius:16px;background:#161618;border:1px solid var(--line)}
+.ttml-search-empty{margin-top:10px;padding:12px;border-radius:16px;background:transparent;border:1px solid var(--line)}
 .ttml-search-empty h4{margin:0 0 8px;font-size:12px;color:var(--ink-2);font-weight:700}
 .ttml-search-empty .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .ttml-search-empty .chips:last-child{margin-bottom:0}
@@ -8390,13 +8390,13 @@ html body .steps .step .n{background:rgba(255,255,255,.14) !important}
 <style id="ttml-batch3-css">
 /* ===== 第三批：生成与流程（板外 UI，歌词板不动） ===== */
 .ttml-estimate{margin:12px 0 2px;padding:11px 13px;border-radius:14px;
-  background:#161618;border:1px solid var(--line);font-size:12.5px;color:var(--ink-2);
+  background:transparent;border:1px solid var(--line);font-size:12.5px;color:var(--ink-2);
   line-height:1.65;font-variant-numeric:tabular-nums}
 .ttml-estimate b{color:var(--ink)}
 .ttml-genviz{position:fixed;left:50%;transform:translateX(-50%);
   bottom:calc(var(--dock-h) + var(--actionbar-h,0px) + 42px);z-index:85;
   width:min(460px,calc(100vw - 28px));padding:14px 16px;border-radius:18px;
-  background:#1c1c1e;border:1px solid var(--line);color:var(--ink);
+  background:transparent;border:1px solid var(--line);color:var(--ink);
   opacity:0;pointer-events:none;transition:opacity var(--dur-med) ease,transform var(--dur-med) var(--ease-out)}
 .ttml-genviz.show{opacity:1;pointer-events:auto}
 .ttml-genviz .gv-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
@@ -8408,7 +8408,7 @@ html body .steps .step .n{background:rgba(255,255,255,.14) !important}
   animation:ttmlProgressBreathe 1.6s ease-in-out infinite}
 .ttml-genviz .gv-line{font-size:13px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ttml-genviz .gv-meta{font-size:11.5px;color:var(--ink-3);margin-top:5px;font-variant-numeric:tabular-nums}
-.ttml-health{margin-top:12px;padding:12px 13px;border-radius:14px;background:#161618;border:1px solid var(--line)}
+.ttml-health{margin-top:12px;padding:12px 13px;border-radius:14px;background:transparent;border:1px solid var(--line)}
 .ttml-health h4{margin:0 0 8px;font-size:12.5px;color:var(--ink-2)}
 .ttml-health .hrow{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;
   padding:6px 8px;border:none;border-radius:10px;background:transparent;color:var(--ink);
@@ -8422,7 +8422,7 @@ html body .steps .step .n{background:rgba(255,255,255,.14) !important}
   background:rgba(0,0,0,.55)}
 .ttml-sheet.open{display:flex}
 .ttml-sheet-card{width:min(560px,100%);max-height:82dvh;overflow-y:auto;
-  background:#1c1c1e;border:1px solid var(--line);border-bottom:none;
+  background:transparent;border:1px solid var(--line);border-bottom:none;
   border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));
   color:var(--ink);animation:ttmlSheetUp var(--dur-med) var(--ease-out)}
 @keyframes ttmlSheetUp{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
@@ -8439,7 +8439,7 @@ html body .steps .step .n{background:rgba(255,255,255,.14) !important}
 .ttml-diff-row .old{color:var(--ink-3);text-decoration:line-through}
 .ttml-diff-row .new{color:var(--ink)}
 .ttml-diff-row button{margin-top:7px}
-.ttml-queue{margin-top:12px;padding:12px 13px;border-radius:14px;background:#161618;border:1px solid var(--line)}
+.ttml-queue{margin-top:12px;padding:12px 13px;border-radius:14px;background:transparent;border:1px solid var(--line)}
 .ttml-queue h4{margin:0 0 6px;font-size:12.5px;color:var(--ink-2)}
 .ttml-queue .qrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .ttml-tools-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
@@ -8450,7 +8450,7 @@ html body .steps .step .n{background:rgba(255,255,255,.14) !important}
 @keyframes ttmlConfetti{to{transform:translateY(105dvh) rotate(680deg);opacity:.15}}
 @media (prefers-reduced-motion:reduce){.ttml-celebrate{display:none !important}}
 .ttml-celebrate .msg{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);
-  background:#1c1c1e;border:1px solid var(--line);color:#fff;border-radius:18px;
+  background:transparent;border:1px solid var(--line);color:#fff;border-radius:18px;
   padding:16px 22px;font-size:16px;font-weight:700;text-align:center}
 
 /* 播放台修复：分享在右下，中间三键居中，倍速不压上一行 */
