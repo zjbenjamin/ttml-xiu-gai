@@ -8034,6 +8034,20 @@ html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
 .ttml-shelf-head{display:flex;align-items:center;justify-content:space-between}
 .ttml-shelf-clear{border:none;background:none;color:var(--ink-2);font:inherit;font-size:12.5px;
   padding:4px 2px 10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ttml-confirm{position:fixed;inset:0;z-index:320;display:flex;align-items:flex-end;justify-content:center;
+  background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .24s ease}
+.ttml-confirm.open{opacity:1;pointer-events:auto}
+.ttml-confirm-card{width:min(480px,calc(100vw - 24px));margin:0 12px calc(14px + env(safe-area-inset-bottom));
+  background:#1c1c1e;border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:20px;
+  transform:translateY(18px);transition:transform .28s cubic-bezier(.2,.9,.25,1)}
+.ttml-confirm.open .ttml-confirm-card{transform:none}
+.ttml-confirm-card h3{margin:0 0 8px;font-size:18px;color:#f5f5f7}
+.ttml-confirm-card p{margin:0 0 18px;font-size:14px;line-height:1.55;color:rgba(245,245,247,.66)}
+.ttml-confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ttml-confirm-actions button{min-height:48px;border-radius:14px;border:0;font:inherit;font-weight:600;cursor:pointer}
+.ttml-confirm-actions .cancel{background:rgba(255,255,255,.1);color:#f5f5f7}
+.ttml-confirm-actions .ok{background:var(--cover-accent,#fa2d48);color:var(--cover-accent-ink,#fff)}
+.ttml-confirm-actions button:active{transform:scale(.97)}
 .ttml-shelf-clear:active{color:var(--cover-accent)}
 #ttmlCloseCurrent[hidden]{display:none !important}
 .ttml-shelf-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
@@ -33896,6 +33910,30 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
   }
   function buzz() { try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} }
 
+  window.ttmlConfirm = function (title, msg, okText) {
+    return new Promise(function (resolve) {
+      var old = document.querySelector(".ttml-confirm");
+      if (old) old.remove();
+      var el = document.createElement("div");
+      el.className = "ttml-confirm";
+      el.innerHTML = '<div class="ttml-confirm-card"><h3></h3><p></p>' +
+        '<div class="ttml-confirm-actions"><button type="button" class="cancel">取消</button>' +
+        '<button type="button" class="ok"></button></div></div>';
+      el.querySelector("h3").textContent = title;
+      el.querySelector("p").textContent = msg;
+      el.querySelector(".ok").textContent = okText || "确定";
+      document.body.appendChild(el);
+      requestAnimationFrame(function () { el.classList.add("open"); });
+      function done(v) {
+        el.classList.remove("open");
+        setTimeout(function () { el.remove(); }, 260);
+        resolve(v);
+      }
+      el.querySelector(".cancel").addEventListener("click", function () { done(false); });
+      el.querySelector(".ok").addEventListener("click", function () { done(true); });
+      el.addEventListener("click", function (e) { if (e.target === el) done(false); });
+    });
+  };
   /* ---------- 底部 Dock：载入/处理/预览/导出 ---------- */
   var ICONS = {
     load: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5m0 0 4 4m-4-4L8 9"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13A1.5 1.5 0 0 0 20 18.5V16"/></svg>',
@@ -34055,8 +34093,8 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") setPop(false);
     });
-    $("ttmlCloseCurrent").addEventListener("click", function () {
-      if (!window.confirm("关闭当前歌？最近编辑和恢复现场会一起清掉。")) return;
+    $("ttmlCloseCurrent").addEventListener("click", async function () {
+      if (!(await window.ttmlConfirm("关闭当前歌？", "最近编辑和恢复现场会一起清掉。", "关闭"))) return;
       try {
         localStorage.removeItem("ttml-recent-shelf-v1");
         localStorage.removeItem("ttml-history-v1");
@@ -34158,8 +34196,8 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
   shelfEl.innerHTML = '<div class="ttml-shelf-head"><h3>最近编辑</h3>' +
     '<button type="button" class="ttml-shelf-clear">全部清除</button></div>' +
     '<div class="ttml-shelf-row"></div>';
-  shelfEl.querySelector(".ttml-shelf-clear").addEventListener("click", function () {
-    if (!window.confirm("清除全部最近编辑？当前载入的歌不受影响。")) return;
+  shelfEl.querySelector(".ttml-shelf-clear").addEventListener("click", async function () {
+    if (!(await window.ttmlConfirm("清除全部最近编辑？", "当前载入的歌不受影响。", "全部清除"))) return;
     shelfLoad().forEach(function (i) { shelfSuppressAdd(i.name); });
     if (typeof state !== "undefined" && state.files && state.files.length) {
       shelfSuppressAdd(state.files[state.active].name);
@@ -35265,8 +35303,8 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     clearSceneBtn.className = "btn small";
     clearSceneBtn.textContent = "清除现场";
     footerTools.appendChild(clearSceneBtn);
-    clearSceneBtn.addEventListener("click", function () {
-      if (!window.confirm("清除当前现场和最近编辑？刷新后不再恢复，当前载入的歌也会关掉。")) return;
+    clearSceneBtn.addEventListener("click", async function () {
+      if (!(await window.ttmlConfirm("清除现场？", "最近编辑会一起清掉，当前载入的歌也会关掉。", "清除"))) return;
       try {
         localStorage.removeItem("ttml-recent-shelf-v1");
         localStorage.removeItem("ttml-history-v1");
