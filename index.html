@@ -17604,6 +17604,12 @@ function convertLyricsToTtml(name, text, opts) {
     parsed = { meta: {}, entries: raw.split("\n").map(function (s) { return s.trim(); })
       .filter(Boolean)
       .filter(function (s) { return !/^\[(verse|chorus|bridge|intro|outro|pre-chorus|hook|副歌|主歌|桥段|间奏|前奏|尾奏)[^\]]*\]$/i.test(s); })
+      .filter(function (s) {
+        if (/https?:\/\/|www\.|\.com|\.cn|\.net/i.test(s)) return false;
+        if (/分享|下载|版权所有|来源[:：]|责任编辑|点击|广告|登录|注册|首页|上一页|下一页/.test(s) && s.length < 40) return false;
+        if (s.length > 90) return false;
+        return true;
+      })
       .map(function (s) { return lyricEntry(null, null, s, null); }) };
   }
   if (!parsed || !parsed.entries.length) return null;
