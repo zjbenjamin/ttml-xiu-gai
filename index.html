@@ -3,14 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light" />
     <!-- 刷新防闪：临界样式必须排在 favicon 大图与主样式表之前，
          浏览器清屏/首绘时直接是黑底，不先闪白；顶部模型档位/
          余额/头像/繁體是恢复配置后才定的状态，恢复完之前先
          占位隐藏（visibility 保留布局），定版后一次淡入，
          不再先露 HTML 默认值（V4.1 Flash/GitHub 登录）再跳变。 -->
     <style id="ttml-boot-style">
-      html{background:#000!important;color-scheme:dark}
+      html{background:#f4f0e8!important;color-scheme:light}
       html.ttml-booting #uiLangBtn,html.ttml-booting #llmTopBtn,
       html.ttml-booting #ghTopLogin{visibility:hidden!important;opacity:0!important}
       html.ttml-boot-ready #uiLangBtn,html.ttml-boot-ready #llmTopBtn,
@@ -7756,7 +7756,134 @@
       @media (prefers-reduced-motion:reduce){
         .btn{transition:none}.btn:active{transform:none}}
 </style>
-  </head>
+  
+<style id="scheme-b-songbook">
+/* 方案 B「编辑部歌词册」(2026-12-20 用户选定)：米白纸面 + 墨黑 + 朱红。
+   只覆盖歌词板外 UI；#previewPanel/.pv-* 与 .gh-pv/.ghx-* 歌词板隔离不动，
+   仅给板外壳一圈墨线，像唱片内页嵌在纸面里。不改布局尺寸与命中区。 */
+:root{
+  color-scheme:light;
+  --bg:#f4f0e8; --bg-raise:#f8f4ec; --bg-raise-solid:#f8f4ec;
+  --bg-sink:#ece4d4; --ink:#171512; --ink-2:#5c5548; --ink-3:#8a8172;
+  --line:#d8d0c2; --accent:#c73e2e; --accent-2:#c73e2e; --accent-ink:#f8f4ec;
+  --accent-soft:rgba(199,62,46,.10); --warn:#9a5b12; --warn-soft:#f3e3c2;
+  --danger:#b3352c; --danger-soft:#f2d7d2; --radius:4px; --shadow:none;
+  --glass-1:#f8f4ec; --glass-2:#f4f0e8; --glass-hi:transparent;
+  --glass-rim:#d8d0c2; --glass-solid:#f8f4ec; --glass-shadow:none;
+  --glass-filter:none; --sheen:none;
+  --lg-glass:#f8f4ec; --lg-fill:#171512; --lg-on:#c73e2e;
+  --lg-off:#d8d0c2; --lg-fringe:none;
+}
+html{background:#f4f0e8!important}
+body{background:#f4f0e8!important;color:#171512}
+body::before{background:
+  repeating-linear-gradient(0deg,transparent 0 27px,rgba(23,21,18,.025) 27px 28px),
+  #f4f0e8!important}
+::selection{background:rgba(199,62,46,.28);color:#171512}
+.wrap{max-width:1080px}
+
+/* 报头 */
+header.top{border-bottom:3px double #171512;padding-bottom:16px;margin-bottom:6px}
+header.top .gh-repo-bar{background:transparent!important;border:0!important;
+  border-bottom:1px solid #171512;border-radius:0!important;box-shadow:none!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding-inline:2px}
+header.top .brand-row{margin-top:18px}
+header.top .brand-row::before{content:"SONGBOOK / 歌词册";display:block;width:100%;
+  font-size:11px;font-weight:700;letter-spacing:.22em;color:#c73e2e;margin-bottom:8px}
+header.top .brand-row{flex-wrap:wrap}
+header.top h1{font-size:clamp(38px,9vw,64px);line-height:1.04;letter-spacing:-.03em;color:#171512}
+header.top h1 .thin{background:none;-webkit-background-clip:initial;background-clip:initial;
+  color:#c73e2e;font-size:.42em;letter-spacing:.08em;vertical-align:.55em}
+header.top .sub{color:#5c5548;font-size:14px;margin-top:10px}
+.ui-lang-btn,.llm-top-btn,.gh-top-btn{background:transparent!important;color:#171512!important;
+  border:1px solid #171512!important;border-radius:999px!important;box-shadow:none!important}
+.llm-tier-badge{background:#c73e2e!important;color:#f8f4ec!important;border-color:transparent!important}
+.llm-peak-badge{background:#ece4d4!important;color:#5c5548!important;border-color:#d8d0c2!important}
+
+/* 流程：壹贰叁横线条目 */
+.steps{background:transparent!important;border:0!important;border-top:1px solid #171512;
+  border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;padding:12px 2px 2px}
+.steps .step{color:#171512}
+.steps .step .n{background:transparent!important;color:#c73e2e!important;
+  border:1px solid #c73e2e!important;font-weight:800}
+.steps .step:nth-of-type(1) .n,.steps .step:nth-of-type(2) .n,.steps .step:nth-of-type(3) .n{font-size:0}
+.steps .step:nth-of-type(1) .n::after{content:"壹";font-size:12px}
+.steps .step:nth-of-type(2) .n::after{content:"贰";font-size:12px}
+.steps .step:nth-of-type(3) .n::after{content:"叁";font-size:12px}
+.step-arrow{color:#c73e2e}
+
+/* 板块：细线代替卡片 */
+.import-deck,.intro-panel,.panel{
+  background:transparent!important;border:0!important;border-top:2px solid #171512!important;
+  border-radius:0!important;box-shadow:none!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.panel h2::before{background:#c73e2e!important;border-radius:0;width:8px;height:8px;vertical-align:0}
+.import-head h2,.intro-panel h2,.panel h2{letter-spacing:.04em;color:#171512}
+.import-head p,.feat p,.tip,.t-hint{color:#5c5548!important}
+.audio-card,.gh-repo,.comp,.ctrl-sec,.filebar,.pastebox,.gh-device,.overwrite-gate{
+  background:#f8f4ec!important;border:1px solid #d8d0c2!important;border-radius:4px!important;
+  box-shadow:none!important;color:#171512}
+.dropzone{background:#f8f4ec!important;border:1.5px dashed #171512!important;border-radius:4px!important;color:#171512}
+.dropzone:hover,.dropzone.drag{border-color:#c73e2e!important;background:rgba(199,62,46,.05)!important}
+.dz-icon{color:#c73e2e!important}
+.feat{border-top:1px solid #d8d0c2!important}
+.feat-ic,.comp-ic,.gh-repo-ic{color:#c73e2e!important;background:transparent!important}
+.opt-tag{background:#c73e2e!important;color:#f8f4ec!important}
+
+/* 按钮：墨黑胶囊主按钮，纸面描边次按钮 */
+.btn{background:#f8f4ec!important;color:#171512!important;border:1px solid #171512!important;
+  border-radius:999px!important;box-shadow:none!important}
+.btn:hover{border-color:#c73e2e!important;color:#c73e2e!important;box-shadow:none!important}
+.btn.primary{background:#171512!important;color:#f4f0e8!important;border-color:#171512!important}
+.btn.primary:hover{background:#c73e2e!important;border-color:#c73e2e!important;color:#f8f4ec!important;box-shadow:none!important}
+.btn.ghost{background:transparent!important;border-color:#d8d0c2!important;color:#5c5548!important}
+.btn.ghost.on{background:#171512!important;color:#f4f0e8!important;border-color:#171512!important}
+.btn:disabled{opacity:.38}
+.chip,.preset,.fchip,.badge{background:#ece4d4!important;color:#5c5548!important;
+  border:1px solid #d8d0c2!important;border-radius:999px!important;box-shadow:none!important}
+.chip.on,.preset.on,.fchip.on{background:#c73e2e!important;color:#f8f4ec!important;border-color:#c73e2e!important}
+.chip.hot{background:#f3e3c2!important;color:#9a5b12!important}
+.chip.good{background:rgba(199,62,46,.10)!important;color:#c73e2e!important}
+
+/* 输入与编辑区 */
+input[type="text"],input[type="search"],input[type="password"],input[type="number"],
+textarea,select{background:#fbf8f1!important;color:#171512!important;
+  border:1px solid #c9bfa9!important;border-radius:4px!important;box-shadow:none!important}
+input:focus,textarea:focus,select:focus{border-color:#c73e2e!important;
+  box-shadow:0 0 0 3px rgba(199,62,46,.16)!important;outline:none}
+::placeholder{color:#a39884!important}
+.line,.line-head,.ed-toolbar,.filterrow{color:#171512}
+.line{border-top:1px solid #e2dacb!important;background:transparent!important}
+.alert.err{background:#f2d7d2!important;color:#8c2b21!important;border:1px solid #d8a49b!important;border-radius:4px!important}
+.alert.ok{background:#e7ecd9!important;color:#44551f!important;border:1px solid #c3cda6!important;border-radius:4px!important}
+.trans-progress .bar,.comp-progress .bar,.audio-load-bar i{background:#c73e2e!important}
+.trans-progress,.comp-progress,.audio-load-bar{background:#e2dacb!important}
+
+/* 弹窗 / 抽屉 / 底栏 / 页脚 */
+.llm-box,.csel-pop,.csel-menu,[class*="csel-"][class*="pop"]{
+  background:#f8f4ec!important;color:#171512!important;border:1px solid #171512!important;
+  border-radius:6px!important;box-shadow:0 24px 60px -24px rgba(23,21,18,.45)!important}
+.llm-sheet-backdrop{background:rgba(23,21,18,.42)!important}
+.actionbar{background:rgba(244,240,232,.96)!important;border-top:2px solid #171512!important;
+  box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:#171512}
+#toast,.toast{background:#171512!important;color:#f4f0e8!important;border-radius:999px!important}
+footer{border-top:3px double #171512;color:#5c5548!important;padding-top:16px}
+footer a{color:#171512!important}
+.footer-notice .btn{border-color:#171512!important}
+
+/* 歌词板隔离：内部不动，只给外壳墨线（唱片内页） */
+#previewPanel{border:2px solid #171512!important;border-radius:6px!important;
+  box-shadow:8px 8px 0 rgba(23,21,18,.12)!important}
+.gh-pv{border:2px solid #171512!important;border-radius:6px!important;overflow:hidden}
+#previewPanel .chip{background:rgba(255,255,255,.10)!important;color:rgba(255,255,255,.82)!important;border-color:rgba(255,255,255,.14)!important}
+#previewPanel .chip.hot{background:rgba(245,159,0,.22)!important;color:#ffd8a8!important}
+
+.btn:focus-visible,.chip:focus-visible,.preset:focus-visible,a:focus-visible{
+  outline:2px solid #c73e2e!important;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+</style>
+</head>
   <body>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><filter id="liquidRefract" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.017" numOctaves="2" seed="7" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="48" xChannelSelector="R" yChannelSelector="G" /></filter><filter id="glassBend" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.008 0.014" numOctaves="2" seed="11" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G" /></filter></defs></svg>
     <div class="wrap">
