@@ -7910,7 +7910,7 @@ html.ttml-perf-lite .comp-progress .bar i{animation:none}
 /* 顶栏随滚动收缩：sticky 平面深色，滚动后只留仓库行+小标题，
    副题与流程条收起；菜单不裁切 */
 header.top{position:sticky;top:0;z-index:60;
-  background:rgba(0,0,0,.88);border-bottom:1px solid transparent;
+  background:#000000;border-bottom:1px solid transparent;
   margin-inline:-20px;padding-inline:22px !important;
   transition:padding var(--dur-med) var(--ease-out),border-color var(--dur-med) ease}
 @media (max-width:760px){header.top{margin-inline:-16px;padding-inline:18px !important}}
@@ -16622,43 +16622,7 @@ function lyricEntriesToTtml(entries, meta, opts) {
     if (e._agent) attrs += ' ttm:agent="' + e._agent + '"';
     return "<p" + attrs + ">" + inner + "</p>";
   });
-  return head + ps.join("\n") + "\n</div>
-<script id="ttml-batch1-js">
-(function () {
-  var root = document.documentElement;
-  /* 顶栏收缩：滞回避免临界抖动 */
-  var ticking = false;
-  function onScroll() {
-    if (ticking) return; ticking = true;
-    requestAnimationFrame(function () {
-      ticking = false;
-      var y = window.scrollY || 0;
-      if (y > 96) root.classList.add("ttml-scrolled");
-      else if (y < 32) root.classList.remove("ttml-scrolled");
-    });
-  }
-  window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
-  /* 卡顿自动降级装饰：连续掉帧关封面模糊与呼吸光，
-     歌词板永不降级；恢复流畅后自动还原。页面隐藏不采样。 */
-  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  var last = 0, slow = 0, good = 0, lite = false;
-  function frame(t) {
-    if (document.hidden) { last = 0; requestAnimationFrame(frame); return; }
-    if (last) {
-      var dt = t - last;
-      if (dt > 34 && dt < 250) { slow++; good = 0; }
-      else if (dt <= 20) { good++; if (good > 90) slow = 0; }
-      if (!lite && slow >= 24) { lite = true; root.classList.add("ttml-perf-lite"); }
-      else if (lite && good >= 240) { lite = false; slow = 0; root.classList.remove("ttml-perf-lite"); }
-    }
-    last = t;
-    requestAnimationFrame(frame);
-  }
-  requestAnimationFrame(frame);
-})();
-</script>
-</body></tt>";
+  return head + ps.join("\n") + "\n</div></body></tt>";
 }
 function lyricMetaTag(meta, key, val) {
   key = String(key || "").toLowerCase(); val = lyricCleanText(val);
@@ -33607,6 +33571,41 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
       sel.removeAllRanges();
     }
   });
+})();
+</script>
+  <script id="ttml-batch1-js">
+(function () {
+  var root = document.documentElement;
+  /* 顶栏收缩：滞回避免临界抖动 */
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      var y = window.scrollY || 0;
+      if (y > 96) root.classList.add("ttml-scrolled");
+      else if (y < 32) root.classList.remove("ttml-scrolled");
+    });
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+  /* 卡顿自动降级装饰：连续掉帧关封面模糊与呼吸光，
+     歌词板永不降级；恢复流畅后自动还原。页面隐藏不采样。 */
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var last = 0, slow = 0, good = 0, lite = false;
+  function frame(t) {
+    if (document.hidden) { last = 0; requestAnimationFrame(frame); return; }
+    if (last) {
+      var dt = t - last;
+      if (dt > 34 && dt < 250) { slow++; good = 0; }
+      else if (dt <= 20) { good++; if (good > 90) slow = 0; }
+      if (!lite && slow >= 24) { lite = true; root.classList.add("ttml-perf-lite"); }
+      else if (lite && good >= 240) { lite = false; slow = 0; root.classList.remove("ttml-perf-lite"); }
+    }
+    last = t;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
 })();
 </script>
   </body>
