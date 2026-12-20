@@ -8274,6 +8274,20 @@ body::before{display:block !important;content:"" !important;position:fixed;inset
 #audioPanel .comp-note,#audioPanel .comp-summary{color:rgba(235,235,245,.56) !important}
 .line{content-visibility:auto;contain-intrinsic-size:auto 210px}
 @media (max-width:760px){.panel:not(#previewPanel),.steps,.import-deck,.intro-panel,.filebar,.operator,.gh-repo,.actionbar,.ed-toolbar{backdrop-filter:blur(18px) saturate(1.4) !important;-webkit-backdrop-filter:blur(18px) saturate(1.4) !important}}
+.panel:not(#previewPanel),.steps,.import-deck,.intro-panel,.filebar,.operator,.gh-repo{border:none !important;border-radius:20px !important;background:rgba(24,24,27,.62) !important}
+.import-deck .audio-card,.import-deck .dropzone{background:transparent !important;background-image:none !important;border:none !important;box-shadow:none !important;border-radius:0 !important;padding:16px 2px !important}
+.import-deck .audio-card{border-top:1px solid rgba(255,255,255,.08) !important;gap:6px !important}
+.import-deck .dropzone{border-top:1px solid rgba(255,255,255,.08) !important;text-align:left !important;display:flex !important;align-items:center !important;gap:12px !important}
+.import-deck .dropzone .dz-icon{margin:0 !important;width:34px !important;height:34px !important;background:transparent !important;border:none !important;color:rgba(255,255,255,.75) !important}
+.import-deck .dropzone .dz-sub{margin:2px 0 0 !important}
+.import-deck .audio-card h3 .opt-tag{background:transparent !important;padding:0 !important;font-size:12px !important;font-weight:500 !important;color:rgba(235,235,245,.42) !important}
+.import-deck .audio-card .fmtrow{gap:0 !important;margin-top:2px !important}
+.import-deck .audio-card .fmtrow .chip{background:transparent !important;padding:0 !important;font-size:11.5px !important;font-weight:600 !important;letter-spacing:.04em !important;color:rgba(235,235,245,.48) !important}
+.import-deck .audio-card .fmtrow .chip:not(:last-child)::after{content:"·";margin:0 7px;color:rgba(235,235,245,.25)}
+.gh-repo-ic{background:transparent !important;width:24px !important;height:24px !important;color:rgba(255,255,255,.85) !important}
+.gh-login .t-hint{background:transparent !important;padding:4px 0 !important;font-size:13px !important;color:rgba(235,235,245,.68) !important}
+.comp,.translate-box,.llm-box,.overwrite-gate,.line,.gh-file,.stat{border:none !important;background:rgba(255,255,255,.045) !important}
+.gh-repo-bar{background:transparent !important;border:none !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
 .ttml-shelf-clear:active{color:var(--cover-accent)}
 #ttmlCloseCurrent[hidden]{display:none !important}
 .ttml-shelf-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
