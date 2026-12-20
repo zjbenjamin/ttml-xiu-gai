@@ -8047,7 +8047,9 @@ html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
 .ttml-shelf-card b{display:block;font-size:13px;line-height:1.35;overflow:hidden;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .ttml-shelf-card span{display:block;font-size:11px;color:var(--ink-2);margin-top:4px;font-variant-numeric:tabular-nums}
-.ttml-shelf-card .ttml-shelf-del{position:absolute;top:6px;right:6px;z-index:5;
+.ttml-shelf-wrap{position:relative;flex:none}
+.ttml-shelf-wrap .ttml-shelf-card{height:100%}
+.ttml-shelf-del{position:absolute;top:6px;right:6px;z-index:5;
   display:flex;align-items:center;justify-content:center;pointer-events:auto;
   width:34px;height:34px;min-width:34px;min-height:34px;margin:0;padding:0;
   border:none;border-radius:50%;background:rgba(255,255,255,.08);
@@ -34162,6 +34164,8 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     var rowEl = shelfEl.querySelector(".ttml-shelf-row");
     rowEl.innerHTML = "";
     list.forEach(function (item, idx) {
+      var wrap = document.createElement("div");
+      wrap.className = "ttml-shelf-wrap";
       var card = document.createElement("button");
       card.type = "button"; card.className = "ttml-shelf-card";
       var title = String(item.name || "歌词").replace(/\.ttml$/i, "");
@@ -34170,19 +34174,28 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
         String(when.getHours()).padStart(2, "0") + ":" + String(when.getMinutes()).padStart(2, "0");
       card.innerHTML = '<span class="tile">' + escHtml(title.charAt(0) || "歌") + "</span>" +
         "<b>" + escHtml(title) + "</b>" +
-        "<span>" + escHtml(item.step || "已载入") + " · " + whenTxt + "</span>" +
-        '<span class="ttml-shelf-del" role="button" aria-label="移除这条最近编辑">×</span>';
-      card.addEventListener("click", function (e) {
-        if (e.target.closest && e.target.closest(".ttml-shelf-del")) {
-          e.stopPropagation();
-          shelfSuppressAdd(item.name);
-          var l = shelfLoad(); l.splice(idx, 1); shelfSave(l); shelfRender();
-          return;
-        }
+        "<span>" + escHtml(item.step || "已载入") + " · " + whenTxt + "</span>";
+      card.addEventListener("click", function () {
         shelfSuppressClear(item.name);
         if (typeof loadTextInto === "function") loadTextInto(item.name, item.text);
       });
-      rowEl.appendChild(card);
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "ttml-shelf-del";
+      del.setAttribute("aria-label", "移除这条最近编辑");
+      del.textContent = "×";
+      del.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        shelfSuppressAdd(item.name);
+        var l = shelfLoad().filter(function (i) { return i.name !== item.name; });
+        shelfSave(l);
+        shelfRender();
+        if (typeof toast === "function") toast("已移除");
+      });
+      wrap.appendChild(card);
+      wrap.appendChild(del);
+      rowEl.appendChild(wrap);
     });
   }
   shelfRender();
