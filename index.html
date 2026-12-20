@@ -8057,6 +8057,21 @@ html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
 .ttml-sheet-card{width:min(560px,100%) !important;animation:ttmlPopIn var(--dur-med) var(--ease-out) !important}
 @keyframes ttmlPopIn{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.ttml-sheet-card{animation:none !important}}
+/* 操作按钮优化：快捷开关分段控件 */
+#audioPanel .presetrow:not(#llmTierRow){
+  background:#1c1c1e !important;border:1px solid var(--line) !important;
+  border-radius:18px !important;padding:14px !important;gap:6px !important}
+#audioPanel .presetrow:not(#llmTierRow) .preset{
+  height:46px !important;min-height:46px !important;border-radius:12px !important;
+  background:transparent !important;color:rgba(235,235,245,.72) !important;
+  transition:background .22s ease,color .22s ease,transform .14s ease !important}
+#audioPanel .presetrow:not(#llmTierRow) .preset:active{transform:scale(.97) !important}
+#audioPanel .presetrow:not(#llmTierRow) .preset.on{
+  background:#fff !important;color:#000 !important;
+  box-shadow:0 4px 14px rgba(0,0,0,.35) !important}
+.comp-overwrite{transition:transform .14s ease,filter .18s ease !important}
+.comp-overwrite:active{transform:scale(.97) !important}
+.btn:active{transform:scale(.98)}
 .ttml-shelf-clear:active{color:var(--cover-accent)}
 #ttmlCloseCurrent[hidden]{display:none !important}
 .ttml-shelf-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
