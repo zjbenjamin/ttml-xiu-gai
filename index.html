@@ -32929,7 +32929,7 @@ async function ghFinishLogin(accessToken, fromBroadcast, tokenMeta) {
     var si = $("ghSearchInput");
     if (si) si.value = "";
     ghApplySearchFilter("");
-    ghListFiles().then(function () {
+    Promise.resolve(ghListFiles()).then(function () {
       if (list && listBtn.dataset.open === "1") ttmlAnimateToggle(list, true);
     });
   });
