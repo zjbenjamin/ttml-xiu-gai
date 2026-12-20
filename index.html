@@ -8231,8 +8231,7 @@ html.ttml-scrolled header.top h1{display:none !important}
   backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
   border:1px solid rgba(255,255,255,.12) !important;border-radius:18px !important;
   padding:16px !important;box-shadow:0 24px 60px rgba(0,0,0,.6) !important}
-.llm-box,.llm-box *{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
-.llm-box{background:#1c1c1e !important;filter:none !important}
+.llm-box,.llm-box .llm-box{background:#1c1c1e !important;filter:none !important}
 .llm-box input,.llm-box select,#llmTierRow{background:#2c2c2e !important}
 .llm-sheet-head{background:#1c1c1e !important}
 .llm-box:not(.collapsed){z-index:900 !important;pointer-events:auto !important}
@@ -8264,6 +8263,11 @@ hr{display:none !important}
 #audioPanel .comp-note,#audioPanel .comp-summary{color:rgba(235,235,245,.52) !important}
 #audioPanel .comp-note::before{background:transparent !important;border:1px solid rgba(255,255,255,.22) !important;color:rgba(235,235,245,.60) !important}
 #audioPanel .engine-badge{color:rgba(235,235,245,.65) !important}
+body::before{display:block !important;content:"" !important;position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(45% 36% at 15% 12%,rgba(250,44,85,.14),transparent 70%),radial-gradient(42% 34% at 85% 22%,rgba(147,167,216,.16),transparent 70%),radial-gradient(48% 38% at 75% 88%,rgba(124,92,255,.12),transparent 70%),linear-gradient(175deg,#141418 0%,#0a0a0c 55%,#060608 100%) !important}
+.panel:not(#previewPanel),.steps,.import-deck,.intro-panel,.filebar,.operator,.gh-repo,.toast,.gh-top-menu,.actionbar,.ed-toolbar{background:rgba(28,28,30,.58) !important;background-image:none !important;border:1px solid rgba(255,255,255,.10) !important;backdrop-filter:blur(24px) saturate(1.6) !important;-webkit-backdrop-filter:blur(24px) saturate(1.6) !important}
+.audio-card,.translate-box,.llm-box,.overwrite-gate,.line,.gh-file,.comp,.stat,.alert,.song-meta:not(#previewPanel .song-meta){background:rgba(44,44,46,.48) !important;background-image:none !important;border:1px solid rgba(255,255,255,.08) !important;backdrop-filter:blur(18px) saturate(1.4) !important;-webkit-backdrop-filter:blur(18px) saturate(1.4) !important}
+#audioPanel .comp-note,#audioPanel .comp-summary,#audioPanel .engine-badge{background:transparent !important;border:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+@media (max-width:760px){.panel:not(#previewPanel),.steps,.import-deck,.intro-panel,.filebar,.operator,.gh-repo,.actionbar,.ed-toolbar,.audio-card,.comp,.line{backdrop-filter:blur(22px) saturate(1.5) !important;-webkit-backdrop-filter:blur(22px) saturate(1.5) !important}}
 .ttml-shelf-clear:active{color:var(--cover-accent)}
 #ttmlCloseCurrent[hidden]{display:none !important}
 .ttml-shelf-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
