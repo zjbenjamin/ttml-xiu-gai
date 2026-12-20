@@ -35021,6 +35021,22 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     });
   }
 
+  /* 手动重新载入同名歌时，解除最近编辑删除抑制 */
+  if (typeof loadTextInto === "function" && !loadTextInto.__ttmlSuppressWrap) {
+    var origLoadText = loadTextInto;
+    loadTextInto = function (name, text) {
+      try {
+        var map = JSON.parse(localStorage.getItem("ttml-shelf-suppress-v1") || "{}");
+        if (map[name]) {
+          delete map[name];
+          localStorage.setItem("ttml-shelf-suppress-v1", JSON.stringify(map));
+        }
+      } catch (e) {}
+      return origLoadText(name, text);
+    };
+    loadTextInto.__ttmlSuppressWrap = true;
+  }
+
   /* ---------- 骨架屏：搜索列表加载时 ---------- */
   function skeletonHTML(rows) {
     var h = '<div class="ttml-skeleton" aria-hidden="true">';
@@ -35264,6 +35280,7 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
       try {
         localStorage.removeItem("ttml-recent-shelf-v1");
         localStorage.removeItem("ttml-history-v1");
+        localStorage.removeItem("ttml-shelf-suppress-v1");
       } catch (e) {}
       location.reload();
     });
