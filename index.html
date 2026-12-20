@@ -34456,7 +34456,7 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     var total = lines.length;
     var romanLines = lines.filter(function (l) { return l.roman || l.hasRuby; }).length;
     var transLines = lines.filter(function (l) {
-      return l.trans || (l.translations && l.translations.length);
+      return l.translation || l.trans || (l.extraTrans && l.extraTrans.length);
     }).length;
     var timingBad = 0, empty = 0;
     lines.forEach(function (l) {
@@ -34734,9 +34734,7 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
 
   /* ---------- 刷新不丢现场 ---------- */
   try {
-    var restored = sessionStorage.getItem("ttml-restored");
-    if (!restored) {
-      sessionStorage.setItem("ttml-restored", "1");
+    {
       var shelf = JSON.parse(localStorage.getItem("ttml-recent-shelf-v1") || "[]");
       var hasFiles = typeof state !== "undefined" && state.files && state.files.length;
       var hasPreviewParam = /[?&]preview=/.test(location.search);
