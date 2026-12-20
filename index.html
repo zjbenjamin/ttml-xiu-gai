@@ -8192,6 +8192,7 @@ html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
 .ttml-shelf-card .tile img{width:100%;height:100%;object-fit:cover;border-radius:11px;display:block}
 .ttml-shelf-card .tile.has-cover{background:none;padding:0;overflow:hidden}
 .ttml-qr-box{text-align:center;padding:8px 0 2px}
+#ghSearchBtn:hover,#ghSearchBtn:active{background:var(--cover-accent) !important;color:var(--cover-accent-ink) !important}
 .ttml-qr-box svg,.ttml-qr-box img{width:220px;height:220px;background:#fff;border-radius:14px;padding:10px}
 </style>
 
@@ -34976,8 +34977,13 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     ghListFiles = function () {
       var list = $("ghFileList");
       if (list && !list.querySelector(".gh-file")) list.innerHTML = skeletonHTML(5);
-      return Promise.resolve(origList4()).catch(function (e) {
-        if (list) list.innerHTML = "";
+      return Promise.resolve(origList4()).then(function (r) {
+        if (list && list.querySelector(".ttml-skeleton")) {
+          list.innerHTML = '<div class="gh-empty">暂时没拉到歌词列表，稍后再试</div>';
+        }
+        return r;
+      }).catch(function (e) {
+        if (list && list.querySelector(".ttml-skeleton")) list.innerHTML = "";
         throw e;
       });
     };
