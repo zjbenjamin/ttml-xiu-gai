@@ -8072,6 +8072,13 @@ html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
 .comp-overwrite{transition:transform .14s ease,filter .18s ease !important}
 .comp-overwrite:active{transform:scale(.97) !important}
 .btn:active{transform:scale(.98)}
+/* 全局背景：无封面时柔和红光，有封面时封面模糊 */
+body::after{content:"" !important;position:fixed !important;inset:0 !important;
+  z-index:0 !important;pointer-events:none !important;
+  background:radial-gradient(56% 32% at 16% -4%,rgba(250,44,85,.16),transparent 70%),
+  radial-gradient(44% 26% at 90% 4%,rgba(250,44,85,.08),transparent 70%) !important}
+html.ttml-has-cover body::after{
+  background:linear-gradient(180deg,rgba(0,0,0,.42),rgba(0,0,0,.68) 46%,rgba(0,0,0,.9) 84%) !important}
 .ttml-shelf-clear:active{color:var(--cover-accent)}
 #ttmlCloseCurrent[hidden]{display:none !important}
 .ttml-shelf-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
