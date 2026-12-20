@@ -35732,5 +35732,12 @@ html body #audioPanel .comp:first-child{border-top:none !important}
 html body #audioPanel .comp .comp-ic{background:transparent !important;border:none !important;color:rgba(255,255,255,.58) !important}
 html body #audioPanel .translate-box,html body #audioPanel .roman-lang-box{background:transparent !important;border:none !important;border-radius:0 !important;box-shadow:none !important}
 </style>
+<style id="ttml-flat-final">
+html body .panel:not(#previewPanel),html body .import-deck,html body .intro-panel,html body .filebar,html body footer .operator,html body #audioPanel .comp,html body #lineList .line,html body .gh-file,html body .stat{background:transparent !important;border:none !important;border-radius:0 !important;box-shadow:none !important;backdrop-filter:none !important}
+html body .panel:not(#previewPanel),html body .import-deck,html body .intro-panel,html body footer .operator{padding:20px 2px 12px !important;border-top:1px solid rgba(255,255,255,.10) !important}
+html body .import-deck{border-top:none !important}
+html body .actionbar,html body .ed-toolbar{background:rgba(16,16,20,.72) !important;backdrop-filter:blur(22px) saturate(1.4) !important}
+</style>
+<script>(function(){function k(){["ttml-clean-override","ttml-hotfix-2","ttml-hotfix-3"].forEach(function(id){var o=document.getElementById(id);if(o)o.remove()});["ttml-global-immerse","ttml-flat-final"].forEach(function(id){var e=document.getElementById(id);if(e)document.body.appendChild(e)})}k();window.addEventListener("load",function(){k();setTimeout(k,300)})})();</script>
 </body>
 </html>
