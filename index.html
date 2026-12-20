@@ -8194,6 +8194,19 @@ html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
 .ttml-qr-box{text-align:center;padding:8px 0 2px}
 #ghSearchBtn:hover,#ghSearchBtn:active{background:var(--cover-accent) !important;color:var(--cover-accent-ink) !important}
 .actionbar .btn{min-width:0;padding-left:8px;padding-right:8px;white-space:nowrap;font-size:14.5px}
+/* 封面背景：压过旧样式的 !important，整页封面模糊填充 */
+body::before{display:block !important;content:"" !important;position:fixed !important;
+  inset:-48px !important;z-index:-2 !important;pointer-events:none !important;
+  background-image:var(--cover-url) !important;background-size:cover !important;
+  background-position:center !important;background-repeat:no-repeat !important;
+  filter:blur(72px) saturate(1.25) brightness(.62) !important;
+  opacity:0 !important;animation:none !important;
+  transition:opacity var(--dur-slow) var(--ease-out) !important}
+html.ttml-has-cover body::before{opacity:.62 !important}
+body::after{display:block !important;content:"" !important;position:fixed !important;
+  inset:0 !important;z-index:-1 !important;pointer-events:none !important;
+  background:linear-gradient(180deg,rgba(0,0,0,.58),rgba(0,0,0,.8) 46%,rgba(0,0,0,.94) 82%) !important}
+html.ttml-perf-lite body::before{display:none !important}
 .ttml-qr-box svg,.ttml-qr-box img{width:220px;height:220px;background:#fff;border-radius:14px;padding:10px}
 </style>
 
@@ -35076,6 +35089,23 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
   }
   setInterval(paintShelfCovers, 2000);
   paintShelfCovers();
+  var shelfCoverApplied = "";
+  setInterval(function () {
+    try {
+      if (typeof state === "undefined" || !state.files.length) return;
+      var img = $("pvCoverImg");
+      if (img && !img.hidden && img.src) return;
+      var name = state.files[state.active].name;
+      if (shelfCoverApplied === name) return;
+      var shelf = JSON.parse(localStorage.getItem("ttml-recent-shelf-v1") || "[]");
+      var hit = null;
+      shelf.forEach(function (item) { if (item.name === name && item.cover) hit = item; });
+      if (hit && typeof setPvCoverBackdrop === "function") {
+        setPvCoverBackdrop(hit.cover);
+        shelfCoverApplied = name;
+      }
+    } catch (e) {}
+  }, 2000);
 
   /* ---------- 多版本：贡献者 + 上传时间 ---------- */
   var releaseMeta = null;
