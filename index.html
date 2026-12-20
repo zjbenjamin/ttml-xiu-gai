@@ -34190,6 +34190,9 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
         e.preventDefault();
         e.stopPropagation();
         shelfSuppressAdd(item.name);
+        if (typeof state !== "undefined" && state.files && state.files.length) {
+          shelfSuppressAdd(state.files[state.active].name);
+        }
         var l = shelfLoad().filter(function (i) { return i.name !== item.name; });
         shelfSave(l);
         shelfRender();
