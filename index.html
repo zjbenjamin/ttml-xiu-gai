@@ -8100,6 +8100,16 @@ html.ttml-scrolled header.top{background:rgba(10,10,12,.38) !important;
   backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4)}
 .panel{border-radius:18px !important;overflow:hidden}
 .line{border-radius:16px !important;margin-bottom:10px !important;overflow:hidden}
+/* 全站高斯模糊毛玻璃 */
+.panel,.line,.ttml-load-pop,.llm-box,.gh-top-menu,.ttml-confirm-card,
+.ttml-sheet-card,.ttml-shelf-card,.comp,.presetrow{
+  background:rgba(28,28,30,.62) !important;
+  backdrop-filter:blur(20px) saturate(1.5) !important;
+  -webkit-backdrop-filter:blur(20px) saturate(1.5) !important;
+  border:1px solid rgba(255,255,255,.10) !important}
+html.ttml-perf-lite .panel,html.ttml-perf-lite .line{
+  backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  background:#1c1c1e !important}
 .ttml-shelf-clear:active{color:var(--cover-accent)}
 #ttmlCloseCurrent[hidden]{display:none !important}
 .ttml-shelf-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
