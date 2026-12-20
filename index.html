@@ -24741,31 +24741,33 @@ function applyGithubConfig(gh) {
   }
 }
 function ttmlAnimateToggle(el, open) {
-  if (!el) return;
+  if (!el || el.dataset.animating === "1") return;
+  el.dataset.animating = "1";
   el.style.overflow = "hidden";
+  el.style.overflowAnchor = "none";
   if (open) {
     el.hidden = false;
     var h = el.scrollHeight;
-    el.style.height = "0px"; el.style.opacity = "0"; el.style.transform = "translateY(10px)";
-    el.style.transition = "height .32s cubic-bezier(.2,.9,.25,1),opacity .26s ease,transform .32s cubic-bezier(.2,.9,.25,1)";
+    el.style.height = "0px"; el.style.opacity = "0";
+    el.style.transition = "height .32s cubic-bezier(.2,.9,.25,1),opacity .26s ease";
     requestAnimationFrame(function () {
-      el.style.height = h + "px"; el.style.opacity = "1"; el.style.transform = "none";
+      el.style.height = h + "px"; el.style.opacity = "1";
     });
     setTimeout(function () {
       el.style.height = ""; el.style.overflow = ""; el.style.transition = "";
-      el.style.opacity = ""; el.style.transform = "";
+      el.style.opacity = ""; el.style.transform = ""; el.dataset.animating = "";
     }, 360);
   } else {
     var h2 = el.scrollHeight;
-    el.style.height = h2 + "px"; el.style.opacity = "1"; el.style.transform = "none";
-    el.style.transition = "height .3s cubic-bezier(.2,.9,.25,1),opacity .24s ease,transform .3s cubic-bezier(.2,.9,.25,1)";
+    el.style.height = h2 + "px"; el.style.opacity = "1";
+    el.style.transition = "height .3s cubic-bezier(.2,.9,.25,1),opacity .24s ease";
     requestAnimationFrame(function () {
-      el.style.height = "0px"; el.style.opacity = "0"; el.style.transform = "translateY(10px)";
+      el.style.height = "0px"; el.style.opacity = "0";
     });
     setTimeout(function () {
       el.hidden = true;
       el.style.height = ""; el.style.overflow = ""; el.style.transition = "";
-      el.style.opacity = ""; el.style.transform = "";
+      el.style.opacity = ""; el.style.transform = ""; el.dataset.animating = "";
     }, 340);
   }
 }
