@@ -17602,7 +17602,9 @@ function convertLyricsToTtml(name, text, opts) {
   else if (format === "DFXP") parsed = parseDfxpLyrics(raw);
   else {
     parsed = { meta: {}, entries: raw.split("\n").map(function (s) { return s.trim(); })
-      .filter(Boolean).map(function (s) { return lyricEntry(null, null, s, null); }) };
+      .filter(Boolean)
+      .filter(function (s) { return !/^\[(verse|chorus|bridge|intro|outro|pre-chorus|hook|副歌|主歌|桥段|间奏|前奏|尾奏)[^\]]*\]$/i.test(s); })
+      .map(function (s) { return lyricEntry(null, null, s, null); }) };
   }
   if (!parsed || !parsed.entries.length) return null;
   var title = String(name || "歌词").replace(/\.[^.]+$/, "");
