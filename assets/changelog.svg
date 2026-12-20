@@ -8,81 +8,81 @@
 <rect x="1" y="1" width="918" height="856" rx="27" fill="none" stroke="#ffb3c2" stroke-opacity=".45" stroke-width="1.6"/>
 <circle class="live" cx="52" cy="52" r="7" fill="#fa2c55"/>
 <text x="72" y="61" font-size="30" font-weight="800" fill="#ffffff">更新日志</text>
-<text x="876" y="61" font-size="19" fill="#ff8fab" text-anchor="end" font-weight="700">未发版 · 45 项</text>
+<text x="876" y="61" font-size="19" fill="#ff8fab" text-anchor="end" font-weight="700">未发版 · 46 项</text>
 <text x="44" y="98" font-size="18" fill="#9b9ba4">自 v3.0.5（2026-12-20 02:07 发布）以来，尚未打包进发行版的更新 · 自动检测 · 时间为北京时间</text>
 <line x1="44" y1="116" x2="876" y2="116" stroke="#ffffff" stroke-opacity=".14"/>
 <line class="line" x1="58" y1="154" x2="58" y2="770" stroke="#fa2c55" stroke-opacity=".55" stroke-width="2"/>
 <g class="row" style="animation-delay:0.00s">
 <circle class="dot" cx="58" cy="154" r="6" fill="#fa2c55" style="animation-delay:0.00s"/>
 <rect x="82" y="134" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>
-<text x="180" y="160" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-20 13:53</text>
-<text x="302" y="161" font-size="21" fill="#ffffff">离线缓存更新后自动刷新到新版</text>
+<text x="180" y="160" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-20 14:19</text>
+<text x="302" y="161" font-size="21" fill="#ffffff">关闭当前按钮直接写入载入行</text>
 </g>
 <g class="row" style="animation-delay:0.12s">
 <circle class="dot" cx="58" cy="210" r="6" fill="#fa2c55" style="animation-delay:0.12s"/>
 <rect x="82" y="190" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>
-<text x="180" y="216" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-20 13:47</text>
-<text x="302" y="217" font-size="21" fill="#ffffff">离线缓存网络优先不走HTTP缓存，避免旧版钉死</text>
+<text x="180" y="216" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-20 13:53</text>
+<text x="302" y="217" font-size="21" fill="#ffffff">离线缓存更新后自动刷新到新版</text>
 </g>
 <g class="row" style="animation-delay:0.24s">
 <circle class="dot" cx="58" cy="266" r="6" fill="#fa2c55" style="animation-delay:0.24s"/>
 <rect x="82" y="246" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>
 <text x="180" y="272" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-20 13:47</text>
-<text x="302" y="273" font-size="21" fill="#ffffff">清理废代码：示例歌、偏好二维码残留、未用变量</text>
+<text x="302" y="273" font-size="21" fill="#ffffff">离线缓存网络优先不走HTTP缓存，避免旧版钉死</text>
 </g>
 <g class="row" style="animation-delay:0.36s">
 <circle class="dot" cx="58" cy="322" r="6" fill="#fa2c55" style="animation-delay:0.36s"/>
 <rect x="82" y="302" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>
-<text x="180" y="328" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-20 13:43</text>
-<text x="302" y="329" font-size="21" fill="#ffffff">删掉偏好二维码按钮</text>
+<text x="180" y="328" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-20 13:47</text>
+<text x="302" y="329" font-size="21" fill="#ffffff">清理废代码：示例歌、偏好二维码残留、未用变量</text>
 </g>
 <g class="row" style="animation-delay:0.48s">
 <circle class="dot" cx="58" cy="378" r="6" fill="#fa2c55" style="animation-delay:0.48s"/>
 <rect x="82" y="358" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>
 <text x="180" y="384" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-20 13:43</text>
-<text x="302" y="385" font-size="21" fill="#ffffff">删掉偏好二维码</text>
+<text x="302" y="385" font-size="21" fill="#ffffff">删掉偏好二维码按钮</text>
 </g>
 <g class="row" style="animation-delay:0.60s">
 <circle class="dot" cx="58" cy="434" r="6" fill="#fa2c55" style="animation-delay:0.60s"/>
 <rect x="82" y="414" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>
-<text x="180" y="440" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-20 13:41</text>
-<text x="302" y="441" font-size="21" fill="#ffffff">载入区加关闭当前，不再永远恢复一首</text>
+<text x="180" y="440" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-20 13:43</text>
+<text x="302" y="441" font-size="21" fill="#ffffff">删掉偏好二维码</text>
 </g>
 <g class="row" style="animation-delay:0.72s">
 <circle class="dot" cx="58" cy="490" r="6" fill="#fa2c55" style="animation-delay:0.72s"/>
 <rect x="82" y="470" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>
 <text x="180" y="496" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-20 13:41</text>
-<text x="302" y="497" font-size="21" fill="#ffffff">最近编辑删除抑制按归一化歌名匹配，删了不再回来</text>
+<text x="302" y="497" font-size="21" fill="#ffffff">载入区加关闭当前，不再永远恢复一首</text>
 </g>
 <g class="row" style="animation-delay:0.84s">
 <circle class="dot" cx="58" cy="546" r="6" fill="#fa2c55" style="animation-delay:0.84s"/>
 <rect x="82" y="526" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>
-<text x="180" y="552" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-20 13:40</text>
-<text x="302" y="553" font-size="21" fill="#ffffff">最近编辑删除按钮拆为独立按钮，不再嵌套卡片</text>
+<text x="180" y="552" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-20 13:41</text>
+<text x="302" y="553" font-size="21" fill="#ffffff">最近编辑删除抑制按归一化歌名匹配，删了不再回来</text>
 </g>
 <g class="row" style="animation-delay:0.96s">
 <circle class="dot" cx="58" cy="602" r="6" fill="#fa2c55" style="animation-delay:0.96s"/>
 <rect x="82" y="582" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>
-<text x="180" y="608" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-20 13:39</text>
-<text x="302" y="609" font-size="21" fill="#ffffff">最近编辑删除按钮加大点击区并修命中判定</text>
+<text x="180" y="608" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-20 13:40</text>
+<text x="302" y="609" font-size="21" fill="#ffffff">最近编辑删除按钮拆为独立按钮，不再嵌套卡片</text>
 </g>
 <g class="row" style="animation-delay:1.08s">
 <circle class="dot" cx="58" cy="658" r="6" fill="#fa2c55" style="animation-delay:1.08s"/>
 <rect x="82" y="638" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>
-<text x="180" y="664" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-20 13:34</text>
-<text x="302" y="665" font-size="21" fill="#ffffff">手动重载同名歌解除删除抑制，清除现场一并清抑制</text>
+<text x="180" y="664" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-20 13:39</text>
+<text x="302" y="665" font-size="21" fill="#ffffff">最近编辑删除按钮加大点击区并修命中判定</text>
 </g>
 <g class="row" style="animation-delay:1.20s">
 <circle class="dot" cx="58" cy="714" r="6" fill="#fa2c55" style="animation-delay:1.20s"/>
 <rect x="82" y="694" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>
-<text x="180" y="720" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-20 13:33</text>
-<text x="302" y="721" font-size="21" fill="#ffffff">最近编辑删除后不再自动加回</text>
+<text x="180" y="720" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-20 13:34</text>
+<text x="302" y="721" font-size="21" fill="#ffffff">手动重载同名歌解除删除抑制，清除现场一并清抑制</text>
 </g>
 <g class="row" style="animation-delay:1.32s">
 <circle class="dot" cx="58" cy="770" r="6" fill="#fa2c55" style="animation-delay:1.32s"/>
 <rect x="82" y="750" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>
-<text x="180" y="776" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-20 13:28</text>
-<text x="302" y="777" font-size="21" fill="#ffffff">暂停跳行保持暂停（真修复）</text>
+<text x="180" y="776" font-size="17" fill="#ffd7df" text-anchor="middle" font-family="ui-monospace,Menlo,monospace">2026-12-20 13:33</text>
+<text x="302" y="777" font-size="21" fill="#ffffff">最近编辑删除后不再自动加回</text>
 </g>
-<text x="44" y="838" font-size="17" fill="#9b9ba4">还有 33 项更早的未发版更新，见仓库提交记录。</text>
+<text x="44" y="838" font-size="17" fill="#9b9ba4">还有 34 项更早的未发版更新，见仓库提交记录。</text>
 </svg>
