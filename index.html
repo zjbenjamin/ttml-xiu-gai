@@ -34839,7 +34839,7 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
         setTimeout(function () {
           if (typeof state !== "undefined" && state.files && state.files.length) return;
           if (loadTextInto(shelf[0].name, shelf[0].text, true)) {
-            if (typeof toast === "function") toast("已恢复上次编辑现场");
+            /* 静默恢复，不再每次刷新弹提示 */
           }
         }, 700);
       }
