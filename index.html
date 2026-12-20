@@ -34902,7 +34902,7 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     estimateEl.innerHTML =
       '<span class="est-chip"><b>' + lines + '</b> 行</span>' +
       '<span class="est-chip">' + escHtml(model) + '</span>' +
-      (balTxt ? '<span class="est-chip">' + escHtml(balTxt.replace(" · 额度 ", "剩 ")) + '</span>' : '') +
+      (balTxt ? '<span class="est-chip">' + escHtml(balTxt.replace(" · 额度 剩 ", "剩 ")) + '</span>' : '') +
       '<span class="est-chip">约 <b>' + estSec + '</b> 秒</span>';
   }
   setInterval(renderEstimate, 1500);
@@ -35764,5 +35764,6 @@ html body .actionbar,html body .ed-toolbar{background:rgba(16,16,20,.72) !import
 <style>html body .csel-pop,html body .llm-box .csel-pop{background:#1c1c1e !important}</style>
 <style>html body .csel-pop{background-color:#1c1c1e !important;background-image:none !important}</style>
 <style>select option{background:#1c1c1e !important;color:#fff !important}#audioPanel .comp,#audioPanel .roman-lang-box,#audioPanel .translate-box,#audioPanel .stat{background:transparent !important;background-image:none !important;border:none !important;box-shadow:none !important}#audioPanel .ctrl-sec::after{display:none !important}</style>
+<style>.meta-strip{display:flex;align-items:center;gap:6px;padding:6px 2px;font-size:12.5px;color:rgba(235,235,245,.58);background:transparent;border:none;flex-wrap:wrap}.meta-strip .num{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}</style>
 </body>
 </html>
