@@ -8080,6 +8080,12 @@ html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
 #previewPanel{scroll-margin-bottom:calc(var(--dock-h) + var(--actionbar-h,0px) + 48px) !important;
   margin-bottom:calc(var(--dock-h) + 28px)}
 .import-deck,.panel{scroll-margin-bottom:calc(var(--dock-h) + var(--actionbar-h,0px) + 40px)}
+
+#ttmlLoadMain:hover{color:#111113 !important;background:#ffffff !important}
+/* Dock 下滑自动隐藏、上滑回来：不压歌词板播放台 */
+.ttml-dock{transition:transform var(--dur-med) var(--ease-out),opacity var(--dur-med) ease}
+.ttml-dock.dock-hidden{transform:translate(-50%,160%);opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.ttml-dock{transition:none}}
 </style>
 
 </head>
@@ -33782,6 +33788,7 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
     }
     if (!el) return;
     buzz();
+    dock.classList.remove("dock-hidden");
     setActive(key);
     var y = el.getBoundingClientRect().top + window.scrollY - 76;
     try { window.scrollTo({ top: Math.max(0, y), behavior: "smooth" }); }
@@ -33827,8 +33834,13 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
         if (top <= mid && top > bestTop) { bestTop = top; best = s.key; }
       });
       setActive(best);
+      var y = window.scrollY || 0;
+      if (y > lastDockY + 10 && y > 240) dock.classList.add("dock-hidden");
+      else if (y < lastDockY - 6 || y <= 240) dock.classList.remove("dock-hidden");
+      lastDockY = y;
     });
   }, { passive: true });
+  var lastDockY = 0;
   /* 状态点 + Dock 避让底部操作栏 */
   function dockStatus() {
     var loaded = typeof state !== "undefined" && state.files && state.files.length > 0;
