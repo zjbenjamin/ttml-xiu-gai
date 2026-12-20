@@ -8159,6 +8159,16 @@ html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
 .ttml-celebrate .msg{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);
   background:#1c1c1e;border:1px solid var(--line);color:#fff;border-radius:18px;
   padding:16px 22px;font-size:16px;font-weight:700;text-align:center}
+
+/* 播放台修复：分享在右下，中间三键居中，倍速不压上一行 */
+#previewPanel .pv-deck .pv-bottomrow .pv-ctl{margin-left:auto;flex:none}
+@media (max-width:480px){
+  #previewPanel .pv-deck .pv-controls{gap:14px !important}
+  #previewPanel .pv-deck .pv-play{width:64px !important;height:64px !important}
+  #previewPanel .pv-deck .pv-ctl{width:40px !important;height:40px !important;min-height:40px !important}
+  #previewPanel .pv-deck .pv-rate-btn{padding:0 9px !important;font-size:12px !important}
+  #previewPanel .pv-deck .pv-bottomrow{left:12px;right:12px}
+}
 </style>
 
 
@@ -34689,7 +34699,7 @@ if (window.__ttmlMarkReady) window.__ttmlMarkReady();
   }, 1200);
 
   /* ---------- 分享定位当前行（仓库歌） ---------- */
-  var pvControls = document.querySelector(".pv-controls");
+  var pvControls = document.querySelector(".pv-bottomrow");
   if (pvControls) {
     var shareBtn = document.createElement("button");
     shareBtn.type = "button";
