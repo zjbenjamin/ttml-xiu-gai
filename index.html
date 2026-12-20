@@ -35714,5 +35714,11 @@ html body #lineList .line{padding:16px 2px !important;border-top:1px solid rgba(
 html body #lineList .line.now{border-left:2px solid #fa2c55 !important;padding-left:10px !important}
 html body .actionbar,html body .ed-toolbar,html body .gh-top-menu,html body .toast{background:rgba(18,18,20,.82) !important;backdrop-filter:blur(20px) saturate(1.4) !important;-webkit-backdrop-filter:blur(20px) saturate(1.4) !important}
 </style>
+<style id="ttml-global-immerse">
+html{background:#09090b !important}html body{background:transparent !important}
+html body::before{display:block !important;content:"" !important;position:fixed !important;inset:-48px !important;z-index:-2 !important;pointer-events:none !important;background-image:var(--global-cover,none),radial-gradient(65% 42% at 50% -6%,rgba(var(--global-accent,147,167,216),.26),transparent 70%),linear-gradient(180deg,#121216,#09090b 60%,#060608) !important;background-size:cover,auto,auto !important;background-position:center !important;filter:blur(56px) saturate(1.45) brightness(.72) !important}
+html body::after{display:block !important;content:"" !important;position:fixed !important;inset:0 !important;z-index:-1 !important;pointer-events:none !important;background:linear-gradient(180deg,rgba(8,8,12,.38),rgba(8,8,12,.56) 46%,rgba(6,6,9,.78)) !important}
+</style>
+<script id="ttml-global-immerse-js">(function(){var root=document.documentElement;function sync(){var pv=document.getElementById("previewPanel");if(!pv)return;var cov=(pv.style.getPropertyValue("--pv-cover")||"").trim();var acc=(pv.style.getPropertyValue("--pv-accent")||"").trim();if(!cov||cov==="none"){var img=pv.querySelector(".sm-cover img,.pv-cover img");var src=img&&img.getAttribute("src");if(src)cov='url("'+src.replace(/"/g,'\\"')+'")'}var has=Boolean(cov&&cov!=="none");root.style.setProperty("--global-cover",has?cov:"none");if(acc)root.style.setProperty("--global-accent",acc);root.classList.toggle("has-global-cover",has)}function bind(){var pv=document.getElementById("previewPanel");if(!pv)return;sync();new MutationObserver(sync).observe(pv,{attributes:true,attributeFilter:["style"]})}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind,{once:true});else bind();window.addEventListener("load",sync,{once:true})})();</script>
 </body>
 </html>
