@@ -106,8 +106,9 @@
             e.target.closest("button,[role=button],summary,select,a#ghTopLoginBtn,a#ghDeviceLink");
           if (!el || el.disabled) return;
           e.preventDefault(); e.stopPropagation();
-          if (el.id && window.__ttmlPendingClicks.indexOf(el.id) < 0)
-            window.__ttmlPendingClicks.push(el.id);
+          var targetKey = el.id || el;
+          if (window.__ttmlPendingClicks.indexOf(targetKey) < 0)
+            window.__ttmlPendingClicks.push(targetKey);
           el.setAttribute("aria-busy", "true");
           tip();
         }, true);
@@ -128,9 +129,9 @@
           if (t) { t.classList.add("tip-out");
             setTimeout(function () { t.style.display = "none"; }, 430); }
           var clicks = window.__ttmlPendingClicks.splice(0);
-          clicks.forEach(function (id) {
-            var el = document.getElementById(id);
-            if (el) { el.removeAttribute("aria-busy"); el.click(); }
+          clicks.forEach(function (item) {
+            var el = typeof item === "string" ? document.getElementById(item) : item;
+            if (el && el.isConnected) { el.removeAttribute("aria-busy"); el.click(); }
           });
         };
       })();
