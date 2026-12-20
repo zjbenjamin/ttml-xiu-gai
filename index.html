@@ -8048,6 +8048,15 @@ html.ttml-scrolled header.top .gh-repo-bar{margin-bottom:8px !important}
 .ttml-confirm-actions .cancel{background:rgba(255,255,255,.1);color:#f5f5f7}
 .ttml-confirm-actions .ok{background:var(--cover-accent,#fa2d48);color:var(--cover-accent-ink,#fff)}
 .ttml-confirm-actions button:active{transform:scale(.97)}
+/* 所有弹窗统一载入弹窗样式 */
+.llm-box,.gh-top-menu,.ttml-confirm-card,.ttml-sheet-card,.ttml-celebrate .msg{
+  background:#1c1c1e !important;border:1px solid var(--line) !important;
+  border-radius:18px !important;box-shadow:0 18px 48px rgba(0,0,0,.5) !important;
+  backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+.ttml-sheet{align-items:center !important;padding:16px !important}
+.ttml-sheet-card{width:min(560px,100%) !important;animation:ttmlPopIn var(--dur-med) var(--ease-out) !important}
+@keyframes ttmlPopIn{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.ttml-sheet-card{animation:none !important}}
 .ttml-shelf-clear:active{color:var(--cover-accent)}
 #ttmlCloseCurrent[hidden]{display:none !important}
 .ttml-shelf-row{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
