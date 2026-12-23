@@ -17190,7 +17190,16 @@ function lyricEntriesToTtml(entries, meta, opts) {
     if (e._agent) attrs += ' ttm:agent="' + e._agent + '"';
     return "<p" + attrs + ">" + inner + "</p>";
   });
-  return head + ps.join("\n") + "\n</div></body></tt>";
+  return head + ps.join("\n") + "\n</div><style id="llm-popup-final">
+#llmBox.llm-box:not(.collapsed){width:min(440px,calc(100vw - 24px)) !important;max-height:88dvh !important;overflow-y:auto !important;border-radius:24px !important;background:#161618 !important;border:1px solid rgba(255,255,255,.10) !important;padding:8px 16px 20px !important;box-shadow:0 24px 64px rgba(0,0,0,.6) !important;scrollbar-width:none}
+#llmBox .llm-sheet-head{display:flex !important;align-items:center !important;justify-content:space-between !important;gap:12px !important;position:sticky !important;top:0 !important;z-index:100 !important;background:#161618 !important;padding:12px 0 !important}
+#llmBox .llm-sheet-head strong{font-size:17px !important;font-weight:700 !important;letter-spacing:-.01em}
+#llmBox .llm-usage{background:#1f1f22 !important;border-radius:18px !important;padding:14px !important}
+#llmBox .llm-pie{position:relative;width:96px !important;height:96px !important;border-radius:50% !important}
+#llmBox .llm-pie::after{content:"";position:absolute;inset:12px;border-radius:50%;background:#1f1f22 !important}
+.csel-pop{background:#242426 !important;border:1px solid rgba(255,255,255,.14) !important;border-radius:16px !important;padding:6px !important;box-shadow:0 12px 32px rgba(0,0,0,.65) !important;overflow-y:auto !important;max-height:42vh !important;z-index:1100 !important}
+</style>
+</body></tt>";
 }
 function lyricMetaTag(meta, key, val) {
   key = String(key || "").toLowerCase(); val = lyricCleanText(val);
@@ -20022,6 +20031,7 @@ function closeLlmSheetAnimated() {
     if (backdrop) backdrop.classList.remove("llm-closing");
     box.classList.add("collapsed");
     syncTransModeUI();
+    var tb = $("llmTopBtn"); if (tb) tb.focus({preventScroll:true});
   }, 470);
 }
 /* Presets set the four TEMPORARY switches as a group (enabled =
@@ -29315,10 +29325,13 @@ $("llmTopBtn").addEventListener("click", function () {
     scheduleAutoSave();
     if (typeof syncCustomSelects === "function") syncCustomSelects();
   }
-  cancelLlmSheetClose();
   var box = $("llmBox");
+  if (!box.classList.contains("collapsed") && !box.classList.contains("llm-closing")) { closeLlmSheetAnimated(); return; }
+  cancelLlmSheetClose();
   box.classList.remove("collapsed");
   syncTransModeUI();
+  var first = box.querySelector("select,input,button:not(#llmCollapseBtn)");
+  if (first && window.matchMedia("(pointer:fine)").matches) first.focus({preventScroll:true});
 });
 $("llmCollapseBtn").addEventListener("click", closeLlmSheetAnimated);
 /* 点顶部小横条关闭：与「完成」/遮罩/Esc 同一条下滑淡出动画 */
@@ -29329,10 +29342,6 @@ $("llmSheetHandle").addEventListener("pointerdown", function (e) {
   e.preventDefault(); closeLlmSheetAnimated();
 });
 $("llmSheetHandle").addEventListener("click", closeLlmSheetAnimated);
-document.addEventListener("click", function (e) {
-  if (e.target && e.target.closest && e.target.closest("#llmSheetHandle"))
-    closeLlmSheetAnimated();
-}, true);
 $("llmSheetBackdrop").addEventListener("click", closeLlmSheetAnimated);
 document.addEventListener("keydown", function (e) {
   if (e.key !== "Escape") return;
@@ -35760,28 +35769,11 @@ html body .actionbar,html body .ed-toolbar{background:rgba(16,16,20,.72) !import
 <style>html body div,html body section,html body h2,html body h3{background-image:none !important}</style>
 <style>html body .ttml-estimate{background:none !important;border:none !important;padding:0 !important}</style>
 <style>html body *:not(button){backdrop-filter:none !important;-webkit-backdrop-filter:none !important}</style>
-<style>html body .llm-box,html body .llm-box *{background-color:initial !important}</style>
-<style>html body .csel-pop,html body .llm-box .csel-pop{background:#1c1c1e !important}</style>
-<style>html body .csel-pop{background-color:#1c1c1e !important;background-image:none !important}</style>
 <style>select option{background:#1c1c1e !important;color:#fff !important}#audioPanel .comp,#audioPanel .roman-lang-box,#audioPanel .translate-box,#audioPanel .stat{background:transparent !important;background-image:none !important;border:none !important;box-shadow:none !important}#audioPanel .ctrl-sec::after{display:none !important}</style>
 <style>.meta-strip{display:flex;align-items:center;gap:6px;padding:6px 2px;font-size:12.5px;color:rgba(235,235,245,.58);background:transparent;border:none;flex-wrap:wrap}.meta-strip .num{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}</style>
-<style>.llm-box{background:#1c1c1e !important;z-index:1000 !important}.llm-head{position:sticky !important;top:0 !important;z-index:20 !important;background:#1c1c1e !important}.csel-pop{z-index:1100 !important;background:#242426 !important;max-height:60vh !important;overflow-y:auto !important}</style>
-<style>.llm-head{position:sticky !important;top:0 !important;z-index:30 !important;background:#1c1c1e !important;border-bottom:1px solid rgba(255,255,255,.08) !important}.llm-pie::after,.llm-mini-pie::after{background:#1c1c1e !important}</style>
 <style>#audioPanel,#audioPanel .comp,#audioPanel .translate-box,#audioPanel .roman-lang-box,#audioPanel .stat{background:transparent !important;background-image:none !important;border:none !important;box-shadow:none !important;backdrop-filter:none !important}#audioPanel .ctrl-sec::before,#audioPanel .ctrl-sec::after{display:none !important;content:none !important}</style>
 <style>#audioPanel .ctrl-sec,.ctrl-sec{background:transparent !important;background-image:none !important;backdrop-filter:none !important;border:none !important;box-shadow:none !important}</style>
 <style>#audioPanel .presetrow,#audioPanel .translate-box,#audioPanel .roman-lang-box{background:transparent !important;background-image:none !important;backdrop-filter:none !important;border:none !important;box-shadow:none !important}</style>
-<style>.llm-head{position:sticky !important;top:0 !important;z-index:100 !important;background:#1c1c1e !important;border-bottom:1px solid rgba(255,255,255,.08) !important}</style>
-<style>.csel-pop{max-height:45vh !important;overflow-y:auto !important;z-index:1100 !important;background:#242426 !important;box-shadow:0 12px 32px rgba(0,0,0,.65) !important}</style>
-<style>.csel-pop{background:#242426 !important;border:1px solid rgba(255,255,255,.14) !important;border-radius:16px !important;padding:6px !important;box-shadow:0 12px 32px rgba(0,0,0,.65) !important;overflow-y:auto !important;max-height:42vh !important}</style>
-<style>.llm-box{background:#1c1c1e !important;border:1px solid rgba(255,255,255,.12) !important;box-shadow:0 24px 60px rgba(0,0,0,.75) !important}</style>
-<style>.llm-pie{position:relative;width:96px !important;height:96px !important;border-radius:50% !important;background-color:#2c2c2e}.llm-pie::after{content:"";position:absolute;inset:12px !important;border-radius:50% !important;background:#1c1c1e !important}.llm-dot{display:inline-block !important;width:8px !important;height:8px !important;border-radius:50% !important}.llm-dot.a{background:#fa2c55 !important}.llm-dot.b{background:#0a84ff !important}</style>
-<style>.llm-sheet-head{position:sticky !important;top:0 !important;z-index:100 !important;background:#1c1c1e !important;padding:12px 0 !important}</style>
 <style>body #audioPanel .roman-lang-box,body #audioPanel .translate-box{background:transparent !important;background-image:none !important;border:none !important;box-shadow:none !important;backdrop-filter:none !important}</style>
-<style>.llm-sheet-head{background:#1c1c1e !important;position:sticky !important;top:0 !important;z-index:100 !important}</style>
-<style>#llmBox.llm-box{background:#161618 !important;padding:0 16px 24px !important}#llmBox .llm-sheet-head{display:grid !important;grid-template-columns:minmax(0,1fr) auto !important;background:#161618 !important;position:sticky !important;top:22px !important}#llmBox .llm-usage{background:#1f1f22 !important;border-radius:18px !important;padding:16px !important}</style>
-<style>#llmBox .llm-sheet-head{display:flex !important;align-items:center !important;justify-content:space-between !important;background:#161618 !important}</style>
-<style>#llmBox .llm-pie{background:conic-gradient(#fa2c55 0deg,#48484a 0deg 360deg)}#llmBox .llm-pie::after{background:#1f1f22 !important}</style>
-<style>#llmBox .llm-sheet-head strong{font-size:18px !important}</style>
-<style>.llm-box:not(.collapsed){width:min(440px,calc(100vw - 24px)) !important;border-radius:24px !important;padding:8px 16px 20px !important}#llmBox .llm-sheet-head strong{font-size:17px !important}#llmBox .llm-usage{padding:14px !important}</style>
 </body>
 </html>
