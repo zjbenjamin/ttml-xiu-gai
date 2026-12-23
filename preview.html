@@ -5,12 +5,12 @@ h1{font-size:26px;margin:0 0 6px}.sub{color:#a1a1a6;margin:0 0 28px}
 .line{margin:0 0 34px}.roman{color:#fa2c55;font-size:14px;letter-spacing:.04em}.main{font-size:30px;font-weight:700;line-height:1.5}.tr{color:#a1a1a6;font-size:17px;margin-top:6px}
 a{color:#fa2c55;text-decoration:none}
 </style></head><body><div class="wrap">
-<h1 id="title">歌词预览</h1><p class="sub" id="sub">从 TTML 修改打开，或在地址后加 ?preview=文件名</p>
+<h1 id="title">歌词预览</h1><p class="sub" id="sub">点一首歌预览</p>
 <div id="list"></div>
 <p><a href="./">← 回 TTML 修改</a></p>
 </div><script>
 const q=new URLSearchParams(location.search),file=q.get('preview');
-if(file){document.getElementById('title').textContent=file.replace(/\.ttml$/i,'');
+if(!file){fetch('https://api.github.com/repos/zjbenjamin/ttml-lyrics/contents/').then(r=>r.json()).then(a=>{document.getElementById('list').innerHTML=a.filter(x=>x.name.endsWith('.ttml')).map(x=>'<div class="line"><a href="?preview='+encodeURIComponent(x.name)+'">'+x.name.replace(/\.ttml$/,'')+'</a></div>').join('')||'暂无歌词'}).catch(()=>document.getElementById('list').textContent='列表加载失败')}else{document.getElementById('title').textContent=file.replace(/\.ttml$/i,'');
 fetch('https://raw.githubusercontent.com/zjbenjamin/ttml-lyrics/main/'+encodeURIComponent(file)).then(r=>r.text()).then(t=>{
  const doc=new DOMParser().parseFromString(t,'text/xml');
  const ps=[...doc.getElementsByTagName('p')];
