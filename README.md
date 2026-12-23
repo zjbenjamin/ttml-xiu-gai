@@ -8,7 +8,9 @@
   <a href="https://t.me/ttmlxiugai">Telegram</a>
 </p>
 
-<p align="center"><sub>v3.0.6 · GitHub Pages 为最新版 · EdgeOne 暂时是旧版</sub></p>
+<p align="center"><sub>v3.0.7 · GitHub Pages 为最新版 · EdgeOne 暂时是旧版</sub></p>
+
+<p align="center"><a href="https://github.com/zjbenjamin/ttml-xiu-gai/releases/tag/v3.0.7"><img alt="v3.0.7" src="assets/release-v307.svg" width="920"></a></p>
 
 ## 能做什么
 
@@ -40,7 +42,7 @@
 ## 更新日志
 
 <!-- changelog:start -->
-<p align="center"><img alt="更新日志：v3.0.7 之后未发版的更新" src="assets/changelog.svg?v=d8262263" width="920"></p>
+<p align="center"><img alt="更新日志" src="assets/changelog.svg" width="920"></p>
 <!-- changelog:end -->
 
 ## 联系

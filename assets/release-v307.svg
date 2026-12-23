@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="300" viewBox="0 0 920 300">
+<rect width="920" height="300" rx="36" fill="#ffffff"/>
+<rect y="282" width="920" height="18" fill="#fa4c2c"/>
+<text x="64" y="72" font-family="MiSans,system-ui,sans-serif" font-size="24" fill="#6e6e73">New Release v3.0.7</text>
+<text x="64" y="140" font-family="MiSans,system-ui,sans-serif" font-size="56" font-weight="800" fill="#1d1d1f">TTML 修改 v3.0.7</text>
+<text x="64" y="186" font-family="MiSans,system-ui,sans-serif" font-size="24" fill="#6e6e73">音译、原文、翻译三行对齐。</text>
+<text x="64" y="238" font-family="MiSans,system-ui,sans-serif" font-size="22" fill="#1d1d1f">✨ 本版更新 · 弹窗优化 · 页面瘦身 · 预览去框</text>
+</svg>
