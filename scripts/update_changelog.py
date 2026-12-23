@@ -89,8 +89,8 @@ def build_svg(tag, tag_dt, rows):
         f'viewBox="0 0 {w} {height}" role="img" aria-label="更新日志">',
         "<defs>",
         '<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">'
-        '<stop offset="0" stop-color="#2b0f1c"/><stop offset=".55" stop-color="#120d18"/>'
-        '<stop offset="1" stop-color="#07131f"/></linearGradient>',
+        '<stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#ffffff"/>'
+        '<stop offset="1" stop-color="#ffffff"/></linearGradient>',
         '<radialGradient id="glow" cx=".85" cy=".08" r=".6">'
         '<stop offset="0" stop-color="#fa2c55" stop-opacity=".45"/>'
         '<stop offset="1" stop-color="#fa2c55" stop-opacity="0"/></radialGradient>',
@@ -112,7 +112,7 @@ def build_svg(tag, tag_dt, rows):
         'stroke="#ffb3c2" stroke-opacity=".45" stroke-width="1.6"/>',
         # 头部
         '<circle class="live" cx="52" cy="52" r="7" fill="#fa2c55"/>',
-        '<text x="72" y="61" font-size="30" font-weight="800" fill="#ffffff">更新日志</text>',
+        '<text x="72" y="61" font-size="30" font-weight="800" fill="#1d1d1f">更新日志</text>',
         f'<text x="{w-44}" y="61" font-size="19" fill="#ff8fab" text-anchor="end" '
         f'font-weight="700">未发版 · {total} 项</text>',
         f'<text x="44" y="98" font-size="18" fill="#9b9ba4">自 {esc(tag)}'
@@ -122,7 +122,7 @@ def build_svg(tag, tag_dt, rows):
     ]
     if not shown:
         parts.append(
-            f'<text x="44" y="{head_h+36}" font-size="20" fill="#d8d8de">'
+            f'<text x="44" y="{head_h+36}" font-size="20" fill="#3a3a3c">'
             "暂无未发版更新，页面与最新发行版一致。</text>"
         )
     # 时间线
@@ -142,9 +142,9 @@ def build_svg(tag, tag_dt, rows):
             f'<circle class="dot" cx="58" cy="{y+22}" r="6" fill="#fa2c55" '
             f'style="animation-delay:{delay}"/>',
             f'<rect x="82" y="{y+2}" width="196" height="40" rx="20" fill="#ffffff" fill-opacity=".08"/>',
-            f'<text x="180" y="{y+28}" font-size="17" fill="#ffd7df" text-anchor="middle" '
+            f'<text x="180" y="{y+28}" font-size="17" fill="#fa2c55" text-anchor="middle" '
             f'font-family="ui-monospace,Menlo,monospace">{dt:%Y-%m-%d %H:%M}</text>',
-            f'<text x="302" y="{y+29}" font-size="21" fill="#ffffff">{esc(label)}</text>',
+            f'<text x="302" y="{y+29}" font-size="21" fill="#1d1d1f">{esc(label)}</text>',
             "</g>",
         ]
     if total > MAX_ROWS:
