@@ -1,5 +1,5 @@
 <p align="center">
-  <img alt="TTML 修改 — 音译、原文、翻译三行对齐" src="assets/hero-v8.svg" width="920">
+  <img alt="TTML 修改 — 音译、原文、翻译三行对齐" src="assets/hero-v9.svg" width="920">
 </p>
 
 <p align="center">
@@ -16,9 +16,9 @@
 
 ## 能做什么
 
-<p align="center"><img alt="注音、翻译、载入、歌词板、简繁、导出" src="assets/features-v5.svg" width="920"></p>
+<p align="center"><img alt="注音、翻译、载入、歌词板、简繁、导出" src="assets/features-v9.svg" width="920"></p>
 
-<p align="center"><img alt="载入、处理、预览、导出" src="assets/workflow-v5.svg" width="920"></p>
+<p align="center"><img alt="载入、处理、预览、导出" src="assets/workflow-v9.svg" width="920"></p>
 
 1. **载入**歌曲或歌词，内嵌 TTML 自动识别；LRC / QRC / KRC / YRC / SRT / ASS / VTT 等可转 TTML
 2. **处理**注音与翻译，边听边对轴；失败行保留旧版、可单独重试
@@ -27,7 +27,7 @@
 
 ## 注音：50 种语言，严格绑定
 
-<p align="center"><img alt="50 种注音语言" src="assets/langs-v5.svg" width="920"></p>
+<p align="center"><img alt="50 种注音语言" src="assets/langs-v9.svg" width="920"></p>
 
 - 自动识别与手动选择一一对应：识别哪种语言，就用哪种读音，导出标签统一 `xx-Latn`，不串语言
 - 注音自动分词、逐段与原文时间对齐，光锥音乐里完整显示；长罗马音不撑乱原文
@@ -52,7 +52,7 @@
 ## 更新日志
 
 <!-- changelog:start -->
-<p align="center"><img alt="更新日志：v3.0.6 之后未发版的更新" src="assets/changelog.svg?v=381dba98" width="920"></p>
+<p align="center"><img alt="更新日志：v3.0.6 之后未发版的更新" src="assets/changelog.svg?v=9f0fdaf0" width="920"></p>
 <!-- changelog:end -->
 
 ## 联系
