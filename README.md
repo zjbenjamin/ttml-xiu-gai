@@ -19,7 +19,7 @@
 <p align="center"><img alt="预览" src="assets/card-preview.svg" width="920"></p>
 <p align="center"><img alt="导出" src="assets/card-export.svg" width="920"></p>
 
-## 注音
+<p align="center"><img alt="注音" src="assets/card-roman.svg" width="920"></p>
 
 - 50 种语言，自动识别与手动选择一一对应，导出标签统一 `xx-Latn`，不串语言
 - 自动分词、逐段与原文时间对齐，光锥音乐里完整显示
@@ -27,13 +27,13 @@
 - 方言单字读音来自汉字音典（MCPDict）字表
 - 歌名、艺人、作词作曲等开头信息不注音
 
-## 翻译与大模型
+<p align="center"><img alt="翻译" src="assets/card-translate.svg" width="920"></p>
 
 - 整行理解后再译，不逐段拼贴；背景歌词也翻
 - 默认免费翻译；也可填大模型 Key（21 家 + 自定义）
 - Key 加密存本机、刷新自动恢复、导出不带 Key
 
-## 歌词仓库
+<p align="center"><img alt="歌词仓库" src="assets/card-repo.svg" width="920"></p>
 
 登录 GitHub 后一键贡献，自动查重、自动生成发行版。搜索歌词不用登录，在工具里搜歌名 / 歌手即可预览、下载。
 
@@ -42,7 +42,7 @@
 ## 更新日志
 
 <!-- changelog:start -->
-<p align="center"><img alt="更新日志：v3.0.7 之后未发版的更新" src="assets/changelog.svg?v=1b8dec1f" width="920"></p>
+<p align="center"><img alt="更新日志" src="assets/changelog.svg" width="920"></p>
 <!-- changelog:end -->
 
 ## 联系
