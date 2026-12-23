@@ -1,4 +1,4 @@
-<p align="center"><img alt="TTML 修改" src="assets/hero-v9.svg" width="920"></p>
+<p align="center"><img alt="TTML 修改" src="assets/hero-white.svg" width="920"></p>
 
 <p align="center">
   <a href="https://zjbenjamin.github.io/ttml-xiu-gai/">在线使用</a> ·
@@ -42,7 +42,7 @@
 ## 更新日志
 
 <!-- changelog:start -->
-<p align="center"><img alt="更新日志：v3.0.7 之后未发版的更新" src="assets/changelog.svg?v=f2c0ed8c" width="920"></p>
+<p align="center"><img alt="更新日志" src="assets/changelog.svg" width="920"></p>
 <!-- changelog:end -->
 
 ## 联系
