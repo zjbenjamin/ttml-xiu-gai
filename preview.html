@@ -10,8 +10,8 @@ a{color:#fa2c55;text-decoration:none}
 <p><a href="./">← 回 TTML 修改</a></p>
 </div><script>
 const q=new URLSearchParams(location.search),file=q.get('preview');
-if(!file){fetch('https://api.github.com/repos/zjbenjamin/ttml-lyrics/contents/').then(r=>r.json()).then(a=>{document.getElementById('list').innerHTML=a.filter(x=>x.name.endsWith('.ttml')).map(x=>'<div class="line"><a href="?preview='+encodeURIComponent(x.name)+'">'+x.name.replace(/\.ttml$/,'')+'</a></div>').join('')||'暂无歌词'}).catch(()=>document.getElementById('list').textContent='列表加载失败')}else{document.getElementById('title').textContent=file.replace(/\.ttml$/i,'');
-fetch('https://raw.githubusercontent.com/zjbenjamin/ttml-lyrics/main/'+encodeURIComponent(file)).then(r=>r.text()).then(t=>{
+if(!file){fetch('https://data.jsdelivr.com/v1/packages/gh/zjbenjamin/ttml-lyrics@main').then(r=>r.json()).then(a=>{document.getElementById('list').innerHTML=a.files.filter(x=>x.name.endsWith('.ttml')).map(x=>'<div class="line"><a href="?preview='+encodeURIComponent(x.name)+'">'+x.name.replace(/\.ttml$/,'')+'</a></div>').join('')||'暂无歌词'}).catch(()=>document.getElementById('list').textContent='列表加载失败')}else{document.getElementById('title').textContent=file.replace(/\.ttml$/i,'');
+fetch('https://cdn.jsdelivr.net/gh/zjbenjamin/ttml-lyrics@main/'+encodeURIComponent(file)).then(r=>r.text()).then(t=>{
  const doc=new DOMParser().parseFromString(t,'text/xml');
  const ps=[...doc.getElementsByTagName('p')];
  document.getElementById('list').innerHTML=ps.map(p=>'<div class="line"><div class="main">'+p.textContent+'</div></div>').join('')||'<p>没解析到歌词行</p>';
