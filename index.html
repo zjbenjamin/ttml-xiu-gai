@@ -198,6 +198,37 @@
 <style>[class*=dock],[class*=Dock]{backdrop-filter:blur(20px) saturate(1.6)!important;-webkit-backdrop-filter:blur(20px) saturate(1.6)!important;background:rgba(28,28,30,.45)!important}</style>
 <style>#previewPanel .pv-line{transition:opacity .35s cubic-bezier(.22,1,.36,1),transform .35s cubic-bezier(.22,1,.36,1)!important;will-change:opacity,transform}</style>
 <style>[class*=gen-progress],[class*=progress-card]{position:static!important;box-shadow:none!important}</style>
+<style>/*landscape-fix-20261224*/
+@media (min-width:861px){html body .import-grid{align-items:start!important}html body .import-grid .audio-card{margin-top:0!important}}
+@media (min-width:641px){html body .intro-panel>.feat:nth-child(3){border-top:none!important}}
+@media (orientation:landscape) and (max-height:540px) and (min-width:761px){
+html body .grid{grid-template-columns:minmax(300px,36%) minmax(0,1fr)!important;column-gap:18px!important}
+html body #previewPanel{position:sticky!important;top:74px!important;height:calc(100dvh - 150px)!important;max-height:calc(100dvh - 150px)!important;display:flex!important;flex-direction:column!important;width:100%!important;max-width:100%!important;margin:0!important;box-sizing:border-box!important}
+html body #previewPanel .pv-head{flex:none!important;padding:10px 16px 2px!important;gap:10px!important}
+html body #previewPanel .pv-cover{width:38px!important;height:38px!important;border-radius:11px!important}
+html body #previewPanel:has(>.song-meta:not([hidden])) .pv-head{padding:8px 16px 0!important}
+html body #previewPanel:has(>.song-meta:not([hidden])) .pv-cover,html body #previewPanel:has(>.song-meta:not([hidden])) .pv-meta{display:none!important}
+html body #previewPanel .song-meta{flex:none!important;margin:2px 16px 4px!important;padding:6px 0 8px!important;max-height:82px!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+html body #previewPanel .sm-cover{width:38px!important;height:38px!important}
+html body #previewPanel .pv-quickbar{flex:none!important;padding:2px 16px 6px!important}
+html body #previewPanel .pv-body-wrap{flex:1 1 auto!important;min-height:0!important}
+html body #previewPanel .pv-body{flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;overflow-y:auto!important;touch-action:pan-y!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;padding-top:16px!important;padding-bottom:36%!important}
+html body #previewPanel .pv-deck{flex:none!important;padding:6px 16px 8px!important}
+html body #previewPanel .pv-controls{gap:22px!important;padding:2px 0 0!important}
+html body #previewPanel .pv-play{width:44px!important;height:44px!important;min-height:44px!important}
+html body #previewPanel .pv-ctl{width:38px!important;height:38px!important;min-height:38px!important}
+html body #previewPanel .pv-line .pv-main{font-size:19px!important}
+html body #previewPanel .pv-head{padding:8px 16px 0!important}
+html body #previewPanel .pv-cover{width:34px!important;height:34px!important}
+html body #previewPanel .pv-quickbar{padding:2px 16px 4px!important}
+html body #previewPanel .pv-qbtn{min-height:24px!important;height:24px!important;padding:2px 10px!important}
+html body #previewPanel .pv-deck{padding:4px 16px 6px!important}
+html body #previewPanel .pv-scrub{height:18px!important;min-height:18px!important}
+html body #previewPanel .pv-controls{height:44px!important;min-height:44px!important}
+html body #previewPanel .pv-bottomrow{height:44px!important}
+html body #previewPanel .pv-rate-btn,html body #previewPanel .pv-recenter{min-height:32px!important;height:32px!important}
+}
+</style>
 </head>
   <body>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><filter id="liquidRefract" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.017" numOctaves="2" seed="7" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="48" xChannelSelector="R" yChannelSelector="G" /></filter><filter id="glassBend" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.008 0.014" numOctaves="2" seed="11" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G" /></filter></defs></svg>
