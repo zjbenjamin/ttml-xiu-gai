@@ -242,6 +242,15 @@ html.ttml-scrolled header.top{background:#0b0b0d!important;backdrop-filter:none!
 </style><style id="blur-restore-20261226">/* 恢复高斯模糊(用户2026-12-26):只恢复大面积悬浮表面——滚动固定页头半透明深色+blur,透明度压住正文不透字;toast胶囊恢复blur;底栏胶囊/导出栏原有blur保留;板外262个小元素旧玻璃不恢复(卡顿大头且黑底看不见);弹窗/下拉维持实色;歌词板隔离不动;选择器重复类名是为压过perf全关规则的四:not权重 */
 html.ttml-scrolled body header.top.top.top.top{background:rgba(11,11,13,.66)!important;backdrop-filter:blur(20px) saturate(1.5)!important;-webkit-backdrop-filter:blur(20px) saturate(1.5)!important}
 html body .toast.toast.toast.toast.toast{background:rgba(18,18,20,.72)!important;backdrop-filter:blur(20px) saturate(1.4)!important;-webkit-backdrop-filter:blur(20px) saturate(1.4)!important}
+</style><style id="header-capsule-fix-20261226">/* 页头截断修复(用户2026-12-26):滚动固定时整条header不再是一块矩形板(此前68px矩形底套43px胶囊,正文在矩形底边被切),header透明无底无边、只胶囊本身毛玻璃悬浮;标题加scroll-margin不被页头切;窄屏页头元素可收缩不截断 */
+html{scroll-padding-top:76px}
+html.ttml-scrolled body header.top.top.top.top.top{background:transparent!important;background-image:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:none!important;box-shadow:none!important;padding-top:8px!important;padding-bottom:0!important;pointer-events:none}
+html.ttml-scrolled body header.top .gh-repo-bar.gh-repo-bar.gh-repo-bar.gh-repo-bar{background:rgba(28,28,30,.58)!important;backdrop-filter:blur(20px) saturate(1.55)!important;-webkit-backdrop-filter:blur(20px) saturate(1.55)!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:999px!important;padding:6px 10px!important;margin-bottom:0!important;box-shadow:0 14px 36px -20px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.08)!important;pointer-events:auto;min-width:0}
+html.ttml-scrolled body header.top .brand-row,html.ttml-scrolled body header.top .sub,html.ttml-scrolled body header.top .steps{display:none!important}
+html body section,html body .panel,html body h2,html body h3,html body .gh-repo,html body .gh-repo-head,html body [id]{scroll-margin-top:76px}
+html body header.top .gh-repo-bar .llm-top-btn{min-width:0}
+html body header.top .gh-repo-bar .llm-top-btn .llm-top-text{min-width:0}
+@media (max-width:400px){html body header.top .gh-repo-bar .llm-top-btn{flex:0 1 auto;overflow:hidden}html body header.top .gh-repo-bar .llm-top-btn .llm-top-text{max-width:58px!important}html body header.top .gh-repo-bar .llm-tier-badge,html body header.top .gh-repo-bar .llm-peak-badge{display:none!important}}
 </style></head>
   <body>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><filter id="liquidRefract" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.017" numOctaves="2" seed="7" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="48" xChannelSelector="R" yChannelSelector="G" /></filter><filter id="glassBend" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.008 0.014" numOctaves="2" seed="11" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G" /></filter></defs></svg>
