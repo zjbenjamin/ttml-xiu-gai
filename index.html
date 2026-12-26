@@ -239,6 +239,9 @@ html.ttml-scrolled header.top{background:#0b0b0d!important;backdrop-filter:none!
 #lineList .line .line-gen-progress.running .bar i,#ghStatus .gh-release-progress.running .bar i{background-image:linear-gradient(45deg,rgba(255,255,255,.28) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.28) 50%,rgba(255,255,255,.28) 75%,transparent 75%)!important;background-size:14px 14px!important;animation:ttmlProgFlow .7s linear infinite}
 @keyframes ttmlProgFlow{from{background-position:0 0}to{background-position:14px 0}}
 @media (prefers-reduced-motion:reduce){#lineList .line .line-gen-progress.running .bar i,#ghStatus .gh-release-progress.running .bar i{animation:none}}
+</style><style id="blur-restore-20261226">/* 恢复高斯模糊(用户2026-12-26):只恢复大面积悬浮表面——滚动固定页头半透明深色+blur,透明度压住正文不透字;toast胶囊恢复blur;底栏胶囊/导出栏原有blur保留;板外262个小元素旧玻璃不恢复(卡顿大头且黑底看不见);弹窗/下拉维持实色;歌词板隔离不动;选择器重复类名是为压过perf全关规则的四:not权重 */
+html.ttml-scrolled body header.top.top.top.top{background:rgba(11,11,13,.66)!important;backdrop-filter:blur(20px) saturate(1.5)!important;-webkit-backdrop-filter:blur(20px) saturate(1.5)!important}
+html body .toast.toast.toast.toast.toast{background:rgba(18,18,20,.72)!important;backdrop-filter:blur(20px) saturate(1.4)!important;-webkit-backdrop-filter:blur(20px) saturate(1.4)!important}
 </style></head>
   <body>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><filter id="liquidRefract" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.017" numOctaves="2" seed="7" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="48" xChannelSelector="R" yChannelSelector="G" /></filter><filter id="glassBend" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.008 0.014" numOctaves="2" seed="11" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G" /></filter></defs></svg>
